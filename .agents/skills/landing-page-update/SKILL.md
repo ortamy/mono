@@ -23,19 +23,17 @@ description: Правка главной страницы `mono.` (app/page.tsx)
 
 | Секция | Якорь / маркер | Что внутри |
 |---|---|---|
-| HERO | комментарий `HERO` | центрированная колонка: H1 в две строки (ink + muted), лид, три факта из `AEO_AUDIT_PROOF`, `AuditWidget` (поле URL) и текстовая ссылка в Telegram |
-| ПРОЦЕСС | `aria-labelledby="process-title"` | полоса из 4 шагов сразу под hero (`PROCESS[]`, `grid gap-px`), шаг 01 — «Проверяем» |
-| ОРИЕНТИРЫ | `aria-label="Ориентиры внедрения"` | целевые цифры и замеры демо, а не результаты клиентов: имя секции обязано совпадать с содержанием |
-| УСЛУГИ | `id="services"` | `SERVICES[]`: `icon`, `title`, `desc`, `points[]`, `href`, `cta` |
-| ДЛЯ КОГО | `id="audiences"` | ниши (клиники, отели, салоны) → живые демо |
-| НАШ ПРОДУКТ | комментарий `НАШ ПРОДУКТ` | AI-консьерж → `/concierge` |
-| УРОВНИ | `ProductTiers` → `id="tiers"` | тарифная лестница из `data/offers.ts` |
+| HERO | комментарий `HERO` | центрированная колонка: надзаголовок, H1 в две строки (ink + muted), лид, `AgentSearch` (большой поиск с автокомплитом) и три факта (`Agent OS — $29/мес`, `Агенты — от $49/мес`, ссылка в каталог) |
+| ТОПОВЫЕ АГЕНТЫ | `FeaturedAgents` | три карточки каталога (`aeo-auditor → os-base → ax-designer`) и крупный CTA `CATALOG_CTA` → `/agents` |
+| КАК ЭТО РАБОТАЕТ | `HowItWorks` | три шага полосой `grid gap-px`: Agent OS $29/мес → агент от $49/мес → запуск 24/7 |
+| УРОВНИ | `AutomationLevels` → `id="levels"` | Agent OS `$29/мес`, агенты `от $49/мес`, Enterprise `Индивидуально` |
 | СЛОВО ОСНОВАТЕЛЯ | комментарий `СЛОВО ОСНОВАТЕЛЯ` | `FounderBlock` — лицо и личная ответственность |
-| CTA | `id="cta"` | инверсный блок: в светлой теме тёмный, в тёмной светлый |
+| FAQ | `id="faq"` | частые вопросы + `FaqJsonLd` из одного массива |
 
-Обвязка страницы: `SiteHeader` (`components/site-header-server`), `ShopFooter`,
-`RefCapture` (партнёрская cookie ставится `proxy.ts`), `TELEGRAM` из `lib/header-nav`.
-Внутри файла есть локальный `SectionHead` — заголовок секции с одинаковой типографикой.
+Футер — `ShopFooter` (реэкспорт `SiteFooter`). Старые блоки «услуги», «для кого»
+и разбор AI-консьержа на главной удалены; AEO-сканер живёт только на `/ai-search`.
+Обвязка страницы: `SiteHeader` (`components/site-header-server`), `RefCapture`
+(партнёрская cookie ставится `proxy.ts`).
 
 ## Жёсткие UI-правила — [`docs/ui/RULES.md`](../../../docs/ui/RULES.md) обязателен
 
@@ -77,7 +75,9 @@ RU `app/page.tsx` ↔ EN [`app/en/page.tsx`](../../../app/en/page.tsx) ↔ KA `a
   файл из списка `EN_PAGES` существует; на странице есть общий хром (шапка/подвал);
   в английской странице **нет русского видимого текста**. Русские *комментарии*
   разрешены — это конвенция репозитория.
-- Английские тексты живут в `data/site-en.json` и `content/en/*.json` (см. `EN_JSON` в тесте).
+- Английская главная переводится инлайн в `app/en/page.tsx`, общие строки витрины —
+  в `components/marketplace/copy.ts` (`marketplaceCopy('en')`); остальные EN-тексты
+  живут в `content/en/*.json` (см. `EN_JSON` в тесте).
 - Добавили EN-страницу — добавьте её в `EN_PAGES`, иначе тест её не увидит.
 
 Правило: правите текст на RU — синхронизируйте EN (и KA, если страница существует).
@@ -86,7 +86,7 @@ RU `app/page.tsx` ↔ EN [`app/en/page.tsx`](../../../app/en/page.tsx) ↔ KA `a
 ## Процедура
 
 1. Прочитать `docs/ui/RULES.md` (и `docs/ui/TOKENS.md` / `COMPONENTS.md` при новой вёрстке).
-2. Правка в `app/page.tsx`; повторяющиеся данные — в константы (`SERVICES`, ниши), а не в JSX.
+2. Правка в `app/page.tsx`; повторяющиеся данные — в константы (`FAQ_ITEMS`, `CATALOG_CTA`), а не в JSX.
 3. Метаданные — через `buildMetadata` (`title`, `description`, `path`, `languages`).
 4. Синхронизировать `app/en/page.tsx` (и KA), включая тексты в `content/en/*.json`.
 5. Прогнать проверки ниже.

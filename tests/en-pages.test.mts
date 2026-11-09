@@ -76,13 +76,18 @@ const EN_PAGES = [
   'app/en/for-small-business/page.tsx',
 ];
 
-/** JSON-источники английского текста: копии лежат рядом с компонентами не зря. */
+/**
+ * JSON-источники английского текста: копии лежат рядом с компонентами не зря.
+ *
+ * `data/site-en.json` здесь больше нет: английская главная переписана инлайн
+ * (как и русская) и берёт общие строки витрины из `marketplaceCopy('en')`,
+ * поэтому отдельный JSON стал вторым источником правды и был удалён.
+ */
 const EN_JSON = [
   'content/en/concierge.json',
   'content/en/privacy.json',
   'content/en/terms.json',
   'content/en/web.json',
-  'data/site-en.json',
 ];
 
 /**

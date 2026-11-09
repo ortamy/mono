@@ -419,6 +419,34 @@ check('hero component is deleted', !exists('components/marketplace/marketplace-h
 check('hero search island is deleted', !exists('components/marketplace/marketplace-hero-search.tsx'));
 check('catalog fallback is deleted', !exists('components/marketplace/catalog-fallback.tsx'));
 
+// Новый поиск главной: клиентский остров с автокомплитом по публичному
+// каталогу. Enter/кнопка ведут в /agents?q=, подсказка — на карточку агента.
+const homeSearch = read('components/marketplace/agent-search.tsx');
+check('home hero search is a client island', homeSearch.includes("'use client'"));
+check(
+  'home hero search reads the public catalog',
+  homeSearch.includes("fetch('/api/marketplace/catalog/'") && homeSearch.includes('filterProducts('),
+);
+check(
+  'home hero search submits the catalog query',
+  homeSearch.includes("?q=${encodeURIComponent") && homeSearch.includes("lang === 'en' ? '/en/agents' : '/agents'"),
+);
+check(
+  'home hero search opens the agent card from a suggestion',
+  homeSearch.includes('/agents/${product.slug}') && homeSearch.includes("product.kind === 'subscription'"),
+);
+check(
+  'home hero search is a keyboard-accessible combobox',
+  homeSearch.includes('role="combobox"') &&
+    homeSearch.includes('aria-expanded') &&
+    homeSearch.includes('aria-activedescendant') &&
+    homeSearch.includes('role="listbox"'),
+);
+check(
+  'home hero search has a no-JS GET fallback',
+  homeSearch.includes('action={catalogPath(lang)}') && homeSearch.includes('method="get"') && homeSearch.includes('name="q"'),
+);
+
 check('card is exported with the public name', card.includes('export function MarketplaceProductCard'));
 check('card uses the shared product icon', card.includes('ProductIcon'));
 check(
@@ -520,6 +548,7 @@ for (const [file, src] of [
   ['my-agents.tsx', myAgents],
   ['request-form.tsx', read('components/marketplace/request-form.tsx')],
   ['featured-agents.tsx', read('components/marketplace/featured-agents.tsx')],
+  ['agent-search.tsx', read('components/marketplace/agent-search.tsx')],
 ] as const) {
   const code = stripComments(src);
   check(`${file} has no Cyrillic literals outside comments`, !/[\u0400-\u04FF]/.test(code));

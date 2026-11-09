@@ -639,27 +639,29 @@ Demo →», «Развернуть Agent OS →» и «Записаться на
 офферные CTA из словаря (исключение §1 в [RULES.md](RULES.md)); в JSX они
 выводятся переменной, поэтому `npm run check:buttons` остаётся зелёным.
 
-### 3.9 ProductTiers — `components/home/product-tiers.tsx`
+### 3.9 Уровни автоматизации и шаги — `components/home/*`
 
-**stable · server.** Секция «Уровни автоматизации» на главной `/` и `/en`:
-три продукта (Клиентский поток → Agent OS → Enterprise AI) в сетке 3 колонки
-(до `lg` карточки стоят друг под другом). Ставится сразу после блока
-AI-консьержа и перед `FounderBlock`, порядок в обеих локалях одинаковый.
+**stable · server.** Секции главной `/` и `/en`, которые заменили студийную
+лестницу `ProductTiers` (компонент удалён вместе с редизайном): главная
+продаёт маркетплейс, и «пилот от $5,000» рядом с «подключите Agent OS за $29»
+читался как два разных продукта.
 
-Пропс один: `lang?: 'ru' | 'en'` (по умолчанию `'ru'`). Тексты и ссылки обоих
-языков лежат в одном словаре `COPY`: RU-карточки ведут на `/for-small-business`,
-`/agent-os`, `/enterprise`, EN-копия — на `/en/for-small-business`, `/en/agent-os`,
-`/en/enterprise`, поэтому переключатель языка не оставляет посетителя на
-русской странице. Средняя карточка выделена `border-agentos-ink` и полосой
-«Популярный» / «Popular» — новых цветов нет. CTA — ссылка-строка с
-`ArrowRight`, а не кнопка: длинные утверждённые подписи («Внедрить Agent OS»,
-«Записаться на Discovery») не нарушают лимит §1 в [RULES.md](RULES.md).
+| Компонент | Роль |
+|---|---|
+| `automation-levels.tsx` | «Уровни автоматизации»: Agent OS `$29/мес`, агенты `от $49/мес`, Enterprise `Индивидуально`. Обе локали в одном словаре `COPY`; CTA — короткие кнопки (`Подключить`, `В каталог`, `Обсудить`), текст прижат к нижнему краю (`mt-auto`). Хватает `lg:grid-cols-3`: ниже карточки идут друг под другом. |
+| `how-it-works.tsx` | «Как это работает»: три шага из `marketplaceCopy(lang).steps` полосой `grid gap-px bg-agentos-line` — волосяные линии вместо карточек и иконок. |
+
+Раскладка уровней — таблица в волосяных линиях (`grid gap-px` + ячейки
+`bg-agentos-card`, рекомендация — `bg-agentos-bg`), без теней, стекла и новых
+цветов. Цены здесь — текущий прайс витрины, а не `data/offers.ts`: тот словарь
+остался для хаба `/for-small-business`.
 
 ```tsx
-import ProductTiers from '@/components/home/product-tiers';
+import AutomationLevels from '@/components/home/automation-levels';
+import HowItWorks from '@/components/home/how-it-works';
 
-<ProductTiers />              // RU-главная
-<ProductTiers lang="en" />    // /en
+<HowItWorks lang="ru" />
+<AutomationLevels lang="ru" />
 ```
 
 ### 3.10 InDevelopment — `components/in-development.tsx`
@@ -712,48 +714,41 @@ const page = devPage('customer-ai-team');
 
 ### 3.11 Agent Marketplace — `components/marketplace/*`
 
-**stable · server + client.** Витрина `/marketplace` и её EN-двойник
-`/en/marketplace` — не лендинг листа ожидания, а магазин: первый экран с
-поиском, каталог из `GET /api/marketplace/catalog` и одна сетка карточек
-(«рекомендуемые» поднимаются сортировкой «Популярные», отдельной полки нет),
-checkout-модалка и «Как это работает». Обе страницы
-индексируются и входят в `app/sitemap.ts` парой; JSON-LD ItemList/Product
-собирается на сервере (`components/seo/marketplace-json-ld.tsx`), чтобы
-названия и цены были в сыром HTML.
+**stable · server + client.** Каталог живёт на `/agents` и `/en/agents`: сетка
+товаров из `GET /api/marketplace/catalog`, поиск, категории, сортировка,
+детальные страницы и checkout. Главная показывает только полку «Топовые
+агенты» и большой переход в каталог — полная витрина на первом экране
+растягивала лендинг. Обе страницы каталога индексируются и входят в
+`app/sitemap.ts` парой; JSON-LD ItemList/Product собирается на сервере
+(`components/seo/catalog-json-ld.tsx`), чтобы названия и цены были в сыром HTML.
 
 | Компонент | Роль |
 |---|---|
 | `copy.ts` | `marketplaceCopy(lang)` — единственный источник видимых строк (RU/EN); подписи кнопок в словаре, поэтому лимит §1 проверяется глазами и тестом. |
-| `marketplace-hero.tsx` | **server**, пропсы `lang`, `catalogCount`, `fromPriceUsd`: центрированный hero как на `/ai-search` — h1, лид, пилюли «Без регистрации / N+ агентов / от $X» и Suspense с полем поиска. Числа бейджей считаются из каталога (`lowestCatalogPrice`), а не пишутся литералами. |
-| `marketplace-hero-search.tsx` | **client-остров**: `useSearchParams` + `useRouter` + `usePathname`; submit пишет `?q=`, сохраняет остальные параметры, идёт с `{ scroll: false }` и плавно скроллит к `#catalog` (с `prefers-reduced-motion`). Suspense-fallback — та же форма обычным `GET`, поэтому без JS поиск работает. |
-| `catalog-browser.tsx` | **client**: тянет каталог только из `GET /api/marketplace/catalog/`, читает общий с hero `?q=`, фильтрует и сортирует на клиенте, объявляет число результатов через `aria-live`, держит `#catalog`. Одна сетка на весь каталог; в «Популярных» featured-товары идут первыми. |
-| `catalog-fallback.tsx` | **server**: SSR-заглушка секции каталога для Suspense — `#catalog` и заголовок остаются в статическом HTML, пока не смонтировался браузер. |
-| `product-card.tsx` | карточка товара; действие прижато к низу (`mt-auto`), клик по всей площади — одна кнопка. |
-| `featured-agents.tsx` | блок «Готовые агенты» на главной. |
-| `marketplace-sections.tsx` | `MarketplaceSteps`: три шага до запуска. |
+| `agent-search.tsx` | **client-остров hero главной**: огромное поле с автокомплитом по публичному каталогу; подсказка ведёт на карточку агента, Enter и кнопка «Найти» — в `/agents?q=…`. Разметка — `combobox`/`listbox`, стрелки, Escape, no-JS GET-fallback. |
+| `catalog-browser.tsx` | **client**: тянет каталог только из `GET /api/marketplace/catalog/`, читает общий с главной `?q=`, фильтрует и сортирует на клиенте, объявляет число результатов через `aria-live`, держит `#catalog`. Одна сетка на весь каталог; в «Популярных» featured-товары идут первыми. |
+| `product-card.tsx` | карточка товара каталога; действие прижато к низу (`mt-auto`), клик по всей площади — одна кнопка. |
+| `featured-agents.tsx` | **client**: полка «Топовые агенты» на главной. Кураторский порядок `aeo-auditor → os-base → ax-designer`, fallback на featured/остальные, крупный CTA в каталог; подписка `os-base` ведёт на `/pricing`, связка — на `/bundles/<slug>`. |
 | `request-form.tsx` | **client**: заявка на товар без цены, POST в общий лид-фаннел (`/api/lead/`, `source: 'marketplace'`). |
 | `my-agents.tsx` | **client**: «Мои агенты» в кабинете — entitlements, расход квоты, запуск. |
 
-#### Hero и поиск: почему два файла
+#### Поиск с главной
 
-`app/marketplace/page.tsx` и `app/en/marketplace/page.tsx` статические
-(`dynamic = 'force-static'`, ISR 300 s): JSON-LD должен быть в сгенерированном
-HTML. `useSearchParams` на таком маршруте требует Suspense и переводит в CSR
-всё поддерево до границы, поэтому в CSR уходит только клиентский остров с
-полем, а `h1`, лид, бейджи и дисклеймер остаются серверными. Каталог тоже
-читает `?q=`, поэтому он обёрнут в `<Suspense fallback={<CatalogFallback/>}>`:
-fallback держит якорь и шапку секции в сыром HTML.
+Контракт: `/agents?q=аудит` (и `/en/agents?q=audit`). `AgentSearch` на главной
+читает каталог тем же публичным API, фильтрует его через `filterProducts` и
+показывает до шести подсказок. Подсказка ведёт на `/agents/<slug>` (подписка
+Agent OS — на `/pricing`), Enter/кнопка — в каталог с `?q=`, где
+`CatalogBrowser` подхватывает запрос и фильтрует карточки. «Назад/вперёд» и
+пересланная ссылка восстанавливают выдачу; текст, набранный в панели каталога,
+остаётся локальным, чтобы URL не менялся на каждое нажатие клавиши.
 
-Контракт поиска: `/marketplace?q=аудит` (и `/en/marketplace?q=audit`).
-`MarketplaceHeroSearch` обновляет URL через `router.push`, `CatalogBrowser`
-подхватывает `q` и фильтрует карточки; «назад/вперёд» и пересланная ссылка
-восстанавливают запрос. Текст, набранный в панели каталога, остаётся локальным,
-чтобы URL не менялся на каждое нажатие клавиши и не тянул RSC-навигацию.
+Без JS форма остаётся обычным `GET` на каталог (`action` + `name="q"`), поэтому
+поиск не превращается в мёртвую кнопку.
 
 ```tsx
-import { MarketplaceHero } from '@/components/marketplace/marketplace-hero';
+import AgentSearch from '@/components/marketplace/agent-search';
 
-<MarketplaceHero lang="ru" catalogCount={products.length} fromPriceUsd={49} />
+<AgentSearch lang="ru" />
 ```
 
 #### Checkout-модал (крипта + банк)
@@ -1382,53 +1377,52 @@ fallback) с подсказкой и `sr-only` подписью, затем ти
 следит за переключателем. `prefers-reduced-motion: reduce` рисует статичный
 кадр — проверено на живой странице.
 
-### 3.25 Главная `mono.` — hero с AEO-полем и полоса процесса
+### 3.25 Главная `mono.` — маркетплейс с поиском по агентам
 
-**stable · server + один client-остров.** Первый экран `/` (`app/page.tsx`) и
-`/en` (`app/en/page.tsx`): центрированная колонка, один CTA и полоса процесса
-под ней. Композиция повторяет `/ai-search` (§3.15) — главная и продуктовый
-лендинг должны читаться как одна система, а не как два разных сайта. Разметка
-продублирована по конвенции репозитория (RU — инлайн в странице, EN — из
-`data/site-en.json` через `SiteEnConfig`), тексты не расходятся по смыслу.
+**stable · server + client-острова.** `/` (`app/page.tsx`) и `/en`
+(`app/en/page.tsx`) — витрина маркетплейса, а не лендинг студии. Порядок
+секций: hero с поиском → «Топовые агенты» → «Как это работает» → «Уровни
+автоматизации» → «Слово основателя» → FAQ → подвал. Старые студийные секции
+(услуги, отраслевые сценарии, разбор AI-консьержа) с главной убраны, AEO-сканер
+живёт только на `/ai-search`.
 
-Порядок элементов (сверху вниз, всё по центру):
+Порядок элементов hero (сверху вниз, по центру):
 
-1. **H1** — две строки: смысловое ядро в `text-agentos-ink`, вторая строка в
-   `text-agentos-muted` (сейчас — «Наймите команду AI-агентов» / «для вашего
-   бизнеса»). Роль `text-h2` (30 px) → `sm:text-h1` → `lg:text-display`,
-   `max-w-[1040px]`, `text-balance`. На мобильном именно `text-h2`, а не
-   `text-h2-lg`: с 38 px длинный H1 разваливался на 4 строки и оставлял
-   висячее «бизнеса».
-2. **Лид** — два предложения без финальной точки (утверждённый текст),
-   `text-body-lg sm:text-lead`, `max-w-[620px]`.
-3. **Три факта** — `text-caption text-agentos-muted`, разделитель `·` только с
-   `sm:` (на узком экране он оказывался в начале перенесённой строки). Третий
-   факт — `AEO_AUDIT_PROOF.calibration.averageScore`, подставляется из данных;
-   при `null` строка рендерит два факта.
-4. **`AuditWidget`** — `max-w-2xl`, `lang` = `ru`/`en`.
-5. **Третичная ссылка** — «Обсудить в Telegram», обычная текстовая ссылка, не
-   кнопка: залитая кнопка на экране одна.
+1. **Надзаголовок** — `text-eyebrow uppercase text-agentos-subtle`
+   («/ Маркетплейс AI-агентов»).
+2. **H1** — две строки: «Наймите команду AI-агентов» / «для вашего бизнеса».
+   Роль `text-h2` → `sm:text-h1` → `lg:text-display`, `max-w-[1040px]`,
+   `text-balance`.
+3. **Лид** — «Готовые AI-сотрудники для продаж, поддержки и маркетинга…»,
+   `text-body-lg sm:text-lead`, `max-w-[680px]`.
+4. **`AgentSearch`** — главное действие экрана: большое поле с автокомплитом,
+   `max-w-[760px]`. Ниже — быстрые запросы и подсказка про Enter.
+5. **Три факта** — `text-caption text-agentos-muted`: «Без регистрации»,
+   «Agent OS — $29/мес», «Агенты — от $49/мес» и серверная ссылка «Все агенты»
+   на `/agents` (нужна answer engine, которая не выполняет JS).
 
-Фон hero — волосяная сетка 80 px по токену `--mono-grid` с радиальной маской,
-как у `/ai-search`; стекла, градиентов и свечения нет (docs/ui/GLASS.md §3).
-Секция без `min-h-screen`: высоту задаёт контент (~710 px на 1440×900), поэтому
-полоса процесса попадает над сгиб.
+Фон hero — волосяная сетка 80 px по токену `--mono-grid` с радиальной маской;
+стекла, градиентов и свечения нет (docs/ui/GLASS.md §3). Секция без
+`min-h-screen`, высоту задаёт контент.
 
-**Полоса процесса** (`PROCESS`, 4 шага) — отдельная секция сразу под hero:
-заголовок `text-eyebrow` слева, текстовая ссылка «Смотреть сценарии» справа,
-дальше `<ol>` из четырёх ячеек. Волосяные линии сделаны не границами, а
-`grid gap-px bg-agentos-line` с ячейками `bg-agentos-bg` — так 2×2 на мобильном
-и 4×1 на десктопе дают одинаково ровную сетку без `divide-x`-артефактов при
-переносе. Шаг 01 — «Проверяем»: полоса продолжает действие первого экрана, а не
-спорит с ним.
+**Поиск.** `components/marketplace/agent-search.tsx` — единственный
+client-остров первого экрана. Пока человек печатает, под полем раскрывается
+`listbox` с подсказками из публичного каталога (имя, цена, иконка); клик ведёт
+на карточку агента, Enter и кнопка «Найти» — на `/agents?q=…`
+(`/en/agents?q=…`). Без JS форма остаётся обычным `GET` на каталог. Подробности
+контракта — §3.11.
 
-**Ленивая модалка.** `AuditWidget` (`components/lead-gen/audit-widget.tsx`)
-остаётся серверно-рендерящимся — поле ввода есть в HTML сразу, LCP/CLS не
-зависят от JS. `AuditResultModal` тянется через `next/dynamic({ ssr: false })`
-отдельным чанком и монтируется при первом открытии (`everOpened`): отчёт,
-экспорт PNG/PDF, апселл конкурента и чекаут не попадают на первый экран. После
-первого открытия модалка остаётся в дереве, чтобы анимация закрытия Radix не
-обрывалась.
+**Топовые агенты.** `FeaturedAgents` (`limit={3}`) — полка сразу под hero.
+Кураторский порядок: AEO-аудитор → Agent OS → AX-дизайнер; если товар снят с
+продажи, полка добирается featured- и остальными карточками. Под полкой —
+крупный CTA «Смотреть всех агентов» (`CATALOG_CTA`, узкое исключение из
+RULES §1) на `/agents`.
+
+**Шаги и уровни.** `components/home/how-it-works.tsx` рендерит
+`marketplaceCopy(lang).steps` полосой `grid gap-px bg-agentos-line` без
+карточек. `components/home/automation-levels.tsx` — таблица из трёх уровней:
+Agent OS `$29/мес`, агенты `от $49/мес`, Enterprise `Индивидуально`; цены —
+текущий прайс витрины, а не студийная лестница из `data/offers.ts`.
 
 **Ловушка.** `app/globals.css` содержит legacy-правило `h1 span { color:
 var(--mono-muted) }`. Обе строки H1 — `span`, поэтому цвет задан классом на
@@ -1436,15 +1430,11 @@ var(--mono-muted) }`. Обе строки H1 — `span`, поэтому цвет
 серой (docs/ui/RULES.md §2.1).
 
 ```tsx
-import AuditWidget from '@/components/lead-gen/audit-widget';
+import AgentSearch from '@/components/marketplace/agent-search';
+import FeaturedAgents from '@/components/marketplace/featured-agents';
 
-<div className="mx-auto flex max-w-[1100px] flex-col items-center px-5 text-center">
-  <h1 className="max-w-[1040px] text-balance text-h2 font-semibold sm:text-h1 lg:text-display">
-    <span className="block text-agentos-ink">Наймите команду AI-агентов</span>
-    <span className="block text-agentos-muted">для вашего бизнеса</span>
-  </h1>
-  <AuditWidget lang="ru" />
-</div>
+<AgentSearch lang="ru" />
+<FeaturedAgents lang="ru" limit={3} ctaLabel="Смотреть всех агентов" />
 ```
 
 ### 3.26 Блог — `components/blog/*`

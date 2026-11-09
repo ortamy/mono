@@ -141,8 +141,7 @@ import { GlassPanel } from '@/components/ui/glass';
 ## 7. Что дальше
 
 1. `/concierge`: стеклянная рамка мокапа чата вместо `border` (следующий шаг).
-2. `ProductTiers`: живая кромка только на рекомендованном тарифе — не на всех трёх.
-3. Модалки и меню: `backdrop-filter` уже есть; перевести на `glass-panel`, чтобы
+2. Модалки и меню: `backdrop-filter` уже есть; перевести на `glass-panel`, чтобы
    был один рецепт.
-4. Проверка: скриншоты светлой/тёмной темы, 375/1280 px, reduced motion и
+3. Проверка: скриншоты светлой/тёмной темы, 375/1280 px, reduced motion и
    reduced transparency; `check:design` не растёт (стекло — только CSS).

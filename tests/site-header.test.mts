@@ -1065,15 +1065,19 @@ check(
     pricingContent.includes('Need a turnkey implementation?'),
 );
 
-/* --------------------------- главная: «Для кого» --------------------------- */
+/* ------------------- главная: маркетплейс, а не студия ------------------- */
 
 const homeSrc = read('app/page.tsx');
 check(
-  'home has a use-case block for clinics, hotels and salons',
-  homeSrc.includes('Для кого') &&
-    homeSrc.includes('/demo/dental-house/') &&
-    homeSrc.includes('/demo/hotel/') &&
-    homeSrc.includes('/demo/beauty/'),
+  'home sells the agent marketplace, not the studio services',
+  homeSrc.includes('Наймите команду AI-агентов') &&
+    homeSrc.includes('<AgentSearch lang="ru" />') &&
+    homeSrc.includes('<FeaturedAgents') &&
+    !homeSrc.includes('AuditWidget') &&
+    !homeSrc.includes('Что берём на себя') &&
+    !homeSrc.includes('Что берем на себя') &&
+    !homeSrc.includes('Один сценарий') &&
+    !homeSrc.includes('/demo/dental-house/'),
 );
 
 /* --------------------------- SEO: titles и заглушки ------------------------ */

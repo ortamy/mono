@@ -46,9 +46,18 @@ check(
   !read('app/page.tsx').includes('<CatalogBrowser') && !read('app/en/page.tsx').includes('<CatalogBrowser'),
 );
 check(
-  'home renders the top three agents without the block CTA',
-  read('app/page.tsx').includes('<FeaturedAgents lang="ru" limit={3} showCta={false} />') &&
-    read('app/en/page.tsx').includes('<FeaturedAgents lang="en" limit={3} showCta={false} />'),
+  'home renders the top three agents with the approved catalog CTA label',
+  /<FeaturedAgents lang="ru" limit=\{3\} ctaLabel=\{CATALOG_CTA\} initialProducts=\{featured\} \/>/.test(
+    read('app/page.tsx'),
+  ) &&
+    /<FeaturedAgents lang="en" limit=\{3\} ctaLabel=\{CATALOG_CTA\} initialProducts=\{featured\} \/>/.test(
+      read('app/en/page.tsx'),
+    ),
+);
+check(
+  'home reads the catalog on the server so the shelf is in the raw HTML',
+  read('app/page.tsx').includes('await listCatalog()') &&
+    read('app/en/page.tsx').includes('await listCatalog()'),
 );
 check(
   'home keeps the approved catalog CTA wording as a constant',

@@ -65,6 +65,16 @@ export interface MarketplaceCopy {
       hint: string;
       /** Мелкий дисклеймер под формой. */
       disclaimer: string;
+      /** Подпись строки быстрых запросов под полем. */
+      quickLabel: string;
+      /** Быстрые запросы: ссылки в каталог с `?q=`. */
+      quick: readonly string[];
+      /** Заголовок списка подсказок в дропдауне. */
+      suggestions: string;
+      /** Пустой результат автокомплита. */
+      empty: string;
+      /** Ссылка «все результаты» в дропдауне. */
+      all: string;
     };
     /**
      * Пилюли доверия под заголовком. Числа приходят из каталога, а не из
@@ -193,6 +203,10 @@ export interface MarketplaceCardCopy {
   badgeNew: string;
   badgeHit: string;
   badgeBundle: string;
+  /** Бейдж подписки Agent OS (`kind: 'subscription'`). */
+  subscription: string;
+  /** Период подписки для цены: «/мес». */
+  perMonth: string;
   /** Как товар доводится до клиента (`delivery_mode`, миграция 103). */
   deliverySelf: string;
   deliveryAssisted: string;
@@ -367,10 +381,15 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       },
       search: {
         label: 'Поиск по каталогу агентов',
-        placeholder: 'Найти агента: аудит, продажи, HR…',
+        placeholder: 'Найти агента: аудит, продажи, поддержка...',
         submit: 'Найти',
-        hint: 'Enter — отфильтрует каталог ниже.',
-        disclaimer: 'Цены и лимиты — в карточках. Состав каталога обновляется.',
+        hint: 'Начните вводить — покажем подходящих агентов.',
+        disclaimer: 'Enter откроет весь каталог по вашему запросу.',
+        quickLabel: 'Популярное',
+        quick: ['аудит', 'продажи', 'поддержка', 'маркетинг'],
+        suggestions: 'Подходящие агенты',
+        empty: 'Ничего не найдено',
+        all: 'Все результаты',
       },
       trust: {
         noSignup: 'Без регистрации',
@@ -412,31 +431,31 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
     steps: {
       eyebrow: '/ Как это работает',
       title: 'Три шага до запуска.',
-      lead: 'Без разработки и интеграций на старте.',
+      lead: 'От подписки до первого результата — без разработки и интеграций на старте.',
       items: [
         {
           num: '01',
-          title: 'Выберите агента',
-          text: 'Каталог, категории и три тарифа: цена и лимиты видны до заявки.',
+          title: 'Подключите Agent OS',
+          text: '$29/мес: кабинет, 1000 кредитов и доступ к покупке агентов.',
         },
         {
           num: '02',
-          title: 'Оставьте заявку',
-          text: 'Выберите тариф: пришлём счёт и подключим агента после оплаты.',
+          title: 'Выберите агента',
+          text: 'В каталоге: аудит, продажи, поддержка и маркетинг. Агенты — от $49/мес.',
         },
         {
           num: '03',
-          title: 'Подключите каналы',
-          text: 'Сайт, Telegram, CRM. Агент работает, вы видите отчёты.',
+          title: 'Запускайте',
+          text: 'Агент работает 24/7, результат и артефакты — в кабинете.',
         },
       ],
     },
     landing: {
       eyebrow: '/ Готовые агенты',
       title: 'Топовые агенты',
-      lead: 'Три агента, которых покупают чаще всего. Полный каталог с фильтрами и поиском — на отдельной странице.',
+      lead: 'С чего начинают: аудит видимости в AI, подписка Agent OS и контракт для внешних агентов.',
       cta: 'Все агенты',
-      note: 'Standard — от $49 в месяц. Mindful и Super Smart — апгрейд по запросу.',
+      note: 'Agent OS — $29/мес, агенты — от $49/мес. Цены и лимиты — в карточках.',
     },
     request: {
       formTitle: 'Оставьте заявку',
@@ -510,6 +529,8 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       badgeNew: 'NEW',
       badgeHit: 'ХИТ',
       badgeBundle: 'Связка',
+      subscription: 'Подписка',
+      perMonth: '/мес',
       deliverySelf: 'Сам в кабинете',
       deliveryAssisted: 'С менеджером',
       terms: (days) => (days === null ? 'Бессрочно' : `${days} дней`),
@@ -714,10 +735,15 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       },
       search: {
         label: 'Search the agent catalog',
-        placeholder: 'Find an agent: audit, sales, HR…',
+        placeholder: 'Find an agent: audit, sales, support...',
         submit: 'Find',
-        hint: 'Press Enter to filter the catalog below.',
-        disclaimer: 'Prices and limits live on the cards. The catalog keeps growing.',
+        hint: 'Start typing to see matching agents.',
+        disclaimer: 'Press Enter to search the whole catalog.',
+        quickLabel: 'Popular',
+        quick: ['audit', 'sales', 'support', 'marketing'],
+        suggestions: 'Matching agents',
+        empty: 'Nothing found',
+        all: 'All results',
       },
       trust: {
         noSignup: 'No sign-up',
@@ -759,31 +785,31 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
     steps: {
       eyebrow: '/ How it works',
       title: 'Three steps to launch.',
-      lead: 'No development or integrations at the start.',
+      lead: 'From subscription to the first result — no development or integrations to start.',
       items: [
         {
           num: '01',
-          title: 'Pick an agent',
-          text: 'Catalogue, categories and three plans: price and limits are visible before the request.',
+          title: 'Connect Agent OS',
+          text: '$29/mo: the dashboard, 1,000 credits and access to agent purchases.',
         },
         {
           num: '02',
-          title: 'Send a request',
-          text: 'Pick a plan: we send the invoice and connect the agent after payment.',
+          title: 'Pick an agent',
+          text: 'Catalog: audit, sales, support and marketing. Agents from $49/mo.',
         },
         {
           num: '03',
-          title: 'Connect channels',
-          text: 'Website, Telegram, CRM. The agent works, you see the reports.',
+          title: 'Launch',
+          text: 'The agent runs 24/7; results and artifacts live in your dashboard.',
         },
       ],
     },
     landing: {
       eyebrow: '/ Ready-made agents',
       title: 'Top agents',
-      lead: 'Three agents businesses buy most. The full catalog with filters and search lives on its own page.',
+      lead: 'Where teams start: AI visibility audit, the Agent OS subscription and an agent-ready contract.',
       cta: 'All agents',
-      note: 'Standard from $49 a month. Mindful and Super Smart by request.',
+      note: 'Agent OS is $29/mo; agents start at $49/mo. Prices and limits live on each card.',
     },
     request: {
       formTitle: 'Send a request',
@@ -857,6 +883,8 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       badgeNew: 'NEW',
       badgeHit: 'HIT',
       badgeBundle: 'Bundle',
+      subscription: 'Subscription',
+      perMonth: '/mo',
       deliverySelf: 'Self-serve',
       deliveryAssisted: 'With a manager',
       terms: (days) => (days === null ? 'Perpetual' : `${days} days`),
