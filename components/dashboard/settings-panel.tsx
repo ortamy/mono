@@ -639,7 +639,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
 
           <div className="flex flex-wrap gap-2">
             <Link
-              href="/pricing#intelligence"
+              href="/pricing"
               className="inline-flex h-9 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-3.5 text-[12px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
             >
               {t.settings.intelligenceCta}

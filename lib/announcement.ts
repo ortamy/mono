@@ -63,7 +63,7 @@ export const ANNOUNCEMENT_COPY: Record<AnnouncementLang, AnnouncementCopy> = {
     mobile: 'AI-агенты в наличии',
     cta: 'Смотреть',
     close: 'Закрыть анонс',
-    href: '/marketplace',
+    href: '/#catalog',
   },
   en: {
     label: 'Announcement',
@@ -72,7 +72,7 @@ export const ANNOUNCEMENT_COPY: Record<AnnouncementLang, AnnouncementCopy> = {
     mobile: 'AI agents available',
     cta: 'View',
     close: 'Dismiss announcement',
-    href: '/en/marketplace',
+    href: '/en/#catalog',
   },
 };
 

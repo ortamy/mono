@@ -59,7 +59,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
     {
       title: 'Маркетплейс',
       links: [
-        { label: 'Все агенты', href: '/marketplace' },
+        { label: 'Все агенты', href: '/#catalog' },
         { label: 'AI Консьерж', href: '/concierge' },
         { label: 'Голосовой AI', href: '/voice' },
         { label: 'AI-поиск', href: '/ai-search' },
@@ -103,7 +103,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
     {
       title: 'Marketplace',
       links: [
-        { label: 'All agents', href: '/en/marketplace' },
+        { label: 'All agents', href: '/en/#catalog' },
         { label: 'AI concierge', href: '/en/concierge' },
         { label: 'Voice AI', href: '/en/voice' },
         { label: 'AI Search', href: '/en/ai-search' },

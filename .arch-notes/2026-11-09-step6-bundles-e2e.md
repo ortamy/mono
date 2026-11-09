@@ -16,8 +16,8 @@
 - Полный каталог перенесён на главную: `<CatalogBrowser lang="ru|en" />` в
   `app/page.tsx` / `app/en/page.tsx`, обёрнут в `Suspense` (читает `?q=`).
 - Ссылки «магазин» на главной и `FeaturedAgents` ведут на `#catalog`.
-- В шапке/футере ссылки «Магазин» пока остались `/marketplace` (один 301-хоп);
-  это следующий мелкий шаг, страниц уже нет.
+- В шапке/футере ссылки «Магазин» обновлены на `/#catalog` и `/en/#catalog`;
+  `FeaturedAgents` и announcement ведут туда же. Промежуточного 301 больше нет.
 
 ## 2. FAQ и `/pricing?next`
 
@@ -116,17 +116,29 @@ E2E вскрыл, что `accountToSupabase()` всё ещё писал `plan`,
 | `npm run build` | ✅ |
 | `npm test` | ✅ |
 | `tests/e2e-billing.test.mts` | 27/27 (реальная Supabase) |
-| `tests/marketplace-detail.test.mts` | 80/80 |
+| `tests/marketplace-detail.test.mts` | 86/86 |
 | `tests/marketplace-ui.test.mts` | 146/146 |
 | `tests/marketplace.test.mts` | 50/50 |
+| `tests/site-header.test.mts` | 198/198 |
+| `tests/announcement-banner.test.mts` | 49/49 |
 
-## 6. Осталось
+## 6. Доделки после ревью
 
-1. Шапка/футер всё ещё ссылаются на `/marketplace` (301). Обновить на
-   `/#catalog` вместе с тестами — косметика.
-2. `/pricing` по-прежнему показывает старую офферную лестницу; блок Agent OS
-   стоит над ней. Полный редизайн страницы — не этот шаг.
-3. `MarketplaceJsonLd` удалён; JSON-LD витрины остался только у детальных
-   страниц. Для главной можно добавить ItemList позже.
-4. E2E разрушительный, поэтому не входит в `npm test`; запускается вручную с
+- `/pricing` и `/en/pricing` переписаны: Agent OS $29/мес, что входит, агенты,
+  FAQ, Enterprise-контакт. `OFFER_LADDER` и `IntelligenceSection` со страницы
+  убраны; `components/pricing/intelligence-section.tsx` удалён.
+- `SettingsPanel` больше не ссылается на удалённый `#intelligence`.
+- На главной появился `CatalogJsonLd` (ItemList + Product/AggregateOffer) —
+  каталог виден краулеру в сыром HTML, а не только после JS.
+- Шапка/футер/анонс ведут на `#catalog`, а не на удалённый `/marketplace`.
+- `tests/site-header` обновлён под новую ценовую страницу; `intelligence.test`
+  проверяет, что старый блок уровней не вернулся.
+
+## 7. Осталось
+
+1. E2E разрушительный, поэтому не входит в `npm test`; запускается вручную с
    `MARKETPLACE_DB_TESTS=1`.
+2. `intelligence`-уровни ещё живут в админке/старом кабинете, хотя страница
+   тарифов их больше не продаёт. Удалить вместе со старым DashboardShell.
+3. `/pricing` — динамическая страница (`ƒ`) из-за клиентского OS-блока; если
+   понадобится полный static, вынести цену/наличие в серверный пропс.

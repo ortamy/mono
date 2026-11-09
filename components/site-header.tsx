@@ -217,8 +217,8 @@ export default function SiteHeader({ user: initialUser = null }: SiteHeaderProps
    * продукт с собственной витриной, и ему нужен вход с любой страницы. В баре
    * он не дублирует пункт меню, а сокращает путь; подпись — из словаря шапки.
    */
-  const storeHref = lang === 'en' ? '/en/marketplace' : '/marketplace';
-  const storeActive = pathname === '/marketplace' || pathname.startsWith('/marketplace/');
+  const storeHref = lang === 'en' ? '/en/#catalog' : '/#catalog';
+  const storeActive = pathname === '/' || pathname === '/en';
 
   // После закрытия возвращаем фокус на бургер: иначе он теряется в body.
   useEffect(() => {

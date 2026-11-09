@@ -145,18 +145,18 @@ const groupsRu = navGroups('ru');
 const groupsEn = navGroups('en');
 check(
   'header keeps the store in the SMB column without a status badge',
-  groupsRu[0].links.some((link) => link.href === '/marketplace' && !link.badge) &&
-    groupsEn[0].links.some((link) => link.href === '/en/marketplace' && !link.badge),
+  groupsRu[0].links.some((link) => link.href === '/#catalog' && !link.badge) &&
+    groupsEn[0].links.some((link) => link.href === '/en/#catalog' && !link.badge),
 );
 check(
   'header adds the store as a second product tab',
-  read('components/site-header.tsx').includes('/marketplace') &&
+  read('components/site-header.tsx').includes('/#catalog') &&
     read('components/site-header.tsx').includes('copy.marketplace'),
 );
 check(
   'footer links Marketplace in the products column of both locales',
-  read('components/site-footer.tsx').includes("href: '/marketplace'") &&
-    read('components/site-footer.tsx').includes("href: '/en/marketplace'"),
+  read('components/site-footer.tsx').includes("href: '/#catalog'") &&
+    read('components/site-footer.tsx').includes("href: '/en/#catalog'"),
 );
 check(
   'locale switch keeps the marketplace page in the same language',

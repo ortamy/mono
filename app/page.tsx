@@ -26,11 +26,13 @@ import FeaturedAgents from '@/components/marketplace/featured-agents';
 import CatalogBrowser from '@/components/marketplace/catalog-browser';
 import ProductTiers from '@/components/home/product-tiers';
 import { FaqJsonLd } from '@/components/seo/json-ld';
+import { CatalogJsonLd } from '@/components/seo/catalog-json-ld';
 import Beam from '@/components/ui/motion/beam';
 import Reveal from '@/components/ui/motion/reveal';
 import SpotlightCard from '@/components/ui/motion/spotlight-card';
 import { AEO_AUDIT_PROOF } from '@/data/ai-audit';
 import { buildMetadata } from '@/lib/meta';
+import { listCatalog } from '@/lib/marketplace/catalog';
 import { TELEGRAM } from '@/lib/header-nav';
 import { cn } from '@/lib/utils';
 
@@ -248,7 +250,8 @@ function SectionHead({
   );
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  const catalog = await listCatalog().catch(() => []);
   const marketAverage = AEO_AUDIT_PROOF.calibration.averageScore;
   const heroFacts = [
     'Без регистрации',
@@ -706,6 +709,7 @@ export default function HomePage() {
             </div>
 
             <FaqJsonLd items={FAQ_ITEMS} />
+      <CatalogJsonLd products={catalog} lang="ru" />
           </div>
         </section>
 

@@ -3,7 +3,7 @@
 // Тест проверяет правила, а не разметку: что купленный аддон важнее сегмента,
 // что просроченный аддон не залипает, что Standard не видит аудит даже при
 // наличии данных, а Super Smart не выдумывает конкурента без фактов.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 let pass = 0;
@@ -181,17 +181,18 @@ try {
   // --- Витрина, кабинет и админка ------------------------------------------
   const pricingRu = read('app/pricing/page.tsx');
   const pricingEn = read('app/en/pricing/page.tsx');
-  check('RU pricing renders the levels section', pricingRu.includes('<IntelligenceSection lang="ru" />'));
-  check('EN pricing renders the levels section', pricingEn.includes('<IntelligenceSection lang="en" />'));
-
-  const section = read('components/pricing/intelligence-section.tsx');
-  check('levels section is anchored for deep links', section.includes('id="intelligence"'));
-  check('levels section sells no invented price', !/[$€]\s?\d/.test(section));
-  check('levels section names all three levels', ['Standard', 'Mindful', 'Super Smart'].every((name) => section.includes(name)));
+  check(
+    'pricing no longer renders the legacy intelligence levels',
+    !pricingRu.includes('IntelligenceSection') && !pricingEn.includes('IntelligenceSection'),
+  );
+  check(
+    'obsolete levels section is deleted',
+    !existsSync(join(process.cwd(), 'components/pricing/intelligence-section.tsx')),
+  );
 
   const settings = read('components/dashboard/settings-panel.tsx');
   check('settings card reads the account level', settings.includes('account?.intelligenceLevel'));
-  check('settings card links to the pricing anchor', settings.includes('/pricing#intelligence'));
+  check('settings card links to pricing', settings.includes('href="/pricing"'));
   check('settings card renders the badge', settings.includes('IntelligenceBadge'));
 
   const drawer = read('components/admin/account-drawer.tsx');

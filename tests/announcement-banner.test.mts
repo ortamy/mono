@@ -95,12 +95,12 @@ for (const lang of ['ru', 'en'] as const) {
   check(`${lang}: полный текст не длиннее 8 слов`, words(copy.desktop).length <= 8, String(words(copy.desktop).length));
   check(`${lang}: мобильный текст короче полного`, words(copy.mobile).length < words(copy.desktop).length);
   check(`${lang}: CTA не длиннее 2 слов`, words(copy.cta).length <= 2, copy.cta);
-  check(`${lang}: есть ссылка на витрину`, copy.href.endsWith('/marketplace'));
+  check(`${lang}: есть ссылка на витрину`, copy.href.endsWith('#catalog'));
   check(`${lang}: крестик подписан`, copy.close.trim().length > 0 && copy.label.trim().length > 0);
 }
 
-check('RU ведёт на /marketplace', ANNOUNCEMENT_COPY.ru.href === '/marketplace');
-check('EN ведёт на /en/marketplace', ANNOUNCEMENT_COPY.en.href === '/en/marketplace');
+check('RU ведёт на каталог', ANNOUNCEMENT_COPY.ru.href === '/#catalog');
+check('EN ведёт на каталог', ANNOUNCEMENT_COPY.en.href === '/en/#catalog');
 check('id анонса стабилен', ANNOUNCEMENT_ID === 'marketplace_launch');
 
 /* ---------------------------- хранилища и скрипт -------------------------- */

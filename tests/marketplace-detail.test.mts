@@ -113,8 +113,10 @@ check(
 /* ----------------------------- /pricing?next ------------------------------ */
 
 const osCard = read('components/pricing/os-purchase-card.tsx');
-check('pricing renders the OS purchase card', read('app/pricing/page.tsx').includes('<OsPurchaseCard />'));
-check('EN pricing renders the OS purchase card', read('app/en/pricing/page.tsx').includes('<OsPurchaseCard />'));
+const pricingContent = read('components/pricing/agent-os-pricing.tsx');
+check('pricing renders the OS purchase card', pricingContent.includes('<OsPurchaseCard />'));
+check('EN pricing renders the OS purchase card', read('app/en/pricing/page.tsx').includes('<AgentOsPricing lang="en" />'));
+check('pricing page renders the shared content', read('app/pricing/page.tsx').includes('<AgentOsPricing lang="ru" />'));
 check('OS card reads next', osCard.includes("searchParams.get('next')"));
 check('OS card rejects open redirects', osCard.includes("raw.startsWith('//')"));
 check('OS card redirects after payment', osCard.includes('onCompleted={() => router.push(next)}'));
@@ -125,6 +127,13 @@ check(
   card.includes('href={href}') && card.includes('`${base}/agents/${product.slug}`'),
 );
 check('catalog card handles bundles', card.includes('`${base}/bundles/${product.slug}`'));
+
+const homeJsonLd = read('components/seo/catalog-json-ld.tsx');
+check('home renders catalog ItemList JSON-LD', read('app/page.tsx').includes('<CatalogJsonLd'));
+check('EN home renders catalog ItemList JSON-LD', read('app/en/page.tsx').includes('<CatalogJsonLd'));
+check('catalog JSON-LD is an ItemList', homeJsonLd.includes("'@type': 'ItemList'"));
+check('catalog JSON-LD links product pages', homeJsonLd.includes('/agents/${item.slug}') || homeJsonLd.includes("'/agents'"));
+check('catalog JSON-LD uses AggregateOffer', homeJsonLd.includes('AggregateOffer'));
 
 const rules = positioningRedirects();
 const bySource = new Map(rules.map((rule: { source: string }) => [rule.source, rule]));

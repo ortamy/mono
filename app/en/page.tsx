@@ -22,11 +22,13 @@ import FeaturedAgents from '@/components/marketplace/featured-agents';
 import CatalogBrowser from '@/components/marketplace/catalog-browser';
 import ProductTiers from '@/components/home/product-tiers';
 import { FaqJsonLd } from '@/components/seo/json-ld';
+import { CatalogJsonLd } from '@/components/seo/catalog-json-ld';
 import Beam from '@/components/ui/motion/beam';
 import Reveal from '@/components/ui/motion/reveal';
 import SpotlightCard from '@/components/ui/motion/spotlight-card';
 import { AEO_AUDIT_PROOF } from '@/data/ai-audit';
 import { buildMetadata } from '@/lib/meta';
+import { listCatalog } from '@/lib/marketplace/catalog';
 import { TELEGRAM } from '@/lib/header-nav';
 import { loadDataJSON } from '@/lib/content';
 import { cn } from '@/lib/utils';
@@ -91,7 +93,8 @@ function SectionHead({ id, label, title, lead }: { id?: string; label: string; t
   );
 }
 
-export default function EnHomePage() {
+export default async function EnHomePage() {
+  const catalog = await listCatalog().catch(() => []);
   // Пять первых кейсов — те же, что на русской главной; подписи английские.
   const cases = getAgentCases('en').slice(0, 5);
   const marketAverage = AEO_AUDIT_PROOF.calibration.averageScore;
@@ -514,6 +517,7 @@ export default function EnHomePage() {
             </div>
 
             <FaqJsonLd items={site.faq.items} id="mono-faq-jsonld-en" />
+      <CatalogJsonLd products={catalog} lang="en" />
           </div>
         </section>
 

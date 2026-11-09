@@ -10,7 +10,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { DEV_PAGES } from '../lib/dev-pages.ts';
 import { sectionMeta, normalizePath, SECTION_ROUTES } from '../lib/sections.ts';
 import { ctaFor, navGroups, sectionLinks, topLinks } from '../lib/header-nav.ts';
-import { OFFER_LADDER } from '../data/offers.ts';
 import { segmentCopy } from '../components/segment-hub/copy.ts';
 
 let pass = 0;
@@ -159,7 +158,7 @@ check(
 check(
   'small business column leads with AI Audience then the four SMB products and the marketplace',
   ru[0].links.map((l) => l.href).join() ===
-    '/ai-audience,/concierge,/voice,/ai-search,/ai-agents,/marketplace,/for-small-business',
+    '/ai-audience,/concierge,/voice,/ai-search,/ai-agents,/#catalog,/for-small-business',
   ru[0].links.map((l) => l.href).join(),
 );
 check(
@@ -323,7 +322,7 @@ check(
 check(
   'EN small business column leads with AI Audience then the four SMB products and the marketplace',
   en[0].links.map((l) => l.href).join() ===
-    '/en/ai-audience,/en/concierge,/en/voice,/en/ai-search,/en/ai-agents,/en/marketplace,/en/for-small-business',
+    '/en/ai-audience,/en/concierge,/en/voice,/en/ai-search,/en/ai-agents,/en/#catalog,/en/for-small-business',
   en[0].links.map((l) => l.href).join(),
 );
 check(
@@ -398,7 +397,7 @@ check(
 );
 check(
   'EN menu links the EN product pages',
-  ['/en/concierge', '/en/ai-agents', '/en/voice', '/en/enterprise', '/en/enterprise-os', '/en/agent-os', '/en/ai-audience', '/en/marketplace'].every(
+  ['/en/concierge', '/en/ai-agents', '/en/voice', '/en/enterprise', '/en/enterprise-os', '/en/agent-os', '/en/ai-audience', '/en/#catalog'].every(
     (href) => enLinks.some((l) => l.href === href),
   ),
 );
@@ -453,9 +452,7 @@ check(
 // поэтому для них проверяется контент, а не файл маршрута.
 const DEMO_LINK = /^\/demo\/([a-z0-9][a-z0-9-]*)\/?$/i;
 const menuHrefs = [...new Set([...ru, ...en].flatMap((g) => g.links).map((l) => l.href))];
-const redirectedHrefs = new Set(['/marketplace', '/en/marketplace']);
 const unresolved = menuHrefs.filter((href) => {
-  if (redirectedHrefs.has(href)) return false;
   const demo = href.match(DEMO_LINK);
   if (demo) return !(exists(`app/demo/${demo[1]}/page.tsx`) || exists(`content/demos/${demo[1]}.json`));
   return !exists(pageFileFor(href));
@@ -819,13 +816,13 @@ check(
 // обычная ссылка в «Маркетплейсе» (подвал статусы не печатает).
 check(
   'menu links the agent store without a status badge',
-  ru[0].links.some((l) => l.href === '/marketplace' && !l.badge) &&
-    en[0].links.some((l) => l.href === '/en/marketplace' && !l.badge),
+  ru[0].links.some((l) => l.href === '/#catalog' && !l.badge) &&
+    en[0].links.some((l) => l.href === '/en/#catalog' && !l.badge),
 );
 check(
   'footer puts Marketplace in the marketplace column',
-  footerColumn('Маркетплейс').includes("href: '/marketplace'") &&
-    footerColumn('Marketplace').includes("href: '/en/marketplace'"),
+  footerColumn('Маркетплейс').includes("href: '/#catalog'") &&
+    footerColumn('Marketplace').includes("href: '/en/#catalog'"),
 );
 // Юридические документы вынесены в нижнюю панель: отдельной колонки «Ресурсы»
 // больше нет, но ссылки обязаны остаться.
@@ -845,7 +842,7 @@ check(
     '/agent-os',
     '/enterprise-os',
     '/enterprise',
-    '/marketplace',
+    '/#catalog',
   ].every((href) => footerSrc.includes(`href: '${href}'`)),
 );
 // Снятая заглушка не должна вернуться в подвал: продукт теперь Agent OS, и
@@ -865,7 +862,7 @@ check(
     '/en/enterprise-os',
     '/en/enterprise',
     '/en/ai-audience',
-    '/en/marketplace',
+    '/en/#catalog',
   ].every((href) => footerSrc.includes(`href: '${href}'`)),
 );
 // AI Audience — один продукт, один вход: раньше он стоял в трёх колонках и
@@ -988,65 +985,42 @@ check(
   read('components/segment-hub/segment-hub.tsx').includes('key={item.title}'),
 );
 
-/* ---------------------- тарифы: три уровня бизнеса ------------------------ */
+/* ------------------------- тарифы: Agent OS ------------------------------- */
 
-// /pricing после смены стратегии продаёт три уровня из data/offers.ts, а не
-// виджет-подписки $49/$99/$199. Проверяем источник, метаданные и то, что
-// старые карточки не вернулись: страница обязана рендерить каталог, а не
-// дублировать цифры, иначе цена снова начнёт расходиться с лестницей.
+// /pricing больше не продаёт студийную лестницу: основной продукт — Agent OS
+// $29/мес. Страницы тонкие, общий контент — components/pricing/agent-os-pricing.
 const ruPricing = read('app/pricing/page.tsx');
 const enPricing = read('app/en/pricing/page.tsx');
+const pricingContent = read('components/pricing/agent-os-pricing.tsx');
 check(
-  'pricing pages read the shared offer ladder',
-  ruPricing.includes("from '@/data/offers'") && enPricing.includes("from '@/data/offers'"),
+  'pricing pages render the shared Agent OS pricing',
+  ruPricing.includes('<AgentOsPricing lang="ru" />') &&
+    enPricing.includes('<AgentOsPricing lang="en" />'),
 );
 check(
-  'RU pricing renders every tier from the ladder',
-  ruPricing.includes('OFFER_LADDER.ru') && ruPricing.includes('copy.tiers.map'),
+  'pricing keeps the OS price and credit pool',
+  pricingContent.includes('$29') && pricingContent.includes('1000'),
 );
 check(
-  'EN pricing renders every tier from the ladder',
-  enPricing.includes('OFFER_LADDER.en') && enPricing.includes('copy.tiers.map'),
+  'pricing keeps a catalog CTA',
+  pricingContent.includes("catalogHref: '/#catalog'") &&
+    pricingContent.includes("catalogHref: '/en/#catalog'"),
 );
 check(
-  'the offer ladder keeps three tiers for both locales',
-  OFFER_LADDER.ru.tiers.length === 3 && OFFER_LADDER.en.tiers.length === 3,
-  `${OFFER_LADDER.ru.tiers.length}/${OFFER_LADDER.en.tiers.length}`,
+  'pricing drops the high-ticket studio ladder',
+  !ruPricing.includes('OFFER_LADDER') &&
+    !enPricing.includes('OFFER_LADDER') &&
+    !/\$5,000|\$100,000/.test(ruPricing) &&
+    !/\$5,000|\$100,000/.test(enPricing),
 );
 check(
-  'pricing drops the widget subscription cards',
-  !ruPricing.includes('WIDGET_PLANS') &&
-    !enPricing.includes('WIDGET_PLANS') &&
-    !/\$49|\$99|\$199/.test(ruPricing) &&
-    !/\$49|\$99|\$199/.test(enPricing),
+  'pricing title sells Agent OS',
+  ruPricing.includes('Agent OS') && enPricing.includes('Agent OS'),
 );
 check(
-  'pricing title sells business solutions, not a concierge plan',
-  ruPricing.includes('Тарифы и решения для бизнеса') &&
-    enPricing.includes('Pricing and Solutions for Business'),
-);
-check(
-  'pricing keeps the invoice and activation sections',
-  ruPricing.includes('Оплата') &&
-    ruPricing.includes('Как подключить') &&
-    enPricing.includes('Payment') &&
-    enPricing.includes('How to subscribe'),
-);
-check(
-  'pricing copy names the new entry prices',
-  /\$1,000/.test(ruPricing) &&
-    /\$300/.test(ruPricing) &&
-    /\$5,000/.test(ruPricing) &&
-    /\$100,000/.test(ruPricing) &&
-    /\$1,000/.test(enPricing) &&
-    /\$300/.test(enPricing) &&
-    /\$5,000/.test(enPricing) &&
-    /\$100,000/.test(enPricing),
-);
-check(
-  'pricing CTAs resolve to real pages',
-  OFFER_LADDER.ru.tiers.every((tier) => exists(pageFileFor(tier.href))) &&
-    OFFER_LADDER.en.tiers.every((tier) => exists(pageFileFor(tier.href))),
+  'pricing keeps the invoice/contact block',
+  pricingContent.includes('Нужно внедрение под ключ?') &&
+    pricingContent.includes('Need a turnkey implementation?'),
 );
 
 /* --------------------------- главная: «Для кого» --------------------------- */

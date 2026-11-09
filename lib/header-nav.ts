@@ -138,7 +138,7 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // Agent Marketplace — витрина готовых агентов. Бейджа «Waitlist» больше
         // нет: каталог открыт, восемь товаров опубликованы, а лист ожидания
         // удалён со страницы. Отсутствие бейджа по правилу 5 значит «готово».
-        { label: 'Магазин агентов', href: '/marketplace' },
+        { label: 'Магазин агентов', href: '/#catalog' },
         // «Все решения» — вход в сегментный хаб /for-small-business (бывший
         // /solutions). Строка осталась только здесь: в среднем и крупном
         // сегментах ту же роль играет первая строка «ИИ-консалтинг».
@@ -260,7 +260,7 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         { label: 'Agent Development', href: '/en/ai-agents' },
         // Agent store: the catalogue is live with eight products and the
         // waitlist is gone, so there is no badge — by rule 5 that means "ready".
-        { label: 'Agent store', href: '/en/marketplace' },
+        { label: 'Agent store', href: '/en/#catalog' },
         // "All solutions" opens the segment hub /en/for-small-business (the
         // former /en/solutions). Only SMB keeps this row: in the other two
         // columns the first row already is the hub.
