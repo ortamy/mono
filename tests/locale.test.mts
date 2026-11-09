@@ -143,10 +143,11 @@ try {
     // AI Audience — продуктовая пара RU ↔ EN, как /ai-agents/clinics-hotels и /ai-search.
     ['/ai-audience/', '/en/ai-audience/'],
     ['/ai-audience', '/en/ai-audience/'],
-    // Agent Marketplace — smoke-test лендинг с EN-двойником: переключатель
-    // остаётся на той же странице, а не уводит на заглушку.
-    ['/marketplace/', '/en/marketplace/'],
-    ['/marketplace', '/en/marketplace/'],
+    // Каталог агентов — самостоятельная пара RU ↔ EN: переключатель остаётся
+    // на той же странице, включая детальные карточки /agents/<slug>.
+    ['/agents/', '/en/agents/'],
+    ['/agents', '/en/agents/'],
+    ['/agents/ax-designer/', '/en/agents/ax-designer/'],
     // Хаб решений заменил пару /system ↔ /en/system: переключатель с /for-small-business/
     // ведёт на английский хаб, а не на заглушку.
     ['/for-small-business/', '/en/for-small-business/'],

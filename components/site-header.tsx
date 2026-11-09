@@ -154,8 +154,10 @@ function BarNav({
     <nav ref={rootRef} aria-label={label} className="hidden items-center gap-0.5 lg:flex">
       {items.map((item) => {
         if (!item.links) {
-          const active =
-            item.id === 'store' ? current === '/' || current === '/en' : isActive(item.href ?? '');
+          // Магазин теперь ведёт на собственную страницу каталога /agents, а не
+          // на главную с якорем #catalog, поэтому активное состояние считается
+          // по обычному совпадению маршрута — без особой ветки для «/».
+          const active = isActive(item.href ?? '');
           return (
             <Link
               key={item.id}

@@ -152,16 +152,32 @@ const expectMoved = (source: string, destination: string) => {
   check(`positioning: ${source} is 301`, status === 301, String(status));
 };
 
-expectMoved('/marketplace', '/');
-expectMoved('/marketplace/', '/');
-expectMoved('/en/marketplace', '/en/');
-expectMoved('/en/marketplace/', '/en/');
+// Шаг 7: полный каталог переехал с главной на `/agents`, поэтому старый
+// `/marketplace` ведёт в каталог. Голые `/agents` и `/en/agents` — настоящие
+// роуты (app/agents/page.tsx и app/en/agents/page.tsx) и редиректить их
+// нельзя: next.config проверяет redirects раньше файловой системы, и правило
+// перехватило бы страницу.
+expectMoved('/marketplace', '/agents/');
+expectMoved('/marketplace/', '/agents/');
+expectMoved('/en/marketplace', '/en/agents/');
+expectMoved('/en/marketplace/', '/en/agents/');
 
-expectMoved('/agents', '/');
-expectMoved('/agents/', '/');
+check(
+  'no redirect swallows the /agents catalog page',
+  !positionedBySource.has('/agents') &&
+    !positionedBySource.has('/agents/') &&
+    !positionedBySource.has('/en/agents') &&
+    !positionedBySource.has('/en/agents/') &&
+    !positionedBySource.has('/agents/:path*') &&
+    !positionedBySource.has('/en/agents/:path*'),
+  positioned
+    .filter((r) => ['/agents', '/agents/', '/en/agents', '/en/agents/'].includes(String(r.source)))
+    .map((r) => r.source)
+    .join(' '),
+);
+
 expectMoved('/agents/work/:path*', '/ai-agents/work/:path*');
 expectMoved('/agents/pipeline', '/ai-agents/pipeline/');
-expectMoved('/en/agents', '/en/');
 expectMoved('/en/agents/work/:path*', '/en/ai-agents/work/:path*');
 expectMoved('/ka/agents', '/ka/ai-agents/');
 expectMoved('/agentic', '/ai-agents/clinics-hotels/');

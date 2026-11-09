@@ -433,9 +433,9 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
     },
     landing: {
       eyebrow: '/ Готовые агенты',
-      title: 'Магазин AI-агентов',
-      lead: 'Готовые агенты вместо разработки с нуля: аудит сайта под AI-агентов, AEO-видимость, соответствие требованиям, поддержка, продажи и HR-аутрич.',
-      cta: 'В магазин',
+      title: 'Топовые агенты',
+      lead: 'Три агента, которых покупают чаще всего. Полный каталог с фильтрами и поиском — на отдельной странице.',
+      cta: 'Все агенты',
       note: 'Standard — от $49 в месяц. Mindful и Super Smart — апгрейд по запросу.',
     },
     request: {
@@ -780,9 +780,9 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
     },
     landing: {
       eyebrow: '/ Ready-made agents',
-      title: 'AI agent store',
-      lead: 'Ready-made agents instead of building from scratch: an AI-agent site audit, AEO visibility, compliance, support quality, sales outreach and HR outreach.',
-      cta: 'Open store',
+      title: 'Top agents',
+      lead: 'Three agents businesses buy most. The full catalog with filters and search lives on its own page.',
+      cta: 'All agents',
       note: 'Standard from $49 a month. Mindful and Super Smart by request.',
     },
     request: {

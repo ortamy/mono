@@ -229,7 +229,7 @@ export default function RequestForm({
         className="mt-4 inline-flex h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-4 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:cursor-wait disabled:opacity-60 sm:w-auto"
       >
         {status === 'sending' ? (
-          <ThinkingOrb state="working" size={20} label="Загрузка" />
+          <ThinkingOrb state="working" size={20} label={copy.sending} />
         ) : (
           <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
         )}

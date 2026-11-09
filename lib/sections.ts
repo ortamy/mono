@@ -109,11 +109,11 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // пропадал бы раздел и страница выглядела бы «чужой».
   ['/en/ai-audience', { label: 'ai-audience', tone: 'light' }],
   ['/ai-audience', { label: 'ai-audience', tone: 'light' }],
-  // /marketplace — Agent Marketplace (smoke test): витрина готовых агентов с
-  // листом ожидания. Пара RU ↔ EN подписана одинаково, иначе на EN-копии в
-  // логотипе пропадал бы раздел. Тон светлый — как у остальных лендингов.
-  ['/en/marketplace', { label: 'marketplace', tone: 'light' }],
-  ['/marketplace', { label: 'marketplace', tone: 'light' }],
+  // /agents — каталог готовых AI-агентов (бывший блок на главной, бывший
+  // /marketplace). Пара RU ↔ EN подписана одинаково, иначе на EN-копии в
+  // логотипе пропадал бы раздел. Тон светлый, как у остальных витрин.
+  ['/en/agents', { label: 'agents', tone: 'light' }],
+  ['/agents', { label: 'agents', tone: 'light' }],
   // Сегментные хабы. 2026-11-05 единый /solutions разделён по размеру бизнеса:
   // у каждого сегмента свой хаб, и он же — вход в свою колонку меню.
   // /for-small-business — сайт с AI-консьержем и лестница уровней (бывший

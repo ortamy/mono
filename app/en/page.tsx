@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Suspense } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -19,16 +18,13 @@ import SiteFooter from '@/components/site-footer';
 import AuditWidget from '@/components/lead-gen/audit-widget';
 import FounderBlock from '@/components/marketing/founder-block';
 import FeaturedAgents from '@/components/marketplace/featured-agents';
-import CatalogBrowser from '@/components/marketplace/catalog-browser';
 import ProductTiers from '@/components/home/product-tiers';
 import { FaqJsonLd } from '@/components/seo/json-ld';
-import { CatalogJsonLd } from '@/components/seo/catalog-json-ld';
 import Beam from '@/components/ui/motion/beam';
 import Reveal from '@/components/ui/motion/reveal';
 import SpotlightCard from '@/components/ui/motion/spotlight-card';
 import { AEO_AUDIT_PROOF } from '@/data/ai-audit';
 import { buildMetadata } from '@/lib/meta';
-import { listCatalog } from '@/lib/marketplace/catalog';
 import { TELEGRAM } from '@/lib/header-nav';
 import { loadDataJSON } from '@/lib/content';
 import { cn } from '@/lib/utils';
@@ -77,6 +73,13 @@ export const metadata: Metadata = buildMetadata({
 const CTA_LIFT = 'transition duration-200 motion-safe:hover:-translate-y-0.5';
 const CARD_LIFT = 'transition duration-200 motion-safe:hover:-translate-y-1';
 
+/**
+ * Label of the large catalog CTA, approved by the client word for word. Regular
+ * buttons stay within two words (docs/ui/RULES.md §1); this is the same narrow
+ * content exception as on the RU home page, kept in one place on purpose.
+ */
+const CATALOG_CTA = 'Browse all agents';
+
 /** Шапка секции: тот же ритм, что на русской главной. */
 function SectionHead({ id, label, title, lead }: { id?: string; label: string; title: string; lead?: string }) {
   return (
@@ -93,8 +96,7 @@ function SectionHead({ id, label, title, lead }: { id?: string; label: string; t
   );
 }
 
-export default async function EnHomePage() {
-  const catalog = await listCatalog().catch(() => []);
+export default function EnHomePage() {
   // Пять первых кейсов — те же, что на русской главной; подписи английские.
   const cases = getAgentCases('en').slice(0, 5);
   const marketAverage = AEO_AUDIT_PROOF.calibration.averageScore;
@@ -340,17 +342,16 @@ export default async function EnHomePage() {
                     </Link>
                   </div>
 
-                  {/* Plain server-rendered link to the storefront: the menu and
+                  {/* Plain server-rendered link to the catalogue: the menu and
                       the FeaturedAgents cards are JS-driven, and answer engines
-                      must see the catalog anchor without running JS. */}
+                      must see the catalog path without running JS. */}
                   <p className="mt-6 text-[13px] leading-[1.6] text-agentos-muted">
-                    Need a ready-made agent instead of a custom build? Browse the catalog with prices and
-                    checkout in the{' '}
+                    Need a ready-made agent instead of a custom build? Prices and checkout live in the{' '}
                     <Link
-                      href="#catalog"
+                      href="/en/agents"
                       className="font-medium text-agentos-ink underline underline-offset-4 hover:text-agentos-graphite"
                     >
-                      agent store
+                      agent catalog
                     </Link>
                     .
                   </p>
@@ -398,12 +399,36 @@ export default async function EnHomePage() {
         {/* READY-MADE AGENTS — the marketplace shelf on the home page. Three
             cards from the public catalogue API; not glass, the home page already
             has one glass panel in the hero. */}
-        <FeaturedAgents lang="en" />
+        <FeaturedAgents lang="en" limit={3} showCta={false} />
 
-        {/* Full catalog lives on the home page: /en/marketplace 301s here. */}
-        <Suspense fallback={<div className="border-b border-agentos-line py-20" />}>
-          <CatalogBrowser lang="en" />
-        </Suspense>
+        {/* CATALOG — one large CTA to the dedicated page: the full catalog with
+            search, filters and prices lives on /en/agents, not on the home page.
+            Only one filled CTA on the section. */}
+        <section aria-labelledby="catalog-cta-title" className="border-b border-agentos-line">
+          <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
+            <Reveal>
+              <SectionHead
+                id="catalog-cta-title"
+                label="/ Catalog"
+                title="All agents"
+                lead="The full catalog with search, filters and prices"
+              />
+            </Reveal>
+
+            <Reveal delay={0.06} className="mt-8">
+              <Link
+                href="/en/agents"
+                className={cn(
+                  'inline-flex h-14 items-center justify-center gap-2 whitespace-nowrap rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-agentos-inverseInk hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg sm:h-16 sm:px-8 sm:text-[17px]',
+                  CTA_LIFT,
+                )}
+              >
+                {CATALOG_CTA}
+                <ArrowRight size={18} strokeWidth={1.7} aria-hidden="true" />
+              </Link>
+            </Reveal>
+          </div>
+        </section>
 
         {/* УРОВНИ АВТОМАТИЗАЦИИ — три продукта (SMB / Mid-Market / Enterprise)
             сразу после AI-консьержа, как на русской главной: клиент сам
@@ -517,7 +542,6 @@ export default async function EnHomePage() {
             </div>
 
             <FaqJsonLd items={site.faq.items} id="mono-faq-jsonld-en" />
-      <CatalogJsonLd products={catalog} lang="en" />
           </div>
         </section>
 

@@ -384,8 +384,37 @@ check(
 );
 check('catalog aborts the request on unmount', browser.includes('AbortController') && browser.includes('controller.abort()'));
 
+// Витрина на главной: три карточки, дедупликация по id и ссылка на детальную.
+// Полный каталог живёт на /agents, поэтому CTA блока ведёт на страницу, а не на
+// якорь главной.
+const featured = read('components/marketplace/featured-agents.tsx');
+check(
+  'featured agents dedupe products by id',
+  featured.includes('dedupeById(') && featured.includes('new Set'),
+);
+check(
+  'featured agents slice the list to the limit prop',
+  featured.includes('limit = 3') && featured.includes('.slice(0, limit)'),
+);
+check(
+  'featured skeleton follows the limit',
+  featured.includes('length: limit'),
+);
+check(
+  'featured cards open the agent detail page',
+  featured.includes('/agents/${slug}') && featured.includes("lang === 'en' ? '/en' : ''"),
+);
+check(
+  'featured CTA points at the catalog page, not the home anchor',
+  featured.includes("lang === 'en' ? '/en/agents' : '/agents'") && !featured.includes('/#catalog'),
+);
+check(
+  'featured block can hide its CTA on the home page',
+  featured.includes('showCta = true') && featured.includes('showCta &&'),
+);
+
 // Hero и статический fallback каталога удалены вместе с /marketplace:
-// каталог теперь живёт на главной, а hero-секция не нужна.
+// полная сетка живёт на /agents, а не на главной, поэтому hero-секция не нужна.
 check('hero component is deleted', !exists('components/marketplace/marketplace-hero.tsx'));
 check('hero search island is deleted', !exists('components/marketplace/marketplace-hero-search.tsx'));
 check('catalog fallback is deleted', !exists('components/marketplace/catalog-fallback.tsx'));
@@ -527,11 +556,24 @@ check('usage counter is fail-open (null, not throw)', usageSrc.includes('return 
 
 /* -------------------------------- страницы -------------------------------- */
 
-// /marketplace удалён: витрина слилась с главной, оба адреса — 301.
+// /marketplace удалён: оба адреса — 301 на каталог /agents. Главная показывает
+// только «топовых» агентов, полная сетка рендерится на страницах каталога.
 check('marketplace page is deleted', !exists('app/marketplace/page.tsx'));
 check('EN marketplace page is deleted', !exists('app/en/marketplace/page.tsx'));
-check('home renders the catalog', read('app/page.tsx').includes('<CatalogBrowser lang="ru" />'));
-check('EN home renders the catalog', read('app/en/page.tsx').includes('<CatalogBrowser lang="en" />'));
+check('RU catalog page exists', exists('app/agents/page.tsx'));
+check('EN catalog page exists', exists('app/en/agents/page.tsx'));
+check(
+  'RU catalog page renders the catalog',
+  exists('app/agents/page.tsx') && read('app/agents/page.tsx').includes('<CatalogBrowser lang="ru" />'),
+);
+check(
+  'EN catalog page renders the catalog',
+  exists('app/en/agents/page.tsx') && read('app/en/agents/page.tsx').includes('<CatalogBrowser lang="en" />'),
+);
+check(
+  'home pages no longer render the full catalog',
+  !read('app/page.tsx').includes('<CatalogBrowser') && !read('app/en/page.tsx').includes('<CatalogBrowser'),
+);
 
 check('obsolete smoke-test landing is deleted', !exists('components/marketplace/landing.tsx'));
 check('obsolete catalog hero is deleted', !exists('components/marketplace/catalog-hero.tsx'));

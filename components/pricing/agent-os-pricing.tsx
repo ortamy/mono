@@ -53,7 +53,7 @@ const COPY = {
     enterpriseTitle: 'Нужно внедрение под ключ?',
     enterpriseText: 'Интеграция с CRM, кастомные агенты и SLA — отдельный проект. Напишите, обсудим состав и смету.',
     enterpriseCta: 'Обсудить',
-    catalogHref: '/#catalog',
+    catalogHref: '/agents',
     contactUrl: 'https://t.me/mono_supporty',
   },
   en: {
@@ -92,7 +92,7 @@ const COPY = {
     enterpriseTitle: 'Need a turnkey implementation?',
     enterpriseText: 'CRM integration, custom agents and an SLA are a separate project. Write to us to scope it.',
     enterpriseCta: 'Discuss',
-    catalogHref: '/en/#catalog',
+    catalogHref: '/en/agents',
     contactUrl: 'https://t.me/mono_supporty',
   },
 } as const;

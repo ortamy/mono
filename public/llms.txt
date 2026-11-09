@@ -1,21 +1,21 @@
 # mono.
 
-> mono. — студия AI-решений из Тбилиси: AI-агенты, AI-консьерж и сайты под ключ. Готовые AI-агенты с ценами и оплатой продаются в магазине: https://getmono.site/marketplace/
+> mono. — студия AI-решений из Тбилиси: AI-агенты, AI-консьерж и сайты под ключ. Готовые AI-агенты с ценами и оплатой продаются в каталоге: https://getmono.site/agents/
 
 Проектируем и внедряем AI-агентов, автоматизируем бизнес-процессы и делаем сайты, где результат считается в метриках. Работаем с малым, средним и крупным бизнесом: от готового сайта с консьержем до мульти-агентных систем с HITL и SLA. Основной язык сайта — русский, есть английская версия.
 
-## Магазин AI-агентов
+## Каталог AI-агентов
 
-- [Магазин AI-агентов](https://getmono.site/marketplace/): витрина готовых агентов — описание, цены, оплата и выдача доступа. Подписка Standard — от $49 до $199 в месяц; тарифы Mindful и Super Smart — по запросу.
-- [AX-дизайнер](https://getmono.site/marketplace/#ax-designer): проектирует контракт системы для AI-агентов — намерения, действия, состояния и ошибки. Standard — $99 в месяц.
-- [AEO-аудитор](https://getmono.site/marketplace/#aeo-auditor): проверяет, что сайт говорит AI-краулерам — JSON-LD, llms.txt, robots, sitemap и FAQ. Standard — $49 в месяц.
-- [CRO-инспектор](https://getmono.site/marketplace/#cro-inspector): показывает, где лендинг теряет заявки — оффер, CTA, доверие и визуальный шум. Standard — $149 в месяц.
-- [Legal & Compliance](https://getmono.site/marketplace/#legal-compliance): разбор GDPR, EU AI Act и 152-ФЗ, черновики Privacy Policy и DPA. Standard — $199 в месяц.
-- [Support Quality](https://getmono.site/marketplace/#support-quality): аудит ответов поддержки по базе знаний — где ответ расходится с фактами и где клиент уходит без решения. Standard — $99 в месяц.
-- [HR Lead Hunter](https://getmono.site/marketplace/#hr-lead-hunter): находит компании-цели и готовит первые сообщения для HR-аутрича. Standard — $99 в месяц.
-- [Контент-агент](https://getmono.site/marketplace/#content-agent): контент-план, посты под три сегмента и черновики кейсов по фактам базы знаний. Standard — $79 в месяц.
-- [Research-агент](https://getmono.site/marketplace/#research-agent): карта конкурентов — цены, позиционирование и незанятые места в оффере. Standard — $149 в месяц.
-- [Sales Outreach](https://getmono.site/marketplace/#sales-outreach): квалификация входящих заявок по ICP и черновики первых ответов. Standard — $149 в месяц.
+- [Каталог AI-агентов](https://getmono.site/agents/): витрина готовых агентов — описание, цены, оплата и выдача доступа. Подписка Standard — от $49 до $199 в месяц; тарифы Mindful и Super Smart — по запросу.
+- [AX-дизайнер](https://getmono.site/agents/ax-designer/): проектирует контракт системы для AI-агентов — намерения, действия, состояния и ошибки. Standard — $99 в месяц.
+- [AEO-аудитор](https://getmono.site/agents/aeo-auditor/): проверяет, что сайт говорит AI-краулерам — JSON-LD, llms.txt, robots, sitemap и FAQ. Standard — $49 в месяц.
+- [CRO-инспектор](https://getmono.site/agents/cro-inspector/): показывает, где лендинг теряет заявки — оффер, CTA, доверие и визуальный шум. Standard — $149 в месяц.
+- [Legal & Compliance](https://getmono.site/agents/legal-compliance/): разбор GDPR, EU AI Act и 152-ФЗ, черновики Privacy Policy и DPA. Standard — $199 в месяц.
+- [Support Quality](https://getmono.site/agents/support-quality/): аудит ответов поддержки по базе знаний — где ответ расходится с фактами и где клиент уходит без решения. Standard — $99 в месяц.
+- [HR Lead Hunter](https://getmono.site/agents/hr-lead-hunter/): находит компании-цели и готовит первые сообщения для HR-аутрича. Standard — $99 в месяц.
+- [Контент-агент](https://getmono.site/agents/content-agent/): контент-план, посты под три сегмента и черновики кейсов по фактам базы знаний. Standard — $79 в месяц.
+- [Research-агент](https://getmono.site/agents/research-agent/): карта конкурентов — цены, позиционирование и незанятые места в оффере. Standard — $149 в месяц.
+- [Sales Outreach](https://getmono.site/agents/sales-outreach/): квалификация входящих заявок по ICP и черновики первых ответов. Standard — $149 в месяц.
 
 ## Страницы
 

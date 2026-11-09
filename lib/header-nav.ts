@@ -142,7 +142,9 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // Agent Marketplace — витрина готовых агентов. Бейджа «Waitlist» больше
         // нет: каталог открыт, восемь товаров опубликованы, а лист ожидания
         // удалён со страницы. Отсутствие бейджа по правилу 5 значит «готово».
-        { label: 'Магазин агентов', href: '/#catalog' },
+        // Каталог живёт на собственном маршруте /agents (раньше — на главной
+        // под якорем #catalog), поэтому ссылка ведёт туда.
+        { label: 'Магазин агентов', href: '/agents' },
         // «Все решения» — вход в сегментный хаб /for-small-business (бывший
         // /solutions). Строка осталась только здесь: в среднем и крупном
         // сегментах ту же роль играет первая строка «ИИ-консалтинг».
@@ -269,7 +271,9 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         { label: 'Agent Development', href: '/en/ai-agents' },
         // Agent store: the catalogue is live with eight products and the
         // waitlist is gone, so there is no badge — by rule 5 that means "ready".
-        { label: 'Agent store', href: '/en/#catalog' },
+        // The catalogue itself lives at /en/agents (it used to be the
+        // home-page #catalog anchor), so the link points at the page.
+        { label: 'Agent store', href: '/en/agents' },
         // "All solutions" opens the segment hub /en/for-small-business (the
         // former /en/solutions). Only SMB keeps this row: in the other two
         // columns the first row already is the hub.
@@ -436,7 +440,9 @@ export function barNav(lang: Lang): BarNavItem[] {
     {
       id: 'store',
       label: copy.marketplace,
-      href: lang === 'en' ? '/en/#catalog' : '/#catalog',
+      // Каталог — отдельная страница /agents, а не якорь на главной: раньше
+      // «Магазин» вёл на /#catalog, и адрес каталога зависел от домашней секции.
+      href: lang === 'en' ? '/en/agents' : '/agents',
     },
     {
       id: 'agentOs',

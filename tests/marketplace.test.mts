@@ -9,6 +9,7 @@
 //  - подписи кнопок не длиннее двух слов (словарь скрипт check:buttons не видит).
 import { existsSync, readFileSync } from 'node:fs';
 import { marketplaceCopy } from '../components/marketplace/copy.ts';
+import { positioningRedirects } from '../lib/agents-redirects.mjs';
 import { barNav, navGroups } from '../lib/header-nav.ts';
 import { sectionMeta } from '../lib/sections.ts';
 import { switchLocalePath } from '../lib/locale.ts';
@@ -25,12 +26,35 @@ const exists = (rel: string) => existsSync(new URL(`../${rel}`, import.meta.url)
 
 /* ------------------------------- страницы -------------------------------- */
 
-// Витрина слилась с главной: страниц /marketplace больше нет, оба адреса
-// обслуживает 301 из lib/agents-redirects.mjs, а каталог рендерится на `/`.
+// Полный каталог переехал с главной на собственный маршрут: на главной остаются
+// три «топовых» карточки и большой CTA, а сетка с поиском и фильтрами живёт на
+// /agents. Обе страницы каталога — настоящие (не редиректы).
 check('RU marketplace page is deleted', !exists('app/marketplace/page.tsx'));
 check('EN marketplace page is deleted', !exists('app/en/marketplace/page.tsx'));
-check('home renders the catalog', read('app/page.tsx').includes('<CatalogBrowser lang="ru" />'));
-check('EN home renders the catalog', read('app/en/page.tsx').includes('<CatalogBrowser lang="en" />'));
+check('RU catalog page exists', exists('app/agents/page.tsx'));
+check('EN catalog page exists', exists('app/en/agents/page.tsx'));
+check(
+  'RU catalog page renders the catalog',
+  exists('app/agents/page.tsx') && read('app/agents/page.tsx').includes('<CatalogBrowser lang="ru" />'),
+);
+check(
+  'EN catalog page renders the catalog',
+  exists('app/en/agents/page.tsx') && read('app/en/agents/page.tsx').includes('<CatalogBrowser lang="en" />'),
+);
+check(
+  'home pages no longer render the full catalog',
+  !read('app/page.tsx').includes('<CatalogBrowser') && !read('app/en/page.tsx').includes('<CatalogBrowser'),
+);
+check(
+  'home renders the top three agents without the block CTA',
+  read('app/page.tsx').includes('<FeaturedAgents lang="ru" limit={3} showCta={false} />') &&
+    read('app/en/page.tsx').includes('<FeaturedAgents lang="en" limit={3} showCta={false} />'),
+);
+check(
+  'home keeps the approved catalog CTA wording as a constant',
+  read('app/page.tsx').includes("const CATALOG_CTA = 'Смотреть всех агентов'") &&
+    read('app/en/page.tsx').includes("const CATALOG_CTA = 'Browse all agents'"),
+);
 
 /* -------------------------------- словарь --------------------------------- */
 
@@ -144,37 +168,68 @@ check(
 const groupsRu = navGroups('ru');
 const groupsEn = navGroups('en');
 check(
-  'header keeps the store in the SMB column without a status badge',
-  groupsRu[0].links.some((link) => link.href === '/#catalog' && !link.badge) &&
-    groupsEn[0].links.some((link) => link.href === '/en/#catalog' && !link.badge),
+  'header keeps the catalog in the SMB column without a status badge',
+  groupsRu[0].links.some((link) => link.href === '/agents' && !link.badge) &&
+    groupsEn[0].links.some((link) => link.href === '/en/agents' && !link.badge),
 );
 check(
-  'header adds the store as the first lean bar item',
-  barNav('ru').some((item) => item.id === 'store' && item.href === '/#catalog') &&
-    barNav('en').some((item) => item.id === 'store' && item.href === '/en/#catalog') &&
+  'header adds the catalog as the first lean bar item',
+  barNav('ru').some((item) => item.id === 'store' && item.href === '/agents') &&
+    barNav('en').some((item) => item.id === 'store' && item.href === '/en/agents') &&
     read('components/site-header.tsx').includes('barNav'),
 );
 check(
-  'footer links Marketplace in the products column of both locales',
-  read('components/site-footer.tsx').includes("href: '/#catalog'") &&
-    read('components/site-footer.tsx').includes("href: '/en/#catalog'"),
+  'footer links the catalog in the products column of both locales',
+  read('components/site-footer.tsx').includes("label: 'Все агенты', href: '/agents'") &&
+    read('components/site-footer.tsx').includes("label: 'All agents', href: '/en/agents'"),
 );
 check(
-  'locale switch keeps the marketplace page in the same language',
-  switchLocalePath('/marketplace/', 'en') === '/en/marketplace/' &&
-    switchLocalePath('/en/marketplace/', 'ru') === '/marketplace/',
+  'locale switch keeps the catalog in the same language',
+  switchLocalePath('/agents/', 'en') === '/en/agents/' &&
+    switchLocalePath('/en/agents/', 'ru') === '/agents/',
 );
 check(
   'logo label names the section in both locales',
-  sectionMeta('/marketplace').label === 'marketplace' &&
-    sectionMeta('/en/marketplace').label === 'marketplace' &&
-    sectionMeta('/marketplace').tone === 'light',
+  sectionMeta('/agents').label === 'agents' &&
+    sectionMeta('/en/agents').label === 'agents' &&
+    sectionMeta('/agents').tone === 'light',
+);
+
+/* ------------------------------ редиректы ---------------------------------- */
+
+// Старый адрес витрины ведёт на каталог, а голые /agents и /en/agents — живые
+// страницы: редирект на них перехватил бы роут раньше файловой системы.
+const positioning = positioningRedirects();
+const redirectTarget = (source: string): string | undefined =>
+  positioning.find((rule) => rule.source === source)?.destination as string | undefined;
+check(
+  'old marketplace URL redirects to the catalog',
+  redirectTarget('/marketplace') === '/agents/' && redirectTarget('/marketplace/') === '/agents/',
+  String(redirectTarget('/marketplace')),
+);
+check(
+  'old EN marketplace URL redirects to the EN catalog',
+  redirectTarget('/en/marketplace') === '/en/agents/' &&
+    redirectTarget('/en/marketplace/') === '/en/agents/',
+  String(redirectTarget('/en/marketplace')),
+);
+check(
+  'bare /agents is a real page, not a redirect',
+  !positioning.some((rule) => rule.source === '/agents' || rule.source === '/agents/'),
+);
+check(
+  'bare /en/agents is a real page, not a redirect',
+  !positioning.some((rule) => rule.source === '/en/agents' || rule.source === '/en/agents/'),
 );
 
 const sitemap = read('app/sitemap.ts');
 check(
-  'marketplace is not listed in the sitemap (301 → /)',
+  'marketplace is not listed in the sitemap (301 → /agents/)',
   !sitemap.includes("ru: '/marketplace'") && !sitemap.includes("en: '/en/marketplace'"),
+);
+check(
+  'catalog pair is listed in the sitemap',
+  sitemap.includes("ru: '/agents'") && sitemap.includes("en: '/en/agents'"),
 );
 check(
   'agent and bundle detail pages are listed in the sitemap',
@@ -194,8 +249,8 @@ check(
   llms.startsWith('# mono.') && llms.includes('> ') && llms.includes('## Страницы') && llms.includes('## Контакты'),
 );
 check(
-  'llms.txt links the marketplace and contacts on the canonical host',
-  llms.includes('https://getmono.site/marketplace/') &&
+  'llms.txt links the catalog and contacts on the canonical host',
+  llms.includes('https://getmono.site/agents/') &&
     llms.includes('https://t.me/mono_supporty') &&
     llms.includes('monoai_support@proton.me'),
 );
@@ -210,11 +265,11 @@ const homeRu = read('app/page.tsx');
 const homeEn = read('app/en/page.tsx');
 check(
   'RU home has a server-rendered catalog link',
-  homeRu.includes('href="#catalog"'),
+  homeRu.includes('href="/agents"'),
 );
 check(
   'EN home has a server-rendered catalog link',
-  homeEn.includes('href="#catalog"'),
+  homeEn.includes('href="/en/agents"'),
 );
 
 const jsonLd = read('components/seo/product-json-ld.tsx');

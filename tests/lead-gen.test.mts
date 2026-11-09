@@ -185,9 +185,12 @@ check(
   'the exportable report is a sales document, not a crawl log',
   AUDIT_REPORT_UI.ru.chartTitle === 'Вы vs Конкуренты' &&
     AUDIT_REPORT_UI.en.chartTitle === 'You vs Competitors' &&
-    AUDIT_REPORT_UI.ru.offer ===
-      'Верните своих клиентов из ChatGPT. Запуск под ключ за 48 часов — $199' &&
-    AUDIT_REPORT_UI.en.offer.includes('$199') &&
+    // 2026-11-09: оффер отчёта ведёт в Agent OS по подписке, а не в разовый
+    // пакет $199 — это текущая воронка из data/ai-audit.ts (source of truth).
+    // Проверка держит смысл: в отчёте продаётся продукт, а не показывается лог
+    // краулера.
+    AUDIT_REPORT_UI.ru.offer.includes('Agent OS') &&
+    AUDIT_REPORT_UI.en.offer.includes('Agent OS') &&
     !/HTTP|evidence|llms\.txt|JSON-LD|robots/i.test(
       JSON.stringify({ ru: AUDIT_REPORT_UI.ru, en: AUDIT_REPORT_UI.en }),
     ),

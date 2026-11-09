@@ -3,7 +3,7 @@
 //
 // Тест не запускает браузер: решения о показе — чистые функции, а разметка и
 // CSS проверяются по исходникам. Главные регрессии, которые он сторожит:
-//  - баннер появляется на /marketplace и дублирует CTA;
+//  - баннер появляется на странице каталога /agents и дублирует CTA;
 //  - sticky-шапка уезжает под fixed-бар, потому что top не сдвинули;
 //  - закрытие перестало сохраняться, и баннер возвращается после перезагрузки;
 //  - событие уходит без banner_id или под чужим именем.
@@ -51,18 +51,20 @@ check(
     isAnnouncementPath('/en/ai-agents/work/foo/'),
 );
 check(
-  'сам маркетплейс анонс не показывает',
-  !isAnnouncementPath('/marketplace') &&
-    !isAnnouncementPath('/marketplace/') &&
-    !isAnnouncementPath('/en/marketplace') &&
-    isMarketplacePath('/marketplace') &&
-    isMarketplacePath('/en/marketplace/'),
+  'страницы каталога анонс не показывают',
+  !isAnnouncementPath('/agents') &&
+    !isAnnouncementPath('/agents/') &&
+    !isAnnouncementPath('/agents/some-slug') &&
+    !isAnnouncementPath('/en/agents') &&
+    !isAnnouncementPath('/en/agents/foo') &&
+    isMarketplacePath('/agents') &&
+    isMarketplacePath('/en/agents/'),
 );
 check(
   'остальные страницы анонс не показывают',
   ['/pricing', '/concierge', '/agent-os', '/en/pricing', '/blog', '/ka', '/ka/ai-agents'].every(
     (path) => !isAnnouncementPath(path),
-  ),
+  ) && !isMarketplacePath('/pricing'),
 );
 check('KA исключён из анонса', announcementLang('/ka/ai-agents') === null);
 check('RU и EN распознаются', announcementLang('/ai-agents') === 'ru' && announcementLang('/en/ai-agents') === 'en');
@@ -78,7 +80,7 @@ check(
 );
 check(
   'маршрут важнее хранилищ',
-  announcementShouldShow('/marketplace', false, false) === false &&
+  announcementShouldShow('/agents', false, false) === false &&
     announcementShouldShow('/', false, false) === true,
 );
 
@@ -95,12 +97,15 @@ for (const lang of ['ru', 'en'] as const) {
   check(`${lang}: полный текст не длиннее 8 слов`, words(copy.desktop).length <= 8, String(words(copy.desktop).length));
   check(`${lang}: мобильный текст короче полного`, words(copy.mobile).length < words(copy.desktop).length);
   check(`${lang}: CTA не длиннее 2 слов`, words(copy.cta).length <= 2, copy.cta);
-  check(`${lang}: есть ссылка на витрину`, copy.href.endsWith('#catalog'));
+  check(
+    `${lang}: есть ссылка на каталог`,
+    copy.href === (lang === 'en' ? '/en/agents/' : '/agents/'),
+  );
   check(`${lang}: крестик подписан`, copy.close.trim().length > 0 && copy.label.trim().length > 0);
 }
 
-check('RU ведёт на каталог', ANNOUNCEMENT_COPY.ru.href === '/#catalog');
-check('EN ведёт на каталог', ANNOUNCEMENT_COPY.en.href === '/en/#catalog');
+check('RU ведёт на каталог', ANNOUNCEMENT_COPY.ru.href === '/agents/');
+check('EN ведёт на каталог', ANNOUNCEMENT_COPY.en.href === '/en/agents/');
 check('id анонса стабилен', ANNOUNCEMENT_ID === 'marketplace_launch');
 
 /* ---------------------------- хранилища и скрипт -------------------------- */
@@ -116,8 +121,8 @@ check(
     ANNOUNCEMENT_INIT_SCRIPT.includes('document.documentElement.setAttribute'),
 );
 check(
-  'init-скрипт скрывает анонс на маркетплейсе',
-  ANNOUNCEMENT_INIT_SCRIPT.includes("base==='/marketplace'"),
+  'init-скрипт скрывает анонс на страницах каталога',
+  ANNOUNCEMENT_INIT_SCRIPT.includes("base==='/agents'"),
 );
 check('событие смены анонса объявлено', ANNOUNCEMENT_EVENT === 'mono:announcementchange');
 

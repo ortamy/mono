@@ -40,7 +40,7 @@ export function ProductPage({
   const delivery =
     product.deliveryMode === 'assisted' ? copy.card.deliveryAssisted : copy.card.deliverySelf;
   const isEn = lang === 'en';
-  const catalogHref = isEn ? '/en' : '/';
+  const catalogHref = isEn ? '/en/agents' : '/agents';
   /**
    * Доступность способов оплаты считает сервер, а не модалка: без ключа
    * BlockBee крипто-кнопка отвечала бы 503. Серверный компонент — самое раннее

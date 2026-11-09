@@ -56,9 +56,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
    * без hreflang. Непереведённые разделы (/product, /stack, /audit, /design…)
    * в таблицу не входят — у них английской копии нет.
    *
-   * /marketplace (Agent Marketplace) входит парой `/marketplace` ↔
-   * `/en/marketplace`: с 2026-11-05 витрина снята с noindex, у неё есть
-   * серверный ItemList/Product JSON-LD, поэтому индексировать есть что.
+   * /agents (каталог агентов) входит парой `/agents` ↔ `/en/agents`: это
+   * самостоятельная e-commerce-страница с поиском, фильтрами и серверным
+   * ItemList/Product JSON-LD, поэтому индексировать есть что. Старый
+   * `/marketplace` в карту не входит — он отдаёт 301 на `/agents/`.
    */
   const TRANSLATED: Array<{
     ru: string;
@@ -67,9 +68,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: number;
   }> = [
     { ru: '/', en: '/en', changeFrequency: 'weekly', priority: 1 },
-    // Витрина слилась с главной: `/marketplace` отдаёт 301 на `/`, поэтому
-    // пары `/marketplace` ↔ `/en/marketplace` в карте больше нет. Сами товары
-    // индексируются отдельными детальными страницами — см. marketplaceEntries.
+    // Каталог агентов переехал с главной на собственную страницу: пара
+    // RU ↔ EN объявляет друг друга через hreflang, как и остальные пары.
+    // Старого `/marketplace` в карте нет: он 301-редиректит на `/agents/`.
+    { ru: '/agents', en: '/en/agents', changeFrequency: 'weekly', priority: 0.9 },
     { ru: '/concierge', en: '/en/concierge', changeFrequency: 'weekly', priority: 0.9 },
     { ru: '/pricing', en: '/en/pricing', changeFrequency: 'monthly', priority: 0.5 },
     { ru: '/ai-agents', en: '/en/ai-agents', changeFrequency: 'monthly', priority: 0.7 },

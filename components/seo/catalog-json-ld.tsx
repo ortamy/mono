@@ -3,11 +3,11 @@ import type { MarketplaceCatalogItem } from '@/lib/marketplace/types';
 import { canonicalPageUrl } from '@/lib/site';
 
 /**
- * ItemList каталога на главной.
+ * ItemList каталога на странице `/agents`.
  *
- * После слияния `/marketplace` с `/` товары живут только на главной, поэтому
- * сырой HTML главной должен перечислять live-агентов и связки: без этого
- * краулер видел бы каталог только после JS. Product/BreadcrumbList остаются на
+ * Каталог переехал с главной на собственную страницу, поэтому сырой HTML именно
+ * этой страницы должен перечислять live-агентов и связки: без этого краулер
+ * видел бы каталог только после JS. Product/BreadcrumbList остаются на
  * детальных страницах; здесь — именно список с ценами «от».
  *
  * Ноль в каталоге — «цена по запросу», а не бесплатно, поэтому в `offers`
@@ -23,13 +23,16 @@ export function CatalogJsonLd({
   const items = products.filter((item) => item.kind === 'agent' || item.kind === 'bundle');
   if (items.length === 0) return null;
 
-  const home = canonicalPageUrl(lang === 'en' ? '/en/' : '/');
+  // URL каталога, а не главной: `@id` и `url` — адрес, по которому этот список
+  // реально отдаётся. Иначе разметка объявляла бы ItemList на странице, где
+  // сетки больше нет.
+  const catalog = canonicalPageUrl(lang === 'en' ? '/en/agents/' : '/agents/');
   const data = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    '@id': `${home}#catalog`,
+    '@id': `${catalog}#catalog`,
     name: lang === 'en' ? 'AI agent catalog' : 'Каталог AI-агентов',
-    url: home,
+    url: catalog,
     numberOfItems: items.length,
     itemListOrder: 'https://schema.org/ItemListOrderAscending',
     itemListElement: items.map((item, index) => {

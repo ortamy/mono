@@ -151,14 +151,14 @@ check(
 );
 // SMB продаёт готовое: AI Audience, консьерж, голосовой AI, AI-поиск (AEO) и
 // агенты. Бейджи — статус страницы: «Бета» у голосового AI (продукт работает,
-// но ещё незрелый), «Waitlist» у маркетплейса. AI Search бейджа не имеет:
+// но ещё незрелый), магазин открыт и идёт без бейджа. AI Search бейджа не имеет:
 // /ai-search — настоящий индексируемый лендинг, а не заглушка. «ИИ-аудит»
 // открывает только SMB: с 2026-11-05 это лид-магнит малого бизнеса, а средний
 // и крупный входят через «ИИ-консалтинг».
 check(
-  'small business column leads with AI Audience then the four SMB products and the marketplace',
+  'small business column leads with AI Audience then the four SMB products and the agent store',
   ru[0].links.map((l) => l.href).join() ===
-    '/ai-audience,/concierge,/voice,/ai-search,/ai-agents,/#catalog,/for-small-business',
+    '/ai-audience,/concierge,/voice,/ai-search,/ai-agents,/agents,/for-small-business',
   ru[0].links.map((l) => l.href).join(),
 );
 check(
@@ -331,8 +331,15 @@ check(
   barRu[1].label === 'Agent OS' && barRu[1].href === '/agent-os' && !barRu[1].links,
 );
 check(
-  'bar store opens the catalogue in both locales',
-  barRu[0].href === '/#catalog' && barEn[0].href === '/en/#catalog',
+  'bar store opens the catalogue page in both locales',
+  barRu[0].href === '/agents' && barEn[0].href === '/en/agents',
+);
+// Магазин больше не ведёт на главную с якорем #catalog, поэтому активное
+// состояние пункта бара считается по обычному совпадению маршрута: особая
+// ветка «store активен на /» вернула бы подсветку главной вместо каталога.
+check(
+  'bar store active state follows its href, not the home page',
+  !headerSrc.includes("current === '/' || current === '/en'"),
 );
 check(
   'bar industries and company keep their real links',
@@ -358,9 +365,9 @@ check(
   en.map((g) => g.title).join('|'),
 );
 check(
-  'EN small business column leads with AI Audience then the four SMB products and the marketplace',
+  'EN small business column leads with AI Audience then the four SMB products and the agent store',
   en[0].links.map((l) => l.href).join() ===
-    '/en/ai-audience,/en/concierge,/en/voice,/en/ai-search,/en/ai-agents,/en/#catalog,/en/for-small-business',
+    '/en/ai-audience,/en/concierge,/en/voice,/en/ai-search,/en/ai-agents,/en/agents,/en/for-small-business',
   en[0].links.map((l) => l.href).join(),
 );
 check(
@@ -435,7 +442,7 @@ check(
 );
 check(
   'EN menu links the EN product pages',
-  ['/en/concierge', '/en/ai-agents', '/en/voice', '/en/enterprise', '/en/enterprise-os', '/en/agent-os', '/en/ai-audience', '/en/#catalog'].every(
+  ['/en/concierge', '/en/ai-agents', '/en/voice', '/en/enterprise', '/en/enterprise-os', '/en/agent-os', '/en/ai-audience', '/en/agents'].every(
     (href) => enLinks.some((l) => l.href === href),
   ),
 );
@@ -849,13 +856,13 @@ check(
 // обычная ссылка в «Маркетплейсе» (подвал статусы не печатает).
 check(
   'menu links the agent store without a status badge',
-  ru[0].links.some((l) => l.href === '/#catalog' && !l.badge) &&
-    en[0].links.some((l) => l.href === '/en/#catalog' && !l.badge),
+  ru[0].links.some((l) => l.href === '/agents' && !l.badge) &&
+    en[0].links.some((l) => l.href === '/en/agents' && !l.badge),
 );
 check(
   'footer puts Marketplace in the marketplace column',
-  footerColumn('Маркетплейс').includes("href: '/#catalog'") &&
-    footerColumn('Marketplace').includes("href: '/en/#catalog'"),
+  footerColumn('Маркетплейс').includes("href: '/agents'") &&
+    footerColumn('Marketplace').includes("href: '/en/agents'"),
 );
 // Юридические документы вынесены в нижнюю панель: отдельной колонки «Ресурсы»
 // больше нет, но ссылки обязаны остаться.
@@ -875,7 +882,7 @@ check(
     '/agent-os',
     '/enterprise-os',
     '/enterprise',
-    '/#catalog',
+    '/agents',
   ].every((href) => footerSrc.includes(`href: '${href}'`)),
 );
 // Снятая заглушка не должна вернуться в подвал: продукт теперь Agent OS, и
@@ -895,7 +902,7 @@ check(
     '/en/enterprise-os',
     '/en/enterprise',
     '/en/ai-audience',
-    '/en/#catalog',
+    '/en/agents',
   ].every((href) => footerSrc.includes(`href: '${href}'`)),
 );
 // AI Audience — один продукт, один вход: раньше он стоял в трёх колонках и
@@ -1036,8 +1043,8 @@ check(
 );
 check(
   'pricing keeps a catalog CTA',
-  pricingContent.includes("catalogHref: '/#catalog'") &&
-    pricingContent.includes("catalogHref: '/en/#catalog'"),
+  pricingContent.includes("catalogHref: '/agents'") &&
+    pricingContent.includes("catalogHref: '/en/agents'"),
 );
 check(
   'pricing drops the high-ticket studio ladder',

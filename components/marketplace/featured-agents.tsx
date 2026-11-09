@@ -11,14 +11,19 @@ import { formatUsd, lowestPrice } from '@/lib/marketplace/catalog-ui';
 import { cn } from '@/lib/utils';
 
 /**
- * Секция «Готовые агенты» на главной странице.
+ * Секция «Топовые агенты»: витрина каталога на главной и короткая полка из
+ * шести карточек там, где нужен расширенный блок.
  *
  * Данные — из публичного API каталога (`GET /api/marketplace/catalog`), а не из
- * seed: главная не должна показывать товар, который сервер уже не продаёт.
- * Три карточки — самые заметные: сперва `featured`, при их отсутствии первые из
- * ответа.
+ * seed: витрина не должна показывать товар, который сервер уже не продаёт.
+ * Порядок: сперва `featured`, затем остальные; дубли по id убираются — раньше
+ * featured-товар приходил в списке дважды и занимал слот обычного.
  *
- * Почему клиентский компонент, а не серверный: каталог уже читается витриной на
+ * Карточка ведёт на детальную страницу агента (`/agents/<slug>`), а не просто
+ * на якорь каталога: покупателю нужны тарифы и лимиты, а не ещё одна прокрутка
+ * списка. Нижняя ссылка ведёт на полный каталог с фильтрами и поиском.
+ *
+ * Почему клиентский компонент, а не серверный: каталог читается витриной на
  * клиенте, и второй путь к тем же данным (серверный `listCatalog` в лендинге)
  * дал бы две точки правды и лишнюю зависимость главной от Supabase.
  *
@@ -26,7 +31,26 @@ import { cn } from '@/lib/utils';
  * бюджет стекла — одно поле на экран (docs/ui/GLASS.md). Ошибка сети скрывает
  * секцию целиком: лендинг не должен показывать пустую полку.
  */
-export default function FeaturedAgents({ lang }: { lang: MarketplaceLang }) {
+
+/** Убирает повторный товар: featured попадает в начало, затем весь список. */
+function dedupeById(products: CatalogProductDto[]): CatalogProductDto[] {
+  const seen = new Set<string>();
+  return products.filter((product) => {
+    if (seen.has(product.id)) return false;
+    seen.add(product.id);
+    return true;
+  });
+}
+
+export default function FeaturedAgents({
+  lang,
+  limit = 3,
+  showCta = true,
+}: {
+  lang: MarketplaceLang;
+  limit?: 3 | 6;
+  showCta?: boolean;
+}) {
   const copy = marketplaceCopy(lang);
   const [products, setProducts] = useState<CatalogProductDto[]>([]);
   const [ready, setReady] = useState(false);
@@ -49,15 +73,16 @@ export default function FeaturedAgents({ lang }: { lang: MarketplaceLang }) {
     return () => controller.abort();
   }, []);
 
-  const top = [...products.filter((product) => product.featured), ...products].slice(0, 3);
-  const storeHref = lang === 'en' ? '/en/#catalog' : '/#catalog';
+  const top = dedupeById([...products.filter((product) => product.featured), ...products]).slice(0, limit);
+  const storeHref = lang === 'en' ? '/en/agents' : '/agents';
+  const detailHref = (slug: string) => `${lang === 'en' ? '/en' : ''}/agents/${slug}`;
 
   if (!ready) {
     return (
       <section aria-label={copy.landing.title} className="border-b border-agentos-line">
         <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3" aria-hidden="true">
-            {[0, 1, 2].map((index) => (
+            {Array.from({ length: limit }).map((_, index) => (
               <div
                 key={index}
                 className="h-[188px] animate-pulse rounded-agentos border border-agentos-line bg-agentos-card"
@@ -134,7 +159,7 @@ export default function FeaturedAgents({ lang }: { lang: MarketplaceLang }) {
                 </div>
 
                 <Link
-                  href={storeHref}
+                  href={detailHref(product.slug)}
                   className="absolute inset-0 rounded-agentos focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/40 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
                   aria-label={copy.card.open(text.name)}
                 />
@@ -145,13 +170,15 @@ export default function FeaturedAgents({ lang }: { lang: MarketplaceLang }) {
 
         <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-[560px] text-[12px] leading-[1.5] text-agentos-subtle">{copy.landing.note}</p>
-          <Link
-            href={storeHref}
-            className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
-          >
-            {copy.landing.cta}
-            <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
-          </Link>
+          {showCta && (
+            <Link
+              href={storeHref}
+              className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+            >
+              {copy.landing.cta}
+              <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
+            </Link>
+          )}
         </div>
       </div>
     </section>

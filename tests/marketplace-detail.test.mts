@@ -6,7 +6,7 @@
 //   • JSON-LD содержит Product, Offer и BreadcrumbList;
 //   • OS-gate ведёт на /pricing, а не открывает модалку;
 //   • связка блокируется, если компонент уже куплен;
-//   • /marketplace и легаси /agents/* уходят 301, а slug-роут не перехвачен;
+//   • /marketplace 301 ведёт в каталог /agents, а slug-роут не перехвачен;
 //   • карточка каталога ведёт на детальную страницу, а не в модалку;
 //   • sitemap содержит SKU и больше не содержит /marketplace.
 import { existsSync, readFileSync } from 'node:fs';
@@ -80,6 +80,10 @@ check('modal opens only for ready/guest', panel.includes("gate === 'ready' || ga
 
 const layout = read(productPage);
 check('layout renders breadcrumbs', layout.includes('aria-label="Breadcrumb"'));
+check(
+  'breadcrumb and "back to catalog" point at the /agents page',
+  layout.includes("isEn ? '/en/agents' : '/agents'"),
+);
 check('panel is sticky', read(purchasePanel).includes('lg:sticky'));
 check('layout renders bundle composition', layout.includes('copy.detail.bundleTitle'));
 check('layout renders savings', layout.includes('copy.detail.bundleSave'));
@@ -129,11 +133,15 @@ check(
 check('catalog card handles bundles', card.includes('`${base}/bundles/${product.slug}`'));
 
 const homeJsonLd = read('components/seo/catalog-json-ld.tsx');
-check('home renders catalog ItemList JSON-LD', read('app/page.tsx').includes('<CatalogJsonLd'));
-check('EN home renders catalog ItemList JSON-LD', read('app/en/page.tsx').includes('<CatalogJsonLd'));
+check('catalog page renders catalog ItemList JSON-LD', read('app/agents/page.tsx').includes('<CatalogJsonLd'));
+check('EN catalog page renders catalog ItemList JSON-LD', read('app/en/agents/page.tsx').includes('<CatalogJsonLd'));
 check('catalog JSON-LD is an ItemList', homeJsonLd.includes("'@type': 'ItemList'"));
 check('catalog JSON-LD links product pages', homeJsonLd.includes('/agents/${item.slug}') || homeJsonLd.includes("'/agents'"));
 check('catalog JSON-LD uses AggregateOffer', homeJsonLd.includes('AggregateOffer'));
+check(
+  'catalog JSON-LD points at the catalog page, not the home page',
+  homeJsonLd.includes("'/agents/'") && homeJsonLd.includes("'/en/agents/'"),
+);
 
 const rules = positioningRedirects();
 const bySource = new Map(rules.map((rule: { source: string }) => [rule.source, rule]));
@@ -142,15 +150,20 @@ const moved = (source: string, destination: string) => {
   return rule?.destination === destination && rule?.statusCode === 301;
 };
 
-check('/marketplace → / is 301', moved('/marketplace', '/'));
-check('/en/marketplace → /en/ is 301', moved('/en/marketplace', '/en/'));
-check('/agents → / is 301', moved('/agents', '/'));
+check('/marketplace → /agents/ is 301', moved('/marketplace', '/agents/'));
+check('/en/marketplace → /en/agents/ is 301', moved('/en/marketplace', '/en/agents/'));
+check('bare /agents is a real route, not a redirect', !bySource.has('/agents') && !bySource.has('/agents/'));
+check('bare /en/agents is a real route, not a redirect', !bySource.has('/en/agents') && !bySource.has('/en/agents/'));
 check('/agents/[slug] is not swallowed', !bySource.has('/agents/:path*'));
 check('/agents/work/* keeps 301', moved('/agents/work/:path*', '/ai-agents/work/:path*'));
 check('/en/agents work keeps 301', moved('/en/agents/work/:path*', '/en/ai-agents/work/:path*'));
 
 const sitemap = read('app/sitemap.ts');
 check('sitemap drops /marketplace', !sitemap.includes("ru: '/marketplace'"));
+check(
+  'sitemap lists the catalog pair',
+  sitemap.includes("ru: '/agents'") && sitemap.includes("en: '/en/agents'"),
+);
 check('sitemap includes agent/bundle entries', sitemap.includes("`/bundles/${item.slug}`") && sitemap.includes("`/agents/${item.slug}`"));
 check('sitemap links EN twins', sitemap.includes('`/en/agents/${item.slug}`'));
 

@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Suspense } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -23,16 +22,13 @@ import RefCapture from '@/components/partners/ref-capture';
 import AuditWidget from '@/components/lead-gen/audit-widget';
 import FounderBlock from '@/components/marketing/founder-block';
 import FeaturedAgents from '@/components/marketplace/featured-agents';
-import CatalogBrowser from '@/components/marketplace/catalog-browser';
 import ProductTiers from '@/components/home/product-tiers';
 import { FaqJsonLd } from '@/components/seo/json-ld';
-import { CatalogJsonLd } from '@/components/seo/catalog-json-ld';
 import Beam from '@/components/ui/motion/beam';
 import Reveal from '@/components/ui/motion/reveal';
 import SpotlightCard from '@/components/ui/motion/spotlight-card';
 import { AEO_AUDIT_PROOF } from '@/data/ai-audit';
 import { buildMetadata } from '@/lib/meta';
-import { listCatalog } from '@/lib/marketplace/catalog';
 import { TELEGRAM } from '@/lib/header-nav';
 import { cn } from '@/lib/utils';
 
@@ -214,6 +210,15 @@ const CARD_FOCUS =
   'focus-within:ring-2 focus-within:ring-agentos-ink focus-within:ring-offset-2 focus-within:ring-offset-agentos-bg';
 
 /**
+ * Подпись большого CTA в каталог — ровно та формулировка, которую утвердил
+ * заказчик. Обычные кнопки не длиннее двух слов (docs/ui/RULES.md §1), поэтому
+ * здесь оформлено узкое исключение для контента, а не для действия: подпись
+ * живёт константой, чтобы исключение было видно в одном месте и не расползалось
+ * по разметке.
+ */
+const CATALOG_CTA = 'Смотреть всех агентов';
+
+/**
  * Премиальный hover: подъём на 2–4 px. Тени нет: белая/цветная тень на тёмной
  * теме читается как неон, поэтому глубину дают рамка и смена поверхности.
  * `motion-safe:` здесь принципиален: при `prefers-reduced-motion` кнопка и
@@ -250,8 +255,7 @@ function SectionHead({
   );
 }
 
-export default async function HomePage() {
-  const catalog = await listCatalog().catch(() => []);
+export default function HomePage() {
   const marketAverage = AEO_AUDIT_PROOF.calibration.averageScore;
   const heroFacts = [
     'Без регистрации',
@@ -617,12 +621,12 @@ export default async function HomePage() {
                       карточки FeaturedAgents живут в JS, а answer engine должен
                       видеть путь к каталогу без выполнения скриптов. */}
                   <p className="mt-6 text-[13px] leading-[1.6] text-agentos-muted">
-                    Нужен готовый агент, а не кастомная разработка? Каталог с ценами и оплатой — в{' '}
+                    Нужен готовый агент, а не кастомная разработка? Цены и оплата — в{' '}
                     <Link
-                      href="#catalog"
+                      href="/agents"
                       className="font-medium text-agentos-ink underline underline-offset-4 hover:text-agentos-graphite"
                     >
-                      магазине агентов
+                      каталоге агентов
                     </Link>
                     .
                   </p>
@@ -665,13 +669,37 @@ export default async function HomePage() {
         {/* ГОТОВЫЕ АГЕНТЫ — витрина маркетплейса на главной. Три карточки из
             публичного API каталога: покупатель видит товар, не уходя со
             страницы. Секция не стеклянная: стекло на экране одно (hero). */}
-        <FeaturedAgents lang="ru" />
+        <FeaturedAgents lang="ru" limit={3} showCta={false} />
 
-        {/* Полный каталог теперь живёт на главной: /marketplace отдаёт 301
-            сюда, поэтому витрина не должна оставаться без сетки товаров. */}
-        <Suspense fallback={<div className="border-b border-agentos-line py-20" />}>
-          <CatalogBrowser lang="ru" />
-        </Suspense>
+        {/* КАТАЛОГ — большой CTA на отдельную страницу: полный каталог с
+            поиском, фильтрами и ценами живёт на /agents, а не на главной.
+            Кнопка здесь одна: залитых CTA на экране больше одной не ставим. */}
+        <section aria-labelledby="catalog-cta-title" className="border-b border-agentos-line">
+          <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
+            <Reveal>
+              <SectionHead
+                id="catalog-cta-title"
+                label="/ Каталог"
+                title="Все агенты"
+                lead="Полный каталог с поиском, фильтрами и ценами"
+              />
+            </Reveal>
+
+            <Reveal delay={0.06} className="mt-8">
+              <Link
+                href="/agents"
+                className={cn(
+                  'inline-flex h-14 items-center justify-center gap-2 whitespace-nowrap rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-agentos-inverseInk hover:bg-agentos-graphite sm:h-16 sm:px-8 sm:text-[17px]',
+                  CTA_LIFT,
+                  CTA_FOCUS,
+                )}
+              >
+                {CATALOG_CTA}
+                <ArrowRight size={18} strokeWidth={1.7} aria-hidden="true" />
+              </Link>
+            </Reveal>
+          </div>
+        </section>
 
         {/* УРОВНИ АВТОМАТИЗАЦИИ — три продукта (SMB / Mid-Market / Enterprise)
             после AI-консьержа: клиент сам выбирает уровень по цене и составу,
@@ -709,7 +737,6 @@ export default async function HomePage() {
             </div>
 
             <FaqJsonLd items={FAQ_ITEMS} />
-      <CatalogJsonLd products={catalog} lang="ru" />
           </div>
         </section>
 

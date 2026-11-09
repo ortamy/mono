@@ -8,12 +8,12 @@
  * первой отрисовки, иначе sticky-шапка сдвигалась бы уже после гидратации
  * (CLS на первом экране и мигание баннера у тех, кто его закрыл).
  *
- * Показываем только на главной и в разделе AI-агентов (RU/EN). На самом
- * /marketplace — нет: баннер ведёт туда, дублировать CTA на целевой странице
- * бессмысленно. После визита в магазин в этой вкладке баннер тоже молчит
- * (sessionStorage): пользователь уже видел витрину.
+ * Показываем только на главной и в разделе AI-агентов (RU/EN). На страницах
+ * каталога /agents и /en/agents — нет: баннер ведёт туда, дублировать CTA на
+ * целевой странице бессмысленно. После визита в каталог в этой вкладке баннер
+ * тоже молчит (sessionStorage): пользователь уже видел витрину.
  *
- * KA исключён намеренно: грузинской версии /marketplace нет, ссылка вела бы
+ * KA исключён намеренно: грузинской версии каталога нет, ссылка вела бы
  * на заглушку. Текст без перевода хуже, чем отсутствие анонса.
  */
 
@@ -63,7 +63,7 @@ export const ANNOUNCEMENT_COPY: Record<AnnouncementLang, AnnouncementCopy> = {
     mobile: 'AI-агенты в наличии',
     cta: 'Смотреть',
     close: 'Закрыть анонс',
-    href: '/#catalog',
+    href: '/agents/',
   },
   en: {
     label: 'Announcement',
@@ -72,7 +72,7 @@ export const ANNOUNCEMENT_COPY: Record<AnnouncementLang, AnnouncementCopy> = {
     mobile: 'AI agents available',
     cta: 'View',
     close: 'Dismiss announcement',
-    href: '/en/#catalog',
+    href: '/en/agents/',
   },
 };
 
@@ -104,23 +104,29 @@ function basePath(pathname: string): { lang: AnnouncementLang; base: string } | 
   return { lang, base };
 }
 
-/** Целевая страница анонса: на ней баннер не нужен. */
+/**
+ * Страница каталога — цель анонса: на ней сам баннер не показываем.
+ * С 2026-11-09 каталог живёт на собственном маршруте /agents (RU) и
+ * /en/agents (EN) вместо якоря #catalog на главной, поэтому проверяем
+ * базовый путь без префикса локали.
+ */
 export function isMarketplacePath(pathname: string): boolean {
   const resolved = basePath(pathname);
   if (!resolved) return false;
-  return resolved.base === '/marketplace' || resolved.base.startsWith('/marketplace/');
+  return resolved.base === '/agents' || resolved.base.startsWith('/agents/');
 }
 
 /**
  * Где баннер уместен: главная и раздел AI-агентов (включая кейсы под ним).
- * Проверка на /marketplace здесь же — это одна ветка, которую нельзя забыть
- * в разметке: компонент и инлайн-скрипт спрашивают именно эту функцию.
+ * Проверка на страницы каталога /agents здесь же — это одна ветка, которую
+ * нельзя забыть в разметке: компонент и инлайн-скрипт спрашивают именно эту
+ * функцию.
  */
 export function isAnnouncementPath(pathname: string): boolean {
   const resolved = basePath(pathname);
   if (!resolved) return false;
   const { base } = resolved;
-  if (base === '/marketplace' || base.startsWith('/marketplace/')) return false;
+  if (base === '/agents' || base.startsWith('/agents/')) return false;
   return base === '/' || base === '/ai-agents' || base.startsWith('/ai-agents/');
 }
 
@@ -216,7 +222,7 @@ export function dismissAnnouncement(): void {
  *
  * Дублирует announcementShouldShow нарочно: инлайновый скрипт не может
  * импортировать TS-модуль. Правила те же: закрытие (localStorage), визит в
- * магазин (sessionStorage), только главная и /ai-agents, RU/EN.
+ * каталог (sessionStorage), только главная и /ai-agents, RU/EN.
  */
 export const ANNOUNCEMENT_INIT_SCRIPT = `(function(){try{
 var k='${ANNOUNCEMENT_STORAGE_KEY}',s='${MARKETPLACE_SEEN_KEY}',a='${ANNOUNCEMENT_ATTR}',o='${ANNOUNCEMENT_OPEN}';
@@ -225,7 +231,7 @@ if(d)return;
 var p=location.pathname;while(p.length>1&&p.charAt(p.length-1)==='/')p=p.slice(0,-1);
 var en=(p==='/en'||p.indexOf('/en/')===0),base=p;
 if(en)base=(p==='/en'?'/':p.slice(3));
-if(base==='/marketplace'||base.indexOf('/marketplace/')===0){try{sessionStorage.setItem(s,'1')}catch(e){}return;}
+if(base==='/agents'||base.indexOf('/agents/')===0){try{sessionStorage.setItem(s,'1')}catch(e){}return;}
 var seen=false;try{seen=sessionStorage.getItem(s)==='1'}catch(e){}
 if(seen)return;
 if(base==='/'||base==='/ai-agents'||base.indexOf('/ai-agents/')===0){document.documentElement.setAttribute(a,o);}

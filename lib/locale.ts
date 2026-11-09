@@ -170,10 +170,11 @@ const EN_BASE_ROUTES = [
   // /ai-audience — продуктовый лендинг AI Audience. Пара app/ai-audience ↔
   // app/en/ai-audience, поэтому переключатель остаётся на той же странице.
   '/ai-audience/',
-  // /marketplace — Agent Marketplace (smoke test). EN-двойник app/en/marketplace
-  // существует, поэтому переключатель остаётся на той же странице, а не уводит
-  // на /en/under-construction/.
-  '/marketplace/',
+  // /agents — каталог готовых агентов: у него есть EN-двойник /en/agents,
+  // поэтому переключатель остаётся на той же странице, а не уводит на
+  // /en/under-construction/. Детальные страницы /agents/[slug] переведены
+  // целиком (app/en/agents/[slug]), их покрывает отдельная ветка ниже.
+  '/agents/',
   // /for-small-business — единый хаб решений (сайт с AI-консьержем, Agent OS,
   // Enterprise). Пара app/for-small-business ↔ app/en/for-small-business, поэтому EN-переключатель
   // остаётся на той же странице. Прежний /system больше не отдельный лендинг:
@@ -193,9 +194,14 @@ const EN_BASE_ROUTES = [
 
 function hasEnRoute(base: string): boolean {
   if (EN_BASE_ROUTES.includes(base)) return true;
-  // Поддеревья переведены целиком: кейсы агентов и статьи EN-блога сохраняют
-  // slug в английской версии, поэтому /ai-agents/work/foo → /en/ai-agents/work/foo.
-  return base.startsWith('/ai-agents/work/') || base.startsWith('/blog/');
+  // Поддеревья переведены целиком: кейсы агентов, каталог /agents/<slug> и
+  // статьи EN-блога сохраняют slug в английской версии, поэтому
+  // /agents/foo → /en/agents/foo, /ai-agents/work/foo → /en/ai-agents/work/foo.
+  return (
+    base.startsWith('/agents/') ||
+    base.startsWith('/ai-agents/work/') ||
+    base.startsWith('/blog/')
+  );
 }
 
 /** Сегмент, под которым живут сами заглушки (без префикса локали). */

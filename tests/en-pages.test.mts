@@ -26,6 +26,10 @@ const exists = (rel: string) => existsSync(new URL(`../${rel}`, import.meta.url)
  */
 const EN_PAGES = [
   'app/en/page.tsx',
+  // /en/agents — the English twin of the agent catalog: the catalog moved off
+  // the home page to its own e-commerce route (RU /agents). Hreflang pair,
+  // shared chrome and sitemap entry are checked below.
+  'app/en/agents/page.tsx',
   'app/en/concierge/page.tsx',
   'app/en/pricing/page.tsx',
   'app/en/contact/page.tsx',
@@ -276,6 +280,8 @@ for (const file of EN_JSON) {
 const sitemap = read('app/sitemap.ts');
 for (const [ruPath, enPath] of [
   ['/', '/en'],
+  // Каталог агентов — отдельная пара RU ↔ EN, как и остальные страницы.
+  ['/agents', '/en/agents'],
   ['/concierge', '/en/concierge'],
   ['/pricing', '/en/pricing'],
   ['/about', '/en/about'],

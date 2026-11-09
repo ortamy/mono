@@ -123,9 +123,10 @@ const nextConfig = {
           // Один импорт на все постоянные редиректы: агенты, снятые направления,
           // сегментные хабы (/system, /product → /for-small-business), снятая
           // заглушка /mid-market/agentic-system → /agent-os и реструктуризация
-          // URL 2026-11-05 (/agents → /ai-agents, /mid-market/* → плоские
-          // продуктовые адреса, /lead-gen → /ai-search, /solutions →
-          // /for-small-business).
+          // URL 2026-11-05 (/mid-market/* → плоские продуктовые адреса,
+          // /lead-gen → /ai-search, /solutions → /for-small-business). Шаг 7
+          // (каталог на отдельной странице) добавил сюда /marketplace → /agents:
+          // голые /agents и /en/agents — настоящие роуты, а не редиректы.
           // Файл .mjs, потому что Node в CI не грузит TypeScript из конфига.
           const {
             agentsRedirects,
