@@ -3,14 +3,15 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Ban, BookOpen, Camera, CircleAlert, CreditCard, Loader2, Plus, ShieldCheck, Trash2, X } from 'lucide-react';
+import { Ban, BookOpen, Camera, CircleAlert, CreditCard, Plus, ShieldCheck, Trash2, X } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import {
   blockAccount,
   fetchAdminDialogs,
   fetchAdminIntelligenceArtifacts,
   fetchAdminLeads,
-  fetchAdminPayments,
+  fetchAdminOrders,
   runAdminVisualAudit,
   saveAdminCompetitors,
 } from '@/lib/admin/client';
@@ -21,7 +22,7 @@ import {
   type AdminAccountRow,
   type AdminDialogRow,
   type AdminLeadRow,
-  type AdminPaymentRow,
+  type AdminOrderRow,
 } from '@/lib/admin/types';
 import { localeTag, type Language } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -71,7 +72,7 @@ export function AccountDrawer({
   onChanged: () => void;
 }) {
   const { lang, t } = useAdminI18n();
-  const [payments, setPayments] = useState<AdminPaymentRow[] | null>(null);
+  const [payments, setPayments] = useState<AdminOrderRow[] | null>(null);
   const [paymentsError, setPaymentsError] = useState('');
   const [paymentsLoading, setPaymentsLoading] = useState(true);
   // Активность клиента: заявки и диалоги того же аккаунта. Нужны в карточке,
@@ -105,12 +106,12 @@ export function AccountDrawer({
     let cancelled = false;
 
     void (async () => {
-      const result = await fetchAdminPayments({ accountId: row.id });
+      const result = await fetchAdminOrders({ accountId: row.id });
       if (cancelled) return;
 
       if (result.ok) {
         // В карточке нужны последние десять записей, а не вся книга.
-        setPayments(result.payments.slice(0, 10));
+        setPayments(result.orders.slice(0, 10));
       } else {
         setPaymentsError(result.error);
       }
@@ -380,7 +381,7 @@ export function AccountDrawer({
                 <option value="super-smart">Super Smart</option>
               </select>
               {levelBusy && (
-                <Loader2 size={13} className="animate-spin text-agentos-muted" aria-hidden="true" />
+                <ThinkingOrb state="working" size={20} label="Загрузка" />
               )}
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -424,7 +425,7 @@ export function AccountDrawer({
                   className="inline-flex h-8 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {auditBusy ? (
-                    <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+                    <ThinkingOrb state="working" size={20} label="Загрузка" />
                   ) : (
                     <Camera size={13} strokeWidth={1.8} aria-hidden="true" />
                   )}
@@ -666,16 +667,18 @@ export function AccountDrawer({
                     <li key={payment.id} className="flex items-start justify-between gap-3 px-3 py-2.5">
                       <div className="min-w-0">
                         <p className="text-[11.5px] tabular-nums text-agentos-graphite">
-                          {dayLabel(payment.paidAt, lang)}
+                          {dayLabel(payment.paidAt ?? payment.createdAt, lang)}
                         </p>
                         <p className="mt-0.5 truncate text-[10.5px] text-agentos-subtle">
-                          {t.paymentMethods[payment.method]}
+                          {t.ops.payments.kinds[payment.kind]}
                           {' · '}
-                          <span className="font-mono">{payment.provider || t.ops.payments.manualProvider}</span>
+                          <span className="font-mono">{t.ops.payments.providers[payment.provider]}</span>
+                          {' · '}
+                          {t.ops.payments.statuses[payment.status]}
                         </p>
                       </div>
                       <p className="shrink-0 whitespace-nowrap text-right text-[12px] font-medium tabular-nums text-agentos-ink">
-                        {amountLabel(payment.amount, lang)}
+                        {amountLabel(payment.amountUsd, lang)}
                         <span className="ml-1 font-mono text-[10px] uppercase text-agentos-subtle">
                           {payment.currency}
                         </span>
@@ -757,7 +760,7 @@ export function AccountDrawer({
                     className="mt-2.5 inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-60"
                   >
                     {busy ? (
-                      <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+                      <ThinkingOrb state="working" size={20} label="Загрузка" />
                     ) : (
                       <ShieldCheck size={12} strokeWidth={1.8} aria-hidden="true" />
                     )}
@@ -794,7 +797,7 @@ export function AccountDrawer({
                     className="mt-2.5 inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-down/40 bg-agentos-down/10 px-2.5 text-[11.5px] font-medium text-agentos-down transition-colors hover:bg-agentos-down/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-down/30 disabled:opacity-60"
                   >
                     {busy ? (
-                      <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+                      <ThinkingOrb state="working" size={20} label="Загрузка" />
                     ) : (
                       <Ban size={12} strokeWidth={1.8} aria-hidden="true" />
                     )}

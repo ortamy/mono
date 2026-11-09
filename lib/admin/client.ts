@@ -24,13 +24,11 @@ import type { BacklogItemView, BacklogMeta } from '@/lib/backlog/types';
 import type {
   AdminChatMessage,
   AdminDialogRow,
-  AdminIntentRow,
-  AdminIntentSummary,
   AdminLeadProductOption,
   AdminLeadRow,
+  AdminOrderRow,
+  AdminOrderSummary,
   AdminOverview,
-  AdminPaymentRow,
-  AdminPaymentSummary,
   PaidPlan,
   PaymentCurrency,
   PaymentMethod,
@@ -1357,16 +1355,18 @@ export async function fetchAdminMigrationStatus(): Promise<AdminMigrationStatusR
 /* -------------------------------------------------------------------------- */
 
 /**
- * Книга выручки. Отдельный запрос, а не часть overview: платежей за год может
- * быть несколько сотен, и держать их в общем срезе — значит платить за них на
- * каждой загрузке вкладки «Клиенты».
+ * Книга заказов из `orders` (миграция 106). Отдельный запрос, а не часть
+ * overview: заказов за год может быть несколько сотен, и держать их в общем
+ * срезе — значит платить за них на каждой загрузке вкладки «Клиенты».
  */
-export type AdminPaymentsResult =
-  | { ok: true; payments: AdminPaymentRow[]; summary: AdminPaymentSummary }
+export type AdminOrdersResult =
+  | { ok: true; orders: AdminOrderRow[]; summary: AdminOrderSummary }
   | { ok: false; error: string; status?: number; unavailable?: boolean };
 
-export async function fetchAdminPayments(params: { days?: number; accountId?: string } = {}): Promise<AdminPaymentsResult> {
-  const result = await post<{ ok: true; payments: AdminPaymentRow[]; summary: AdminPaymentSummary }>(
+export async function fetchAdminOrders(
+  params: { days?: number; accountId?: string; status?: AdminOrderRow['status'] } = {},
+): Promise<AdminOrdersResult> {
+  const result = await post<{ ok: true; orders: AdminOrderRow[]; summary: AdminOrderSummary }>(
     '/payments',
     params,
   );
@@ -1374,21 +1374,7 @@ export async function fetchAdminPayments(params: { days?: number; accountId?: st
     return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
-  return { ok: true, payments: result.data.payments, summary: result.data.summary };
-}
-
-/** Счета на криптооплату BlockBee со статусами. */
-export type AdminIntentsResult =
-  | { ok: true; intents: AdminIntentRow[]; summary: AdminIntentSummary }
-  | { ok: false; error: string; status?: number; unavailable?: boolean };
-
-export async function fetchAdminIntents(): Promise<AdminIntentsResult> {
-  const result = await post<{ ok: true; intents: AdminIntentRow[]; summary: AdminIntentSummary }>('/payment-intents');
-  if (result.kind === 'offline') {
-    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
-  }
-  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
-  return { ok: true, intents: result.data.intents, summary: result.data.summary };
+  return { ok: true, orders: result.data.orders, summary: result.data.summary };
 }
 
 export interface BlockAccountInput {

@@ -1,6 +1,6 @@
 /**
- * Подписи для операционных вкладок админки: платежи, крипто-счета, заявки,
- * диалоги и карточка клиента.
+ * Подписи для операционных вкладок админки: платежи (книга заказов `orders`),
+ * заявки, диалоги и карточка клиента.
  *
  * Почему отдельным модулем, а не в lib/admin-i18n.ts: тот файл описывает экраны,
  * которые были до MVP (`overview`, `clients`, `analytics`), и уже вырос до 1800
@@ -11,8 +11,14 @@
  * §5): максимум два слова, никаких переносов.
  */
 
+import type {
+  MarketplaceOrderKind,
+  MarketplaceOrderProvider,
+  MarketplaceOrderStatus,
+} from './marketplace/types';
+
 export interface AdminOpsMessages {
-  /** Вкладка «Платежи»: книга выручки из таблицы `payments`. */
+  /** Вкладка «Платежи»: единая книга заказов `orders` (миграция 106). */
   payments: {
     heading: string;
     subtitle: string;
@@ -20,9 +26,9 @@ export interface AdminOpsMessages {
     emptyHint: string;
     thDate: string;
     thClient: string;
-    thPlan: string;
+    thProduct: string;
     thAmount: string;
-    thMethod: string;
+    thStatus: string;
     thProvider: string;
     thNote: string;
     periodAll: string;
@@ -30,26 +36,15 @@ export interface AdminOpsMessages {
     period90: string;
     periodAria: string;
     countLabel: (count: number) => string;
-    /// Подпись под суммами: одного числа «выручка» нет, есть две валюты.
-    mixedCurrency: string;
-    manualProvider: string;
-  };
-  /** Крипто-счета BlockBee: `payment_intents`. */
-  intents: {
-    heading: string;
-    subtitle: string;
-    empty: string;
-    thCreated: string;
-    thClient: string;
-    thPlan: string;
-    thAmount: string;
-    thStatus: string;
-    thAddress: string;
-    statuses: Record<'open' | 'paid' | 'expired' | 'underpaid', string>;
-    attention: (count: number) => string;
-    noAttention: string;
-    hint: string;
-    refresh: string;
+    /** «Оплачено: $N» — только фактические деньги, без заявок. */
+    paidLabel: (amount: string) => string;
+    /** «В работе: N» — заявки и неоплаченные счета. */
+    openLabel: (count: number) => string;
+    /** Срок доступа, зафиксированный в заказе: «до 12 дек 2026». */
+    grantUntil: (date: string) => string;
+    statuses: Record<MarketplaceOrderStatus, string>;
+    kinds: Record<MarketplaceOrderKind, string>;
+    providers: Record<MarketplaceOrderProvider, string>;
   };
   /** Вкладка «Заявки»: таблица `leads`. */
   leads: {
@@ -202,44 +197,46 @@ export interface AdminOpsMessages {
 export const ADMIN_OPS_RU: AdminOpsMessages = {
   payments: {
     heading: 'Платежи',
-    subtitle: 'Книга выручки: каждый перевод, активация и криптоплатёж.',
-    empty: 'Платежей ещё нет',
-    emptyHint: 'Активация тарифа из вкладки «Клиенты» создаёт первую запись.',
-    thDate: 'Оплачено',
+    subtitle:
+      'Единая книга заказов: подписка Agent OS, агенты, связки и услуги — сумма, статус и шлюз.',
+    empty: 'Заказов ещё нет',
+    emptyHint: 'Заказ появляется при покупке в витрине или запросе из кабинета клиента.',
+    thDate: 'Создан',
     thClient: 'Клиент',
-    thPlan: 'Тариф',
+    thProduct: 'Продукт',
     thAmount: 'Сумма',
-    thMethod: 'Способ',
+    thStatus: 'Статус',
     thProvider: 'Шлюз',
     thNote: 'Заметка',
     periodAll: 'Всё время',
     period30: '30 дней',
     period90: '90 дней',
-    periodAria: 'Период платежей',
-    countLabel: (count) => `записей: ${count}`,
-    mixedCurrency: 'Суммы по валютам отдельно: перевод в лари не складывается с ценой в долларах.',
-    manualProvider: 'вручную',
-  },
-  intents: {
-    heading: 'Крипто-счета',
-    subtitle: 'Счета BlockBee: кто начал оплату, кто недоплатил и что висит без денег.',
-    empty: 'Крипто-счетов ещё не было',
-    thCreated: 'Создан',
-    thClient: 'Клиент',
-    thPlan: 'Тариф',
-    thAmount: 'Ожидаем',
-    thStatus: 'Статус',
-    thAddress: 'Адрес',
+    periodAria: 'Период заказов',
+    countLabel: (count) => `заказов: ${count}`,
+    paidLabel: (amount) => `оплачено: $${amount}`,
+    openLabel: (count) => `в работе: ${count}`,
+    grantUntil: (date) => `до ${date}`,
     statuses: {
-      open: 'Ожидает оплаты',
+      requested: 'Заявка',
+      pending_payment: 'Ждёт оплаты',
       paid: 'Оплачен',
+      granted: 'Доступ выдан',
+      fulfilled: 'Выполнен',
+      cancelled: 'Отменён',
       expired: 'Истёк',
-      underpaid: 'Недоплата',
+      refunded: 'Возврат',
     },
-    attention: (count) => `Требуют человека: ${count}`,
-    noAttention: 'Ничего не висит',
-    hint: 'Недоплату и зависший счёт закрывайте активацией тарифа вручную или возвратом клиента на оплату.',
-    refresh: 'Обновить',
+    kinds: {
+      subscription: 'Подписка',
+      agent: 'Агент',
+      bundle: 'Связка',
+      service: 'Услуга',
+    },
+    providers: {
+      manual: 'Вручную',
+      blockbee: 'BlockBee',
+      stripe: 'Stripe',
+    },
   },
   leads: {
     heading: 'Заявки',
@@ -388,44 +385,46 @@ export const ADMIN_OPS_RU: AdminOpsMessages = {
 export const ADMIN_OPS_EN: AdminOpsMessages = {
   payments: {
     heading: 'Payments',
-    subtitle: 'Revenue ledger: every transfer, activation and crypto payment.',
-    empty: 'No payments yet',
-    emptyHint: 'Activating a plan from the Clients tab creates the first record.',
-    thDate: 'Paid on',
+    subtitle:
+      'One orders ledger: Agent OS subscription, agents, bundles and services — amount, status and gateway.',
+    empty: 'No orders yet',
+    emptyHint: 'An order appears when someone buys in the storefront or requests from the client cabinet.',
+    thDate: 'Created',
     thClient: 'Client',
-    thPlan: 'Plan',
+    thProduct: 'Product',
     thAmount: 'Amount',
-    thMethod: 'Method',
+    thStatus: 'Status',
     thProvider: 'Gateway',
     thNote: 'Note',
     periodAll: 'All time',
     period30: '30 days',
     period90: '90 days',
-    periodAria: 'Payments period',
-    countLabel: (count) => `records: ${count}`,
-    mixedCurrency: 'Amounts are grouped by currency: GEL transfers do not add up with USD prices.',
-    manualProvider: 'manual',
-  },
-  intents: {
-    heading: 'Crypto invoices',
-    subtitle: 'BlockBee invoices: who started paying, who underpaid, what hangs unpaid.',
-    empty: 'No crypto invoices yet',
-    thCreated: 'Created',
-    thClient: 'Client',
-    thPlan: 'Plan',
-    thAmount: 'Expected',
-    thStatus: 'Status',
-    thAddress: 'Address',
+    periodAria: 'Orders period',
+    countLabel: (count) => `orders: ${count}`,
+    paidLabel: (amount) => `paid: $${amount}`,
+    openLabel: (count) => `open: ${count}`,
+    grantUntil: (date) => `until ${date}`,
     statuses: {
-      open: 'Awaiting payment',
+      requested: 'Requested',
+      pending_payment: 'Awaiting payment',
       paid: 'Paid',
+      granted: 'Granted',
+      fulfilled: 'Fulfilled',
+      cancelled: 'Cancelled',
       expired: 'Expired',
-      underpaid: 'Underpaid',
+      refunded: 'Refunded',
     },
-    attention: (count) => `Need a human: ${count}`,
-    noAttention: 'Nothing pending',
-    hint: 'Close underpayments and stuck invoices by activating the plan manually or asking the client to retry.',
-    refresh: 'Refresh',
+    kinds: {
+      subscription: 'Subscription',
+      agent: 'Agent',
+      bundle: 'Bundle',
+      service: 'Service',
+    },
+    providers: {
+      manual: 'Manual',
+      blockbee: 'BlockBee',
+      stripe: 'Stripe',
+    },
   },
   leads: {
     heading: 'Leads',

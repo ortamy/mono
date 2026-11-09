@@ -1,13 +1,13 @@
-// Agent Marketplace: оплата, переиспользование счетов, выдача доступа и каталог.
+﻿// Agent Marketplace: РѕРїР»Р°С‚Р°, РїРµСЂРµРёСЃРїРѕР»СЊР·РѕРІР°РЅРёРµ СЃС‡РµС‚РѕРІ, РІС‹РґР°С‡Р° РґРѕСЃС‚СѓРїР° Рё РєР°С‚Р°Р»РѕРі.
 //
-// Тест работает без Supabase: файловые сторы в temp-каталоге. Это проверяет
-// именно логику, а не PostgREST:
-//   • агентский SKU нельзя переиспользовать как «тот же plan»;
-//   • токен агентского счёта обязан нести productId + tier;
-//   • повторный grant не продлевает срок второй раз;
-//   • продление/апгрейд/отзыв установки ведут себя предсказуемо;
-//   • каталог не отдаёт draft/inactive публично.
-import { mkdtempSync, rmSync } from 'node:fs';
+// РўРµСЃС‚ СЂР°Р±РѕС‚Р°РµС‚ Р±РµР· Supabase: С„Р°Р№Р»РѕРІС‹Рµ СЃС‚РѕСЂС‹ РІ temp-РєР°С‚Р°Р»РѕРіРµ. Р­С‚Рѕ РїСЂРѕРІРµСЂСЏРµС‚
+// РёРјРµРЅРЅРѕ Р»РѕРіРёРєСѓ, Р° РЅРµ PostgREST:
+//   вЂў Р°РіРµРЅС‚СЃРєРёР№ SKU РЅРµР»СЊР·СЏ РїРµСЂРµРёСЃРїРѕР»СЊР·РѕРІР°С‚СЊ РєР°Рє В«С‚РѕС‚ Р¶Рµ planВ»;
+//   вЂў С‚РѕРєРµРЅ Р°РіРµРЅС‚СЃРєРѕРіРѕ СЃС‡С‘С‚Р° РѕР±СЏР·Р°РЅ РЅРµСЃС‚Рё productId + tier;
+//   вЂў РїРѕРІС‚РѕСЂРЅС‹Р№ grant РЅРµ РїСЂРѕРґР»РµРІР°РµС‚ СЃСЂРѕРє РІС‚РѕСЂРѕР№ СЂР°Р·;
+//   вЂў РїСЂРѕРґР»РµРЅРёРµ/Р°РїРіСЂРµР№Рґ/РѕС‚Р·С‹РІ СѓСЃС‚Р°РЅРѕРІРєРё РІРµРґСѓС‚ СЃРµР±СЏ РїСЂРµРґСЃРєР°Р·СѓРµРјРѕ;
+//   вЂў РєР°С‚Р°Р»РѕРі РЅРµ РѕС‚РґР°С‘С‚ draft/inactive РїСѓР±Р»РёС‡РЅРѕ.
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -30,6 +30,7 @@ const { getInstall } = await import('../lib/marketplace/entitlements.ts');
 const { resolveAgentPaymentSku } = await import('../lib/marketplace/payments.ts');
 const { normalizeLimits } = await import('../lib/marketplace/capabilities.ts');
 const { paymentKindOf } = await import('../lib/admin/types.ts');
+const { adminOrderFromRow, summarizeAdminOrders } = await import('../lib/admin/orders.ts');
 
 let pass = 0;
 let fail = 0;
@@ -42,13 +43,87 @@ const SECRET = 'test-marketplace-secret';
 const NOW = 1_700_000_000_000;
 
 try {
-  /* ------------------------------- SKU/токен -------------------------------- */
+  /* ------------------------------- SKU/С‚РѕРєРµРЅ -------------------------------- */
 
   check('parsePaymentSku accepts agent sentinel', parsePaymentSku('agent') === 'agent');
   check('paymentSkuLabel names agent', paymentSkuLabel('agent') === 'Agent');
   check('paymentKindOf classifies agent', paymentKindOf('agent') === 'agent');
   check('paymentKindOf classifies addon', paymentKindOf('mindful') === 'addon');
   check('paymentKindOf classifies plan', paymentKindOf('growth') === 'plan');
+
+  /* --------------------- РђРґРјРёРЅРєР°: РєРЅРёРіР° Р·Р°РєР°Р·РѕРІ `orders` --------------------- */
+
+  const orderRow = {
+    id: 'order-1',
+    account_id: 'acc-1',
+    kind: 'agent',
+    sku_id: 'ax-designer',
+    product_id: 'product-1',
+    tier: 'standard',
+    status: 'paid',
+    amount_usd: '99.00',
+    discount_usd: '9.01',
+    currency: 'USD',
+    provider: 'blockbee',
+    provider_ref: '0xabc',
+    provider_invoice_url: null,
+    provider_invoice_expires_at: null,
+    promo_code: 'ax10',
+    grant_expires_at: '2026-12-12T00:00:00.000Z',
+    note: '',
+    requested_at: '2026-11-12T00:00:00.000Z',
+    paid_at: '2026-11-12T00:01:00.000Z',
+    granted_at: null,
+    closed_at: null,
+    created_at: '2026-11-12T00:00:00.000Z',
+    updated_at: '2026-11-12T00:01:00.000Z',
+  };
+
+  const paidOrder = adminOrderFromRow(orderRow);
+  check(
+    'admin order row keeps money, status and gateway',
+    paidOrder?.amountUsd === 99 &&
+      paidOrder.discountUsd === 9.01 &&
+      paidOrder.status === 'paid' &&
+      paidOrder.provider === 'blockbee' &&
+      paidOrder.providerRef === '0xabc',
+  );
+  check('admin order row rejects an unknown status', adminOrderFromRow({ ...orderRow, status: 'weird' }) === null);
+
+  const requestedOrder = adminOrderFromRow({
+    ...orderRow,
+    id: 'order-2',
+    status: 'requested',
+    amount_usd: '49.00',
+    paid_at: null,
+  });
+  const adminSummary = summarizeAdminOrders([paidOrder!, requestedOrder!]);
+  check(
+    'admin orders summary counts paid money apart from open requests',
+    adminSummary.paidUsd === 99 &&
+      adminSummary.paidCount === 1 &&
+      adminSummary.openCount === 1 &&
+      adminSummary.byStatus.requested === 1 &&
+      adminSummary.byStatus.paid === 1,
+  );
+
+  // Р’РєР»Р°РґРєР° В«РџР»Р°С‚РµР¶РёВ» РѕР±СЏР·Р°РЅР° С‡РёС‚Р°С‚СЊ `orders`, Р° РЅРµ СѓРґР°Р»С‘РЅРЅС‹Рµ С‚Р°Р±Р»РёС†С‹: РёРјРµРЅРЅРѕ
+  // СЌС‚РѕС‚ РєРѕРЅС‚СЂР°РєС‚ Р»РѕРјР°Р»СЃСЏ РїРѕСЃР»Рµ Р‘РѕР»СЊС€РѕРіРѕ РІР·СЂС‹РІР°.
+  const paymentsRoute = readFileSync(join(process.cwd(), 'app/api/admin/payments/route.ts'), 'utf8');
+  check(
+    'admin payments route reads the orders ledger',
+    paymentsRoute.includes('listAdminOrders') &&
+      !paymentsRoute.includes("from('payments')") &&
+      !paymentsRoute.includes("from('payment_intents')"),
+  );
+  const paymentsPanel = readFileSync(join(process.cwd(), 'components/admin/payments-panel.tsx'), 'utf8');
+  check(
+    'payments panel shows orders and has no crypto intents block',
+    paymentsPanel.includes('fetchAdminOrders') &&
+      paymentsPanel.includes('amountUsd') &&
+      !paymentsPanel.includes('IntentsPanel') &&
+      !existsSync(join(process.cwd(), 'components/admin/intents-panel.tsx')),
+  );
 
   const catalogAll = await listCatalog({ includeDraft: true, includeInactive: true });
   const product = catalogAll.find((item) => item.slug === 'ax-designer') ?? null;
@@ -77,9 +152,9 @@ try {
     publicCatalog.every((item) => item.tiers.every((tier) => tier.isActive)),
   );
   /*
-   * Анонс «Агента-исследователя болей» (миграция 109, `data/marketplace.ts`):
-   * клиент не должен видеть черновик, админка — должна. Это ровно та граница,
-   * которую легко сломать одной строкой `includeDraft` в публичном роуте.
+   * РђРЅРѕРЅСЃ В«РђРіРµРЅС‚Р°-РёСЃСЃР»РµРґРѕРІР°С‚РµР»СЏ Р±РѕР»РµР№В» (РјРёРіСЂР°С†РёСЏ 109, `data/marketplace.ts`):
+   * РєР»РёРµРЅС‚ РЅРµ РґРѕР»Р¶РµРЅ РІРёРґРµС‚СЊ С‡РµСЂРЅРѕРІРёРє, Р°РґРјРёРЅРєР° вЂ” РґРѕР»Р¶РЅР°. Р­С‚Рѕ СЂРѕРІРЅРѕ С‚Р° РіСЂР°РЅРёС†Р°,
+   * РєРѕС‚РѕСЂСѓСЋ Р»РµРіРєРѕ СЃР»РѕРјР°С‚СЊ РѕРґРЅРѕР№ СЃС‚СЂРѕРєРѕР№ `includeDraft` РІ РїСѓР±Р»РёС‡РЅРѕРј СЂРѕСѓС‚Рµ.
    */
   check(
     'draft customer-insights is hidden from the public catalog',
@@ -133,14 +208,14 @@ try {
     parsePaymentToken(brokenAgentToken, SECRET, NOW + 1_000) === null,
   );
 
-  /* --------------------------- переиспользование ---------------------------- */
-  // Старый `payment_intents` удалён в 105: счёт живёт в `orders`.
+  /* --------------------------- РїРµСЂРµРёСЃРїРѕР»СЊР·РѕРІР°РЅРёРµ ---------------------------- */
+  // РЎС‚Р°СЂС‹Р№ `payment_intents` СѓРґР°Р»С‘РЅ РІ 105: СЃС‡С‘С‚ Р¶РёРІС‘С‚ РІ `orders`.
 
-  /* ------------------------------- выдача ---------------------------------- */
+  /* ------------------------------- РІС‹РґР°С‡Р° ---------------------------------- */
 
   /*
-   * Выдача после 106 пишет в Supabase (`orders`/`entitlements`), файлового
-   * стора больше нет. Без базы блок пропускается; с базой —
+   * Р’С‹РґР°С‡Р° РїРѕСЃР»Рµ 106 РїРёС€РµС‚ РІ Supabase (`orders`/`entitlements`), С„Р°Р№Р»РѕРІРѕРіРѕ
+   * СЃС‚РѕСЂР° Р±РѕР»СЊС€Рµ РЅРµС‚. Р‘РµР· Р±Р°Р·С‹ Р±Р»РѕРє РїСЂРѕРїСѓСЃРєР°РµС‚СЃСЏ; СЃ Р±Р°Р·РѕР№ вЂ”
    * MARKETPLACE_DB_TESTS=1.
    */
   if (process.env.MARKETPLACE_DB_TESTS === '1') {
@@ -232,7 +307,7 @@ try {
   });
   check('lower payment does not downgrade access', lowerGrant.install.tier === 'super-smart');
 
-  /* --------------------------- оплата вебхуком ------------------------------ */
+  /* --------------------------- РѕРїР»Р°С‚Р° РІРµР±С…СѓРєРѕРј ------------------------------ */
 
   const webhookOrder = await createMarketplaceOrder({
     accountId: 'acc-2',
@@ -272,7 +347,7 @@ try {
   check('webhook order is granted', storedOrder?.status === 'granted');
   check('webhook order keeps paid_at', typeof storedOrder?.paidAt === 'string');
 
-  /* ---------------------------- отзыв доступа ------------------------------- */
+  /* ---------------------------- РѕС‚Р·С‹РІ РґРѕСЃС‚СѓРїР° ------------------------------- */
 
   const revoked = await revokeMarketplaceInstall({
     accountId: 'acc-1',
@@ -287,16 +362,16 @@ try {
     console.log('skip  order grant integration (set MARKETPLACE_DB_TESTS=1 with Supabase)');
   }
 
-  /* ------------------------- гейтинг запуска (Phase 4) --------------------- */
+  /* ------------------------- РіРµР№С‚РёРЅРі Р·Р°РїСѓСЃРєР° (Phase 4) --------------------- */
 
   const { gateMarketplaceRun } = await import('../lib/marketplace/run-gate.ts');
   const { canProduceArtifact, canUseAgentMode } = await import('../lib/marketplace/capabilities.ts');
   type Entitlement = import('../lib/marketplace/types.ts').MarketplaceEntitlement;
 
   /**
-   * Entitlement собирается из фактического сид-каталога, а не из констант:
-   * тест обязан ловить расхождение между `083_marketplace_seed_ax.sql` и
-   * правилами гейта.
+   * Entitlement СЃРѕР±РёСЂР°РµС‚СЃСЏ РёР· С„Р°РєС‚РёС‡РµСЃРєРѕРіРѕ СЃРёРґ-РєР°С‚Р°Р»РѕРіР°, Р° РЅРµ РёР· РєРѕРЅСЃС‚Р°РЅС‚:
+   * С‚РµСЃС‚ РѕР±СЏР·Р°РЅ Р»РѕРІРёС‚СЊ СЂР°СЃС…РѕР¶РґРµРЅРёРµ РјРµР¶РґСѓ `083_marketplace_seed_ax.sql` Рё
+   * РїСЂР°РІРёР»Р°РјРё РіРµР№С‚Р°.
    */
   function entitlementForTier(tier: 'standard' | 'mindful' | 'super-smart') {
     const offer = product?.tiers.find((row) => row.tier === tier) ?? null;
@@ -375,7 +450,7 @@ try {
     : null;
   check('mindful acceptance is allowed with unlimited runs', mindfulAcceptance?.ok === true);
 
-  /* ------------------------------ каталог ---------------------------------- */
+  /* ------------------------------ РєР°С‚Р°Р»РѕРі ---------------------------------- */
 
   check(
     'priced standard plan is buyable via checkout',

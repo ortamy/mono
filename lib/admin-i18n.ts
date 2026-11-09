@@ -1888,7 +1888,7 @@ const ru: AdminMessages = {
         label: 'Платежи',
         title: 'Платежи',
         description:
-          'Книга выручки: ручные переводы и криптоплатежи с источником, валютой и сроком подписки. Здесь же счета BlockBee.',
+          'Единая книга заказов: что куплено, сколько это стоит, оплачено ли и какой шлюз выставил счёт.',
       },
       funnels: {
         label: 'Воронки',
@@ -4017,7 +4017,7 @@ const en: AdminMessages = {
         label: 'Payments',
         title: 'Payments',
         description:
-          'Revenue ledger: manual transfers and crypto payments with source, currency and subscription term. BlockBee invoices live here too.',
+          'One orders ledger: what was bought, how much it costs, whether it is paid and which gateway issued the invoice.',
       },
       funnels: {
         label: 'Funnels',

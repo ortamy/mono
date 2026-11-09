@@ -1,14 +1,15 @@
 import { listAccountsForAdmin } from '@/lib/accounts/server';
 import { isDemoCabinetAccount } from '@/lib/accounts/demo';
-import { deriveExpiryFromPayments, planPhaseOf } from '@/lib/accounts/lifecycle';
+import { planPhaseOf } from '@/lib/accounts/lifecycle';
 import { listParserFindings } from '@/lib/parser-findings';
 import { countNewLeads } from '@/lib/leads/server';
 import { storageMode } from '@/lib/store/supabase';
 import { listWaitingSessions, sessionCode } from '@/lib/widget-sessions';
-import { listPayments } from './payments';
+import { listAdminOrders, summarizeAdminOrders } from './orders';
 import {
   ADMIN_PLAN_ORDER,
   type AdminAccountRow,
+  type AdminOrderRow,
   type AdminOverview,
   type AdminPlanCount,
   type AdminStats,
@@ -24,71 +25,91 @@ import {
  * HITL, просроченные подписки и заблокированные аккаунты. Так у UI один
  * источник правды и нет N+1 запросов с клиента.
  *
- * Книга платежей домешивается здесь, а не в `lib/accounts/server`: у стора
+ * Книга денег домешивается здесь, а не в `lib/accounts/server`: у стора
  * аккаунтов нет доступа к деньгам, и тянуть админский стор в него значило бы
- * перевернуть зависимости. Заодно это единственное место, где известен и
- * аккаунт, и его платежи одновременно.
+ * перевернуть зависимости. После Большого взрыва это `orders`, а не удалённая
+ * `payments`; срок доступа берётся из `grant_expires_at` заказа, потому что
+ * колонок тарифа в `accounts` больше нет.
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Платежи забираем с запасом: срок подписки выводится из самого позднего. */
-const PAYMENTS_FOR_TERMS = 1000;
+/** Заказы забираем с запасом: срок подписки выводится из самого позднего. */
+const ORDERS_FOR_TERMS = 1000;
+
+/** Статусы, у которых уже есть дата оплаты и срок доступа. */
+const PAID_ORDER_STATUSES: readonly AdminOrderRow['status'][] = [
+  'paid',
+  'granted',
+  'fulfilled',
+];
+
+/** Шлюз заказа → способ оплаты для колонки «Последний платёж». */
+function paymentMethodOfOrder(order: AdminOrderRow): PaymentMethod {
+  if (order.provider === 'blockbee') return 'crypto';
+  if (order.provider === 'stripe') return 'card';
+  return 'other';
+}
 
 interface PaymentIndex {
   lastPaidAt: Map<string, string>;
   lastAmount: Map<string, number>;
   lastCurrency: Map<string, string>;
   lastMethod: Map<string, PaymentMethod>;
-  paidDates: Map<string, string[]>;
+  /** Самый поздний зафиксированный срок доступа из выданных заказов. */
+  paidUntil: Map<string, string>;
 }
 
-function indexPayments(
-  payments: Awaited<ReturnType<typeof listPayments>>['payments'],
-): PaymentIndex {
+function indexOrders(orders: readonly AdminOrderRow[]): PaymentIndex {
   const index: PaymentIndex = {
     lastPaidAt: new Map(),
     lastAmount: new Map(),
     lastCurrency: new Map(),
     lastMethod: new Map(),
-    paidDates: new Map(),
+    paidUntil: new Map(),
   };
 
-  for (const payment of payments) {
-    if (!payment.accountId) continue;
+  for (const order of orders) {
+    if (!order.accountId) continue;
 
-    // Книга приходит отсортированной по дате оплаты (новые сверху) — первая
-    // встреченная запись и есть последний платёж клиента.
-    if (!index.lastPaidAt.has(payment.accountId)) {
-      index.lastPaidAt.set(payment.accountId, payment.paidAt);
-      index.lastAmount.set(payment.accountId, payment.amount);
-      index.lastCurrency.set(payment.accountId, payment.currency);
-      index.lastMethod.set(payment.accountId, payment.method as PaymentMethod);
+    if (PAID_ORDER_STATUSES.includes(order.status)) {
+      // Книга приходит отсортированной по `created_at` (новые сверху) —
+      // первая встреченная оплаченная запись и есть последний платёж клиента.
+      if (!index.lastPaidAt.has(order.accountId)) {
+        index.lastPaidAt.set(
+          order.accountId,
+          order.paidAt ?? order.requestedAt ?? order.createdAt,
+        );
+        index.lastAmount.set(order.accountId, order.amountUsd);
+        index.lastCurrency.set(order.accountId, order.currency);
+        index.lastMethod.set(order.accountId, paymentMethodOfOrder(order));
+      }
+
+      if (order.grantExpiresAt) {
+        const previous = index.paidUntil.get(order.accountId);
+        if (!previous || Date.parse(order.grantExpiresAt) > Date.parse(previous)) {
+          index.paidUntil.set(order.accountId, order.grantExpiresAt);
+        }
+      }
     }
-
-    const dates = index.paidDates.get(payment.accountId);
-    if (dates) dates.push(payment.paidAt);
-    else index.paidDates.set(payment.accountId, [payment.paidAt]);
   }
 
   return index;
 }
 
 /**
- * Домешивает к строкам аккаунтов то, что знает только книга платежей:
+ * Домешивает к строкам аккаунтов то, что знает только книга заказов:
  * последний платёж и срок подписки.
  *
- * Срок берётся из `accounts.plan_expires_at`. Если там пусто (запись до
- * миграции 018), он выводится из даты последнего платежа и помечается
- * `paidUntilDerived` — админка обязана отличать факт от расчёта, иначе
- * «оплачено до» будет выглядеть достовернее, чем есть.
+ * Срок берётся из `grant_expires_at` оплаченного заказа — это факт, который
+ * фиксируется до выдачи доступа. `paidUntilDerived` остаётся true: в `accounts`
+ * срока больше нет (105 удалил колонки тарифа), поэтому админка обязана
+ * отличать расчёт из книги от записи, которой не существует.
  */
 function withPaymentTerms(accounts: AdminAccountRow[], index: PaymentIndex): AdminAccountRow[] {
   return accounts.map((account) => {
     const storedExpires = account.planExpiresAt;
-    const derived = storedExpires
-      ? null
-      : deriveExpiryFromPayments(index.paidDates.get(account.id) ?? [], 1);
+    const derived = storedExpires ? null : (index.paidUntil.get(account.id) ?? null);
 
     return {
       ...account,
@@ -160,23 +181,23 @@ function buildStats(
 }
 
 export async function buildAdminOverview(): Promise<AdminOverview> {
-  const [accounts, foundChats, mode, newLeads24h, payments] = await Promise.all([
+  const [accounts, foundChats, mode, newLeads24h, orders] = await Promise.all([
     listAccountsForAdmin(),
     listParserFindings(),
     storageMode(),
     countNewLeads(24, null, { includeDemo: false }),
     // Ошибка чтения книги не должна ронять обзор: без неё админка теряет
     // только «оплачено до» и последний платёж, а клиентов показывает.
-    listPayments({ limit: PAYMENTS_FOR_TERMS }).catch((error: unknown) => {
+    listAdminOrders({ limit: ORDERS_FOR_TERMS }).catch((error: unknown) => {
       console.warn(
-        '[admin/overview] payments read failed:',
+        '[admin/overview] orders read failed:',
         error instanceof Error ? error.message : error,
       );
-      return { payments: [], totals: { count: 0, byCurrency: [] } };
+      return { orders: [], summary: summarizeAdminOrders([]) };
     }),
   ]);
 
-  const rows = withPaymentTerms(accounts, indexPayments(payments.payments));
+  const rows = withPaymentTerms(accounts, indexOrders(orders.orders));
 
   const now = Date.now();
   const waitingSessions = listWaitingSessions().map((session) => {

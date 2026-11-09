@@ -1,6 +1,11 @@
 import type { AccountPlan, IntelligenceLevel, OnboardingState } from '@/lib/accounts/types';
 import type { LeadSegment } from '@/lib/leads/segments';
-import type { MarketplaceTier } from '@/lib/marketplace/types';
+import type {
+  MarketplaceOrderKind,
+  MarketplaceOrderProvider,
+  MarketplaceOrderStatus,
+  MarketplaceTier,
+} from '@/lib/marketplace/types';
 import type { AddonLevel } from '@/lib/payments/addons';
 
 /**
@@ -192,73 +197,81 @@ export interface AdminOverview {
   generatedAt: string;
 }
 
-/** Строка книги выручки (`payments`) в форме для админки. */
-export interface AdminPaymentRow {
+/**
+ * Статусы заказа из `orders` — единственного источника правды о деньгах
+ * после Большого взрыва (миграция 106).
+ *
+ * Порядок задаёт и фильтр в API, и порядок статусов в сводке вкладки
+ * «Платежи». Держим его здесь, а не в UI: роут валидирует тот же список.
+ */
+export const ADMIN_ORDER_STATUSES = [
+  'requested',
+  'pending_payment',
+  'paid',
+  'granted',
+  'fulfilled',
+  'cancelled',
+  'expired',
+  'refunded',
+] as const satisfies readonly MarketplaceOrderStatus[];
+
+/**
+ * Строка единой книги заказов (`orders`) в форме для админки.
+ *
+ * `accountEmail`/`accountName` и `productTitle` заполняет роут: стор заказов
+ * намеренно не знает про аккаунты и каталог — иначе деньги и имена клиентов
+ * срослись бы в один модуль.
+ */
+export interface AdminOrderRow {
   id: string;
+  /** NULL допустим только у архивных строк; для новых заказов всегда есть. */
   accountId: string | null;
   accountEmail: string;
   accountName: string;
-  plan: PaidPlan;
-  /** plan | addon | agent — клиенту не нужно парсить строку плана. */
-  kind: PaymentKind;
-  /** Название товара маркетплейса; null для тарифов и аддонов. */
-  productTitle: string | null;
-  /** Тариф маркетплейса; null для тарифов и аддонов. */
-  tier: MarketplaceTier | null;
-  amount: number;
-  currency: string;
-  /** Дата оплаты, YYYY-MM-DD (так хранится в БД). */
-  paidAt: string;
-  method: PaymentMethod;
-  note: string;
-  /** Шлюз: blockbee | confirmo | null (ручной перевод). */
-  provider: string | null;
-  providerPaymentId: string | null;
-  /** Сколько реально пришло после комиссии шлюза. */
-  valueForwarded: number | null;
-  createdBy: string | null;
-  createdAt: string;
-}
-
-/** Итоги по книге: используются в шапке вкладки «Платежи». */
-export interface AdminPaymentSummary {
-  count: number;
-  /** Суммы по валютам: смешивать USD и GEL в одно число нельзя. */
-  byCurrency: { currency: string; amount: number }[];
-}
-
-/** Счёт на криптооплату (BlockBee) в форме для админки. */
-export interface AdminIntentRow {
-  id: string;
-  accountId: string | null;
-  accountEmail: string;
-  accountName: string;
-  plan: PaidPlan;
-  kind: PaymentKind;
+  /** subscription | agent | bundle | service. */
+  kind: MarketplaceOrderKind;
+  /** SKU: `os-base` у подписки, slug товара у агента/связки. */
+  skuId: string;
+  productId: string | null;
+  /** Название товара каталога; null — товар не найден. */
   productTitle: string | null;
   tier: MarketplaceTier | null;
-  coin: string;
-  addressIn: string;
+  status: MarketplaceOrderStatus;
+  /** Сумма заказа в USD (без вычета скидки — она в `discountUsd`). */
   amountUsd: number;
-  status: 'open' | 'paid' | 'expired' | 'underpaid';
+  /** Промо-скидка в USD; 0 — скидки не было. */
+  discountUsd: number;
+  currency: string;
+  provider: MarketplaceOrderProvider;
+  /** Идентификатор счёта у провайдера: адрес BlockBee или id Stripe. */
+  providerRef: string | null;
+  providerInvoiceUrl: string | null;
+  providerInvoiceExpiresAt: string | null;
+  promoCode: string | null;
+  /** Зафиксированный срок доступа; null — бессрочно/ещё не выдан. */
+  grantExpiresAt: string | null;
+  note: string;
+  requestedAt: string;
+  paidAt: string | null;
+  grantedAt: string | null;
+  closedAt: string | null;
   createdAt: string;
-  expiresAt: string;
-  settledAt: string | null;
-  /** Сколько минут счёту — «висит» считается от этого. */
-  ageMinutes: number;
-  /**
-   * true — счёт требует человека: недоплата или открытый счёт, которому больше
-   * 30 минут. Остальные статусы информационные.
-   */
-  needsAttention: boolean;
+  updatedAt: string;
 }
 
-export interface AdminIntentSummary {
-  open: number;
-  paid: number;
-  expired: number;
-  underpaid: number;
-  needsAttention: number;
+/**
+ * Итоги по книге заказов для шапки вкладки «Платежи».
+ *
+ * `paidUsd` — только фактически оплаченные/выданные заказы: заявка в
+ * `requested` не выручка, и складывать её с деньгами нельзя.
+ */
+export interface AdminOrderSummary {
+  count: number;
+  paidUsd: number;
+  paidCount: number;
+  /** Заявки и счета, которые ещё ждут оплаты. */
+  openCount: number;
+  byStatus: Record<MarketplaceOrderStatus, number>;
 }
 
 /** Заявка из виджета (`leads`) в форме для админки. */
