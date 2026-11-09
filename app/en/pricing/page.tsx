@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, MessageSquare } from 'lucide-react';
 
 import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
 import { Card, Eyebrow } from '@/components/dashboard/ui';
 import IntelligenceSection from '@/components/pricing/intelligence-section';
+import { OsPurchaseCard } from '@/components/pricing/os-purchase-card';
 import { OFFER_LADDER } from '@/data/offers';
 import { buildMetadata } from '@/lib/meta';
 
@@ -29,7 +31,7 @@ import { buildMetadata } from '@/lib/meta';
 export const metadata: Metadata = buildMetadata({
   title: 'Pricing and Solutions for Business',
   description:
-    'mono. pricing in USD: SMB Client Flow — $1,000 setup + $300/mo, Agent OS — from $5,000, Enterprise AI — from $100,000. Turnkey website with an AI concierge, custom agents with CRM and multi-agent networks with an SLA.',
+    'Agent OS — $29/mo: dashboard, 1000 credits and agent purchases. SMB Client Flow — $1,000 setup + $300/mo, Agent OS implementation — from $5,000, Enterprise AI — from $100,000.',
   path: '/en/pricing',
   languages: { ru: '/pricing', en: '/en/pricing', 'x-default': '/pricing' },
 });
@@ -62,11 +64,15 @@ export default function EnPricingPage() {
             Pricing and Solutions for Business
           </h1>
           <p className="mt-4 text-[15px] leading-[1.65] text-agentos-muted">
-            Three levels of automation — from a turnkey website with an AI concierge to a
-            multi-agent network of your own. Prices are in USD: implementation is invoiced, the
-            SMB subscription is billed monthly.
+            Agent OS connects right away for $29/mo: the dashboard, 1000 credits and
+            agent purchases. Below are the implementation tiers for teams that need a
+            custom setup; those are invoiced.
           </p>
         </div>
+
+        <Suspense fallback={<div className="mt-10 h-[180px] rounded-agentos border border-agentos-line bg-agentos-card" />}>
+          <OsPurchaseCard />
+        </Suspense>
 
         <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {copy.tiers.map((tier) => (
@@ -147,13 +153,13 @@ export default function EnPricingPage() {
             <div className="max-w-[560px]">
               <Eyebrow>Payment</Eyebrow>
               <h2 className="mt-2 text-[17px] font-semibold tracking-[-0.3px] text-agentos-ink">
-                Invoice to your company, paid in stages
+                Agent OS subscription, invoiced implementation
               </h2>
               <p className="mt-2 text-[13px] leading-[1.65] text-agentos-muted">
-                SMB — $1,000 setup and $300/mo. Agent OS — from $5,000 for a pilot, Enterprise
-                AI — from $100,000 for implementation. We invoice your company: bank transfer in
-                USD, card through the bank link, or crypto (USDT/USDC). The SMB subscription is
-                billed monthly; implementation is paid in stages once the plan is agreed.
+                Agent OS is $29/mo, paid on this page by card or crypto. SMB — $1,000
+                setup and $300/mo, Agent OS implementation — from $5,000, Enterprise AI —
+                from $100,000. Implementation is invoiced to your company: bank transfer
+                in USD, card through the bank link, or USDT/USDC.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">

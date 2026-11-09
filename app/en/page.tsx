@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -18,6 +19,7 @@ import SiteFooter from '@/components/site-footer';
 import AuditWidget from '@/components/lead-gen/audit-widget';
 import FounderBlock from '@/components/marketing/founder-block';
 import FeaturedAgents from '@/components/marketplace/featured-agents';
+import CatalogBrowser from '@/components/marketplace/catalog-browser';
 import ProductTiers from '@/components/home/product-tiers';
 import { FaqJsonLd } from '@/components/seo/json-ld';
 import Beam from '@/components/ui/motion/beam';
@@ -337,12 +339,12 @@ export default function EnHomePage() {
 
                   {/* Plain server-rendered link to the storefront: the menu and
                       the FeaturedAgents cards are JS-driven, and answer engines
-                      must see the path to /en/marketplace without running JS. */}
+                      must see the catalog anchor without running JS. */}
                   <p className="mt-6 text-[13px] leading-[1.6] text-agentos-muted">
                     Need a ready-made agent instead of a custom build? Browse the catalog with prices and
                     checkout in the{' '}
                     <Link
-                      href="/en/marketplace"
+                      href="#catalog"
                       className="font-medium text-agentos-ink underline underline-offset-4 hover:text-agentos-graphite"
                     >
                       agent store
@@ -394,6 +396,11 @@ export default function EnHomePage() {
             cards from the public catalogue API; not glass, the home page already
             has one glass panel in the hero. */}
         <FeaturedAgents lang="en" />
+
+        {/* Full catalog lives on the home page: /en/marketplace 301s here. */}
+        <Suspense fallback={<div className="border-b border-agentos-line py-20" />}>
+          <CatalogBrowser lang="en" />
+        </Suspense>
 
         {/* УРОВНИ АВТОМАТИЗАЦИИ — три продукта (SMB / Mid-Market / Enterprise)
             сразу после AI-консьержа, как на русской главной: клиент сам

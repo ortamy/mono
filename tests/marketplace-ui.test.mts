@@ -324,9 +324,6 @@ check('EN dictionary has no Cyrillic', !/[\u0400-\u04FF]/.test(JSON.stringify(en
 
 const COMPONENTS = [
   'components/marketplace/catalog-browser.tsx',
-  'components/marketplace/catalog-fallback.tsx',
-  'components/marketplace/marketplace-hero.tsx',
-  'components/marketplace/marketplace-hero-search.tsx',
   'components/marketplace/product-card.tsx',
   'components/marketplace/checkout-modal.tsx',
   'components/marketplace/checkout-summary.tsx',
@@ -339,7 +336,6 @@ const COMPONENTS = [
   'components/marketplace/request-form.tsx',
   'components/marketplace/featured-agents.tsx',
   'components/marketplace/my-agents.tsx',
-  'components/marketplace/marketplace-sections.tsx',
 ];
 for (const file of COMPONENTS) {
   check(`${file} exists`, exists(file));
@@ -388,67 +384,11 @@ check(
 );
 check('catalog aborts the request on unmount', browser.includes('AbortController') && browser.includes('controller.abort()'));
 
-// Hero: заголовок и бейджи остаются в статическом HTML (серверный компонент), а
-// URL-поиск живёт в клиентском острове и обновляет `?q=`.
-const hero = read('components/marketplace/marketplace-hero.tsx');
-const heroSearch = read('components/marketplace/marketplace-hero-search.tsx');
-const catalogFallback = read('components/marketplace/catalog-fallback.tsx');
-
-check(
-  'hero is a server component with the centred h1 and trust badges',
-  !hero.includes("'use client'") &&
-    hero.includes('export function MarketplaceHero') &&
-    hero.includes('<h1') &&
-    hero.includes('copy.hero.trust') &&
-    hero.includes('MarketplaceHeroSearch'),
-);
-check(
-  'hero search is a client island that updates the URL',
-  heroSearch.includes("'use client'") &&
-    heroSearch.includes('useSearchParams') &&
-    heroSearch.includes('useRouter') &&
-    heroSearch.includes('usePathname'),
-);
-check(
-  'hero search writes ?q= without App Router scroll reset',
-  heroSearch.includes("next.set('q', trimmed)") &&
-    heroSearch.includes('router.push(') &&
-    heroSearch.includes('{ scroll: false }'),
-);
-check(
-  'hero search scrolls to the catalog with reduced-motion support',
-  heroSearch.includes('scrollIntoView') &&
-    heroSearch.includes("behavior: reduceMotion ? 'auto' : 'smooth'") &&
-    heroSearch.includes('prefers-reduced-motion'),
-);
-check(
-  'hero submit mirrors the /ai-search button with an arrow',
-  heroSearch.includes('ArrowRight') && heroSearch.includes('copy.hero.search.submit'),
-);
-check(
-  'hero search has an SSR fallback that still submits a plain GET',
-  heroSearch.includes('MarketplaceHeroSearchFallback') &&
-    heroSearch.includes('method="get"') &&
-    heroSearch.includes('name="q"'),
-);
-check(
-  'catalog reads the ?q= query shared with the hero',
-  browser.includes("searchParams.get('q')") && browser.includes('setQuery(urlQuery)'),
-);
-check(
-  'catalog reset also clears ?q= from the URL',
-  browser.includes("params.delete('q')") && browser.includes('router.replace('),
-);
-check(
-  'catalog fallback keeps the #catalog anchor in the static HTML',
-  catalogFallback.includes('id="catalog"') && catalogFallback.includes('scroll-mt-24'),
-);
-// h-56 = 224 px, а измеренная высота живой карточки — 227.58 px: разница давала
-// сдвиг сетки при гидратации. Держим 228 px, чтобы SSR-заглушка не прыгала.
-check(
-  'catalog fallback skeleton matches the measured card height',
-  catalogFallback.includes('h-[228px]'),
-);
+// Hero и статический fallback каталога удалены вместе с /marketplace:
+// каталог теперь живёт на главной, а hero-секция не нужна.
+check('hero component is deleted', !exists('components/marketplace/marketplace-hero.tsx'));
+check('hero search island is deleted', !exists('components/marketplace/marketplace-hero-search.tsx'));
+check('catalog fallback is deleted', !exists('components/marketplace/catalog-fallback.tsx'));
 
 check('card is exported with the public name', card.includes('export function MarketplaceProductCard'));
 check('card uses the shared product icon', card.includes('ProductIcon'));
@@ -549,10 +489,6 @@ for (const [file, src] of [
   ['bank-invoice-panel.tsx', bankPanel],
   ['crypto-invoice-panel.tsx', cryptoPanel],
   ['my-agents.tsx', myAgents],
-  ['marketplace-hero.tsx', hero],
-  ['marketplace-hero-search.tsx', heroSearch],
-  ['catalog-fallback.tsx', catalogFallback],
-  ['marketplace-sections.tsx', read('components/marketplace/marketplace-sections.tsx')],
   ['request-form.tsx', read('components/marketplace/request-form.tsx')],
   ['featured-agents.tsx', read('components/marketplace/featured-agents.tsx')],
 ] as const) {
@@ -564,14 +500,15 @@ for (const [file, src] of [
 /* --------------------------------- API ------------------------------------ */
 
 const catalogRoute = read('app/api/marketplace/catalog/route.ts');
+const catalogDto = read('lib/marketplace/dto.ts');
 const entitlementsRoute = read('app/api/marketplace/entitlements/route.ts');
 
 check('catalog route is public and cacheable', catalogRoute.includes("s-maxage=60"));
-check('catalog route returns the creation date for the NEW badge', catalogRoute.includes('createdAt: product.createdAt'));
+check('catalog DTO returns the creation date for the NEW badge', catalogDto.includes('createdAt: product.createdAt'));
 check(
-  'catalog route returns the full tier limits',
+  'catalog DTO returns the full tier limits',
   ['runsPerMonth', 'safetyRunsPerDay', 'maxPagesPerRun', 'maxOutputTokens', 'artifacts', 'modes'].every((field) =>
-    catalogRoute.includes(`${field}: tier.limits.${field}`),
+    catalogDto.includes(`${field}: tier.limits.${field}`),
   ),
 );
 check(
@@ -590,18 +527,11 @@ check('usage counter is fail-open (null, not throw)', usageSrc.includes('return 
 
 /* -------------------------------- страницы -------------------------------- */
 
-for (const file of ['app/marketplace/page.tsx', 'app/en/marketplace/page.tsx']) {
-  const src = read(file);
-  check(`${file} renders the catalog`, src.includes('<CatalogBrowser') || src.includes('CatalogBrowser'));
-  check(`${file} keeps the centred hero`, src.includes('MarketplaceHero'));
-  check(
-    `${file} wraps the URL-reading islands in Suspense`,
-    src.includes("<Suspense fallback={<CatalogFallback") && src.includes('<CatalogFallback'),
-  );
-  check(`${file} keeps the how-it-works steps`, src.includes('<MarketplaceSteps'));
-  check(`${file} drops the waitlist section`, !src.includes('MarketplaceWaitlist'));
-  check(`${file} is indexable`, !src.includes('index: false'));
-}
+// /marketplace удалён: витрина слилась с главной, оба адреса — 301.
+check('marketplace page is deleted', !exists('app/marketplace/page.tsx'));
+check('EN marketplace page is deleted', !exists('app/en/marketplace/page.tsx'));
+check('home renders the catalog', read('app/page.tsx').includes('<CatalogBrowser lang="ru" />'));
+check('EN home renders the catalog', read('app/en/page.tsx').includes('<CatalogBrowser lang="en" />'));
 
 check('obsolete smoke-test landing is deleted', !exists('components/marketplace/landing.tsx'));
 check('obsolete catalog hero is deleted', !exists('components/marketplace/catalog-hero.tsx'));

@@ -114,8 +114,6 @@ const EN_SECTIONS: Array<[string, string, string]> = [
   ['/en/ai-search', 'ai-search', 'light'],
   // AI Audience: EN-двойник подписан так же, как RU-оригинал.
   ['/en/ai-audience', 'ai-audience', 'light'],
-  // Agent Marketplace: EN-двойник подписан так же, как RU-оригинал.
-  ['/en/marketplace', 'marketplace', 'light'],
 ];
 for (const [path, label, tone] of EN_SECTIONS) {
   const meta = sectionMeta(path);
@@ -455,7 +453,9 @@ check(
 // поэтому для них проверяется контент, а не файл маршрута.
 const DEMO_LINK = /^\/demo\/([a-z0-9][a-z0-9-]*)\/?$/i;
 const menuHrefs = [...new Set([...ru, ...en].flatMap((g) => g.links).map((l) => l.href))];
+const redirectedHrefs = new Set(['/marketplace', '/en/marketplace']);
 const unresolved = menuHrefs.filter((href) => {
+  if (redirectedHrefs.has(href)) return false;
   const demo = href.match(DEMO_LINK);
   if (demo) return !(exists(`app/demo/${demo[1]}/page.tsx`) || exists(`content/demos/${demo[1]}.json`));
   return !exists(pageFileFor(href));
@@ -1114,8 +1114,6 @@ const PUBLIC_PAGES = [
   'app/web/page.tsx',
   // AI Audience — полноценный продуктовый лендинг с общей шапкой и подвалом.
   'app/ai-audience/page.tsx',
-  // Agent Marketplace — smoke-test лендинг с листом ожидания (noindex).
-  'app/marketplace/page.tsx',
   // Заглушки «В разработке»: шапка и подвал у них те же, что у остальных
   // публичных страниц (components/in-development.tsx — только контент).
   // /ai-search — AI-поиск (AEO): настоящий индексируемый лендинг, а не заглушка,
@@ -1152,8 +1150,6 @@ const PUBLIC_PAGES = [
   // EN-двойник AI Audience: у /en нет общего layout, поэтому страница сама
   // рендерит общую шапку и подвал.
   'app/en/ai-audience/page.tsx',
-  // EN-двойник Agent Marketplace: та же страница под /en, тоже noindex.
-  'app/en/marketplace/page.tsx',
   // EN-двойники заглушек «В разработке»: у /en нет общего layout, поэтому
   // каждая страница рендерит шапку и подвал сама.
   'app/en/ai-search/page.tsx',

@@ -450,7 +450,6 @@ function accountToSupabase(account: StoredAccount) {
     domain: account.domain,
     api_key: account.apiKey,
     knowledge: account.knowledge,
-    plan: account.plan,
     created_at: account.createdAt,
     onboarding: account.onboarding,
     widget_enabled: account.widgetEnabled,
@@ -460,8 +459,6 @@ function accountToSupabase(account: StoredAccount) {
     blocked: account.blocked === true,
     blocked_reason: account.blockedReason || null,
     blocked_at: account.blockedAt ?? null,
-    plan_started_at: account.planStartedAt ?? null,
-    plan_expires_at: account.planExpiresAt ?? null,
     password_hash: account.passwordHash,
     password_salt: account.passwordSalt,
   };

@@ -85,6 +85,39 @@ check('layout renders bundle composition', layout.includes('copy.detail.bundleTi
 check('layout renders savings', layout.includes('copy.detail.bundleSave'));
 check('layout renders related products', layout.includes('copy.detail.relatedTitle'));
 check('layout renders tiers', layout.includes('copy.detail.tiersTitle'));
+check(
+  'layout renders the FAQ',
+  layout.includes('copy.detail.faqTitle') && layout.includes('copy.detail.faq.map'),
+);
+
+const copySrc = read('components/marketplace/copy.ts');
+for (const question of ['Как это работает?', 'Что входит в Agent OS?']) {
+  check(`FAQ keeps "${question}"`, copySrc.includes(question));
+}
+
+/* ------------------------- публикация связок (109) ------------------------ */
+
+const publishMigration = read('supabase/migrations/109_publish_bundles.sql');
+check(
+  'migration 109 publishes both bundles',
+  publishMigration.includes("'bundle-ai-visibility'") &&
+    publishMigration.includes("'bundle-sales-team'") &&
+    publishMigration.includes("status = 'live'"),
+);
+check('migration 109 recomputes the 15% discount', publishMigration.includes('0.85'));
+check(
+  'migration 109 publishes missing sales components',
+  publishMigration.includes("'email-hunter', 'outreach-agent'"),
+);
+
+/* ----------------------------- /pricing?next ------------------------------ */
+
+const osCard = read('components/pricing/os-purchase-card.tsx');
+check('pricing renders the OS purchase card', read('app/pricing/page.tsx').includes('<OsPurchaseCard />'));
+check('EN pricing renders the OS purchase card', read('app/en/pricing/page.tsx').includes('<OsPurchaseCard />'));
+check('OS card reads next', osCard.includes("searchParams.get('next')"));
+check('OS card rejects open redirects', osCard.includes("raw.startsWith('//')"));
+check('OS card redirects after payment', osCard.includes('onCompleted={() => router.push(next)}'));
 
 const card = read('components/marketplace/product-card.tsx');
 check(

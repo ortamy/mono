@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, MessageSquare } from 'lucide-react';
 
 import SiteHeader from '@/components/site-header-server';
 import { Card, Eyebrow } from '@/components/dashboard/ui';
 import IntelligenceSection from '@/components/pricing/intelligence-section';
+import { OsPurchaseCard } from '@/components/pricing/os-purchase-card';
 import { OFFER_LADDER } from '@/data/offers';
 import { buildMetadata } from '@/lib/meta';
 
@@ -20,15 +22,13 @@ import { buildMetadata } from '@/lib/meta';
  * /pricing не может снова разъехаться с офферной лестницей: цена меняется в
  * одном месте, а страница только рендерит. Сверку держит tests/site-header.test.mts.
  *
- * Страница серверная: статический экспорт отдаёт её как обычный HTML, а
- * интерактивности, кроме ссылок, здесь нет. Самостоятельного checkout у новых
- * офферов нет — это внедрение по счёту, поэтому оплата описана текстом и ведёт
- * в Telegram, а не в модалку криптооплаты с тарифами виджета.
+ * Страница серверная, но блок Agent OS — клиентский остров: $29/мес покупается
+ * сразу, без счёта и менеджера. Внедрение по-прежнему оплачивается по счёту.
  */
 export const metadata: Metadata = buildMetadata({
   title: 'Тарифы и решения для бизнеса',
   description:
-    'Тарифы mono. в USD: SMB «Клиентский поток» — $1,000 setup + $300/мес, Agent OS — от $5,000, Enterprise AI — от $100,000. Сайт и AI-консьерж, кастомные агенты с CRM и мульти-агентные сети с SLA.',
+    'Agent OS — $29/мес: кабинет, 1000 кредитов и покупка агентов. SMB «Клиентский поток» — $1,000 setup + $300/мес, внедрение Agent OS — от $5,000, Enterprise AI — от $100,000.',
   path: '/pricing',
   languages: { ru: '/pricing', en: '/en/pricing', 'x-default': '/pricing' },
 });
@@ -61,11 +61,15 @@ export default function PricingPage() {
             Тарифы и решения для бизнеса
           </h1>
           <p className="mt-4 text-[15px] leading-[1.65] text-agentos-muted">
-            Три уровня автоматизации — от готового сайта с AI-консьержем до собственной
-            мульти-агентной сети. Цены в USD: внедрение оплачивается по счёту, подписка SMB —
-            ежемесячно.
+            Agent OS подключается сразу за $29/мес: кабинет, 1000 кредитов и покупка
+            готовых агентов. Ниже — уровни внедрения для команд, которым нужен
+            кастомный контур; они оплачиваются по счёту.
           </p>
         </div>
+
+        <Suspense fallback={<div className="mt-10 h-[180px] rounded-agentos border border-agentos-line bg-agentos-card" />}>
+          <OsPurchaseCard />
+        </Suspense>
 
         <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {copy.tiers.map((tier) => (
@@ -137,23 +141,21 @@ export default function PricingPage() {
         <IntelligenceSection lang="ru" />
 
         {/*
-          Оплата: у новых офферов нет самостоятельного checkout. SMB — небольшой
-          setup-платёж и подписка, Agent OS и Enterprise — внедрение по счёту и
-          этапам. Крипта остаётся способом оплаты счёта, а не покупкой тарифа
-          виджета из модалки.
+          Оплата: Agent OS — самостоятельная подписка $29/мес, внедрение SMB и
+          Enterprise — по счёту и этапам. Крипта остаётся способом оплаты счёта.
         */}
         <Card className="mt-10">
           <div className="flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-7">
             <div className="max-w-[560px]">
               <Eyebrow>Оплата</Eyebrow>
               <h2 className="mt-2 text-[17px] font-semibold tracking-[-0.3px] text-agentos-ink">
-                Счёт на компанию и оплата по этапам
+                Подписка Agent OS и счёт на внедрение
               </h2>
               <p className="mt-2 text-[13px] leading-[1.65] text-agentos-muted">
-                SMB — $1,000 за запуск и $300/мес. Agent OS — от $5,000 за пилот,
-                Enterprise AI — от $100,000 за внедрение. Выставляем счёт на компанию или ИП:
-                переводом в USD, картой по ссылке банка или криптовалютой USDT/USDC. Подписка
-                SMB списывается ежемесячно, внедрение — по этапам после согласованного плана.
+                Agent OS — $29/мес, оплачивается на этой странице картой или криптой.
+                SMB — $1,000 за запуск и $300/мес, внедрение Agent OS — от $5,000,
+                Enterprise AI — от $100,000. Внедрение выставляем счётом на компанию или ИП:
+                переводом в USD, картой по ссылке банка или USDT/USDC.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">

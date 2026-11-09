@@ -241,12 +241,15 @@ export interface MarketplaceDetailCopy {
   bundleSave: (save: string, percent: number) => string;
   tiersTitle: string;
   tiersLead: string;
+  faqTitle: string;
+  faq: readonly { q: string; a: string }[];
   relatedTitle: string;
   buy: string;
   connectOs: string;
   osPrice: string;
   osGateTitle: string;
   osGateText: string;
+  osCredits: string;
   conflictTitle: string;
   conflictText: (name: string) => string;
   ownedTitle: string;
@@ -657,6 +660,21 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       bundleSave: (save, percent) => `Экономия ${save} (−${percent}%)`,
       tiersTitle: 'Тарифы',
       tiersLead: 'Цена и лимиты на период. Платите за результат, а не за место.',
+      faqTitle: 'Частые вопросы',
+      faq: [
+        {
+          q: 'Как это работает?',
+          a: 'Подключите Agent OS, выберите агента и оплатите доступ. После оплаты агент появится в кабинете — запускайте его из карточки.',
+        },
+        {
+          q: 'Что входит в Agent OS?',
+          a: 'Кабинет, общие 1000 кредитов в месяц и доступ к купленным агентам. Один пул кредитов на все агенты, без отдельных счётчиков.',
+        },
+        {
+          q: 'Можно ли купить агента без подписки?',
+          a: 'Нет. Agent OS — обязательная база: она открывает кабинет, запуск и покупку агентов. Оформить её можно на этой странице.',
+        },
+      ],
       relatedTitle: 'Смотрите также',
       buy: 'Купить',
       connectOs: 'Подключить ОС',
@@ -664,6 +682,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       osGateTitle: 'Нужна Agent OS',
       osGateText:
         'Агенты покупаются внутри Agent OS. Подключите подписку — кабинет и покупка откроются сразу.',
+      osCredits: '1000 кредитов в месяц',
       conflictTitle: 'Один из агентов уже куплен',
       conflictText: (name) =>
         `Компонент «${name}» уже активен. Связка не продаётся повторно — продлите его отдельно.`,
@@ -974,6 +993,21 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       bundleSave: (save, percent) => `You save ${save} (−${percent}%)`,
       tiersTitle: 'Plans',
       tiersLead: 'Price and limits per period. Pay for the result, not for a seat.',
+      faqTitle: 'Common questions',
+      faq: [
+        {
+          q: 'How does it work?',
+          a: 'Connect Agent OS, pick an agent and pay for access. After payment the agent appears in your dashboard — launch it from its card.',
+        },
+        {
+          q: 'What is included in Agent OS?',
+          a: 'The dashboard, 1000 shared credits per month and access to purchased agents. One credit pool for every agent, no separate counters.',
+        },
+        {
+          q: 'Can I buy an agent without a subscription?',
+          a: 'No. Agent OS is the mandatory base: it unlocks the dashboard, launches and agent purchases. You can subscribe on this page.',
+        },
+      ],
       relatedTitle: 'See also',
       buy: 'Buy',
       connectOs: 'Connect OS',
@@ -981,6 +1015,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       osGateTitle: 'Agent OS is required',
       osGateText:
         'Agents are bought inside Agent OS. Subscribe once — the dashboard and purchases open right away.',
+      osCredits: '1000 credits per month',
       conflictTitle: 'One agent is already purchased',
       conflictText: (name) =>
         `“${name}” is already active. The bundle is not sold again — renew that agent separately.`,

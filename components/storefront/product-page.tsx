@@ -199,6 +199,31 @@ export function ProductPage({
               </div>
             </section>
 
+            {/* FAQ */}
+            <section aria-labelledby="faq-title">
+              <h2 id="faq-title" className="text-h3 text-agentos-ink">
+                {copy.detail.faqTitle}
+              </h2>
+              <div className="mt-4 divide-y divide-agentos-line rounded-agentos border border-agentos-line bg-agentos-card">
+                {copy.detail.faq.map((item) => (
+                  <details key={item.q} className="group px-4 py-4">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-small font-medium text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 [&::-webkit-details-marker]:hidden">
+                      {item.q}
+                      <span
+                        aria-hidden="true"
+                        className="text-h3 leading-none text-agentos-muted transition-transform group-open:rotate-45"
+                      >
+                        +
+                      </span>
+                    </summary>
+                    <p className="mt-2 max-w-[760px] text-small leading-[1.65] text-agentos-muted">
+                      {item.a}
+                    </p>
+                  </details>
+                ))}
+              </div>
+            </section>
+
             {/* Похожие */}
             {related.length > 0 ? (
               <section aria-labelledby="related-title">

@@ -25,43 +25,12 @@ const exists = (rel: string) => existsSync(new URL(`../${rel}`, import.meta.url)
 
 /* ------------------------------- страницы -------------------------------- */
 
-const RU_PAGE = 'app/marketplace/page.tsx';
-const EN_PAGE = 'app/en/marketplace/page.tsx';
-
-for (const file of [RU_PAGE, EN_PAGE]) {
-  check(`${file} exists`, exists(file));
-}
-
-const ruPage = read(RU_PAGE);
-const enPage = read(EN_PAGE);
-
-check("RU page is canonical /marketplace", ruPage.includes("path: '/marketplace'"));
-check("EN page is canonical /en/marketplace", enPage.includes("path: '/en/marketplace'"));
-check(
-  'RU page declares hreflang ru/en',
-  /languages\s*:\s*\{[^}]*\bru\s*:/.test(ruPage) && /languages\s*:\s*\{[^}]*\ben\s*:/.test(ruPage),
-);
-check(
-  'EN page declares hreflang ru/en',
-  /languages\s*:\s*\{[^}]*\bru\s*:/.test(enPage) && /languages\s*:\s*\{[^}]*\ben\s*:/.test(enPage),
-);
-
-// Витрина продаёт и открыта для индексации: AEO-этап включён.
-for (const [file, src] of [
-  [RU_PAGE, ruPage],
-  [EN_PAGE, enPage],
-] as const) {
-  check(`${file} is indexable`, !src.includes('index: false'));
-  check(`${file} renders the shared header and footer`, src.includes('<SiteHeader') && /<SiteFooter\s+lang=/.test(src));
-  check(
-    `${file} renders ItemList/Product JSON-LD`,
-    src.includes('<MarketplaceJsonLd'),
-  );
-}
-
-check('RU page wraps content in lang="ru"', ruPage.includes('lang="ru"'));
-check('EN page wraps content in lang="en"', enPage.includes('lang="en"'));
-check('EN page uses the EN footer', enPage.includes('<SiteFooter lang="en" />'));
+// Витрина слилась с главной: страниц /marketplace больше нет, оба адреса
+// обслуживает 301 из lib/agents-redirects.mjs, а каталог рендерится на `/`.
+check('RU marketplace page is deleted', !exists('app/marketplace/page.tsx'));
+check('EN marketplace page is deleted', !exists('app/en/marketplace/page.tsx'));
+check('home renders the catalog', read('app/page.tsx').includes('<CatalogBrowser lang="ru" />'));
+check('EN home renders the catalog', read('app/en/page.tsx').includes('<CatalogBrowser lang="en" />'));
 
 /* -------------------------------- словарь --------------------------------- */
 
@@ -127,12 +96,6 @@ for (const [locale, copy] of [
 
 // Магазин продаёт: лист ожидания удалён вместе со smoke-test-этапом, заявка
 // переехала в карточку и модалку товара без цены.
-const sections = read('components/marketplace/marketplace-sections.tsx');
-
-check(
-  'waitlist section is gone from the storefront',
-  !sections.includes('id="waitlist"') && !sections.includes('WaitlistForm'),
-);
 check('obsolete waitlist form is deleted', !exists('components/marketplace/waitlist-form.tsx'));
 check('obsolete landing page is removed', !exists('components/marketplace/landing.tsx'));
 check(
@@ -141,10 +104,6 @@ check(
     read('components/marketplace/request-form.tsx').includes("'use client'") &&
     read('components/marketplace/request-form.tsx').includes("fetch('/api/lead/'") &&
     read('components/marketplace/request-form.tsx').includes("source: 'marketplace'"),
-);
-check(
-  'new sections use agentos tokens only',
-  !/#[0-9a-fA-F]{3,8}/.test(sections) && !sections.includes('dark:'),
 );
 
 /* ---------------------------------- API ----------------------------------- */
@@ -249,21 +208,21 @@ for (const bot of ['GPTBot', 'ChatGPT-User', 'PerplexityBot', 'ClaudeBot']) {
 const homeRu = read('app/page.tsx');
 const homeEn = read('app/en/page.tsx');
 check(
-  'RU home has a server-rendered link to the marketplace',
-  homeRu.includes('href="/marketplace"'),
+  'RU home has a server-rendered catalog link',
+  homeRu.includes('href="#catalog"'),
 );
 check(
-  'EN home has a server-rendered link to the marketplace',
-  homeEn.includes('href="/en/marketplace"'),
+  'EN home has a server-rendered catalog link',
+  homeEn.includes('href="#catalog"'),
 );
 
-const jsonLd = read('components/seo/marketplace-json-ld.tsx');
+const jsonLd = read('components/seo/product-json-ld.tsx');
 check(
-  'marketplace JSON-LD declares ItemList and Product',
-  jsonLd.includes("'@type': 'ItemList'") && jsonLd.includes("'@type': 'Product'"),
+  'product JSON-LD declares Product and BreadcrumbList',
+  jsonLd.includes("'@type': 'Product'") && jsonLd.includes('BreadcrumbList'),
 );
 check(
-  'marketplace JSON-LD publishes prices, not zero "on request" tiers',
+  'product JSON-LD publishes prices, not zero "on request" tiers',
   jsonLd.includes('priceUsd > 0') && jsonLd.includes('AggregateOffer'),
 );
 

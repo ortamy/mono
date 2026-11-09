@@ -50,7 +50,7 @@ export default function FeaturedAgents({ lang }: { lang: MarketplaceLang }) {
   }, []);
 
   const top = [...products.filter((product) => product.featured), ...products].slice(0, 3);
-  const storeHref = lang === 'en' ? '/en/marketplace/' : '/marketplace/';
+  const storeHref = lang === 'en' ? '/en/#catalog' : '/#catalog';
 
   if (!ready) {
     return (

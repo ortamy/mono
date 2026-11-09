@@ -42,7 +42,8 @@
     "wbgen:render": "tsx wbgen/src/cli.ts render --all",
     "wbgen:typecheck": "tsc -p wbgen/tsconfig.json",
     "shots:competitors": "node scripts/competitor-shots.mjs",
-    "verify:header-auth": "tsx scripts/verify-header-auth.mts"
+    "verify:header-auth": "tsx scripts/verify-header-auth.mts",
+    "test:e2e-billing": "tsx tests/e2e-billing.test.mts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.23",

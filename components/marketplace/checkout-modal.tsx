@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Loader2, TriangleAlert } from 'lucide-react';
 
@@ -56,6 +56,8 @@ export interface MarketplaceCheckoutModalProps {
   lang: 'ru' | 'en';
   /** Доступность методов из каталога: крипта без ключа BlockBee не показывается. */
   methods?: CheckoutMethodsDto;
+  /** Вызывается один раз, когда заказ получил доступ (например, redirect на next). */
+  onCompleted?: () => void;
   onClose: () => void;
 }
 
@@ -71,6 +73,7 @@ export function MarketplaceCheckoutModal({
   copy,
   lang,
   methods = DEFAULT_METHODS,
+  onCompleted,
   onClose,
 }: MarketplaceCheckoutModalProps) {
   const [step, setStep] = useState<Step>('overview');
@@ -98,6 +101,8 @@ export function MarketplaceCheckoutModal({
   const [installExpiresAt, setInstallExpiresAt] = useState<string | null>(null);
   /** Ручной «Проверить»: перезапускает поллинг, не дожидаясь следующего тика. */
   const [refreshKey, setRefreshKey] = useState(0);
+  /** Защита от повторного redirect, если поллинг успел тикнуть дважды. */
+  const completedRef = useRef(false);
 
   const tiers = useMemo(() => (product ? orderedTiers(product.tiers) : []), [product]);
   const tier = tiers.find((item) => item.tier === tierId) ?? tiers[0] ?? null;
@@ -130,6 +135,10 @@ export function MarketplaceCheckoutModal({
             payload.install?.expiresAt ?? payload.order.grantExpiresAt ?? null,
           );
           setStep('done');
+          if (!completedRef.current) {
+            completedRef.current = true;
+            onCompleted?.();
+          }
         }
       } catch {
         // Сеть моргнула — следующий тик попробует снова.

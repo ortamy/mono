@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -22,6 +23,7 @@ import RefCapture from '@/components/partners/ref-capture';
 import AuditWidget from '@/components/lead-gen/audit-widget';
 import FounderBlock from '@/components/marketing/founder-block';
 import FeaturedAgents from '@/components/marketplace/featured-agents';
+import CatalogBrowser from '@/components/marketplace/catalog-browser';
 import ProductTiers from '@/components/home/product-tiers';
 import { FaqJsonLd } from '@/components/seo/json-ld';
 import Beam from '@/components/ui/motion/beam';
@@ -610,11 +612,11 @@ export default function HomePage() {
 
                   {/* Явная текстовая ссылка на витрину в сыром HTML: меню и
                       карточки FeaturedAgents живут в JS, а answer engine должен
-                      видеть путь к /marketplace без выполнения скриптов. */}
+                      видеть путь к каталогу без выполнения скриптов. */}
                   <p className="mt-6 text-[13px] leading-[1.6] text-agentos-muted">
                     Нужен готовый агент, а не кастомная разработка? Каталог с ценами и оплатой — в{' '}
                     <Link
-                      href="/marketplace"
+                      href="#catalog"
                       className="font-medium text-agentos-ink underline underline-offset-4 hover:text-agentos-graphite"
                     >
                       магазине агентов
@@ -661,6 +663,12 @@ export default function HomePage() {
             публичного API каталога: покупатель видит товар, не уходя со
             страницы. Секция не стеклянная: стекло на экране одно (hero). */}
         <FeaturedAgents lang="ru" />
+
+        {/* Полный каталог теперь живёт на главной: /marketplace отдаёт 301
+            сюда, поэтому витрина не должна оставаться без сетки товаров. */}
+        <Suspense fallback={<div className="border-b border-agentos-line py-20" />}>
+          <CatalogBrowser lang="ru" />
+        </Suspense>
 
         {/* УРОВНИ АВТОМАТИЗАЦИИ — три продукта (SMB / Mid-Market / Enterprise)
             после AI-консьержа: клиент сам выбирает уровень по цене и составу,
