@@ -57,13 +57,20 @@ check('mindful is purchasable after stage 3', isUnpaidTier(mindful?.priceUsd) ==
 /* ------------------------------ Все товары --------------------------------- */
 
 /*
- * Одиннадцать товаров: девять из 085/086 плюс AI Financial Analyst (миграция 098)
- * и Customer Insights Agent — анонс в статусе `draft` (миграция 109). Число
- * проверяется явно, чтобы новая карточка не появилась «сама» без обновления сида
- * и чтобы удаление товара не проходило молча.
+ * Двенадцать товаров: девять из 085/086 плюс AI Financial Analyst (миграция 098)
+ * и два анонса в статусе `draft` — Customer Insights Agent (110) и Eval Agent
+ * (113). Число проверяется явно, чтобы новая карточка не появилась «сама» без
+ * обновления сида и чтобы удаление товара не проходило молча.
  */
-check('seed has eleven products', MARKETPLACE_SEED.length === 11);
+check('seed has twelve products', MARKETPLACE_SEED.length === 12);
 for (const product of MARKETPLACE_SEED) {
+  /*
+   * Внутренние анонсы не продаются, поэтому правила тарифов к ним не
+   * применяются: у `eval-agent` нет ни одного тарифа, и это его контракт
+   * (иначе публичный каталог показал бы цену внутреннего инструмента).
+   */
+  if (product.category === 'internal') continue;
+
   const std = product.tiers.find((tier) => tier.tier === 'standard');
   const mid = product.tiers.find((tier) => tier.tier === 'mindful');
   const sup = product.tiers.find((tier) => tier.tier === 'super-smart');
@@ -91,6 +98,30 @@ check(
 check(
   'customer-insights is not featured and sits after the live shelf',
   announced?.featured === false && announced?.sortOrder === 110,
+);
+
+/*
+ * Eval Agent — внутренний анонс. Тарифов нет намеренно: продавать нечего до
+ * появления рантайма, а пустой `tiers` — это и есть «купить нельзя». Вместе со
+ * статусом `draft` он держит карточку вне публичного каталога и вне checkout.
+ */
+const evalStub = MARKETPLACE_SEED.find((product) => product.slug === 'eval-agent');
+check(
+  'eval-agent is a draft internal agent stub',
+  evalStub?.status === 'draft' &&
+    evalStub.category === 'internal' &&
+    evalStub.kind === 'agent' &&
+    evalStub.agentSlug === 'eval-agent',
+  `${evalStub?.status}/${evalStub?.category}/${evalStub?.kind}`,
+);
+check(
+  'eval-agent has no sellable tiers yet',
+  evalStub?.tiers.length === 0,
+  String(evalStub?.tiers.length),
+);
+check(
+  'eval-agent is not featured and sits after the announced shelf',
+  evalStub?.featured === false && evalStub?.sortOrder === 120,
 );
 
 check(

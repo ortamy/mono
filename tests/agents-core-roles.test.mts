@@ -166,7 +166,8 @@ try {
    */
   check(
     'only the announced roles remain stubs',
-    STUB_AGENT_SLUGS.join(',') === 'client-concierge,customer-insights',
+    STUB_AGENT_SLUGS.join(',') === 'client-concierge,customer-insights,eval-agent',
+
     STUB_AGENT_SLUGS.join(','),
   );
   const announced = agents.find((row) => row.slug === 'customer-insights');
@@ -180,6 +181,24 @@ try {
   check(
     'customer-insights stays out of orchestrator plans',
     announced ? !isOrchestratableAgent(announced) : false,
+  );
+  /*
+   * Eval Agent — второй анонс того же контракта: карточка есть, запуска нет.
+   * Проверяем сид и блокировку планировщика, иначе роль вернулась бы в шаги
+   * оркестратора и сожгла бюджет на выдуманную оценку качества.
+   */
+  const evalAgent = agents.find((row) => row.slug === 'eval-agent');
+  check(
+    'eval-agent card is seeded as an internal on-demand worker',
+    evalAgent?.category === 'internal' &&
+      evalAgent?.priority === 'on-demand' &&
+      evalAgent?.status === 'idle' &&
+      evalAgent?.name === 'Eval Agent',
+    JSON.stringify(evalAgent),
+  );
+  check(
+    'eval-agent stays out of orchestrator plans',
+    evalAgent ? !isOrchestratableAgent(evalAgent) : false,
   );
   check(
     'the registry exposes a budget for every role',
@@ -240,6 +259,24 @@ try {
     'migration 075 self-records and is in the guardian ledger',
     MIGRATION.includes("'075', '075_core_agent_roles'") &&
       LEDGER.includes("('075', '075_core_agent_roles')"),
+  );
+
+  /*
+   * Заглушка Eval Agent живёт в отдельной миграции 113. Сверяем то, что не
+   * видно из сида: статус товара `draft`, категорию роли `internal` и
+   * самозапись в журнал (иначе прод объявит миграцию отсутствующей).
+   */
+  const EVAL_MIGRATION = readFileSync('supabase/migrations/113_eval_agent_stub.sql', 'utf8');
+  check(
+    'migration 113 seeds eval-agent as an internal draft',
+    EVAL_MIGRATION.includes("'eval-agent'") &&
+      EVAL_MIGRATION.includes("'internal'") &&
+      EVAL_MIGRATION.includes("'draft'") &&
+      EVAL_MIGRATION.includes("'113', '113_eval_agent_stub'"),
+  );
+  check(
+    'migration 113 ships no sellable tiers for the internal stub',
+    !/insert\s+into\s+public\.marketplace_tiers/i.test(EVAL_MIGRATION),
   );
 
   /* -------------------------------- запуск ------------------------------- */

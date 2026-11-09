@@ -1,4 +1,4 @@
-﻿// Agent Marketplace: РѕРїР»Р°С‚Р°, РїРµСЂРµРёСЃРїРѕР»СЊР·РѕРІР°РЅРёРµ СЃС‡РµС‚РѕРІ, РІС‹РґР°С‡Р° РґРѕСЃС‚СѓРїР° Рё РєР°С‚Р°Р»РѕРі.
+// Agent Marketplace: РѕРїР»Р°С‚Р°, РїРµСЂРµРёСЃРїРѕР»СЊР·РѕРІР°РЅРёРµ СЃС‡РµС‚РѕРІ, РІС‹РґР°С‡Р° РґРѕСЃС‚СѓРїР° Рё РєР°С‚Р°Р»РѕРі.
 //
 // РўРµСЃС‚ СЂР°Р±РѕС‚Р°РµС‚ Р±РµР· Supabase: С„Р°Р№Р»РѕРІС‹Рµ СЃС‚РѕСЂС‹ РІ temp-РєР°С‚Р°Р»РѕРіРµ. Р­С‚Рѕ РїСЂРѕРІРµСЂСЏРµС‚
 // РёРјРµРЅРЅРѕ Р»РѕРіРёРєСѓ, Р° РЅРµ PostgREST:
@@ -164,6 +164,21 @@ try {
   check(
     'draft customer-insights is visible to the admin catalog',
     catalogAll.some((item) => item.slug === 'customer-insights' && item.status === 'draft'),
+  );
+  /*
+   * Eval Agent (миграция 113) — тот же контракт: черновик есть в админском
+   * каталоге, но не в публичном. Отдельная проверка нужна потому, что у
+   * карточки нет тарифов: публичный каталог отсекает её дважды — по статусу и
+   * по `tiers.length > 0`, и регресс в любом из фильтров виден здесь.
+   */
+  check(
+    'draft eval-agent is hidden from the public catalog',
+    publicCatalog.every((item) => item.slug !== 'eval-agent'),
+    publicCatalog.map((item) => item.slug).join(','),
+  );
+  check(
+    'draft eval-agent is visible to the admin catalog',
+    catalogAll.some((item) => item.slug === 'eval-agent' && item.status === 'draft'),
   );
   check('normalizeLimits keeps explicit null', normalizeLimits({ runsPerMonth: null }).runsPerMonth === null);
   check('normalizeLimits fails closed on missing', normalizeLimits({}).runsPerMonth === 0);

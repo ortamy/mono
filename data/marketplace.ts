@@ -9,10 +9,11 @@ import type { MarketplaceCatalogItem } from '@/lib/marketplace/types';
  * форме, которую можно прочитать без Supabase. Если строки в БД есть, они
  * приоритетнее.
  *
- * Десять товаров — полка «готовые агенты», а не весь ростер ролей: у каждого есть
+ * Двенадцать товаров — полка «готовые агенты», а не весь ростер ролей: у каждого есть
  * runtime-роль (`agentSlug`) и карточка в 085/086/098. Исполняемого рантайма пока нет
  * у большинства из них, поэтому они продаются заявкой; `kind` отвечает на вопрос
- * «что продаём», а не «что уже запускается кнопкой».
+ * «что продаём», а не «что уже запускается кнопкой». Исключение — анонсы в статусе
+ * `draft` (`customer-insights`, `eval-agent`): они нужны админке, а не покупателю.
  *
  * Цены (этап 3): Standard — утверждённая цена (от $49); Mindful — Standard ×
  * 3.5 (`$49 → $171.50`, `$99 → $346.50`); Super Smart — 0, то есть Custom /
@@ -1319,7 +1320,67 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
         sortOrder: 30,
       },
     ],
-  }
+  },
+  /*
+   * «Eval Agent» — заглушка плана Evals: оценка качества других агентов на
+   * «Золотом датасете». Статус `draft` — единственная видимая граница: публичный
+   * каталог отдаёт только `live` (`lib/marketplace/catalog.ts`), поэтому клиент
+   * карточку не увидит, а админка увидит (`includeDraft`).
+   *
+   * Тарифов нет намеренно: это внутренний инструмент студии, а не товар на
+   * продажу. Пустой `tiers` означает «купить нельзя» — и публичный каталог всё
+   * равно отфильтровал бы карточку (`item.tiers.length > 0`), даже если кто-то
+   * переведёт её в `live` раньше времени. Когда появится рантайм и цена —
+   * тарифы добавятся здесь и в миграции `113`.
+   *
+   * `agentId: null` — как у остальных карточек файлового сида: связь с ролью
+   * держит `agentSlug`, а в БД — `agent_id` (миграция `113`). Рантайма у роли
+   * ещё нет, поэтому `eval-agent` лежит в `STUB_AGENT_SLUGS`.
+   */
+  {
+    id: '9f1a0000-0000-4000-8000-000000000012',
+    slug: 'eval-agent',
+    agentId: null,
+    agentSlug: 'eval-agent',
+    kind: 'agent',
+    deliveryMode: 'self-serve',
+    category: 'internal',
+    status: 'draft',
+    featured: false,
+    sortOrder: 120,
+    icon: 'shield',
+    coverUrl: null,
+    version: '0.1.0',
+    createdAt: '2026-11-10T00:00:00.000Z',
+    updatedAt: '2026-11-10T00:00:00.000Z',
+    copy: {
+      ru: {
+        name: 'Контролёр качества',
+        summary:
+          'Автоматически тестирует других AI-агентов на «Золотом датасете», находит регрессии и предлагает правки в промпты.',
+        description:
+          'Прогоняет агентов по заранее размеченному «Золотому датасету»: сравнивает ответ с эталоном и рубрикой, фиксирует падение качества между версиями промпта и объясняет, какой именно пункт инструкции сломался. На выходе — отчёт с регрессиями и конкретной правкой промпта, а не общая оценка «стало хуже».',
+        features: [
+          'Прогон агента по «Золотому датасету» с рубрикой оценки',
+          'Сравнение версий промпта и поиск регрессий',
+          'Конкретные правки в промпт с доказательством из фикстуры',
+        ],
+      },
+      en: {
+        name: 'Quality Evaluator',
+        summary:
+          'Automatically tests other AI agents against a golden dataset, catches regressions and proposes prompt fixes.',
+        description:
+          'Runs agents against a pre-labelled golden dataset: compares each answer with the reference and the rubric, records quality drops between prompt versions, and explains which instruction broke. The output is a regression report with a concrete prompt fix, not a vague "it got worse".',
+        features: [
+          'Golden-dataset runs scored against a rubric',
+          'Prompt-version comparison and regression detection',
+          'Concrete prompt fixes backed by a failing fixture',
+        ],
+      },
+    },
+    tiers: [],
+  },
 ];
 
 /**

@@ -172,12 +172,22 @@ export function isOrchestratableAgent(agent: Pick<Agent, 'slug'>): boolean {
  * списка карточка открывала бы «Запустить» и звала общий промпт совета
  * директоров на выдуманный отчёт — ровно то, что запрещено.
  *
+ * `eval-agent` — «Контролёр качества»: будущий прогон агентов по «Золотому
+ * датасету» с поиском регрессий и правками промптов. Сейчас это только план:
+ * нет ни датасета, ни judge-рубрики, ни рантайма, поэтому карточка живёт
+ * черновиком (`draft`) и запуск закрыт. Если бы слага здесь не было, кнопка
+ * звала бы общий промпт совета директоров на выдуманную оценку качества.
+ *
  * Список живёт в изоморфном модуле, а не в UI: его читают клиентская панель,
  * роут запуска и файловый сид, поэтому заблокировать кнопку в одном месте и
  * забыть в другом не получится. Бейдж «В разработке» и подсказка у кнопки —
  * `t.agents.stubBadge` / `t.agents.stubRunHint`.
  */
-export const STUB_AGENT_SLUGS = ['client-concierge', 'customer-insights'] as const;
+export const STUB_AGENT_SLUGS = [
+  'client-concierge',
+  'customer-insights',
+  'eval-agent',
+] as const;
 
 export function isStubAgent(slug: string): boolean {
   return (STUB_AGENT_SLUGS as readonly string[]).includes(slug);
