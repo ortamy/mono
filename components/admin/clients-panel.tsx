@@ -422,11 +422,11 @@ function ClientRow({
 
       <td className="px-3 align-middle">
         <Badge
-          tone={row.plan === 'free' ? 'muted' : 'accent'}
+          tone={row.osStatus || row.plan !== 'free' ? 'accent' : 'muted'}
           truncate
-          title={t.plans[row.plan]}
+          title={row.osStatus ? 'Agent OS' : t.plans[row.plan]}
         >
-          {t.plans[row.plan]}
+          {row.osStatus ? 'Agent OS' : t.plans[row.plan]}
         </Badge>
       </td>
 
@@ -521,8 +521,8 @@ function ClientCard({
         <div>
           <dt className="text-eyebrow uppercase text-agentos-subtle">{t.clients.thPlan}</dt>
           <dd className="mt-0.5">
-            <Badge size="sm" tone={row.plan === 'free' ? 'muted' : 'accent'} truncate>
-              {t.plans[row.plan]}
+            <Badge size="sm" tone={row.osStatus || row.plan !== 'free' ? 'accent' : 'muted'} truncate>
+              {row.osStatus ? 'Agent OS' : t.plans[row.plan]}
             </Badge>
           </dd>
         </div>
@@ -666,10 +666,10 @@ function DialogsValue({ row }: { row: AdminAccountRow }) {
   const { t } = useAdminI18n();
 
   return (
-    <span className="tabular-nums" title={row.plan === 'free' ? undefined : t.clients.unlimited}>
+    <span className="tabular-nums" title={row.osStatus || row.plan !== 'free' ? t.clients.unlimited : undefined}>
       <span className="text-small font-medium text-agentos-ink">{row.dialogsUsed}</span>
       <span className="text-meta text-agentos-subtle">
-        {row.plan === 'free' ? ` / ${row.dialogLimit}` : ' / ∞'}
+        {row.osStatus || row.plan !== 'free' ? ' / ∞' : ` / ${row.dialogLimit}`}
       </span>
     </span>
   );

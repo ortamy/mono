@@ -3,20 +3,15 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Ban, BookOpen, Camera, CircleAlert, CreditCard, Plus, ShieldCheck, Trash2, X } from 'lucide-react';
+import { Ban, BookOpen, CircleAlert, CreditCard, ShieldCheck, X } from 'lucide-react';
 import { ThinkingOrb } from './ThinkingOrb';
 
 import {
   blockAccount,
   fetchAdminDialogs,
-  fetchAdminIntelligenceArtifacts,
   fetchAdminLeads,
   fetchAdminOrders,
-  runAdminVisualAudit,
-  saveAdminCompetitors,
 } from '@/lib/admin/client';
-import { featureUnlocked } from '@/lib/agents/intelligence';
-import type { ClientCompetitor, ClientIntelligenceArtifacts } from '@/lib/intelligence/types';
 import {
   ADMIN_STATUS_META,
   type AdminAccountRow,
@@ -26,7 +21,6 @@ import {
 } from '@/lib/admin/types';
 import { localeTag, type Language } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { IntelligenceBadge } from '@/components/ui/intelligence-badge';
 import { useAdminI18n } from './i18n';
 
 /**
@@ -85,19 +79,8 @@ export function AccountDrawer({
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [blockError, setBlockError] = useState('');
-  const [levelBusy, setLevelBusy] = useState(false);
-  const [levelError, setLevelError] = useState('');
   const [notice, setNotice] = useState('');
   const [reloadToken, setReloadToken] = useState(0);
-  const [artifacts, setArtifacts] = useState<ClientIntelligenceArtifacts | null>(null);
-  const [artifactsError, setArtifactsError] = useState('');
-  const [auditBusy, setAuditBusy] = useState(false);
-  const [competitorBusy, setCompetitorBusy] = useState(false);
-  const [competitorDraft, setCompetitorDraft] = useState<ClientCompetitor>({
-    name: '',
-    website: '',
-    finding: '',
-  });
 
   useEffect(() => {
     // Панель перемонтируется на другого клиента (см. `key` в clients-panel).
@@ -133,16 +116,6 @@ export function AccountDrawer({
       if (dialogsResult.ok) setDialogs(dialogsResult.dialogs.slice(0, 5));
     })();
 
-    void (async () => {
-      const result = await fetchAdminIntelligenceArtifacts(row.id);
-      if (cancelled) return;
-      if (result.ok) {
-        setArtifacts(result.artifacts);
-        setArtifactsError('');
-      } else {
-        setArtifactsError(result.error);
-      }
-    })();
 
     return () => {
       cancelled = true;
@@ -153,130 +126,6 @@ export function AccountDrawer({
     setPaymentsLoading(true);
     setPaymentsError('');
     setReloadToken((token) => token + 1);
-  }
-
-  /**
-   * Уровень интеллекта — отдельная админская операция, а не поле тарифа.
-   * Пустое значение снимает аддон: клиент возвращается к уровню сегмента.
-   */
-  async function changeIntelligence(next: string, nextExpiry?: string | null) {
-    if (levelBusy) return;
-    setLevelBusy(true);
-    setLevelError('');
-    setNotice('');
-
-    try {
-      const response = await fetch('/api/admin/accounts/intelligence', {
-        method: 'POST',
-        credentials: 'same-origin',
-        cache: 'no-store',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          accountId: row.id,
-          level: next || null,
-          // `undefined` сохраняет прежний срок; `null` снимает его.
-          ...(nextExpiry !== undefined ? { expiresAt: nextExpiry } : {}),
-        }),
-      });
-      const payload: unknown = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        const message =
-          payload &&
-          typeof payload === 'object' &&
-          typeof (payload as { error?: unknown }).error === 'string'
-            ? (payload as { error: string }).error
-            : '';
-        setLevelError(message || t.ops.account.intelligenceFailed);
-        return;
-      }
-
-      setNotice(t.ops.account.intelligenceSaved);
-      onChanged();
-    } catch {
-      setLevelError(t.ops.account.intelligenceFailed);
-    } finally {
-      setLevelBusy(false);
-    }
-  }
-
-  async function runAudit() {
-    if (auditBusy) return;
-    setAuditBusy(true);
-    setArtifactsError('');
-    setNotice('');
-
-    const result = await runAdminVisualAudit(row.id);
-    if (!result.ok) {
-      setArtifactsError(result.error);
-      setAuditBusy(false);
-      return;
-    }
-
-    setArtifacts((previous) => ({
-      visualAudit: result.audit,
-      competitors: previous?.competitors ?? [],
-      updatedAt: new Date().toISOString(),
-      available: true,
-    }));
-    setNotice(t.ops.account.intelligenceSaved);
-    setAuditBusy(false);
-    onChanged();
-  }
-
-  async function addCompetitor() {
-    if (competitorBusy) return;
-    const draft: ClientCompetitor = {
-      name: competitorDraft.name.trim(),
-      website: competitorDraft.website.trim(),
-      finding: competitorDraft.finding.trim(),
-    };
-    if (!draft.name || !draft.finding) return;
-
-    const current = artifacts?.competitors ?? [];
-    if (current.length >= 6) {
-      setArtifactsError(t.ops.account.artifacts.limit);
-      return;
-    }
-
-    setCompetitorBusy(true);
-    setArtifactsError('');
-    const result = await saveAdminCompetitors(row.id, [...current, draft]);
-    if (!result.ok) {
-      setArtifactsError(result.error);
-      setCompetitorBusy(false);
-      return;
-    }
-
-    setArtifacts((previous) => ({
-      visualAudit: previous?.visualAudit ?? null,
-      competitors: result.competitors,
-      updatedAt: new Date().toISOString(),
-      available: previous?.available ?? true,
-    }));
-    setCompetitorDraft({ name: '', website: '', finding: '' });
-    setCompetitorBusy(false);
-  }
-
-  async function removeCompetitor(index: number) {
-    if (competitorBusy) return;
-    const current = artifacts?.competitors ?? [];
-    const next = current.filter((_, itemIndex) => itemIndex !== index);
-    setCompetitorBusy(true);
-    setArtifactsError('');
-    const result = await saveAdminCompetitors(row.id, next);
-    if (!result.ok) {
-      setArtifactsError(result.error);
-      setCompetitorBusy(false);
-      return;
-    }
-    setArtifacts((previous) => ({
-      visualAudit: previous?.visualAudit ?? null,
-      competitors: result.competitors,
-      updatedAt: new Date().toISOString(),
-      available: previous?.available ?? true,
-    }));
-    setCompetitorBusy(false);
   }
 
   async function changeBlock(next: boolean) {
@@ -307,9 +156,6 @@ export function AccountDrawer({
 
   const paidUntil = row.paidUntil ?? null;
   const derived = Boolean(row.paidUntilDerived);
-  const canAudit = featureUnlocked(row.intelligenceLevel, 'visual-audit');
-  const competitors = artifacts?.competitors ?? [];
-  const visualAudit = artifacts?.visualAudit ?? null;
   const lastPayment =
     row.lastPaymentAmount !== null && row.lastPaymentCurrency
       ? `${amountLabel(row.lastPaymentAmount, lang)} ${row.lastPaymentCurrency}`
@@ -350,9 +196,8 @@ export function AccountDrawer({
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={row.status} />
               <span className="inline-flex items-center rounded-full border border-agentos-line bg-agentos-bg px-2 py-0.5 text-[11px] font-medium text-agentos-graphite">
-                {t.plans[row.plan]}
+                {row.osStatus ? 'Agent OS' : t.plans[row.plan]}
               </span>
-              <IntelligenceBadge level={row.intelligenceLevel} size="sm" />
               {/* Отдельной подписи у «базы знаний» в словаре нет: значение
                   (загружена / нет) читается рядом с иконкой книги. */}
               <span className="inline-flex items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-bg px-2 py-0.5 text-[11px] text-agentos-muted">
@@ -361,217 +206,6 @@ export function AccountDrawer({
               </span>
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <label
-                htmlFor="account-intelligence-level"
-                className="text-[11px] font-medium text-agentos-graphite"
-              >
-                {t.ops.account.intelligenceLabel}
-              </label>
-              <select
-                id="account-intelligence-level"
-                value={row.intelligenceLevelPurchased ?? ''}
-                onChange={(event) => void changeIntelligence(event.target.value)}
-                disabled={levelBusy}
-                className="h-8 rounded-control border border-agentos-line bg-agentos-bg px-2 text-[12px] text-agentos-ink outline-none transition-colors focus:border-agentos-ink disabled:opacity-60"
-              >
-                <option value="">{t.ops.account.intelligenceAuto}</option>
-                <option value="standard">Standard</option>
-                <option value="mindful">Mindful</option>
-                <option value="super-smart">Super Smart</option>
-              </select>
-              {levelBusy && (
-                <ThinkingOrb state="working" size={20} label="Загрузка" />
-              )}
-            </div>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <label
-                htmlFor="account-intelligence-expiry"
-                className="text-[11px] font-medium text-agentos-graphite"
-              >
-                {t.ops.account.intelligenceUntilLabel}
-              </label>
-              <input
-                id="account-intelligence-expiry"
-                type="date"
-                value={row.intelligenceExpiresAt ? row.intelligenceExpiresAt.slice(0, 10) : ''}
-                onChange={(event) =>
-                  void changeIntelligence(row.intelligenceLevelPurchased ?? '', event.target.value || null)
-                }
-                disabled={levelBusy || !row.intelligenceLevelPurchased}
-                className="h-8 rounded-control border border-agentos-line bg-agentos-bg px-2 text-[12px] text-agentos-ink outline-none transition-colors focus:border-agentos-ink disabled:opacity-50"
-              />
-              <span className="text-[10.5px] text-agentos-subtle">UTC</span>
-            </div>
-            <p className="mt-1 text-[11px] leading-[1.5] text-agentos-subtle">
-              {t.ops.account.intelligenceHint}
-            </p>
-            {levelError && (
-              <p role="alert" className="mt-1 text-[11px] leading-[1.5] text-agentos-down">
-                {levelError}
-              </p>
-            )}
-
-            <div className="mt-3 rounded-agentos border border-agentos-line bg-agentos-bg/60 p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-medium text-agentos-graphite">
-                  {t.ops.account.artifacts.title}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void runAudit()}
-                  disabled={auditBusy || !canAudit}
-                  title={canAudit ? undefined : t.ops.account.artifacts.locked}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {auditBusy ? (
-                    <ThinkingOrb state="working" size={20} label="Загрузка" />
-                  ) : (
-                    <Camera size={13} strokeWidth={1.8} aria-hidden="true" />
-                  )}
-                  {auditBusy ? t.ops.account.artifacts.auditing : t.ops.account.artifacts.audit}
-                </button>
-              </div>
-
-              {!canAudit && (
-                <p className="mt-1 text-[10.5px] leading-[1.5] text-agentos-subtle">
-                  {t.ops.account.artifacts.locked}
-                </p>
-              )}
-
-              {artifactsError && (
-                <p role="alert" className="mt-1 text-[10.5px] leading-[1.5] text-agentos-down">
-                  {artifactsError}
-                </p>
-              )}
-              {artifacts?.available === false && (
-                <p role="status" className="mt-1 text-[10.5px] leading-[1.5] text-agentos-subtle">
-                  {t.ops.account.artifacts.unavailable}
-                </p>
-              )}
-
-              {visualAudit ? (
-                <div className="mt-2 space-y-1.5">
-                  <p className="text-[10.5px] text-agentos-subtle">
-                    {new Date(visualAudit.capturedAt).toLocaleDateString(localeTag(lang))}
-                    {visualAudit.error ? ` · ${visualAudit.error}` : ''}
-                  </p>
-                  {visualAudit.findings.length > 0 && (
-                    <div>
-                      <div className="text-[10px] uppercase tracking-[0.08em] text-agentos-subtle">
-                        {t.ops.account.artifacts.findings}
-                      </div>
-                      <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-[11px] leading-[1.5] text-agentos-graphite">
-                        {visualAudit.findings.map((finding, index) => (
-                          <li key={`${index}-${finding}`}>{finding}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  {visualAudit.signals.length > 0 && (
-                    <div>
-                      <div className="text-[10px] uppercase tracking-[0.08em] text-agentos-subtle">
-                        {t.ops.account.artifacts.signals}
-                      </div>
-                      <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-[11px] leading-[1.5] text-agentos-muted">
-                        {visualAudit.signals.map((signal, index) => (
-                          <li key={`${index}-${signal}`}>{signal}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <p className="mt-2 text-[10.5px] text-agentos-subtle">
-                  {t.ops.account.artifacts.noAudit}
-                </p>
-              )}
-
-              <div className="mt-3 border-t border-agentos-line pt-2">
-                <div className="text-[10px] uppercase tracking-[0.08em] text-agentos-subtle">
-                  {t.ops.account.artifacts.competitors}
-                </div>
-                {competitors.length === 0 ? (
-                  <p className="mt-1 text-[10.5px] text-agentos-subtle">
-                    {t.ops.account.artifacts.empty}
-                  </p>
-                ) : (
-                  <ul className="mt-1 space-y-1">
-                    {competitors.map((competitor, index) => (
-                      <li key={`${competitor.name}-${index}`} className="flex items-start gap-1.5">
-                        <span className="min-w-0 flex-1 text-[11px] leading-[1.5] text-agentos-graphite">
-                          <span className="font-medium text-agentos-ink">{competitor.name}</span>
-                          {' — '}
-                          {competitor.finding}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => void removeCompetitor(index)}
-                          disabled={competitorBusy}
-                          aria-label={t.ops.account.artifacts.remove}
-                          className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-control text-agentos-subtle transition-colors hover:bg-agentos-soft hover:text-agentos-down disabled:opacity-50"
-                        >
-                          <Trash2 size={12} strokeWidth={1.8} aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                <div className="mt-2 grid gap-1.5">
-                  <input
-                    value={competitorDraft.name}
-                    onChange={(event) =>
-                      setCompetitorDraft((draft) => ({ ...draft, name: event.target.value }))
-                    }
-                    maxLength={80}
-                    placeholder={t.ops.account.artifacts.name}
-                    aria-label={t.ops.account.artifacts.name}
-                    className="h-8 rounded-control border border-agentos-line bg-agentos-card px-2 text-[11px] text-agentos-ink outline-none transition-colors focus:border-agentos-ink"
-                  />
-                  <input
-                    value={competitorDraft.website}
-                    onChange={(event) =>
-                      setCompetitorDraft((draft) => ({ ...draft, website: event.target.value }))
-                    }
-                    maxLength={500}
-                    placeholder={t.ops.account.artifacts.website}
-                    aria-label={t.ops.account.artifacts.website}
-                    className="h-8 rounded-control border border-agentos-line bg-agentos-card px-2 text-[11px] text-agentos-ink outline-none transition-colors focus:border-agentos-ink"
-                  />
-                  <textarea
-                    value={competitorDraft.finding}
-                    onChange={(event) =>
-                      setCompetitorDraft((draft) => ({ ...draft, finding: event.target.value }))
-                    }
-                    maxLength={320}
-                    rows={2}
-                    placeholder={t.ops.account.artifacts.finding}
-                    aria-label={t.ops.account.artifacts.finding}
-                    className="resize-none rounded-control border border-agentos-line bg-agentos-card px-2 py-1.5 text-[11px] leading-[1.5] text-agentos-ink outline-none transition-colors focus:border-agentos-ink"
-                  />
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] text-agentos-subtle">
-                      {t.ops.account.artifacts.limit}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void addCompetitor()}
-                      disabled={
-                        competitorBusy ||
-                        competitors.length >= 6 ||
-                        !competitorDraft.name.trim() ||
-                        !competitorDraft.finding.trim()
-                      }
-                      className="inline-flex h-8 items-center gap-1 rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <Plus size={12} strokeWidth={1.8} aria-hidden="true" />
-                      {t.ops.account.artifacts.add}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
 
             {blocked && (
               <p
@@ -596,7 +230,7 @@ export function AccountDrawer({
               <Field label={t.ops.account.dialogsLabel}>
                 <span className="tabular-nums">
                   {row.dialogsUsed}
-                  {row.plan === 'free' && (
+                  {!row.osStatus && row.plan === 'free' && (
                     <span className="text-agentos-subtle"> / {row.dialogLimit}</span>
                   )}
                 </span>

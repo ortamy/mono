@@ -4,7 +4,7 @@
 //   1. истёкший аддон уступает сегменту, но не стирает выданный уровень;
 //   2. follow-up не пишется без одобренного предыдущего шага и без Super Smart;
 //   3. артефакты читаются только своим аккаунтом, а гейт стоит на сервере.
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -76,8 +76,8 @@ check(
   /071_intelligence_addon_lifecycle/.test(read('supabase/migrations/042_migration_guardian.sql')),
 );
 check(
-  'admin route accepts an expiry',
-  /expiresAt/.test(read('app/api/admin/accounts/intelligence/route.ts')),
+  'admin intelligence route is removed with the legacy addon',
+  !existsSync('app/api/admin/accounts/intelligence/route.ts'),
 );
 check(
   'settings shows the expiry',
@@ -218,15 +218,19 @@ check('client route ignores an accountId from the query', !/searchParams\.get\('
 check('client route gates the visual audit', /featureUnlocked\(level, 'visual-audit'\)/.test(dashboardRoute));
 check('client route gates competitors', /featureUnlocked\(level, 'competitor-analysis'\)/.test(dashboardRoute));
 
-const adminArtifactsRoute = read('app/api/admin/accounts/intelligence/artifacts/route.ts');
-check('admin artifacts route requires the admin session', adminArtifactsRoute.includes('adminRequestLogin'));
-check('admin audit route is level-gated', /featureUnlocked\(level, 'visual-audit'\)/.test(adminArtifactsRoute));
+check(
+  'admin artifacts route is removed with the legacy addon',
+  !existsSync('app/api/admin/accounts/intelligence/artifacts/route.ts'),
+);
 check('admin audit route never stores shots', /persistShots/.test(read('lib/intelligence/visual-audit.ts')));
 
 const dashboardPanel = read('components/dashboard/intelligence-artifacts.tsx');
 check('dashboard panel renders findings and competitors', dashboardPanel.includes('intelligenceFindings') && dashboardPanel.includes('intelligenceCompetitors'));
 check('settings panel includes the artifacts component', read('components/dashboard/settings-panel.tsx').includes('<IntelligenceArtifacts />'));
-check('admin drawer has the audit button', read('components/admin/account-drawer.tsx').includes('runAdminVisualAudit'));
+check(
+  'admin drawer no longer renders the removed visual audit',
+  !read('components/admin/account-drawer.tsx').includes('runAdminVisualAudit'),
+);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail === 0 ? 0 : 1);

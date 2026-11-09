@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
 import type { AdminAccountRow, AdminAccountStatus } from '@/lib/admin/types';
 import { normalizeIntegrationUrl } from '@/lib/integrations/url-policy';
-import { grantTrial } from '@/lib/marketplace/subscriptions';
+import { getSubscription, grantTrial, isSubscriptionLive } from '@/lib/marketplace/subscriptions';
 import { billingPlanOf, nextPlanExpiry, planPhaseOf } from './lifecycle';
 import {
   FREE_DIALOGS,
@@ -202,8 +202,16 @@ function normalizeOnboarding(value: unknown, account: Pick<Account, 'clinicName'
   };
 }
 
-function adminRowOf(account: StoredAccount, dialogsUsed: number): AdminAccountRow {
+function adminRowOf(
+  account: StoredAccount,
+  dialogsUsed: number,
+  osStatus: AdminAccountRow['osStatus'] = null,
+  osPeriodEnd: string | null = null,
+): AdminAccountRow {
   const expiresAt = account.planExpiresAt ?? null;
+  const osLive = osStatus !== null;
+  // «Оплачено до» для OS берём из подписки; обзор потом уточнит его из orders.
+  const paidUntil = expiresAt ?? osPeriodEnd;
   const phase = planPhaseOf({ plan: account.plan, expiresAt });
 
   let status: AdminAccountStatus;
@@ -215,6 +223,10 @@ function adminRowOf(account: StoredAccount, dialogsUsed: number): AdminAccountRo
     // Выключенный виджет важнее исчерпанного лимита: клиент сам остановил
     // бота, и в таблице это должно быть видно, а не выглядеть как упор в лимит.
     status = 'disabled';
+  } else if (osStatus === 'trial') {
+    status = 'trial';
+  } else if (osLive) {
+    status = 'active';
   } else if (phase === 'expired') {
     // Именно этот статус администратор ищет глазами раз в месяц: оплачено,
     // но срок вышел, а тариф всё ещё стоит.
@@ -245,6 +257,7 @@ function adminRowOf(account: StoredAccount, dialogsUsed: number): AdminAccountRo
     dialogsUsed,
     dialogLimit: FREE_DIALOGS,
     status,
+    osStatus,
     createdAt: account.createdAt,
     // Воронка аналитики: «загрузил базу знаний» — это шаг после регистрации.
     // onboarding.knowledge оставлен для старых записей, где knowledge пустой,
@@ -255,10 +268,9 @@ function adminRowOf(account: StoredAccount, dialogsUsed: number): AdminAccountRo
     blocked: account.blocked === true,
     blockedReason: account.blockedReason ?? '',
     planExpiresAt: expiresAt,
-    // Срок из книги платежей подставит сборка обзора: у этого модуля нет
-    // доступа к payments, а тянуть админский стор сюда — нарушение слоёв.
-    paidUntil: expiresAt,
-    paidUntilDerived: false,
+    // Срок из `subscriptions` (OS) или из книги заказов (обзор уточнит).
+    paidUntil,
+    paidUntilDerived: !expiresAt && Boolean(osPeriodEnd),
     lastPaidAt: null,
     lastPaymentAmount: null,
     lastPaymentCurrency: null,
@@ -576,7 +588,7 @@ async function seedSupabaseFromFileOnce(): Promise<void> {
   return seedPromise;
 }
 
-async function useSupabase(): Promise<boolean> {
+async function getSupabase(): Promise<boolean> {
   if (!(await isSupabaseReady())) return false;
   await seedSupabaseFromFileOnce();
   return true;
@@ -616,9 +628,15 @@ async function supabaseLogsFor(clientId: string, limit: number): Promise<ChatLog
 
 async function listSupabaseAdmins(): Promise<AdminAccountRow[]> {
   const client = supabaseClientOrThrow();
-  const [accountsResult, logsResult] = await Promise.all([
+  const [accountsResult, logsResult, subsResult] = await Promise.all([
     client.from('accounts').select('*').order('created_at', { ascending: false }),
     client.from('account_chat_logs').select('client_id, dialog_id'),
+    // Живой период OS: после 105 тариф в админке берётся отсюда, а не из
+    // удалённой `accounts.plan`. Ошибку не роняем — таблица клиентов важнее.
+    client
+      .from('subscriptions')
+      .select('account_id, status, period_end')
+      .in('status', ['trial', 'active', 'past_due']),
   ]);
 
   if (accountsResult.error) throw new AccountError('Не удалось прочитать клиентов', 500);
@@ -629,9 +647,35 @@ async function listSupabaseAdmins(): Promise<AdminAccountRow[]> {
     dialogsByClient[row.client_id].add(row.dialog_id);
   }
 
+  const osByAccount: Record<
+    string,
+    { status: NonNullable<AdminAccountRow['osStatus']>; periodEnd: string | null }
+  > = {};
+  if (subsResult.error) {
+    console.warn('[accounts] subscriptions read failed:', subsResult.error.message);
+  } else {
+    for (const row of (subsResult.data || []) as {
+      account_id: string;
+      status: string;
+      period_end: string | null;
+    }[]) {
+      if (row.status !== 'trial' && row.status !== 'active' && row.status !== 'past_due') continue;
+      const previous = osByAccount[row.account_id];
+      if (!previous || (row.period_end ?? '') > (previous.periodEnd ?? '')) {
+        osByAccount[row.account_id] = { status: row.status, periodEnd: row.period_end ?? null };
+      }
+    }
+  }
+
   return ((accountsResult.data || []) as SupabaseAccountRow[]).map((row) => {
     const account = accountFromSupabase(row);
-    return adminRowOf(account, dialogsByClient[account.id]?.size ?? 0);
+    const os = osByAccount[account.id];
+    return adminRowOf(
+      account,
+      dialogsByClient[account.id]?.size ?? 0,
+      os?.status ?? null,
+      os?.periodEnd ?? null,
+    );
   });
 }
 
@@ -702,7 +746,7 @@ export class AccountError extends Error {
 
 /** Демо-аккаунт по требованию: создаёт его, если стора нет или он пуст. */
 export async function ensureDemoAccount(): Promise<Account> {
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     let account = await supabaseAccountBy('email', DEMO_EMAIL);
     if (!account) {
       account = demoAccount();
@@ -783,7 +827,7 @@ export async function registerAccount(input: RegisterInput): Promise<{ token: st
     passwordSalt: salt,
   };
 
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const existing = await supabaseAccountBy('email', email);
     if (existing) throw new AccountError('Аккаунт с таким email уже есть — войдите', 409);
 
@@ -812,7 +856,7 @@ export async function registerAccount(input: RegisterInput): Promise<{ token: st
 export async function loginAccount(email: string, password: string): Promise<{ token: string; account: Account }> {
   const normalized = normalizeEmail(email);
 
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     let account = await supabaseAccountBy('email', normalized);
 
     // Демо-вход не зависит от состояния базы: если демо ещё не заводили,
@@ -875,7 +919,7 @@ function isSessionFresh(createdAt: string | null | undefined, now = Date.now()):
 export async function accountByToken(token: string | null): Promise<Account | null> {
   if (!token) return null;
 
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const client = supabaseClientOrThrow();
     const { data: session, error: sessionError } = await client
       .from('account_sessions')
@@ -915,7 +959,7 @@ export async function accountByToken(token: string | null): Promise<Account | nu
 export async function logoutAccount(token: string | null): Promise<void> {
   if (!token) return;
 
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const { error } = await supabaseClientOrThrow().from('account_sessions').delete().eq('token', token);
     if (error) throw new AccountError('Не удалось завершить сессию', 500);
     return;
@@ -928,7 +972,7 @@ export async function logoutAccount(token: string | null): Promise<void> {
 
 /** Аккаунт по id — нужен админским действиям (смена тарифа). */
 export async function accountById(accountId: string): Promise<Account | null> {
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const account = await supabaseAccountBy('id', accountId);
     return account ? publicAccount(account) : null;
   }
@@ -959,7 +1003,7 @@ export interface AccountPatch {
 
 /** Обновление профиля из онбординга и настроек кабинета. */
 export async function updateAccount(accountId: string, patch: AccountPatch): Promise<Account> {
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const account = await supabaseAccountBy('id', accountId);
     if (!account) throw new AccountError('Аккаунт не найден', 404);
 
@@ -1020,7 +1064,7 @@ export async function updateAccountPlan(
     ? { plan_started_at: activation.startedAt, plan_expires_at: activation.expiresAt }
     : {};
 
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const { data, error } = await supabaseClientOrThrow()
       .from('accounts')
       .update({ plan, ...lifecycle })
@@ -1052,7 +1096,7 @@ export async function updateAccountPlan(
  * без неё функция честно отвечает 503, а не молча врёт.
  */
 export async function setDashboardTier(accountId: string, tier: DashboardTier): Promise<Account> {
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const { data, error } = await supabaseClientOrThrow()
       .from('accounts')
       .update({ dashboard_tier: tier })
@@ -1101,7 +1145,7 @@ export async function setIntelligenceLevel(
     intelligence_expires_at: level === null ? null : expiresAt,
   };
 
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const { data, error } = await supabaseClientOrThrow()
       .from('accounts')
       .update(patch)
@@ -1152,7 +1196,7 @@ export async function setAccountBlocked(
   const cleanReason = blocked ? reason.trim().slice(0, 300) : '';
   const blockedAt = blocked ? new Date().toISOString() : null;
 
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const { data, error } = await supabaseClientOrThrow()
       .from('accounts')
       .update({
@@ -1183,7 +1227,7 @@ export async function setAccountBlocked(
  * подтверждается.
  */
 export async function rotateApiKey(accountId: string): Promise<Account> {
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const { data, error } = await supabaseClientOrThrow()
       .from('accounts')
       .update({ api_key: generateApiKey() })
@@ -1210,7 +1254,7 @@ export async function rotateApiKey(accountId: string): Promise<Account> {
 export async function accountByApiKey(apiKey: string): Promise<Account | null> {
   if (!apiKey || !isSelfServeKey(apiKey)) return null;
 
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const account = await supabaseAccountBy('api_key', apiKey);
     return account ? publicAccount(account) : null;
   }
@@ -1221,7 +1265,7 @@ export async function accountByApiKey(apiKey: string): Promise<Account | null> {
 }
 
 export async function logsFor(clientId: string, limit = MAX_LOGS_PER_CLIENT): Promise<ChatLogEntry[]> {
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     return supabaseLogsFor(clientId, limit);
   }
 
@@ -1231,13 +1275,50 @@ export async function logsFor(clientId: string, limit = MAX_LOGS_PER_CLIENT): Pr
 }
 
 /** Расход лимита: уникальные диалоги в журнале. */
+const OS_DIALOG_LIMIT = 1_000_000;
+
+/**
+ * Есть ли у аккаунта живой период Agent OS.
+ *
+ * После Большого взрыва `accounts.plan` удалён: единственный источник
+ * «оплачен/на триале» — `subscriptions`. Ошибку чтения трактуем как «нет
+ * подписки»: это консервативно и не разблокирует лимит случайно.
+ */
+async function hasLiveOsSubscription(accountId: string): Promise<boolean> {
+  try {
+    const subscription = await getSubscription(accountId);
+    return isSubscriptionLive(subscription);
+  } catch (error) {
+    console.warn(
+      '[accounts] subscription read failed:',
+      error instanceof Error ? error.message : error,
+    );
+    return false;
+  }
+}
+
 export async function usageFor(
   account: Pick<Account, 'id' | 'plan'> & { planExpiresAt?: string | null },
 ): Promise<AccountUsage> {
+  const logs = await logsFor(account.id);
+  const liveOs = await hasLiveOsSubscription(account.id);
+
+  if (liveOs) {
+    // Оплаченный Agent OS не должен упираться в лимит бесплатных диалогов:
+    // лимит — это 1000 кредитов на запуск агентов, а не число ответов виджета.
+    const usage = usageOf(logs, 'growth', OS_DIALOG_LIMIT);
+    return {
+      ...usage,
+      limit: OS_DIALOG_LIMIT,
+      remaining: Math.max(OS_DIALOG_LIMIT - usage.used, 0),
+      exhausted: false,
+    };
+  }
+
   // Просроченный платный тариф = бесплатный лимит: срок подписки проверялся
   // только в админке, а `usageOf` для paid возвращал Infinity (P0-05).
   const plan = billingPlanOf(account.plan, account.planExpiresAt ?? null);
-  return usageOf(await logsFor(account.id), plan, FREE_DIALOGS);
+  return usageOf(logs, plan, FREE_DIALOGS);
 }
 
 /**
@@ -1254,7 +1335,7 @@ export interface AccountLogAnalyticsRow {
 }
 
 export async function listAccountLogsForAnalytics(sinceIso?: string): Promise<AccountLogAnalyticsRow[]> {
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const client = supabaseClientOrThrow();
     const base = client.from('account_chat_logs').select('client_id, dialog_id, created_at');
     const filtered = sinceIso ? base.gte('created_at', sinceIso) : base;
@@ -1294,7 +1375,7 @@ export type RecentChatLogRow = ChatLogEntry;
 export async function listRecentChatLogs(limit = 400): Promise<RecentChatLogRow[]> {
   const safeLimit = Math.min(Math.max(limit, 1), 2000);
 
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const { data, error } = await supabaseClientOrThrow()
       .from('account_chat_logs')
       .select('id, client_id, dialog_id, role, message, created_at')
@@ -1328,7 +1409,7 @@ export async function listRecentChatLogs(limit = 400): Promise<RecentChatLogRow[
  * Supabase возвращает пустой список, и вебхук продолжает работать на env/пилотах.
  */
 export async function listAccountTelegramChats(): Promise<string[]> {
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     try {
       const { data, error } = await supabaseClientOrThrow()
         .from('accounts')
@@ -1359,7 +1440,7 @@ export async function listAccountTelegramChats(): Promise<string[]> {
 
 /** Срез стора для админки: все аккаунты без паролей/солей/ключей. */
 export async function listAccountsForAdmin(): Promise<AdminAccountRow[]> {
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     return listSupabaseAdmins();
   }
 
@@ -1398,7 +1479,7 @@ export async function appendChatLogs(
     createdAt: new Date().toISOString(),
   }));
 
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     try {
       await insertSupabaseChatLogs(logs);
     } catch (error) {

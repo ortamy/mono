@@ -46,7 +46,14 @@ export interface AdminAccountRow {
   dialogsUsed: number;
   /** Бесплатный лимит тарифа — тем же числом, что видит клиент в кабинете. */
   dialogLimit: number;
+  /** Статус аккаунта для бейджа. */
   status: AdminAccountStatus;
+  /**
+   * Живой период Agent OS из `subscriptions` (trial/active/past_due).
+   * `null` — подписки нет. После 105 `accounts.plan` удалён, поэтому тариф
+   * в админке читается отсюда, а не из колонки аккаунта.
+   */
+  osStatus: 'trial' | 'active' | 'past_due' | null;
   createdAt: string;
   /** Загружена ли база знаний — шаг воронки «Регистрация → Оплата». */
   knowledgeLoaded: boolean;

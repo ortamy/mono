@@ -288,7 +288,7 @@ let affiliateSchemaReady: boolean | null = null;
 let affiliateProbeAt = 0;
 const AFFILIATE_RETRY_AFTER_MS = 30_000;
 
-async function useSupabase(): Promise<boolean> {
+async function getSupabase(): Promise<boolean> {
   if (!supabaseConfigured()) return false;
   if (affiliateSchemaReady === true) return true;
   if (affiliateSchemaReady === false && Date.now() - affiliateProbeAt < AFFILIATE_RETRY_AFTER_MS) {
@@ -666,7 +666,7 @@ export async function registerPartner(input: PartnerRegisterInput): Promise<Part
 
   const createdAt = new Date().toISOString();
 
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const existing = await supabasePartnerBy('email', email);
     if (existing) throw new PartnerError('Партнёр с таким email уже есть — войдите', 409);
 
@@ -735,7 +735,7 @@ export async function registerPartner(input: PartnerRegisterInput): Promise<Part
 export async function loginPartner(email: string, password: string): Promise<PartnerAuthResult> {
   const normalized = normalizeEmail(email);
 
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const partner = await supabasePartnerBy('email', normalized);
     if (!partner || !verifyPassword(password, partner.passwordHash)) {
       throw new PartnerError('Неверный email или пароль', 401);
@@ -763,7 +763,7 @@ export async function partnerBySession(token: string | null): Promise<Partner | 
 
   const ttlMs = PARTNER_SESSION_TTL_SECONDS * 1000;
 
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const { data, error } = await supabaseClientOrThrow()
       .from('partner_sessions')
       .select('partner_id, created_at')
@@ -805,7 +805,7 @@ export async function partnerBySession(token: string | null): Promise<Partner | 
 export async function logoutPartner(token: string | null): Promise<void> {
   if (!token) return;
 
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const { error } = await supabaseClientOrThrow()
       .from('partner_sessions')
       .delete()
@@ -824,7 +824,7 @@ export async function partnerByReferralCode(rawCode: string): Promise<Partner | 
   const code = normalizeReferralCodeOrNull(rawCode);
   if (!code) return null;
 
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const partner = await supabasePartnerBy('referral_code', code);
     return partner ? publicPartner(partner) : null;
   }
@@ -856,7 +856,7 @@ export async function recordReferralClick(rawCode: string, rawPath: string): Pro
     const partner = await partnerByReferralCode(code);
     if (!partner) return false;
 
-    if (await useSupabase()) {
+    if (await getSupabase()) {
       const { error } = await supabaseClientOrThrow().from('partner_clicks').insert({
         id: randomUUID(),
         partner_id: partner.id,
@@ -914,7 +914,7 @@ export async function createReferralForAccount(
 
   const createdAt = new Date().toISOString();
 
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const base = {
       id: randomUUID(),
       partner_id: partner.id,
@@ -1074,7 +1074,7 @@ export async function createCommissionForPayment(
   const product = partnerProductOrNull(input.product);
   const paymentId = input.paymentId?.trim() || null;
 
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const ledger = await commissionsHaveLedgerColumns();
 
     // Быстрая проверка до вставки: повтор вебхука должен вернуть уже созданное
@@ -1297,7 +1297,7 @@ async function incrementSupabaseBalance(partnerId: string, amount: number): Prom
 
 /** Всё для /partners/dashboard одним запросом: партнёр, статистика, списки. */
 export async function partnerDashboard(partnerId: string): Promise<PartnerDashboardData | null> {
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const partner = await supabasePartnerBy('id', partnerId);
     if (!partner) return null;
 
@@ -1390,7 +1390,7 @@ function adminRows(
 
 /** Таблица «Партнёры» для админки. */
 export async function listPartnersForAdmin(): Promise<AdminPartnersSnapshot> {
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const client = supabaseClientOrThrow();
     const [partnersResult, referralsResult, commissionsResult, clicksResult] = await Promise.all([
       client.from('partners').select('*').order('created_at', { ascending: false }),
@@ -1449,7 +1449,7 @@ export async function listPartnersForAdmin(): Promise<AdminPartnersSnapshot> {
  * баланс обнуляется. Сумма возвращается для audit log и сообщения в админке.
  */
 export async function markPartnerPaid(partnerId: string): Promise<{ paid: number }> {
-  if (await useSupabase()) {
+  if (await getSupabase()) {
     const { data: partnerRow, error: partnerError } = await supabaseClientOrThrow()
       .from('partners')
       .select('id')

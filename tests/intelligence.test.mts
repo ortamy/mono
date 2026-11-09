@@ -172,11 +172,11 @@ try {
   );
   check('badge has no hardcoded colours', !/#[0-9a-f]{3,8}\b/i.test(badge));
 
-  const adminRoute = read('app/api/admin/accounts/intelligence/route.ts');
-  check('admin route requires admin session', adminRoute.includes('adminRequestLogin'));
-  check('admin route is not client-session writable', !adminRoute.includes('accountByToken'));
-  check('admin route audits the change', adminRoute.includes("action: 'intelligence_level_set'"));
-  check('admin route disables cache', adminRoute.includes('no-store'));
+  const adminRoutePath = 'app/api/admin/accounts/intelligence/route.ts';
+  check(
+    'admin intelligence route is removed after the orders cutover',
+    !existsSync(join(process.cwd(), adminRoutePath)),
+  );
 
   // --- Витрина, кабинет и админка ------------------------------------------
   const pricingRu = read('app/pricing/page.tsx');
@@ -196,8 +196,11 @@ try {
   check('settings card renders the badge', settings.includes('IntelligenceBadge'));
 
   const drawer = read('components/admin/account-drawer.tsx');
-  check('admin drawer can set the level', drawer.includes('/api/admin/accounts/intelligence'));
-  check('admin drawer shows the stored level, not the derived one', drawer.includes('intelligenceLevelPurchased'));
+  check(
+    'admin drawer no longer exposes the removed intelligence mutation',
+    !drawer.includes('/api/admin/accounts/intelligence') &&
+      !drawer.includes('intelligenceLevelPurchased'),
+  );
 
   const clientPanel = read('components/dashboard/enterprise-agents-panel.tsx');
   check('client agent card shows the account level', clientPanel.includes('IntelligenceBadge'));
