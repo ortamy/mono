@@ -2,9 +2,14 @@ import Link from 'next/link';
 
 import SiteHeader from '@/components/site-header-server';
 import ShopFooter from '@/components/shop/shop-footer';
-import { blogCopy } from '@/lib/blog-copy';
+import { blogCopy, type BlogCopy } from '@/lib/blog-copy';
 import { blogPostPath, type BlogLang, type BlogPost } from '@/lib/blog-types';
-import { markdownToHtml } from '@/lib/markdown';
+import {
+  ARTICLE_MARKDOWN_STYLES,
+  markdownToHtml,
+  tableOfContents,
+  type MarkdownHeading,
+} from '@/lib/markdown';
 
 /**
  * Убирает H1 из тела статьи, если он дублирует заголовок страницы.
@@ -29,9 +34,107 @@ function stripDuplicateTitle(content: string, title: string): string {
   return lines.join('\n').replace(/^\s+/, '');
 }
 
+const PRIMARY_CTA =
+  'inline-flex h-11 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-5 text-ui font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite';
+const SECONDARY_CTA =
+  'inline-flex h-11 items-center justify-center whitespace-nowrap rounded-control border border-agentos-line px-5 text-ui font-medium text-agentos-ink transition-colors hover:bg-agentos-soft';
+
+/** Кнопка CTA: внешняя цель — `<a>`, внутренняя — `<Link>`. */
+function CtaLink({
+  cta,
+  variant,
+}: {
+  cta: BlogCopy['articleCta']['primary'];
+  variant: 'primary' | 'secondary';
+}) {
+  const className = variant === 'primary' ? PRIMARY_CTA : SECONDARY_CTA;
+
+  if (cta.external) {
+    return (
+      <a href={cta.href} target="_blank" rel="noreferrer" className={className}>
+        {cta.label}
+      </a>
+    );
+  }
+
+  return (
+    <Link href={cta.href} className={className}>
+      {cta.label}
+    </Link>
+  );
+}
+
+/** Оффер в двух видах: липкая карточка в правом rail'е и блок в конце статьи. */
+function ArticleCta({
+  cta,
+  layout,
+}: {
+  cta: BlogCopy['articleCta'];
+  layout: 'rail' | 'inline';
+}) {
+  if (layout === 'rail') {
+    return (
+      <section className="rounded-agentos border border-agentos-line bg-agentos-card p-5">
+        <h2 className="text-h3 font-semibold text-agentos-ink">{cta.title}</h2>
+        <p className="mt-2 text-small text-agentos-muted">{cta.text}</p>
+        <div className="mt-4 flex flex-col gap-2">
+          <CtaLink cta={cta.primary} variant="primary" />
+          {cta.secondary && <CtaLink cta={cta.secondary} variant="secondary" />}
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="rounded-agentos border border-agentos-line bg-agentos-card p-6 sm:p-8">
+      <h2 className="text-h3-lg font-semibold text-agentos-ink">{cta.title}</h2>
+      <p className="mt-3 max-w-[52ch] text-body text-agentos-muted">{cta.text}</p>
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <CtaLink cta={cta.primary} variant="primary" />
+        {cta.secondary && <CtaLink cta={cta.secondary} variant="secondary" />}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Оглавление статьи: H2 из уже отрендеренного HTML.
+ *
+ * Сворачивать/подсвечивать активный раздел здесь нечем — компонент серверный,
+ * а скролл-спай потребовал бы клиентского JS. Ссылки-якоря и sticky-позиция
+ * дают навигацию без бандла; подсветка при желании добавляется отдельным
+ * клиентским островом.
+ */
+function ArticleToc({ headings, title }: { headings: MarkdownHeading[]; title: string }) {
+  if (headings.length < 2) return null;
+
+  return (
+    <nav aria-label={title} className="sticky top-24">
+      <p className="text-eyebrow uppercase text-agentos-faint">{title}</p>
+      <ul className="mt-3 space-y-2.5 border-l border-agentos-line">
+        {headings.map((heading) => (
+          <li key={heading.id}>
+            <a
+              href={`#${heading.id}`}
+              className="block pl-3 text-small leading-snug text-agentos-muted transition-colors hover:text-agentos-ink"
+            >
+              {heading.text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 /**
  * Страница статьи. Одна на оба языка: разница — в путях (blogPostPath) и
  * текстах (blogCopy), а не в разметке.
+ *
+ * Раскладка на десктопе — три колонки: оглавление, текст 800-860 px, липкий
+ * CTA. Раньше статья жила в колонке 760 px с узким телом: длинный материал
+ * растягивался в бесконечную прокрутку. Текст на < xl остаётся одной колонкой,
+ * CTA уезжает в конец.
  *
  * Schema.org Article отдаётся здесь же, а не на страницах-обёртках: разметка
  * должна быть ровно одна и совпадать с тем, что видит читатель.
@@ -46,6 +149,11 @@ export function BlogArticle({
   lang: BlogLang;
 }) {
   const copy = blogCopy(lang);
+  const articleHtml = markdownToHtml(
+    stripDuplicateTitle(post.content, post.title),
+    ARTICLE_MARKDOWN_STYLES,
+  );
+  const headings = tableOfContents(articleHtml);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -67,79 +175,72 @@ export function BlogArticle({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
-      <main id="main-content" className="mx-auto max-w-[760px] px-5 py-14 sm:px-8 sm:py-20">
-        <Link
-          href={lang === 'en' ? '/en/blog/' : '/blog/'}
-          className="text-[13px] text-agentos-muted hover:text-agentos-ink"
-        >
-          {copy.backToList}
-        </Link>
-        <h1 className="mt-6 text-[32px] font-semibold leading-[1.1] tracking-[-1.5px] sm:text-[44px]">
-          {post.title}
-        </h1>
-        <div className="mt-4 flex flex-wrap items-center gap-3 text-[12px] text-agentos-faint">
-          <time dateTime={post.date}>{new Date(post.date).toLocaleDateString(copy.dateLocale)}</time>
-          <span>·</span>
-          <span>{copy.readingTime(post.readingTime)}</span>
-          <span>·</span>
-          <span>{post.author}</span>
-        </div>
-        <article
-          className="mt-8"
-          dangerouslySetInnerHTML={{ __html: markdownToHtml(stripDuplicateTitle(post.content, post.title)) }}
-        />
+      <main
+        id="main-content"
+        className="mx-auto w-full max-w-[1500px] px-5 pb-14 pt-8 sm:px-8 sm:pb-20 sm:pt-10"
+      >
+        <div className="xl:grid xl:grid-cols-[168px_minmax(0,1fr)_220px] xl:items-start xl:gap-8 2xl:grid-cols-[184px_minmax(0,1fr)_240px] 2xl:gap-10">
+          <div className="hidden xl:block">
+            <ArticleToc headings={headings} title={copy.tocTitle} />
+          </div>
 
-        <section className="mt-16 rounded-agentos border border-agentos-line bg-agentos-card p-6 sm:p-8">
-          <h2 className="text-[20px] font-semibold text-agentos-ink">{copy.articleCta.title}</h2>
-          <p className="mt-2 text-[15px] text-agentos-muted">{copy.articleCta.text}</p>
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            {copy.articleCta.primary.external ? (
-              <a
-                href={copy.articleCta.primary.href}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
-              >
-                {copy.articleCta.primary.label}
-              </a>
-            ) : (
-              <Link
-                href={copy.articleCta.primary.href}
-                className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
-              >
-                {copy.articleCta.primary.label}
-              </Link>
-            )}
-            {copy.articleCta.secondary && (
-              <a
-                href={copy.articleCta.secondary.href}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-control border border-agentos-line px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
-              >
-                {copy.articleCta.secondary.label}
-              </a>
+          <div className="mx-auto w-full max-w-[720px] xl:mx-auto xl:max-w-[820px]">
+            <Link
+              href={lang === 'en' ? '/en/blog/' : '/blog/'}
+              className="text-small text-agentos-muted transition-colors hover:text-agentos-ink"
+            >
+              {copy.backToList}
+            </Link>
+
+            <header className="mt-5">
+              <h1 className="text-balance text-h2 font-semibold text-agentos-ink sm:text-h1">
+                {post.title}
+              </h1>
+              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-agentos-faint">
+                <time dateTime={post.date}>
+                  {new Date(post.date).toLocaleDateString(copy.dateLocale)}
+                </time>
+                <span aria-hidden="true">·</span>
+                <span>{copy.readingTime(post.readingTime)}</span>
+                <span aria-hidden="true">·</span>
+                <span>{post.author}</span>
+              </div>
+            </header>
+
+            <article
+              className="mt-8 sm:mt-10"
+              dangerouslySetInnerHTML={{ __html: articleHtml }}
+            />
+
+            <div className="mt-12 xl:hidden">
+              <ArticleCta cta={copy.articleCta} layout="inline" />
+            </div>
+
+            {related.length > 0 && (
+              <section className="mt-12 border-t border-agentos-line pt-8">
+                <h2 className="text-h3 font-semibold text-agentos-ink">{copy.relatedTitle}</h2>
+                <ul className="mt-4 space-y-3">
+                  {related.map((item) => (
+                    <li key={item.slug}>
+                      <Link
+                        href={blogPostPath(item.slug, lang)}
+                        className="text-body text-agentos-muted transition-colors hover:text-agentos-ink"
+                      >
+                        {item.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
           </div>
-        </section>
 
-        {related.length > 0 && (
-          <section className="mt-12">
-            <h2 className="text-[18px] font-semibold text-agentos-ink">{copy.relatedTitle}</h2>
-            <ul className="mt-4 space-y-3">
-              {related.map((item) => (
-                <li key={item.slug}>
-                  <Link
-                    href={blogPostPath(item.slug, lang)}
-                    className="text-[15px] text-agentos-muted hover:text-agentos-ink"
-                  >
-                    {item.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+          <div className="hidden xl:block">
+            <div className="sticky top-24">
+              <ArticleCta cta={copy.articleCta} layout="rail" />
+            </div>
+          </div>
+        </div>
       </main>
       <ShopFooter lang={lang} />
     </div>

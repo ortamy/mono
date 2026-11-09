@@ -7,23 +7,80 @@
  * рантайм не нужен.
  */
 
-const H2 = 'mt-10 text-[24px] font-semibold tracking-[-0.5px] text-agentos-ink';
-const H3 = 'mt-6 text-[18px] font-semibold text-agentos-ink';
-const H4 = 'mt-5 text-[15px] font-semibold text-agentos-ink';
-const P = 'mt-4 text-[16px] leading-[1.7] text-agentos-muted';
-const LI = 'text-[16px] leading-[1.6]';
-const UL = 'mt-4 list-disc space-y-2 pl-6 text-agentos-muted';
-const OL = 'mt-4 list-decimal space-y-2 pl-6 text-agentos-muted';
-const TH = 'border border-agentos-line bg-agentos-soft px-3 py-2 text-left font-semibold text-agentos-ink';
-const TD = 'border border-agentos-line px-3 py-2 text-agentos-muted';
-const A = 'text-agentos-ink underline underline-offset-4 hover:text-agentos-graphite';
-const CODE = 'rounded bg-agentos-soft px-1.5 py-0.5 font-mono text-[13px] text-agentos-ink';
-const PRE =
-  'mt-5 overflow-x-auto rounded-agentos border border-agentos-line bg-agentos-soft p-4';
-const CODE_BLOCK = 'font-mono text-[12.5px] leading-[1.65] text-agentos-ink';
-const QUOTE =
-  'mt-5 border-l-2 border-agentos-line pl-4 text-[15px] leading-[1.7] text-agentos-muted';
-const HR = 'mt-8 border-agentos-line';
+/**
+ * Классы тела markdown. Вынесены в карту, а не в константы: блог рендерит
+ * статью своим набором (крупный кегль, воздух между блоками), а документация,
+ * обучение и админка — базовым. Раньше набор был один, и правка типографики
+ * статьи молча меняла вид /admin/docs.
+ */
+export interface MarkdownStyles {
+  h2: string;
+  h3: string;
+  h4: string;
+  p: string;
+  li: string;
+  ul: string;
+  ol: string;
+  th: string;
+  td: string;
+  tableWrap: string;
+  table: string;
+  a: string;
+  code: string;
+  pre: string;
+  codeBlock: string;
+  quote: string;
+  quoteP: string;
+  hr: string;
+}
+
+/** Дефолт: документация, обучение, админка. Классы не трогаем без нужды. */
+export const MARKDOWN_STYLES: MarkdownStyles = {
+  h2: 'mt-10 text-[24px] font-semibold tracking-[-0.5px] text-agentos-ink',
+  h3: 'mt-6 text-[18px] font-semibold text-agentos-ink',
+  h4: 'mt-5 text-[15px] font-semibold text-agentos-ink',
+  p: 'mt-4 text-[16px] leading-[1.7] text-agentos-muted',
+  li: 'text-[16px] leading-[1.6]',
+  ul: 'mt-4 list-disc space-y-2 pl-6 text-agentos-muted',
+  ol: 'mt-4 list-decimal space-y-2 pl-6 text-agentos-muted',
+  th: 'border border-agentos-line bg-agentos-soft px-3 py-2 text-left font-semibold text-agentos-ink',
+  td: 'border border-agentos-line px-3 py-2 text-agentos-muted',
+  tableWrap: 'mt-6 overflow-x-auto',
+  table: 'w-full border-collapse text-[14px]',
+  a: 'text-agentos-ink underline underline-offset-4 hover:text-agentos-graphite',
+  code: 'rounded bg-agentos-soft px-1.5 py-0.5 font-mono text-[13px] text-agentos-ink',
+  pre: 'mt-5 overflow-x-auto rounded-agentos border border-agentos-line bg-agentos-soft p-4',
+  codeBlock: 'font-mono text-[12.5px] leading-[1.65] text-agentos-ink',
+  quote: 'mt-5 border-l-2 border-agentos-line pl-4 text-[15px] leading-[1.7] text-agentos-muted',
+  quoteP: 'mt-2 first:mt-0',
+  hr: 'mt-8 border-agentos-line',
+};
+
+/**
+ * Блог: роль-рамп вместо пикселей (docs/ui/RULES.md §8). Колонка статьи
+ * 800-860 px, поэтому тело — 19 px/1.7, H2 — 30 px, воздух между блоками
+ * больше базового.
+ */
+export const ARTICLE_MARKDOWN_STYLES: MarkdownStyles = {
+  h2: 'mt-12 scroll-mt-24 text-h2 font-semibold text-agentos-ink',
+  h3: 'mt-8 scroll-mt-24 text-h3-lg font-semibold text-agentos-ink',
+  h4: 'mt-6 scroll-mt-24 text-h3 font-semibold text-agentos-ink',
+  p: 'mt-6 text-article text-agentos-muted',
+  li: 'text-article',
+  ul: 'mt-6 list-disc space-y-3 pl-6 text-agentos-muted',
+  ol: 'mt-6 list-decimal space-y-3 pl-6 text-agentos-muted',
+  th: 'border border-agentos-line bg-agentos-soft px-3 py-2.5 text-left text-ui font-semibold text-agentos-ink',
+  td: 'border border-agentos-line px-3 py-2.5 text-ui text-agentos-muted',
+  tableWrap: 'mt-8 overflow-x-auto',
+  table: 'w-full border-collapse text-ui',
+  a: 'text-agentos-ink underline decoration-agentos-line underline-offset-4 transition-colors hover:text-agentos-graphite hover:decoration-agentos-graphite',
+  code: 'rounded bg-agentos-soft px-1.5 py-0.5 font-mono text-small text-agentos-ink',
+  pre: 'mt-8 overflow-x-auto rounded-agentos border border-agentos-line bg-agentos-soft p-4',
+  codeBlock: 'font-mono text-small leading-relaxed text-agentos-ink',
+  quote: 'mt-8 border-l-2 border-agentos-line pl-5 text-article text-agentos-muted',
+  quoteP: 'mt-2 first:mt-0',
+  hr: 'mt-10 border-agentos-line',
+};
 
 export function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -44,18 +101,56 @@ function safeHref(href: string): string {
   return '#';
 }
 
-function inline(text: string): string {
+/**
+ * Транслитерация для якорей заголовков. Та же таблица, что в `slugify`
+ * (lib/blog-ai.ts), но здесь она про id внутри страницы, а не про адрес
+ * статьи, поэтому модуль не зависит от генератора.
+ */
+const ANCHOR_TRANSLIT: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i',
+  й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't',
+  у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '',
+  э: 'e', ю: 'yu', я: 'ya',
+};
+
+/** Текст заголовка без markdown-разметки: для якоря и для оглавления. */
+function headingText(markdown: string): string {
+  return markdown
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/[`*_]/g, '')
+    .trim();
+}
+
+/** Латиница вместо кириллицы: ссылка на раздел остаётся читаемой. */
+export function headingAnchor(text: string): string {
+  const latin = headingText(text)
+    .toLowerCase()
+    .split('')
+    .map((char) => ANCHOR_TRANSLIT[char] ?? char)
+    .join('');
+  return latin.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'section';
+}
+
+/** Уникальный id: повторный заголовок получает -2, -3. */
+function withHeadingId(text: string, used: Map<string, number>): string {
+  const base = headingAnchor(text);
+  const count = (used.get(base) ?? 0) + 1;
+  used.set(base, count);
+  return count === 1 ? base : `${base}-${count}`;
+}
+
+function inline(text: string, styles: MarkdownStyles): string {
   const escaped = escapeHtml(text);
   return escaped
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label: string, href: string) => {
       const safe = safeHref(href);
       const external = /^https?:\/\//i.test(safe);
       const attrs = external ? ' target="_blank" rel="noreferrer"' : '';
-      return `<a href="${escapeHtml(safe)}" class="${A}"${attrs}>${label}</a>`;
+      return `<a href="${escapeHtml(safe)}" class="${styles.a}"${attrs}>${label}</a>`;
     })
     .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-agentos-ink">$1</strong>')
     .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-    .replace(/`([^`]+)`/g, `<code class="${CODE}">$1</code>`);
+    .replace(/`([^`]+)`/g, `<code class="${styles.code}">$1</code>`);
 }
 
 function isTableSeparator(line: string): boolean {
@@ -67,14 +162,17 @@ function splitRow(line: string): string[] {
   return trimmed.split('|').map((cell) => cell.trim());
 }
 
-function renderTable(header: string, rows: string[]): string {
+function renderTable(header: string, rows: string[], styles: MarkdownStyles): string {
   const heads = splitRow(header);
   const body = rows.map(splitRow);
-  const thead = heads.map((h) => `<th class="${TH}">${inline(h)}</th>`).join('');
+  const thead = heads.map((h) => `<th class="${styles.th}">${inline(h, styles)}</th>`).join('');
   const tbody = body
-    .map((cells) => `<tr>${cells.map((c) => `<td class="${TD}">${inline(c)}</td>`).join('')}</tr>`)
+    .map(
+      (cells) =>
+        `<tr>${cells.map((c) => `<td class="${styles.td}">${inline(c, styles)}</td>`).join('')}</tr>`,
+    )
     .join('');
-  return `<div class="mt-6 overflow-x-auto"><table class="w-full border-collapse text-[14px]"><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table></div>`;
+  return `<div class="${styles.tableWrap}"><table class="${styles.table}"><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table></div>`;
 }
 
 type ListMarker = {
@@ -107,6 +205,7 @@ function parseList(
   lines: string[],
   start: number,
   baseIndent: number,
+  styles: MarkdownStyles,
 ): { html: string; next: number } {
   const first = listMarker(lines[start]);
   if (!first) return { html: '', next: start };
@@ -136,7 +235,7 @@ function parseList(
 
     if (marker.indent > baseIndent) {
       // Вложенный список без родительского пункта (битый markdown) — не теряем.
-      const nested = parseList(lines, i, marker.indent);
+      const nested = parseList(lines, i, marker.indent, styles);
       if (items.length) {
         items[items.length - 1] = items[items.length - 1].replace(
           /<\/li>$/,
@@ -169,7 +268,7 @@ function parseList(
       const nextMarker = listMarker(next);
       if (nextMarker) {
         if (nextMarker.indent > baseIndent) {
-          const nested = parseList(lines, i, nextMarker.indent);
+          const nested = parseList(lines, i, nextMarker.indent, styles);
           extra += nested.html;
           i = nested.next;
           continue;
@@ -187,11 +286,11 @@ function parseList(
       break;
     }
 
-    items.push(`<li class="${LI}">${inline(text)}${extra}</li>`);
+    items.push(`<li class="${styles.li}">${inline(text, styles)}${extra}</li>`);
   }
 
   const tag = type === 'ol' ? 'ol' : 'ul';
-  const cls = type === 'ol' ? OL : UL;
+  const cls = type === 'ol' ? styles.ol : styles.ul;
   return {
     html: `<${tag} class="${cls}">${items.join('')}</${tag}>`,
     next: i,
@@ -224,12 +323,25 @@ function isBlockStart(line: string, lines: string[], index: number): boolean {
  * Это узкий GFM-подмножество под документацию и блог: заголовки, абзацы,
  * списки с вложенностью и переносами, таблицы, цитаты и fenced code. Сырой HTML
  * всегда экранируется.
+ *
+ * `styles` — набор классов: блог передаёт ARTICLE_MARKDOWN_STYLES, остальные
+ * вызовы остаются на дефолте. Заголовки получают `id` (транслит + `-2` при
+ * повторе) — на них ссылается оглавление статьи.
  */
-export function markdownToHtml(source: string): string {
+export function markdownToHtml(
+  source: string,
+  styles: MarkdownStyles = MARKDOWN_STYLES,
+): string {
   const lines = source.replace(/\r\n/g, '\n').split('\n');
   const out: string[] = [];
+  const usedHeadingIds = new Map<string, number>();
   let i = 0;
   let skippedTitle = false;
+
+  const heading = (tag: 'h2' | 'h3' | 'h4', markdown: string): string => {
+    const id = withHeadingId(markdown, usedHeadingIds);
+    return `<${tag} id="${id}" class="${styles[tag]}">${inline(markdown, styles)}</${tag}>`;
+  };
 
   while (i < lines.length) {
     const line = lines[i];
@@ -247,7 +359,7 @@ export function markdownToHtml(source: string): string {
     }
 
     if (trimmed === '---' || trimmed === '***') {
-      out.push(`<hr class="${HR}" />`);
+      out.push(`<hr class="${styles.hr}" />`);
       i += 1;
       continue;
     }
@@ -265,7 +377,7 @@ export function markdownToHtml(source: string): string {
       if (i < lines.length) i += 1; // закрывающий fence
       const lang = language ? ` data-language="${escapeHtml(language)}"` : '';
       out.push(
-        `<pre class="${PRE}"><code class="${CODE_BLOCK}"${lang}>${escapeHtml(code.join('\n'))}</code></pre>`,
+        `<pre class="${styles.pre}"><code class="${styles.codeBlock}"${lang}>${escapeHtml(code.join('\n'))}</code></pre>`,
       );
       continue;
     }
@@ -286,8 +398,8 @@ export function markdownToHtml(source: string): string {
         .filter(Boolean);
 
       out.push(
-        `<blockquote class="${QUOTE}">${paragraphs
-          .map((paragraph) => `<p class="mt-2 first:mt-0">${inline(paragraph)}</p>`)
+        `<blockquote class="${styles.quote}">${paragraphs
+          .map((paragraph) => `<p class="${styles.quoteP}">${inline(paragraph, styles)}</p>`)
           .join('')}</blockquote>`,
       );
       continue;
@@ -301,34 +413,34 @@ export function markdownToHtml(source: string): string {
         rows.push(lines[i].trim());
         i += 1;
       }
-      out.push(renderTable(header, rows));
+      out.push(renderTable(header, rows, styles));
       continue;
     }
 
     if (trimmed.startsWith('#### ')) {
-      out.push(`<h4 class="${H4}">${inline(trimmed.slice(5))}</h4>`);
+      out.push(heading('h4', trimmed.slice(5)));
       i += 1;
       continue;
     }
     if (trimmed.startsWith('### ')) {
-      out.push(`<h3 class="${H3}">${inline(trimmed.slice(4))}</h3>`);
+      out.push(heading('h3', trimmed.slice(4)));
       i += 1;
       continue;
     }
     if (trimmed.startsWith('## ')) {
-      out.push(`<h2 class="${H2}">${inline(trimmed.slice(3))}</h2>`);
+      out.push(heading('h2', trimmed.slice(3)));
       i += 1;
       continue;
     }
     if (trimmed.startsWith('# ')) {
-      out.push(`<h2 class="${H2}">${inline(trimmed.slice(2))}</h2>`);
+      out.push(heading('h2', trimmed.slice(2)));
       i += 1;
       continue;
     }
 
     const marker = listMarker(line);
     if (marker) {
-      const parsed = parseList(lines, i, marker.indent);
+      const parsed = parseList(lines, i, marker.indent, styles);
       out.push(parsed.html);
       i = parsed.next;
       continue;
@@ -341,8 +453,40 @@ export function markdownToHtml(source: string): string {
       paragraph.push(lines[i].trim());
       i += 1;
     }
-    out.push(`<p class="${P}">${inline(paragraph.join(' '))}</p>`);
+    out.push(`<p class="${styles.p}">${inline(paragraph.join(' '), styles)}</p>`);
   }
 
   return out.join('\n');
+}
+
+/** Заголовок статьи, собранный из HTML: якорь и подпись для оглавления. */
+export interface MarkdownHeading {
+  id: string;
+  text: string;
+}
+
+function decodeEntities(value: string): string {
+  return value
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+}
+
+/**
+ * Оглавление по готовому HTML. Собирается не из markdown, а из рендера:
+ * так подпись всегда совпадает с тем, что видит читатель, а якоря — те же,
+ * что проставил `markdownToHtml`.
+ */
+export function tableOfContents(html: string, level: 2 | 3 = 2): MarkdownHeading[] {
+  const headings: MarkdownHeading[] = [];
+  const pattern = new RegExp(`<h${level} id="([^"]+)"[^>]*>([\\s\\S]*?)</h${level}>`, 'g');
+  let match: RegExpExecArray | null;
+
+  while ((match = pattern.exec(html)) !== null) {
+    const text = decodeEntities(match[2].replace(/<[^>]*>/g, '')).trim();
+    if (text) headings.push({ id: match[1], text });
+  }
+
+  return headings;
 }

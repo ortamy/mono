@@ -76,8 +76,10 @@ for (const entry of BLOG_PLAN) {
   }
 
   if (entry.demoUrl) {
-    const allowed = entry.demoUrl.startsWith('/demo/') || entry.demoUrl.startsWith('/agents/work/');
-    if (!allowed) fail(`${where}: demoUrl должен вести на /demo/ или /agents/work/, а не ${entry.demoUrl}`);
+    // Роутинг-рефакторинг перевёл кейсы на /ai-agents/work/; старый /agents/work/
+    // остаётся 301-редиректом, поэтому в плане допустим только новый адрес.
+    const allowed = entry.demoUrl.startsWith('/demo/') || entry.demoUrl.startsWith('/ai-agents/work/');
+    if (!allowed) fail(`${where}: demoUrl должен вести на /demo/ или /ai-agents/work/, а не ${entry.demoUrl}`);
   }
 
   if (entry.kind === 'new' && !entry.demoUrl) fail(`${where}: у новой статьи нет демо/кейса`);

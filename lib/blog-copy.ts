@@ -20,6 +20,8 @@ export interface BlogCopy {
   /** Локаль для toLocaleDateString. */
   dateLocale: string;
   backToList: string;
+  /** Заголовок левого rail'а с оглавлением статьи. */
+  tocTitle: string;
   relatedTitle: string;
   articleCta: {
     title: string;
@@ -32,7 +34,6 @@ export interface BlogCopy {
 }
 
 const DEMO_URL = 'https://mono-79im.onrender.com/demo/dental-house/';
-const TELEGRAM_URL = 'https://t.me/ortamy';
 
 export const BLOG_COPY: Record<BlogLang, BlogCopy> = {
   ru: {
@@ -44,11 +45,13 @@ export const BLOG_COPY: Record<BlogLang, BlogCopy> = {
     readingTime: (minutes) => `${minutes} мин чтения`,
     dateLocale: 'ru-RU',
     backToList: '← Все статьи',
+    tocTitle: 'Содержание',
     relatedTitle: 'Похожие статьи',
     articleCta: {
-      title: 'Нужен сайт под ваш бизнес?',
-      text: 'Разберём задачу и предложим решение. Бесплатный аудит за 15 минут.',
-      primary: { label: 'Получить аудит', href: '/audit' },
+      title: 'Проверьте, видит ли ИИ ваш сайт',
+      text: 'Бесплатный AEO-сканер за 10 секунд: 24 параметра и три главные проблемы. Дальше AEO-агент сам правит сайт и следит за видимостью.',
+      primary: { label: 'AEO-сканер', href: '/ai-search' },
+      secondary: { label: 'Agent OS', href: '/agent-os' },
     },
     byLabel: 'Автор',
   },
@@ -62,12 +65,13 @@ export const BLOG_COPY: Record<BlogLang, BlogCopy> = {
     readingTime: (minutes) => `${minutes} min read`,
     dateLocale: 'en-US',
     backToList: '← All articles',
+    tocTitle: 'Contents',
     relatedTitle: 'Related articles',
     articleCta: {
-      title: 'Want an AI concierge on your site?',
-      text: 'Talk to the live demo, or message us and we will scope it for your business.',
-      primary: { label: 'Live demo', href: DEMO_URL, external: true },
-      secondary: { label: 'Telegram', href: TELEGRAM_URL, external: true },
+      title: 'Check whether AI can see your site',
+      text: 'A free AEO scan takes 10 seconds: 24 parameters and the three biggest problems. Then the AEO agent fixes the page and watches visibility for you.',
+      primary: { label: 'AEO scan', href: '/en/ai-search' },
+      secondary: { label: 'Agent OS', href: '/en/agent-os' },
     },
     byLabel: 'By',
   },

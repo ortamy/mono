@@ -19,6 +19,7 @@ const FONT_SIZE_ROLES = [
   'ui',
   'body',
   'body-lg',
+  'article',
   'lead',
   'lead-lg',
   'h3',

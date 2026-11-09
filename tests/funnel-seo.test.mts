@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { contactFormSchema } from '../lib/validation.ts';
 import { AGENT_PACKAGES } from '../data/agent-packages.ts';
-import { markdownToHtml } from '../lib/markdown.ts';
+import { markdownToHtml, ARTICLE_MARKDOWN_STYLES, tableOfContents } from '../lib/markdown.ts';
 import { getPostBySlug } from '../lib/blog.ts';
 
 let pass = 0;
@@ -194,6 +194,22 @@ check(
     if (!realBlogPost) return false;
     const html = markdownToHtml(realBlogPost.content);
     return html.includes('<table') && html.includes('href="/audit"') && html.includes('Три сегмента рынка');
+  })(),
+);
+// Статья рендерится своим набором классов: роль text-article, якоря заголовков и
+// оглавление. Дефолтные стили (docs, обучение, админка) при этом не меняются.
+const proseHtml = markdownToHtml('## Итог\n\nАбзац.', ARTICLE_MARKDOWN_STYLES);
+check(
+  'blog prose uses the article role and heading anchors',
+  proseHtml.includes('text-h2') &&
+    proseHtml.includes('id="itog"') &&
+    !markdownToHtml('## Итог').includes('scroll-mt-24'),
+);
+check(
+  'blog toc repeats h2 anchors of the rendered html',
+  (() => {
+    const toc = tableOfContents(proseHtml);
+    return toc.length === 1 && toc[0].id === 'itog' && toc[0].text === 'Итог';
   })(),
 );
 check(

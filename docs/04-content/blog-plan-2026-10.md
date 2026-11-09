@@ -28,18 +28,18 @@
 | # | Яз | Ниша | Slug | Главный запрос | Тип | Слов |
 |---|---|---|---|---|---|---|
 | 1 | RU | cross | `ai-concierge-price-georgia` | сколько стоит ai консьерж | new | 1200–1600 |
-| 2 | RU | dental | `klinika-teryayet-zayavki` | клиника теряет заявки | new | 1200–1600 |
-| 3 | RU | hotel | `otel-pryamye-broni` | прямые брони отель | new | 1200–1600 |
-| 4 | RU | cross | `kak-vybrat-ai-chat` | как выбрать ai чат | new | 1200–1600 |
+| 2 | RU | dental | `klinika-teryayet-zayavki` | клиника теряет пациентов | new | 1200–1600 |
+| 3 | RU | hotel | `otel-pryamye-broni` | как вернуть гостей с booking com | new | 1200–1600 |
+| 4 | RU | cross | `kak-vybrat-ai-chat` | вопросы подрядчику перед покупкой ai чата | new | 1200–1600 |
 | 5 | RU | saas | `saas-kvalifikaciya-lidov` | квалификация лидов saas | new | 1200–1600 |
-| 6 | RU | cross | `zayavki-nochyu` | заявки в нерабочее время | new | 1000–1400 |
+| 6 | RU | cross | `zayavki-nochyu` | как не терять клиентов в нерабочее время | new | 1000–1400 |
 | 7 | EN | hotel | `hotel-ai-concierge-upsell` | hotel ai concierge | new | 1100–1500 |
 | 8 | EN | saas | `saas-ai-concierge-roi` | ai concierge roi saas | new | 1200–1600 |
 | 9 | EN | cross | `ai-chatbot-vs-contact-form-vs-phone` | ai chatbot vs contact form | new | 1100–1500 |
 | 10 | EN | cross | `how-to-choose-ai-concierge-vendor` | how to choose ai concierge | new | 1200–1600 |
 | 11 | RU | cross | `how-much-does-website-cost-tbilisi` | сайт тбилиси | upgrade | 1100–1400 |
 | 12 | EN | dental | `missed-calls-dental-clinic-ai-receptionist` | missed calls dental clinic | upgrade | 1200–1500 |
-| 13 | EN | hotel | `direct-bookings-vs-booking-com-hotel-commission-ai` | direct bookings vs booking.com | upgrade | 1200–1500 |
+| 13 | EN | hotel | `direct-bookings-vs-booking-com-hotel-commission-ai` | booking com commission | upgrade | 1200–1500 |
 | 14 | EN | saas | `ai-concierge-saas-vs-chatbot` | ai concierge saas | upgrade | 1200–1500 |
 
 Апгрейды не перезаписываются генератором автоматически: slug занят активной

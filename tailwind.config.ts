@@ -167,6 +167,9 @@ const config: Config = {
         ui: ['14px', { lineHeight: '1.5' }],
         body: ['15px', { lineHeight: '1.6' }],
         'body-lg': ['16px', { lineHeight: '1.6' }],
+        // Тело статьи в блоге: крупнее body и с воздухом — колонка 800-860px,
+        // поэтому кегль и интерлиньяж держат меру строки читаемой.
+        article: ['19px', { lineHeight: '1.7' }],
         lead: ['17px', { lineHeight: '1.55' }],
         'lead-lg': ['18px', { lineHeight: '1.55' }],
         h3: ['20px', { lineHeight: '1.2', letterSpacing: '-0.02em' }],

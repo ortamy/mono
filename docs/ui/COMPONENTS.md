@@ -1447,6 +1447,40 @@ import AuditWidget from '@/components/lead-gen/audit-widget';
 </div>
 ```
 
+### 3.26 Блог — `components/blog/*`
+
+**stable · server.** `/blog` и `/en/blog` живут на двух компонентах: список —
+`BlogIndex`, статья — `BlogArticle`. Страницы `app/blog/**` и
+`app/en/blog/**` — тонкие обёртки, данные приходят из `lib/blog.ts`
+(Supabase `blog_posts`, фолбэк — `content/blog/*.mdx`), тексты — `lib/blog-copy.ts`.
+
+Статья — широкая редакционная сетка, а не центрированная колонка:
+
+| Брейкпоинт | Раскладка |
+|---|---|
+| < `xl` | одна колонка `max-w-[720px]`, CTA в конце статьи |
+| ≥ `xl` (1280 px) | `grid-cols-[160px_minmax(0,1fr)_220px]`: оглавление, текст, CTA |
+| ≥ `2xl` (1536 px) | `grid-cols-[200px_minmax(0,1fr)_260px]`, тот же центр |
+
+- Текст статьи — `max-w-[860px]` и роль `text-article` (19 px / 1.7). Отступы
+  секций приходят из `lib/markdown.ts` (`ARTICLE_MARKDOWN_STYLES`), поэтому
+  документация `/admin/docs` на дефолтных стилях не меняется.
+- Оглавление собирается из отрендеренных H2 (`tableOfContents()`), якоря
+  `id` ставит сам `markdownToHtml` — транслит, дубли получают `-2`, `-3`.
+- Rail'ы `sticky top-20` (высота хедера 64 px + воздух). Мобильная версия
+  оглавление не показывает.
+- CTA ведёт на AEO-сканер (`/ai-search`), второй — Agent OS; подписи ≤ 2 слов.
+
+```tsx
+import { BlogArticle } from '@/components/blog/blog-article';
+
+<BlogArticle post={post} related={related} lang="ru" />
+```
+
+`BlogFooterCta`/`BlogToc` — локальные подкомпоненты внутри `blog-article.tsx`
+(не экспортируются): разметка нужна только этой странице, отдельный файл
+добавил бы импорт ради импорта.
+
 ## 4. Презентационные детали кабинета — `components/dashboard/ui.tsx`
 
 **stable · server.** Мини-набор для кабинета, `/pricing` и `/partners`.
