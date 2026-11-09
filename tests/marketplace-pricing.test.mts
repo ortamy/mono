@@ -57,11 +57,12 @@ check('mindful is purchasable after stage 3', isUnpaidTier(mindful?.priceUsd) ==
 /* ------------------------------ Все товары --------------------------------- */
 
 /*
- * Десять товаров: девять из 085/086 плюс AI Financial Analyst (миграция 098).
- * Число проверяется явно, чтобы новая карточка не появилась «сама» без
- * обновления сида и чтобы удаление товара не проходило молча.
+ * Одиннадцать товаров: девять из 085/086 плюс AI Financial Analyst (миграция 098)
+ * и Customer Insights Agent — анонс в статусе `draft` (миграция 109). Число
+ * проверяется явно, чтобы новая карточка не появилась «сама» без обновления сида
+ * и чтобы удаление товара не проходило молча.
  */
-check('seed has ten products', MARKETPLACE_SEED.length === 10);
+check('seed has eleven products', MARKETPLACE_SEED.length === 11);
 for (const product of MARKETPLACE_SEED) {
   const std = product.tiers.find((tier) => tier.tier === 'standard');
   const mid = product.tiers.find((tier) => tier.tier === 'mindful');
@@ -74,6 +75,23 @@ for (const product of MARKETPLACE_SEED) {
   );
   check(`${product.slug}: super-smart is Custom`, sup?.priceUsd === 0);
 }
+
+/*
+ * Анонс живёт в сиде как `draft`: публичный каталог его не отдаёт, админка
+ * видит. Проверяем сам факт статуса и утверждённую цену — это то, что нельзя
+ * «поправить на глаз» в одном файле и забыть в миграции 109.
+ */
+const announced = MARKETPLACE_SEED.find((product) => product.slug === 'customer-insights');
+check(
+  'customer-insights is seeded as a draft at $149',
+  announced?.status === 'draft' &&
+    announced.tiers.find((tier) => tier.tier === 'standard')?.priceUsd === 149,
+  `${announced?.status}/${announced?.tiers.find((tier) => tier.tier === 'standard')?.priceUsd}`,
+);
+check(
+  'customer-insights is not featured and sits after the live shelf',
+  announced?.featured === false && announced?.sortOrder === 110,
+);
 
 check(
   'applyStage3Pricing is idempotent',

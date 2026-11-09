@@ -76,6 +76,20 @@ try {
     'public catalog only includes active tiers',
     publicCatalog.every((item) => item.tiers.every((tier) => tier.isActive)),
   );
+  /*
+   * Анонс «Агента-исследователя болей» (миграция 109, `data/marketplace.ts`):
+   * клиент не должен видеть черновик, админка — должна. Это ровно та граница,
+   * которую легко сломать одной строкой `includeDraft` в публичном роуте.
+   */
+  check(
+    'draft customer-insights is hidden from the public catalog',
+    publicCatalog.every((item) => item.slug !== 'customer-insights'),
+    publicCatalog.map((item) => item.slug).join(','),
+  );
+  check(
+    'draft customer-insights is visible to the admin catalog',
+    catalogAll.some((item) => item.slug === 'customer-insights' && item.status === 'draft'),
+  );
   check('normalizeLimits keeps explicit null', normalizeLimits({ runsPerMonth: null }).runsPerMonth === null);
   check('normalizeLimits fails closed on missing', normalizeLimits({}).runsPerMonth === 0);
 

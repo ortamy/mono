@@ -1200,6 +1200,125 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
         sortOrder: 30,
       },
     ],
+  },
+  /*
+   * Анонс «Агента-исследователя болей». Статус `draft` — намеренно: публичный
+   * каталог отдаёт только `live` (`lib/marketplace/catalog.ts`, `filterCatalog`),
+   * поэтому клиент карточку не увидит, а админка увидит (`includeDraft`).
+   *
+   * `agentId: null` — как у остальных карточек файлового сида: связь с ролью
+   * держит `agentSlug`, а в БД — `agent_id` (миграция `110`). Рантайма у роли
+   * ещё нет, поэтому `customer-insights` лежит в `STUB_AGENT_SLUGS`: карточка
+   * в админке показывает «В разработке» и не запускается.
+   */
+  {
+    id: '9f1a0000-0000-4000-8000-000000000011',
+    slug: 'customer-insights',
+    agentId: null,
+    agentSlug: 'customer-insights',
+    kind: 'agent',
+    deliveryMode: 'self-serve',
+    category: 'analytics',
+    status: 'draft',
+    featured: false,
+    sortOrder: 110,
+    icon: 'chart-column',
+    coverUrl: null,
+    version: '0.1.0',
+    createdAt: '2026-11-09T00:00:00.000Z',
+    updatedAt: '2026-11-09T00:00:00.000Z',
+    copy: {
+      ru: {
+        name: 'Агент-исследователь болей',
+        summary:
+          'Находит реальные боли клиентов на основе отзывов и обсуждений в сети.',
+        description:
+          'Собирает публичные высказывания людей — отзывы, обсуждения, вопросы — и превращает их в проверяемые инсайты: в чём именно боль, как её решают сейчас и сколько это стоит, кто платит и когда, какая фича закрывает разрыв. У каждого утверждения есть ссылка на источник, а оценка возможности считается формулой, а не «на глаз».',
+        features: [
+          'Боли с доказательствами: цитата, ссылка, дата',
+          'Как люди решают проблему сейчас и чем платят',
+          'Приоритизация по частоте, интенсивности и цене обхода',
+          'Идея фичи с границами MVP и критериями отказа',
+        ],
+      },
+      en: {
+        name: 'Customer Insights Agent',
+        summary:
+          'Finds real customer pains in reviews and public discussions across the web.',
+        description:
+          'Collects public statements — reviews, discussions, questions — and turns them into verifiable insights: what the pain actually is, how people cope with it today and what that costs, who pays and when, and which feature closes the gap. Every claim links to its source, and the opportunity score is computed by a formula, not guessed.',
+        features: [
+          'Pains with evidence: quote, link, date',
+          'Current workarounds and what people already pay',
+          'Prioritisation by frequency, intensity and cost of coping',
+          'Feature idea with MVP scope and kill criteria',
+        ],
+      },
+    },
+    tiers: [
+      {
+        id: '9f1a0000-0000-4000-8000-000000001011',
+        productId: '9f1a0000-0000-4000-8000-000000000011',
+        tier: 'standard',
+        title: 'Standard',
+        priceUsd: 149,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: 4,
+          safetyRunsPerDay: 20,
+          maxPagesPerRun: 1,
+          artifacts: [],
+          modes: ['contract'],
+          maxOutputTokens: 2400,
+          // Та же арифметика, что 088/091: max(3, round(149 / 20)) = 7.
+          creditsPerMonth: 7,
+        },
+        features: [],
+        isActive: true,
+        sortOrder: 10,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000001012',
+        productId: '9f1a0000-0000-4000-8000-000000000011',
+        tier: 'mindful',
+        title: 'Mindful',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 60,
+          maxPagesPerRun: 2,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 3200,
+        },
+        features: [],
+        isActive: true,
+        sortOrder: 20,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000001013',
+        productId: '9f1a0000-0000-4000-8000-000000000011',
+        tier: 'super-smart',
+        title: 'Super Smart',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 120,
+          maxPagesPerRun: 3,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 4800,
+        },
+        features: [],
+        isActive: true,
+        sortOrder: 30,
+      },
+    ],
   }
 ];
 

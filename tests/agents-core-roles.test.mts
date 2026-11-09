@@ -60,7 +60,7 @@ writeFileSync(
 );
 
 const { ROLE_SEEDS, ROLE_PROMPTS, rolePromptFor } = await import('../lib/agents/prompts/index.ts');
-const { STUB_AGENT_SLUGS } = await import('../lib/agents/types.ts');
+const { STUB_AGENT_SLUGS, isOrchestratableAgent } = await import('../lib/agents/types.ts');
 const { buildExecutivePrompt, runAgentReport } = await import('../lib/agents/executive.ts');
 const store = await import('../lib/agents/store.ts');
 const { formatTenantBlock } = await import('../lib/agents/tenant.ts');
@@ -158,10 +158,28 @@ try {
     );
   }
 
+  /*
+   * Заглушки — это роли, у которых нет рантайма. Список — контракт трёх мест:
+   * карточка в админке (бейдж «В разработке» + выключенная кнопка), паспорт и
+   * граф (`disabledSlugs`), роут запуска (409). Поэтому проверяем точный набор,
+   * а не «хотя бы одну»: забытый слаг вернул бы роль в планировщик.
+   */
   check(
-    'only the concierge remains a stub',
-    STUB_AGENT_SLUGS.length === 1 && STUB_AGENT_SLUGS[0] === 'client-concierge',
+    'only the announced roles remain stubs',
+    STUB_AGENT_SLUGS.join(',') === 'client-concierge,customer-insights',
     STUB_AGENT_SLUGS.join(','),
+  );
+  const announced = agents.find((row) => row.slug === 'customer-insights');
+  check(
+    'customer-insights card is seeded as an internal on-demand worker',
+    announced?.category === 'internal' &&
+      announced?.priority === 'on-demand' &&
+      announced?.status === 'idle',
+    JSON.stringify(announced),
+  );
+  check(
+    'customer-insights stays out of orchestrator plans',
+    announced ? !isOrchestratableAgent(announced) : false,
   );
   check(
     'the registry exposes a budget for every role',
