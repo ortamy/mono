@@ -11,7 +11,6 @@
  */
 
 import type { AuditBand, AuditCategoryId, AuditCheckId } from '@/lib/aeo-audit/types';
-import type { AeoServicePlanId } from '@/lib/payments/service-plans';
 
 export type AuditLang = 'ru' | 'en';
 
@@ -393,31 +392,6 @@ export function auditVisibilityBand(score: number): AuditVisibilityBand {
 }
 
 /**
- * Жёсткий оффер под результатом аудита.
- *
- * Показывается в той же модалке, где человек увидел оценку: пока он ещё под
- * впечатлением от найденных проблем, ему не нужно искать тарифы на странице.
- * Цены и условия совпадают с тарифами лендинга (`data/lead-gen.ts`): Starter
- * $199 и Pro $499 — это один и тот же продукт, второй оффер ведёт на тот же
- * тарифный блок.
- *
- * Заголовок и срок 48 часов — дословно из брифа заказчика. Условие оплаты —
- * «по счёту до внедрения»: то же самое говорят шаги лендинга (`data/lead-gen.ts`,
- * блок «Как это работает», и сноска тарифов). Меняете оплату — меняйте в двух
- * местах сразу, два разных обещания на одной странице недопустимы.
- */
-export interface AuditOfferCopy {
-  title: string;
-  primaryLabel: string;
-  /** SKU, который открывается в чекауте по первой кнопке. */
-  primaryPlanId: AeoServicePlanId;
-  secondaryLabel: string;
-  /** SKU, который открывается в чекауте по второй кнопке. */
-  secondaryPlanId: AeoServicePlanId;
-  note: string;
-}
-
-/**
  * Экспорт и шаринг результата: две иконочные кнопки в шапке модалки.
  *
  * Тексты короткие: у кнопок только иконка, поэтому подпись живёт в `aria-label`
@@ -477,7 +451,6 @@ export interface AuditUiCopy {
   reportButton: string;
   /** Экспорт в PNG и «Поделиться» из шапки модалки. */
   export: AuditExportCopy;
-  offer: AuditOfferCopy;
 }
 
 /** Экспортируемый отчёт: только график, бизнес-проблемы и оффер. */
@@ -550,14 +523,6 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
       shared: 'Отправлено.',
       failed: 'Не получилось. Попробуйте ещё раз.',
     },
-    offer: {
-      title: 'Ваш сайт теряет клиентов. Исправим за 48 часов.',
-      primaryLabel: 'Исправить за $199',
-      primaryPlanId: 'aeo_starter',
-      secondaryLabel: 'Нужен полный контроль? Pro за $499',
-      secondaryPlanId: 'aeo_pro',
-      note: 'Оплата в USDT (TRC20). Окупится с первого клиента.',
-    },
   },
   en: {
     title: 'Free AI visibility check',
@@ -606,14 +571,6 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
       copied: 'Link copied.',
       shared: 'Shared.',
       failed: 'Something went wrong. Try again.',
-    },
-    offer: {
-      title: 'Your site is losing customers. We fix it in 48 hours.',
-      primaryLabel: 'Fix it for $199',
-      primaryPlanId: 'aeo_starter',
-      secondaryLabel: 'Need full control? Pro for $499',
-      secondaryPlanId: 'aeo_pro',
-      note: 'Pay in USDT (TRC20). Pays off with the first client.',
     },
   },
 };

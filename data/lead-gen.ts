@@ -6,41 +6,51 @@
  * страницы отличаются только словарём, разметка — в
  * components/lead-gen/landing.tsx.
  *
- * Позиционирование после Phase 3: бесплатная AEO-оценка за 10 секунд —
- * вход, пакеты Starter/Pro/Agency — исполнение. Hero продаёт не «купите
- * аудит», а «проверьте сайт»: заголовок бьёт в боль потери клиентов, бейджи
- * дают три факта за один взгляд, а единственное действие первого экрана —
- * поле URL (components/lead-gen/audit-widget.tsx).
+ * Позиционирование SaaS-модели (Agent OS + маркетплейс): бесплатный скан —
+ * вход, подписка Agent OS $29/мес — кабинет и кредиты, AEO-агент $49/мес —
+ * исполнение. Hero продаёт не «купите аудит», а «проверьте сайт»: заголовок
+ * бьёт в боль потери клиентов, бейджи дают три факта за один взгляд, а
+ * единственное действие первого экрана — поле URL
+ * (components/lead-gen/audit-widget.tsx).
  *
  * Правила, которые держат файл честным:
  *  - EN-словарь не содержит кириллицы: tests/lead-gen.test.mts это проверяет;
  *  - hero и подзаголовок зафиксированы заказчиком дословно (см. RU_HERO/EN_HERO
  *    в тесте) — не «улучшать» пунктуацию;
- *  - три шага всегда Аудит → Счёт → Внедрение за 48 часов;
- *  - оплата по счёту до внедрения: модалка аудита (data/ai-audit.ts) говорит
- *    то же самое, расхождению условий на одной странице здесь не место;
+ *  - три шага всегда Скан → Agent OS → агент; разовых пакетов и «внедрения
+ *    за 48 часов» здесь больше нет;
+ *  - цены подписок: Agent OS $29/мес, AEO-агент $49/мес. Другие цифры этому
+ *    лендингу не принадлежат;
  *  - обещания измеримые: никаких гарантий «первого места в ChatGPT»;
- *  - тарифы этого лендинга живут только здесь: SMB-оффер в data/offers.ts —
- *    другой продукт, синхронизировать «на глаз» нельзя;
- *  - подписи кнопок — не длиннее двух слов (docs/ui/RULES.md §1).
+ *  - подписи кнопок — не длиннее двух слов (docs/ui/RULES.md §1), кроме
+ *    утверждённого оффера тарифной карточки (исключение описано там же).
  */
 
 export type LeadGenLang = 'ru' | 'en';
 
-/** Карточка пакета: разовый платёж и/или подписка. */
-export interface LeadGenPriceCard {
-  /** Название пакета: Starter / Pro / Agency. */
-  label: string;
-  /** Цена одной строкой: «$199», «$499». */
+/** Подписка SaaS-модели: Agent OS — база, агент — роль. */
+export interface LeadGenPricingPlan {
+  /** Название подписки: «Agent OS», «AEO-агент». */
+  name: string;
+  /** Цена одной строкой: «$29/мес», «$49/мес». */
   price: string;
-  /** Характер платежа: «разово», «разово + $99/мес». */
-  priceNote: string;
-  /** Что входит: три пункта, чтобы карточка не стала прайсом. */
-  features: readonly string[];
-  cta: string;
+  /** Что открывает подписка. */
+  note: string;
+  /** Куда ведёт подписка: кабинет или карточка агента. */
   href: string;
-  /** Плашка над ценой, например «Популярный». */
-  badge?: string;
+}
+
+/** Одна широкая карточка вместо сетки разовых пакетов. */
+export interface LeadGenPricingOffer {
+  /** Надзаголовок с ценой агента. */
+  eyebrow: string;
+  /** Заголовок карточки — переход от аудита к исправлению. */
+  title: string;
+  text: string;
+  primary: { label: string; href: string };
+  secondary: { label: string; href: string };
+  /** Две подписки предложения; schema.org берёт те же цифры. */
+  plans: readonly LeadGenPricingPlan[];
 }
 
 /** Одна группа проверок в блоке «Методика». */
@@ -93,7 +103,7 @@ export interface LeadGenCopy {
     label: string;
     title: string;
     lead: string;
-    /** Ровно три шага: аудит → оплата → внедрение файлов. */
+    /** Ровно три шага: бесплатный скан → Agent OS → найм агента. */
     steps: readonly {
       num: string;
       title: string;
@@ -119,11 +129,10 @@ export interface LeadGenCopy {
   };
   pricing: {
     label: string;
-    /** Переход из результата аудита к пакетам — заголовок секции тарифов. */
+    /** Переход из результата аудита к исправлению — заголовок секции. */
     transition: string;
-    lead: string;
-    tiers: readonly LeadGenPriceCard[];
-    footnote: string;
+    /** Единственное предложение: подписка вместо разовых пакетов. */
+    offer: LeadGenPricingOffer;
   };
   faq: {
     label: string;
@@ -144,7 +153,7 @@ const RU: LeadGenCopy = {
   meta: {
     title: 'AEO-аудит сайта за 10 секунд — видимость в ChatGPT и AI Overviews',
     description:
-      'Сколько клиентов вы теряете в ChatGPT? Бесплатная проверка за 10 секунд: 24 параметра и три главные проблемы. Пакеты от $199: делаем ваш сайт понятным для нейросетей и внедряем за 48 часов.',
+      'Сколько клиентов вы теряете в ChatGPT? Бесплатная проверка за 10 секунд: 24 параметра и три главные проблемы. Дальше — Agent OS за $29/мес и AEO-агент за $49/мес, который сам исправляет сайт.',
   },
   hero: {
     title: 'Сколько клиентов вы теряете в ChatGPT?',
@@ -207,26 +216,26 @@ const RU: LeadGenCopy = {
   },
   how: {
     label: '/ Как это работает',
-    title: 'Аудит → счёт → внедрение за 48 часов',
-    lead: 'Сначала бесплатно показываем оценку и три главные проблемы. Дальше — счёт, фиксированный пакет и внедрение за 48 часов.',
+    title: 'От бесплатного скана до агента',
+    lead: 'Сначала показываем балл бесплатно. Дальше — подписка Agent OS и AEO-агент, который сам исправляет сайт.',
     steps: [
       {
         num: '01',
-        title: 'Аудит',
-        desc: 'Проверяем 24 параметра за 10 секунд. Показываем оценку, три главные проблемы и сколько баллов вернёт фикс.',
-        bullets: ['Оценка 0–100', 'Три главные проблемы', 'Полный отчёт по e-mail'],
+        title: 'Бесплатный скан',
+        desc: 'Проверяем 24 параметра за 10 секунд и показываем ваш балл: три главные проблемы и сколько очков вернёт каждая правка.',
+        bullets: ['Балл 0–100', 'Три главные проблемы', 'Отчёт по e-mail'],
       },
       {
         num: '02',
-        title: 'Счёт',
-        desc: 'Выбираете пакет и получаете счёт. Условия и объём фиксируем до старта, без скрытых подписок.',
-        bullets: ['Оплата в USDT (TRC20) до внедрения', 'Starter — $199', 'Pro — $499 + $99/мес', 'Agency — $999 + $299/мес'],
+        title: 'Подключение Agent OS',
+        desc: 'Покупаете кабинет за $29/мес: 1000 кредитов, доступ к маркетплейсу и запуск агентов в одном месте.',
+        bullets: ['Agent OS — $29/мес', '1000 кредитов', 'Кабинет и маркетплейс'],
       },
       {
         num: '03',
-        title: 'Внедрение за 48 часов',
-        desc: 'После оплаты счёта за 48 часов готовим ваш сайт к AI-поиску: карту сайта для нейросетей, описание услуг и цен, инструкцию по внедрению и проверяем результат.',
-        bullets: ['Карта сайта для AI', 'Описание услуг и цен', 'Проверка после внедрения'],
+        title: 'Найм агента',
+        desc: 'Покупаете AEO-агента за $49/мес. Он сам чинит сайт и следит за видимостью в ответах AI — без разовых аудитов и подрядчиков.',
+        bullets: ['AEO-агент — $49/мес', 'Правки сайта под AI', 'Мониторинг 24/7'],
       },
     ],
   },
@@ -247,41 +256,28 @@ const RU: LeadGenCopy = {
   },
   pricing: {
     label: '/ Тарифы',
-    transition: 'Узнали оценку? Теперь давайте её исправим.',
-    lead: 'Три пакета: разовый фикс, ведение и портфель из нескольких сайтов. Выберите тот, что закроет найденные проблемы.',
-    tiers: [
-      {
-        label: 'Starter',
-        price: '$199',
-        priceNote: 'разово',
-        features: ['Полный отчёт 24 проверок', 'Карта сайта для AI и описание услуг', 'Инструкция по внедрению'],
-        cta: 'Купить',
-        href: '/contact?plan=starter',
-      },
-      {
-        label: 'Pro',
-        price: '$499',
-        priceNote: 'разово + $99/мес',
-        features: [
-          'Всё из Starter',
-          'Мониторинг упоминаний в ChatGPT и Perplexity раз в месяц',
-          'Ежемесячный отчёт и рекомендации',
-        ],
-        cta: 'Купить',
-        href: '/contact?plan=pro',
-        badge: 'Популярный',
-      },
-      {
-        label: 'Agency',
-        price: '$999',
-        priceNote: 'разово + $299/мес',
-        features: ['До 5 сайтов', 'White-label отчёты', 'Приоритетная поддержка'],
-        cta: 'Купить',
-        href: '/contact?plan=agency',
-      },
-    ],
-    footnote:
-      'Setup — разово. Подписка отменяется в любой момент. Оплата в USDT (TRC20) перед внедрением; точная смета — после аудита.',
+    transition: 'Узнали оценку? Теперь исправим.',
+    offer: {
+      eyebrow: 'AEO-агент · $49/мес',
+      title: 'Хотите исправить это навсегда?',
+      text: 'Больше не нужно платить за разовые аудиты. Наймите AEO-Агента, который будет следить за видимостью вашего сайта 24/7.',
+      primary: { label: 'Купить AEO-агента за $49/мес', href: '/agents/aeo-auditor' },
+      secondary: { label: 'Посмотреть все решения', href: '/agents' },
+      plans: [
+        {
+          name: 'Agent OS',
+          price: '$29/мес',
+          note: 'Кабинет, 1000 кредитов и доступ к агентам.',
+          href: '/pricing',
+        },
+        {
+          name: 'AEO-агент',
+          price: '$49/мес',
+          note: 'Правки сайта и мониторинг видимости 24/7.',
+          href: '/agents/aeo-auditor',
+        },
+      ],
+    },
   },
   faq: {
     label: '/ FAQ',
@@ -293,39 +289,39 @@ const RU: LeadGenCopy = {
       },
       {
         q: 'Оценка действительно за 10 секунд?',
-        a: 'Да, мини-аудит читает главную страницу и четыре публичных файла сайта. Обычно это занимает несколько секунд. Полный отчёт, готовые файлы и внедрение — отдельный пакет.',
+        a: 'Да, мини-аудит читает главную страницу и четыре публичных файла сайта. Обычно это занимает несколько секунд. Дальше вы подключаете Agent OS и нанимаете AEO-агента, который исправляет сайт.',
       },
       {
-        q: 'Почему подписка $99 в месяц?',
-        a: 'Модели обновляют ответы и цитируют новые страницы. Подписка — это ежемесячный мониторинг упоминаний в ChatGPT и Perplexity, реаудит и отчёт. Никаких гарантий «первого места»: только измеримая работа.',
+        q: 'Почему подписка, а не разовый аудит?',
+        a: 'Видимость в AI не статична: модели обновляют ответы и цитируют новые страницы. AEO-агент за $49/мес следит за сайтом 24/7, вносит правки и показывает отчёт. Разовый аудит устаревает в тот же день.',
       },
       {
         q: 'Вы гарантируете первое место в ChatGPT?',
         a: 'Нет. Никто не управляет ответами модели напрямую. Мы гарантируем измеримую работу: базовую линию, рост упоминаний и цитирований, прозрачный отчёт по каждому запросу.',
       },
       {
-        q: 'Что входит в Starter за $199?',
-        a: 'Полный отчёт по 24 параметрам, готовая карта сайта для нейросетей, описание вашей компании и услуг, а также инструкция по внедрению. Это разовый пакет, без подписки.',
+        q: 'Сколько стоит начать?',
+        a: 'Agent OS — $29/мес: кабинет, 1000 кредитов и доступ к агентам. AEO-агент — $49/мес. Подписки отменяются в любой момент, скрытых платежей нет.',
       },
       {
         q: 'С какими нишами вы работаете?',
-        a: 'С клиниками, отелями, B2B и сферой услуг. У каждой ниши свои запросы и источники, методика одна: аудит, файлы, внедрение и мониторинг в AI-поиске.',
+        a: 'С клиниками, отелями, B2B и сферой услуг. У каждой ниши свои запросы и источники, методика одна: скан, подписка и агент, который работает с видимостью в AI-поиске.',
       },
       {
         q: 'Чем это отличается от GeoReady или HubSpot?',
-        a: 'Инструменты дают оценку и мониторинг. Мы идём дальше: готовим карту сайта и описание услуг, даём инструкцию по внедрению и проверяем результат. Оценка бесплатна, пакеты — от $199.',
+        a: 'Инструменты дают оценку и мониторинг. Мы идём дальше: AEO-агент сам вносит правки в сайт и следит за видимостью 24/7. Скан бесплатный, Agent OS — $29/мес, агенты — от $49/мес.',
       },
       {
         q: 'Что нужно от бизнеса?',
-        a: 'Доступ к сайту, факты о компании, услуги и отзывы. Технической команды не нужно: размеченные файлы и инструкцию берём на себя.',
+        a: 'Доступ к сайту, факты о компании, услуги и отзывы. Технической команды не нужно: правки вносит агент, а кабинет и запуск уже включены в подписку.',
       },
     ],
   },
   finalCta: {
     title: 'Узнайте, кого AI советует вместо вас',
-    lead: 'Бесплатная оценка — сразу. Пакеты — когда будете готовы.',
-    primary: 'Выбрать тариф',
-    primaryHref: '#pricing',
+    lead: 'Бесплатная оценка — сразу. Кабинет и агенты — в маркетплейсе.',
+    primary: 'Выбрать агента',
+    primaryHref: '/agents',
     secondary: 'Задать вопрос',
     secondaryHref: '/contact',
   },
@@ -335,7 +331,7 @@ const EN: LeadGenCopy = {
   meta: {
     title: 'AEO audit in 10 seconds — visibility in ChatGPT and AI Overviews',
     description:
-      'How many customers are you losing in ChatGPT? A free check in 10 seconds: 24 parameters and the three biggest issues. Plans from $199: we make your site understandable to AI and implement in 48 hours.',
+      'How many customers are you losing in ChatGPT? A free check in 10 seconds: 24 parameters and the three biggest issues. Then Agent OS at $29/mo and the AEO agent at $49/mo, which fixes the site for you.',
   },
   hero: {
     title: 'How many customers are you losing in ChatGPT?',
@@ -398,31 +394,26 @@ const EN: LeadGenCopy = {
   },
   how: {
     label: '/ How it works',
-    title: 'Audit → invoice → implementation in 48 hours',
-    lead: 'We show the score and the three biggest issues for free. Then comes the invoice, a fixed plan and implementation in 48 hours.',
+    title: 'From a free scan to an agent',
+    lead: 'We show the score for free first. Then comes the Agent OS subscription and the AEO agent that fixes the site for you.',
     steps: [
       {
         num: '01',
-        title: 'Audit',
-        desc: 'We check 24 parameters in 10 seconds and show the score, the three biggest issues and the points each fix returns.',
-        bullets: ['0–100 score', 'Top three issues', 'Full report by email'],
+        title: 'Free scan',
+        desc: 'We check 24 parameters in 10 seconds and show your score: the three biggest issues and how many points each fix returns.',
+        bullets: ['0–100 score', 'Top three issues', 'Report by email'],
       },
       {
         num: '02',
-        title: 'Invoice',
-        desc: 'Choose a plan and receive the invoice. Scope and terms are fixed before we start — no surprise subscriptions.',
-        bullets: [
-          'Pay in USDT (TRC20) before implementation',
-          'Starter — $199',
-          'Pro — $499 + $99/mo',
-          'Agency — $999 + $299/mo',
-        ],
+        title: 'Connect Agent OS',
+        desc: 'Buy the dashboard for $29/mo: 1000 credits, marketplace access and every agent launch in one place.',
+        bullets: ['Agent OS — $29/mo', '1000 credits', 'Dashboard and marketplace'],
       },
       {
         num: '03',
-        title: 'Implementation in 48 hours',
-        desc: 'Within 48 hours after the invoice is paid we prepare your site for AI search: a site map for AI, a description of your services and prices, an implementation guide and a re-check of the result.',
-        bullets: ['Site map for AI', 'Services and prices', 'Post-implementation check'],
+        title: 'Hire an agent',
+        desc: 'Buy the AEO agent for $49/mo. It fixes the site and monitors your visibility in AI answers — no one-off audits or contractors.',
+        bullets: ['AEO agent — $49/mo', 'AI-ready site fixes', '24/7 monitoring'],
       },
     ],
   },
@@ -443,41 +434,28 @@ const EN: LeadGenCopy = {
   },
   pricing: {
     label: '/ Pricing',
-    transition: 'Got your score? Now let us fix it.',
-    lead: 'Three plans: a one-time fix, ongoing work and a multi-site portfolio. Choose the one that closes the issues we found.',
-    tiers: [
-      {
-        label: 'Starter',
-        price: '$199',
-        priceNote: 'one-time',
-        features: ['Full 24-check report', 'Site map for AI and services', 'Implementation guide'],
-        cta: 'Buy',
-        href: '/en/contact?plan=starter',
-      },
-      {
-        label: 'Pro',
-        price: '$499',
-        priceNote: 'one-time + $99/mo',
-        features: [
-          'Everything in Starter',
-          'Monthly mention monitoring in ChatGPT and Perplexity',
-          'Monthly report and recommendations',
-        ],
-        cta: 'Buy',
-        href: '/en/contact?plan=pro',
-        badge: 'Popular',
-      },
-      {
-        label: 'Agency',
-        price: '$999',
-        priceNote: 'one-time + $299/mo',
-        features: ['Up to 5 sites', 'White-label reports', 'Priority support'],
-        cta: 'Buy',
-        href: '/en/contact?plan=agency',
-      },
-    ],
-    footnote:
-      'Setup is one-time. Cancel the subscription anytime. Payment in USDT (TRC20) before implementation; the final quote follows the audit.',
+    transition: "Got your score? Now let's fix it.",
+    offer: {
+      eyebrow: 'AEO agent · $49/mo',
+      title: 'Want to fix this for good?',
+      text: 'No more paying for one-off audits. Hire the AEO agent to watch your site visibility 24/7.',
+      primary: { label: 'Buy the AEO agent for $49/mo', href: '/en/agents/aeo-auditor' },
+      secondary: { label: 'See all solutions', href: '/en/agents' },
+      plans: [
+        {
+          name: 'Agent OS',
+          price: '$29/mo',
+          note: 'Dashboard, 1000 credits and access to agents.',
+          href: '/en/pricing',
+        },
+        {
+          name: 'AEO agent',
+          price: '$49/mo',
+          note: 'Site fixes and 24/7 visibility monitoring.',
+          href: '/en/agents/aeo-auditor',
+        },
+      ],
+    },
   },
   faq: {
     label: '/ FAQ',
@@ -489,40 +467,40 @@ const EN: LeadGenCopy = {
       },
       {
         q: 'Is the score really generated in 10 seconds?',
-        a: 'Yes. The mini-audit reads the homepage and four public site files. It usually takes a few seconds. The full report, ready files and implementation are a separate plan.',
+        a: 'Yes. The mini-audit reads the homepage and four public site files. It usually takes a few seconds. Then you connect Agent OS and hire the AEO agent that fixes the site.',
       },
       {
-        q: 'Why is the subscription $99 per month?',
-        a: 'Models refresh answers and cite new pages. The subscription covers monthly mention monitoring in ChatGPT and Perplexity, a re-audit and a report. No “top spot” guarantees — just measurable work.',
+        q: 'Why a subscription instead of a one-off audit?',
+        a: 'AI visibility is not static: models refresh answers and cite new pages. The AEO agent at $49/mo watches the site 24/7, applies fixes and reports back. A one-off audit goes stale the same day.',
       },
       {
         q: 'Do you guarantee the top spot in ChatGPT?',
         a: 'No. Nobody controls model answers directly. We guarantee measurable work: a baseline, growing mentions and citations, and a transparent report for every prompt.',
       },
       {
-        q: 'What is included in Starter for $199?',
-        a: 'A full 24-check report, a ready site map for AI, a description of your company and services, and an implementation guide. It is a one-time plan with no subscription.',
+        q: 'How much does it cost to start?',
+        a: 'Agent OS is $29/mo: the dashboard, 1000 credits and access to agents. The AEO agent is $49/mo. Subscriptions can be cancelled anytime, with no hidden fees.',
       },
       {
         q: 'Which industries do you work with?',
-        a: 'Clinics, hotels, B2B and service businesses. Each niche has its own prompts and sources; the method is the same: audit, files, implementation and monitoring in AI search.',
+        a: 'Clinics, hotels, B2B and service businesses. Each niche has its own prompts and sources; the method is the same: a scan, a subscription and an agent that works on AI search visibility.',
       },
       {
         q: 'How is this different from GeoReady or HubSpot?',
-        a: 'Tools give you a score and monitoring. We go further: prepare the site map and service description, provide an implementation guide and verify the result. The score is free; plans start at $199.',
+        a: 'Tools give you a score and monitoring. We go further: the AEO agent applies site fixes and watches visibility 24/7. The scan is free, Agent OS is $29/mo and agents start at $49/mo.',
       },
       {
         q: 'What do you need from the business?',
-        a: 'Site access, company facts, services and reviews. No technical team is needed: we build the marked-up files and the guide ourselves.',
+        a: 'Site access, company facts, services and reviews. No technical team is needed: the agent applies the fixes, and the dashboard and launch are already part of the subscription.',
       },
     ],
   },
   finalCta: {
     title: 'See who AI recommends instead of you',
-    lead: 'The free score is right here. Plans are here when you are ready.',
-    primary: 'Choose plan',
-    primaryHref: '#pricing',
-    secondary: 'Ask a question',
+    lead: 'The free score is right here. The dashboard and agents are in the marketplace.',
+    primary: 'Browse agents',
+    primaryHref: '/en/agents',
+    secondary: 'Contact us',
     secondaryHref: '/en/contact',
   },
 };

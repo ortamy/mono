@@ -1,15 +1,20 @@
 import Link from 'next/link';
 import {
   ArrowRight,
+  Bot,
   Check,
-  CreditCard,
-  FileCode,
+  LayoutDashboard,
   Plus,
   Search,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-import { leadGenCopy, type LeadGenCopy, type LeadGenLang, type LeadGenPriceCard } from '@/data/lead-gen';
+import {
+  leadGenCopy,
+  type LeadGenCopy,
+  type LeadGenLang,
+  type LeadGenPricingOffer,
+} from '@/data/lead-gen';
 import { AEO_AUDIT_PROOF } from '@/data/ai-audit';
 import AuditWidget from '@/components/lead-gen/audit-widget';
 import { cn } from '@/lib/utils';
@@ -23,7 +28,7 @@ import { cn } from '@/lib/utils';
  *
  * Сценарий страницы — одна задача на первом экране:
  *   hero (заголовок → бейджи → поле URL) → боль → процесс → методика → proof →
- *   тарифы (с переходом «Узнали оценку? Теперь давайте её исправим») → FAQ.
+ *   тарифы (с переходом «Узнали оценку? Теперь исправим») → FAQ.
  * Методика и proof стоят ниже: они снимают возражения уже после того, как
  * человек увидел оценку, и не отвлекают от главного действия.
  *
@@ -33,11 +38,12 @@ import { cn } from '@/lib/utils';
  * хром и семантические landmark'и остаются ответственностью app/*\/page.tsx.
  *
  * Цвета — только agentos-токены, иконки — lucide-react, подписи кнопок не
- * длиннее двух слов (docs/ui/RULES.md §1). Тексты и тарифы приходят из
- * data/lead-gen.ts, чтобы RU и EN не разъезжались.
+ * длиннее двух слов (docs/ui/RULES.md §1; оффер тарифной карточки —
+ * утверждённое исключение). Тексты и цены приходят из data/lead-gen.ts, чтобы
+ * RU и EN не разъезжались.
  */
 
-const STEP_ICONS: readonly LucideIcon[] = [Search, CreditCard, FileCode];
+const STEP_ICONS: readonly LucideIcon[] = [Search, LayoutDashboard, Bot];
 
 const PRIMARY_CTA =
   'inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control bg-agentos-ink px-5 text-[13.5px] font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg';
@@ -71,46 +77,54 @@ function SectionHead({
   );
 }
 
-function PriceCard({ card, primary }: { card: LeadGenPriceCard; primary?: boolean }) {
+/**
+ * Одна широкая карточка вместо сетки разовых пакетов.
+ *
+ * Слева — оффер и две подписки SaaS-модели (Agent OS $29/мес и AEO-агент
+ * $49/мес), справа — два действия. Планы показываются прямо в карточке, чтобы
+ * человек видел полную стоимость владения, а не только цену агента. Никакого
+ * мелкого текста про смету или крипту: только подписка.
+ */
+function PricingOfferCard({ offer }: { offer: LeadGenPricingOffer }) {
   return (
-    <article
-      className={cn(
-        'relative flex flex-col rounded-agentos border bg-agentos-bg p-6',
-        primary ? 'border-agentos-ink' : 'border-agentos-line',
-      )}
-    >
-      {card.badge ? (
-        <span className="absolute right-5 top-5 inline-flex w-fit rounded-full border border-agentos-ink px-2.5 py-1 text-xs uppercase tracking-wide text-agentos-ink">
-          {card.badge}
-        </span>
-      ) : null}
-      <p className="text-[10.5px] uppercase tracking-[0.1em] text-agentos-faint">{card.label}</p>
-      <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 whitespace-nowrap text-agentos-ink">
-        <span className="text-[32px] font-semibold leading-none tabular-nums tracking-[-1px]">
-          {card.price}
-        </span>
-        <span className="text-[12.5px] text-agentos-subtle">{card.priceNote}</span>
-      </p>
+    <article className="overflow-hidden rounded-agentos border border-agentos-ink bg-agentos-card">
+      <div className="grid gap-8 p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+        <div>
+          <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-subtle">{offer.eyebrow}</p>
+          <h3 className="mt-3 max-w-[560px] text-[28px] font-semibold leading-[1.12] tracking-[-1px] text-agentos-ink sm:text-[36px]">
+            {offer.title}
+          </h3>
+          <p className="mt-4 max-w-[620px] text-[15px] leading-[1.65] text-agentos-muted sm:text-[16px]">
+            {offer.text}
+          </p>
 
-      <ul className="mt-5 flex-1 space-y-2.5">
-        {card.features.map((feature) => (
-          <li key={feature} className="flex gap-2.5 text-[13.5px] leading-[1.5] text-agentos-muted">
-            <Check
-              size={14}
-              strokeWidth={2}
-              className="mt-0.5 shrink-0 text-agentos-ink"
-              aria-hidden="true"
-            />
-            <span>{feature}</span>
-          </li>
-        ))}
-      </ul>
+          <ul className="mt-7 grid gap-3 sm:grid-cols-2">
+            {offer.plans.map((plan) => (
+              <li
+                key={plan.name}
+                className="rounded-control border border-agentos-line bg-agentos-bg px-4 py-3"
+              >
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-[13.5px] font-medium text-agentos-ink">{plan.name}</span>
+                  <span className="whitespace-nowrap font-mono text-[12px] tabular-nums text-agentos-muted">
+                    {plan.price}
+                  </span>
+                </div>
+                <p className="mt-1 text-[12.5px] leading-[1.5] text-agentos-muted">{plan.note}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
 
-      <div className="mt-auto pt-6">
-        <Link href={card.href} className={cn('w-full', primary ? PRIMARY_CTA : SECONDARY_CTA)}>
-          {card.cta}
-          <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" />
-        </Link>
+        <div className="flex flex-col gap-2.5 lg:min-w-[280px]">
+          <Link href={offer.primary.href} className={cn(PRIMARY_CTA, 'w-full')}>
+            {offer.primary.label}
+            <ArrowRight size={15} strokeWidth={1.7} aria-hidden="true" />
+          </Link>
+          <Link href={offer.secondary.href} className={cn(SECONDARY_CTA, 'w-full')}>
+            {offer.secondary.label}
+          </Link>
+        </div>
       </div>
     </article>
   );
@@ -223,7 +237,7 @@ export default function LeadGenLanding({ lang }: { lang: LeadGenLang }) {
         </div>
       </section>
 
-      {/* 3. ТРИ ШАГА: аудит → оплата → внедрение файлов. */}
+      {/* 3. ТРИ ШАГА: бесплатный скан → подписка Agent OS → найм агента. */}
       <section id="how" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
         <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-8 sm:py-20">
           <SectionHead label={copy.how.label} title={copy.how.title} lead={copy.how.lead} />
@@ -375,7 +389,9 @@ export default function LeadGenLanding({ lang }: { lang: LeadGenLang }) {
         </section>
       ) : null}
 
-      {/* 6. ТАРИФЫ: осознанный переход из результата аудита к пакетам. */}
+      {/* 6. ТАРИФЫ: вместо трёх разовых пакетов — одна подписка.
+          Заголовок ведёт от балла к исправлению, карточка продаёт AEO-агента
+          как ежемесячную роль, а не как одноразовый аудит. */}
       <section id="pricing" className="scroll-mt-20 border-b border-agentos-line">
         <div className="mx-auto max-w-[1100px] px-5 py-16 sm:px-8 sm:py-24">
           <div className="mx-auto max-w-[720px] text-center">
@@ -385,19 +401,11 @@ export default function LeadGenLanding({ lang }: { lang: LeadGenLang }) {
             <h2 className="mt-4 text-balance text-[28px] font-semibold leading-[1.15] tracking-[-1.2px] text-agentos-ink sm:text-[38px]">
               {copy.pricing.transition}
             </h2>
-            <p className="mt-4 text-[15px] leading-[1.65] text-agentos-muted sm:text-[17px]">
-              {copy.pricing.lead}
-            </p>
           </div>
 
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
-            {copy.pricing.tiers.map((tier) => (
-              <PriceCard key={tier.label} card={tier} primary={Boolean(tier.badge)} />
-            ))}
+          <div className="mt-10">
+            <PricingOfferCard offer={copy.pricing.offer} />
           </div>
-          <p className="mx-auto mt-5 max-w-[720px] text-center text-[12.5px] leading-[1.6] text-agentos-faint">
-            {copy.pricing.footnote}
-          </p>
         </div>
       </section>
 

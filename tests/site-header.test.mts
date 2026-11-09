@@ -573,11 +573,13 @@ check(
 );
 const leadGenCopySrc = read('data/lead-gen.ts');
 check(
-  'AI Search landing keeps the approved hero and landing-only prices',
+  'AI Search landing keeps the approved hero and the subscription prices',
   leadGenCopySrc.includes('How many customers are you losing in ChatGPT?') &&
-    leadGenCopySrc.includes('$199') &&
-    leadGenCopySrc.includes('$499') &&
-    leadGenCopySrc.includes('$999'),
+    leadGenCopySrc.includes('$29/мес') &&
+    leadGenCopySrc.includes('$49/мес') &&
+    !leadGenCopySrc.includes('$199') &&
+    !leadGenCopySrc.includes('$499') &&
+    !leadGenCopySrc.includes('$999'),
 );
 
 /* ------------------- размер бизнеса = офферная лестница ------------------- */

@@ -116,9 +116,10 @@ export function FaqJsonLd({ items, id = 'mono-faq-jsonld' }: { items: readonly F
 /**
  * Service + OfferCatalog для /ai-search.
  *
- * Цены и ссылки берутся из того же словаря, что рендерит тарифы: schema не
- * может разойтись с тем, что видит человек. Это предложение, а не оплата —
- * `url` ведёт на форму, поэтому никаких `BuyAction` и фейковых рейтингов.
+ * Цены и ссылки берутся из того же словаря, что рендерит тарифную карточку:
+ * schema не может разойтись с тем, что видит человек. Это подписки, а не
+ * разовая оплата — `url` ведёт на кабинет или карточку агента, поэтому никаких
+ * `BuyAction` и фейковых рейтингов.
  */
 export function AiSearchServiceJsonLd({
   lang,
@@ -129,14 +130,14 @@ export function AiSearchServiceJsonLd({
 }) {
   const copy = leadGenCopy(lang);
   const pagePath = lang === 'en' ? '/en/ai-search/' : '/ai-search/';
-  const offers = copy.pricing.tiers.map((tier, index) => ({
+  const offers = copy.pricing.offer.plans.map((plan, index) => ({
     '@type': 'Offer',
     position: index + 1,
-    name: tier.label,
-    description: tier.features.join('; '),
-    price: Number(tier.price.replace(/[^\d.]/g, '')),
+    name: plan.name,
+    description: plan.note,
+    price: Number(plan.price.replace(/[^\d.]/g, '')),
     priceCurrency: 'USD',
-    url: `${CANONICAL_HOST}${tier.href}`,
+    url: `${CANONICAL_HOST}${plan.href}`,
     availability: 'https://schema.org/InStock',
   }));
 
@@ -144,7 +145,7 @@ export function AiSearchServiceJsonLd({
     '@context': 'https://schema.org',
     '@type': 'Service',
     '@id': `${CANONICAL_HOST}${pagePath}#service`,
-    name: lang === 'ru' ? 'AEO-аудит и внедрение файлов для AI-поиска' : 'AEO audit and implementation for AI search',
+    name: lang === 'ru' ? 'AEO-аудит и AEO-агент для AI-поиска' : 'AEO audit and the AEO agent for AI search',
     description: copy.meta.description,
     url: `${CANONICAL_HOST}${pagePath}`,
     serviceType: lang === 'ru' ? 'AEO-аудит' : 'AEO audit',
@@ -155,7 +156,7 @@ export function AiSearchServiceJsonLd({
     ],
     offers: {
       '@type': 'OfferCatalog',
-      name: lang === 'ru' ? 'Пакеты AEO-аудита' : 'AEO audit plans',
+      name: lang === 'ru' ? 'Подписки Agent OS и AEO-агент' : 'Agent OS and AEO agent subscriptions',
       itemListElement: offers,
     },
   });

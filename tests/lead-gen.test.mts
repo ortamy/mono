@@ -1,12 +1,13 @@
 // AI Search (AEO) — лендинг /ai-search и его EN-двойник.
 //
-// Контракт Phase 4 (фокус на одном действии):
+// Контракт SaaS-модели (Agent OS + маркетплейс):
 //  - hero бьёт в боль потери клиентов в ChatGPT и зафиксирован дословно;
 //  - первый экран — заголовок, подзаголовок, три бейджа и поле аудита;
 //  - методика объясняет 24 проверки и 7 категорий, но стоит ниже hero;
-//  - три шага всегда Аудит → Счёт → Внедрение за 48 часов;
-//  - тарифы этого лендинга: Starter $199, Pro $499 + $99/мес,
-//    Agency $999 + $299/мес, с переходом «Узнали оценку? Теперь исправим»;
+//  - три шага: бесплатный скан → подключение Agent OS $29/мес → найм
+//    AEO-агента $49/мес; счёта, сметы, USDT и «внедрения за 48 часов» нет;
+//  - тарифы — одна широкая карточка «Хотите исправить это навсегда?»,
+//    кнопки ведут на /agents/aeo-auditor и /agents; сетки Starter/Pro/Agency нет;
 //  - proof использует реальные цифры калибровки, без выдуманных логотипов;
 //  - RU и EN — один продукт: одинаковая структура и никакой кириллицы в EN;
 //  - страницы индексируются (без noindex) и обе стоят в app/sitemap.ts.
@@ -199,122 +200,126 @@ check(
 /* ---------------------------- три шага ----------------------------------- */
 
 const stepTitles = (copy: LeadGenCopy) => copy.how.steps.map((step) => step.title).join(',');
+/** Разовые пакеты, счёт, смета, USDT и 48-часовое внедрение — легаси. */
+const LEGACY = /\$199|\$499|\$999|USDT|TRC20|48 hours|48 часов|Starter|Agency|\binvoice\b|счёт|смет|внедрен/i;
+
 check(
-  'RU has exactly three steps: Audit -> Invoice -> Implementation in 48 hours',
-  ru.how.steps.length === 3 && stepTitles(ru) === 'Аудит,Счёт,Внедрение за 48 часов',
+  'RU has exactly three SaaS steps: free scan -> Agent OS -> hire an agent',
+  ru.how.steps.length === 3 && stepTitles(ru) === 'Бесплатный скан,Подключение Agent OS,Найм агента',
   stepTitles(ru),
 );
 check(
-  'EN has exactly three steps: Audit -> Invoice -> Implementation in 48 hours',
-  en.how.steps.length === 3 && stepTitles(en) === 'Audit,Invoice,Implementation in 48 hours',
+  'EN has exactly three SaaS steps: free scan -> Agent OS -> hire an agent',
+  en.how.steps.length === 3 && stepTitles(en) === 'Free scan,Connect Agent OS,Hire an agent',
   stepTitles(en),
 );
 check(
-  'the how block promises the 48-hour implementation and invoice-first payment',
-  /48 часов/.test(ru.how.title) &&
-    /invoice/i.test(en.how.title) &&
-    /48 hours/i.test(en.how.title) &&
-    /счёт/i.test(ru.how.lead) &&
-    /invoice/i.test(en.how.lead),
+  'the how block no longer promises invoice-first payment or 48-hour implementation',
+  !LEGACY.test(`${ru.how.title} ${ru.how.lead} ${JSON.stringify(ru.how.steps)}`) &&
+    !LEGACY.test(`${en.how.title} ${en.how.lead} ${JSON.stringify(en.how.steps)}`),
 );
 check(
   'every step explains itself and has at least three bullets',
   [ru, en].every((copy) => copy.how.steps.every((step) => step.desc.length > 40 && step.bullets.length >= 3)),
 );
 
-const [enAudit, enPayment, enImplementation] = en.how.steps;
-const auditText = `${enAudit.desc} ${enAudit.bullets.join(' ')}`;
-const paymentText = `${enPayment.desc} ${enPayment.bullets.join(' ')}`;
-const implementationText = `${enImplementation.desc} ${enImplementation.bullets.join(' ')}`;
+const [enScan, enOs, enHire] = en.how.steps;
+const scanText = `${enScan.desc} ${enScan.bullets.join(' ')}`;
+const osText = `${enOs.desc} ${enOs.bullets.join(' ')}`;
+const hireText = `${enHire.desc} ${enHire.bullets.join(' ')}`;
 
 check(
-  'audit step names 24 checks, 10 seconds and a score',
-  auditText.includes('24') && auditText.includes('10 seconds') && auditText.includes('0–100'),
+  'the free scan step names 24 checks, 10 seconds and a score',
+  scanText.includes('24') && scanText.includes('10 seconds') && scanText.includes('0–100'),
 );
 check(
-  'payment step names all three plans, the invoice and payment before implementation',
-  paymentText.includes('$199') &&
-    paymentText.includes('$499') &&
-    paymentText.includes('$999') &&
-    /invoice/i.test(paymentText) &&
-    /before implementation/i.test(paymentText),
+  'the Agent OS step names the $29/mo subscription and the credits',
+  osText.includes('$29') && /credits/i.test(osText) && /dashboard/i.test(osText),
 );
 check(
-  'implementation step names the site map, services, a guide and the 48-hour window',
-  /site map/i.test(implementationText) &&
-    /services and prices/i.test(implementationText) &&
-    /guide/i.test(implementationText) &&
-    /48 hours/i.test(implementationText),
+  'the agent step names the $49/mo subscription, site fixes and 24/7 monitoring',
+  hireText.includes('$49') &&
+    /fix/i.test(hireText) &&
+    /24\/7/.test(hireText) &&
+    /no one-off audits/i.test(hireText),
+);
+check(
+  'RU and EN no longer carry any legacy one-off package wording',
+  !LEGACY.test(JSON.stringify(LEAD_GEN)),
+  (JSON.stringify(LEAD_GEN).match(LEGACY) ?? [''])[0],
 );
 
 /* -------------------------------- тарифы --------------------------------- */
 
-check('pricing has three tiers', ru.pricing.tiers.length === 3 && en.pricing.tiers.length === 3);
 check(
-  'RU prices are Starter $199, Pro $499, Agency $999',
-  ru.pricing.tiers.map((tier) => tier.price).join('|') === '$199|$499|$999',
-  ru.pricing.tiers.map((tier) => tier.price).join('|'),
+  'pricing is one wide offer, not a grid of one-off packages',
+  !('tiers' in ru.pricing) &&
+    !('tiers' in en.pricing) &&
+    Boolean(ru.pricing.offer) &&
+    Boolean(en.pricing.offer),
 );
 check(
-  'EN prices match RU',
-  en.pricing.tiers.map((tier) => tier.price).join('|') === '$199|$499|$999',
-  en.pricing.tiers.map((tier) => tier.price).join('|'),
+  'the offer card carries the approved subscription headline and body',
+  ru.pricing.offer.title === 'Хотите исправить это навсегда?' &&
+    /Больше не нужно платить за разовые аудиты/.test(ru.pricing.offer.text) &&
+    /AEO-Агента/.test(ru.pricing.offer.text) &&
+    /24\/7/.test(ru.pricing.offer.text) &&
+    en.pricing.offer.title === 'Want to fix this for good?' &&
+    /No more paying for one-off audits/.test(en.pricing.offer.text) &&
+    /24\/7/.test(en.pricing.offer.text),
 );
 check(
-  'Pro is marked popular and includes monthly monitoring',
-  ru.pricing.tiers[1].badge === 'Популярный' &&
-    en.pricing.tiers[1].badge === 'Popular' &&
-    /мониторинг/i.test(ru.pricing.tiers[1].features.join(' ')) &&
-    /monitoring/i.test(en.pricing.tiers[1].features.join(' ')),
+  'the single card prices Agent OS at $29/mo and the AEO agent at $49/mo',
+  ru.pricing.offer.plans.map((plan) => `${plan.name}|${plan.price}`).join(',') ===
+    'Agent OS|$29/мес,AEO-агент|$49/мес' &&
+    en.pricing.offer.plans.map((plan) => `${plan.name}|${plan.price}`).join(',') ===
+      'Agent OS|$29/mo,AEO agent|$49/mo',
 );
 check(
-  'Agency covers up to five sites and white-label',
-  /5 сайтов/i.test(ru.pricing.tiers[2].features.join(' ')) &&
-    /white-label/i.test(en.pricing.tiers[2].features.join(' ')),
+  'the primary CTA buys the AEO agent and opens its marketplace card',
+  ru.pricing.offer.primary.label === 'Купить AEO-агента за $49/мес' &&
+    ru.pricing.offer.primary.href === '/agents/aeo-auditor' &&
+    en.pricing.offer.primary.href === '/en/agents/aeo-auditor',
 );
 check(
-  'the landing keeps its own prices and does not inherit the $300/mo SMB offer',
-  !JSON.stringify(LEAD_GEN).includes('$300/mo') && !JSON.stringify(LEAD_GEN).includes('$300/мес'),
+  'the secondary CTA opens the marketplace catalog',
+  ru.pricing.offer.secondary.label === 'Посмотреть все решения' &&
+    ru.pricing.offer.secondary.href === '/agents' &&
+    en.pricing.offer.secondary.href === '/en/agents',
 );
 check(
-  'every price card explains what is included',
-  [ru, en].every((copy) => copy.pricing.tiers.every((tier) => tier.features.length >= 3)),
+  'the offer carries no setup, quote or USDT fine print',
+  !/Setup|смет|USDT|TRC20|quote|invoice|счёт/i.test(JSON.stringify(ru.pricing.offer)) &&
+    !/Setup|смет|USDT|TRC20|quote|invoice|счёт/i.test(JSON.stringify(en.pricing.offer)),
 );
 check(
-  'price CTAs point at the matching contact page with the plan',
-  ru.pricing.tiers.every((tier) => tier.href.startsWith('/contact?plan=')) &&
-    en.pricing.tiers.every((tier) => tier.href.startsWith('/en/contact?plan=')),
-  `${ru.pricing.tiers[0].href} / ${en.pricing.tiers[0].href}`,
+  'pricing opens with a transition from the audit score',
+  ru.pricing.transition === 'Узнали оценку? Теперь исправим.' &&
+    en.pricing.transition === "Got your score? Now let's fix it." &&
+    !('title' in ru.pricing),
 );
 check(
-  'the footnote scopes the price and puts USDT payment before implementation',
-  /USDT \(TRC20\)/i.test(ru.pricing.footnote) &&
-    /USDT \(TRC20\)/i.test(en.pricing.footnote) &&
-    /перед внедрением/i.test(ru.pricing.footnote) &&
-    /before implementation/i.test(en.pricing.footnote) &&
-    /после аудита/i.test(ru.pricing.footnote),
+  'the landing keeps only SaaS subscription prices and no SMB offer',
+  !JSON.stringify(LEAD_GEN).includes('$300/mo') &&
+    !JSON.stringify(LEAD_GEN).includes('$300/мес') &&
+    !LEGACY.test(JSON.stringify(ru.pricing)) &&
+    !LEGACY.test(JSON.stringify(en.pricing)),
 );
 
 /* --------------------------------- CTA ----------------------------------- */
 
 check(
-  'the final CTA still leads to pricing and contact',
-  ru.finalCta.primary === 'Выбрать тариф' &&
-    ru.finalCta.primaryHref === '#pricing' &&
-    en.finalCta.primary === 'Choose plan' &&
+  'the final CTA moves the visitor to the marketplace',
+  ru.finalCta.primary === 'Выбрать агента' &&
+    ru.finalCta.primaryHref === '/agents' &&
+    en.finalCta.primary === 'Browse agents' &&
+    en.finalCta.primaryHref === '/en/agents',
+);
+check(
+  'the secondary final CTA keeps a human question route',
+  ru.finalCta.secondary === 'Задать вопрос' &&
     ru.finalCta.secondaryHref === '/contact' &&
     en.finalCta.secondaryHref === '/en/contact',
-);
-check(
-  'pricing opens with a transition from the audit score',
-  ru.pricing.transition === 'Узнали оценку? Теперь давайте её исправим.' &&
-    en.pricing.transition === 'Got your score? Now let us fix it.' &&
-    !('title' in ru.pricing),
-);
-check(
-  'every pricing CTA says Buy / Купить',
-  ru.pricing.tiers.every((tier) => tier.cta === 'Купить') &&
-    en.pricing.tiers.every((tier) => tier.cta === 'Buy'),
 );
 check(
   'the old launch CTA is gone from both dictionaries',
@@ -350,8 +355,8 @@ const shape = (copy: LeadGenCopy) => [
   copy.method.items.length,
   copy.how.steps.length,
   ...copy.how.steps.map((step) => step.bullets.length),
-  copy.pricing.tiers.length,
-  ...copy.pricing.tiers.map((tier) => tier.features.length),
+  copy.pricing.offer.plans.length,
+  copy.pricing.offer.plans.filter((plan) => plan.note.length > 0 && plan.href.length > 0).length,
   copy.faq.items.length,
 ];
 check(
@@ -370,10 +375,37 @@ check(
     /brand/i.test(en.problem.items[2]),
 );
 check('both languages answer at least six FAQ questions', ru.faq.items.length >= 6 && en.faq.items.length >= 6);
+const faqText = (copy: LeadGenCopy) => copy.faq.items.map((item) => `${item.q} ${item.a}`).join(' ');
+check(
+  'FAQ explains Agent OS $29/mo and agents from $49/mo instead of the old packages',
+  /Agent OS/.test(faqText(ru)) &&
+    /\$29\/мес/.test(faqText(ru)) &&
+    /\$49\/мес/.test(faqText(ru)) &&
+    !/Starter|\$199|\$99/i.test(faqText(ru)) &&
+    /Agent OS/.test(faqText(en)) &&
+    /\$29\/mo/.test(faqText(en)) &&
+    /\$49\/mo/.test(faqText(en)) &&
+    !/Starter|\$199|\$99/i.test(faqText(en)),
+);
+check(
+  'FAQ does not ask for manual webmaster work',
+  !/вебмастер|webmaster/i.test(faqText(ru)) && !/вебмастер|webmaster/i.test(faqText(en)),
+);
 check('copy lookup returns the requested language', leadGenCopy('ru') === ru && leadGenCopy('en') === en);
 check(
   'meta titles name AEO and the score',
   /AEO/i.test(ru.meta.title) && /10 секунд/i.test(ru.meta.title) && /AEO audit/i.test(en.meta.title),
+);
+check(
+  'meta descriptions sell the $29/$49 subscriptions, not one-off packages',
+  /Agent OS/.test(ru.meta.description) &&
+    /\$29\/мес/.test(ru.meta.description) &&
+    /\$49\/мес/.test(ru.meta.description) &&
+    !LEGACY.test(ru.meta.description) &&
+    /Agent OS/.test(en.meta.description) &&
+    /\$29\/mo/.test(en.meta.description) &&
+    /\$49\/mo/.test(en.meta.description) &&
+    !LEGACY.test(en.meta.description),
 );
 
 /* ------------------------------ компонент -------------------------------- */
@@ -404,7 +436,20 @@ check(
   landingSrc.includes('whitespace-nowrap') &&
     (landingSrc.match(/PRIMARY_CTA|SECONDARY_CTA/g) ?? []).length >= 4,
 );
-check('landing renders the pricing tiers from the dictionary', landingSrc.includes('copy.pricing.tiers.map'));
+check(
+  'landing renders the single subscription card from the dictionary',
+  landingSrc.includes('<PricingOfferCard offer={copy.pricing.offer}') &&
+    landingSrc.includes('offer.plans.map') &&
+    !landingSrc.includes('copy.pricing.tiers') &&
+    !landingSrc.includes('PriceCard'),
+);
+check(
+  'the subscription card has one primary and one secondary action',
+  landingSrc.includes('offer.primary.href') &&
+    landingSrc.includes('offer.primary.label') &&
+    landingSrc.includes('offer.secondary.href') &&
+    landingSrc.includes('offer.secondary.label'),
+);
 
 const idx = (needle: string) => landingSrc.indexOf(needle);
 check(
@@ -556,11 +601,21 @@ check(
     !modalSrc.includes('/api/competitor-report'),
 );
 check(
-  'the old invoice wording is gone from the offer and the landing footnote',
-  !/Оплата по счёту/i.test(AUDIT_UI.ru.offer.note) &&
-    !/Pay by invoice/i.test(AUDIT_UI.en.offer.note) &&
-    !/Оплата по счёту/i.test(ru.pricing.footnote) &&
-    !/Payment by invoice/i.test(en.pricing.footnote),
+  'the old one-off offer data is gone from the audit dictionary',
+  !('offer' in AUDIT_UI.ru) &&
+    !('offer' in AUDIT_UI.en) &&
+    !LEGACY.test(JSON.stringify({ ru: AUDIT_UI.ru, en: AUDIT_UI.en })),
+);
+
+const JSONLD = 'components/seo/json-ld.tsx';
+const jsonLdSrc = read(JSONLD);
+check(
+  'the Service schema lists the two subscriptions from the pricing card',
+  jsonLdSrc.includes('copy.pricing.offer.plans.map') &&
+    jsonLdSrc.includes("'@type': 'Offer'") &&
+    jsonLdSrc.includes('OfferCatalog') &&
+    !jsonLdSrc.includes('copy.pricing.tiers') &&
+    !/\$199|\$499|\$999|USDT/.test(jsonLdSrc),
 );
 check(
   'EN audit, report and checkout copy has no Cyrillic',
