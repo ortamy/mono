@@ -110,6 +110,8 @@ export interface MarketplaceCopy {
   limits: MarketplaceLimitCopy;
   /** «Мои агенты» в кабинете. */
   myAgents: MarketplaceMyAgentsCopy;
+  /** Детальная страница агента/связки. */
+  detail: MarketplaceDetailCopy;
 }
 
 /**
@@ -224,6 +226,33 @@ export interface MarketplaceLimitCopy {
   /** Подпись Super Smart: продаётся только через отдел продаж (этап 3). */
   priceContactSales: string;
   term: (days: number | null) => string;
+}
+
+export interface MarketplaceDetailCopy {
+  breadcrumbHome: string;
+  breadcrumbCatalog: string;
+  aboutTitle: string;
+  featuresTitle: string;
+  howTitle: string;
+  howSteps: readonly { title: string; text: string }[];
+  bundleTitle: string;
+  bundleLead: string;
+  bundleTotal: string;
+  bundleSave: (save: string, percent: number) => string;
+  tiersTitle: string;
+  tiersLead: string;
+  relatedTitle: string;
+  buy: string;
+  connectOs: string;
+  osPrice: string;
+  osGateTitle: string;
+  osGateText: string;
+  conflictTitle: string;
+  conflictText: (name: string) => string;
+  ownedTitle: string;
+  ownedText: string;
+  openDashboard: string;
+  backToCatalog: string;
 }
 
 export interface MarketplaceCheckoutCopy {
@@ -611,6 +640,38 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       errorText: 'Сервис временно недоступен. Попробуйте ещё раз.',
       retry: 'Повторить',
     },
+    detail: {
+      breadcrumbHome: 'Главная',
+      breadcrumbCatalog: 'Каталог',
+      aboutTitle: 'Что решает',
+      featuresTitle: 'Что входит',
+      howTitle: 'Как это работает',
+      howSteps: [
+        { title: 'Подключите Agent OS', text: 'Кабинет и кредиты — база продукта.' },
+        { title: 'Купите агента', text: 'Один SKU, один счёт, доступ сразу.' },
+        { title: 'Запустите из кабинета', text: 'Результат и артефакты — в кабинете.' },
+      ],
+      bundleTitle: 'Состав связки',
+      bundleLead: 'Один заказ — все агенты сразу, по цене ниже суммы.',
+      bundleTotal: 'По отдельности',
+      bundleSave: (save, percent) => `Экономия ${save} (−${percent}%)`,
+      tiersTitle: 'Тарифы',
+      tiersLead: 'Цена и лимиты на период. Платите за результат, а не за место.',
+      relatedTitle: 'Смотрите также',
+      buy: 'Купить',
+      connectOs: 'Подключить ОС',
+      osPrice: 'Agent OS · $29/мес',
+      osGateTitle: 'Нужна Agent OS',
+      osGateText:
+        'Агенты покупаются внутри Agent OS. Подключите подписку — кабинет и покупка откроются сразу.',
+      conflictTitle: 'Один из агентов уже куплен',
+      conflictText: (name) =>
+        `Компонент «${name}» уже активен. Связка не продаётся повторно — продлите его отдельно.`,
+      ownedTitle: 'Уже подключено',
+      ownedText: 'Доступ активен в кабинете.',
+      openDashboard: 'В кабинет',
+      backToCatalog: 'В каталог',
+    },
   },
   en: {
     meta: {
@@ -895,6 +956,38 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       errorTitle: 'Could not load agents',
       errorText: 'The service is temporarily unavailable. Please try again.',
       retry: 'Retry',
+    },
+    detail: {
+      breadcrumbHome: 'Home',
+      breadcrumbCatalog: 'Catalog',
+      aboutTitle: 'What it solves',
+      featuresTitle: 'What is included',
+      howTitle: 'How it works',
+      howSteps: [
+        { title: 'Connect Agent OS', text: 'The dashboard and credits are the base.' },
+        { title: 'Buy the agent', text: 'One SKU, one invoice, instant access.' },
+        { title: 'Launch from the dashboard', text: 'Results and artifacts live there.' },
+      ],
+      bundleTitle: 'Bundle composition',
+      bundleLead: 'One order — every agent at once, below the sum of parts.',
+      bundleTotal: 'Bought separately',
+      bundleSave: (save, percent) => `You save ${save} (−${percent}%)`,
+      tiersTitle: 'Plans',
+      tiersLead: 'Price and limits per period. Pay for the result, not for a seat.',
+      relatedTitle: 'See also',
+      buy: 'Buy',
+      connectOs: 'Connect OS',
+      osPrice: 'Agent OS · $29/mo',
+      osGateTitle: 'Agent OS is required',
+      osGateText:
+        'Agents are bought inside Agent OS. Subscribe once — the dashboard and purchases open right away.',
+      conflictTitle: 'One agent is already purchased',
+      conflictText: (name) =>
+        `“${name}” is already active. The bundle is not sold again — renew that agent separately.`,
+      ownedTitle: 'Already connected',
+      ownedText: 'Access is active in the dashboard.',
+      openDashboard: 'Open dashboard',
+      backToCatalog: 'Back to catalog',
     },
   },
 };

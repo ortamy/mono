@@ -1,0 +1,254 @@
+import Link from 'next/link';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+
+import { marketplaceCopy, type MarketplaceLang } from '@/components/marketplace/copy';
+import ProductIcon from '@/components/marketplace/product-icon';
+import { PurchasePanel } from '@/components/storefront/purchase-panel';
+import type { CatalogProductDto } from '@/lib/marketplace/api-types';
+import { formatUsd, orderedTiers, tierHasPrice } from '@/lib/marketplace/catalog-ui';
+import { toCatalogProductDto } from '@/lib/marketplace/dto';
+import type { MarketplaceCatalogItem } from '@/lib/marketplace/types';
+import { cn } from '@/lib/utils';
+
+/**
+ * Общий layout страницы SKU: агент и связка используют один каркас.
+ *
+ * Слева — контент (зачем, что входит, как работает, состав связки, тарифы,
+ * похожие), справа — sticky `PurchasePanel` с ценой и OS-gate. На мобиле панель
+ * идёт первой, чтобы цена и CTA были до длинного описания.
+ *
+ * Серверный компонент: весь контент и цены попадают в сырой HTML для SEO;
+ * клиентский только остров покупки. Данные приходят из `getCatalogItemBySlug`
+ * (тот же loader, что у каталога), а DTO для модалки собирает один маппинг.
+ */
+export function ProductPage({
+  product,
+  related,
+  lang,
+}: {
+  product: MarketplaceCatalogItem;
+  related: readonly MarketplaceCatalogItem[];
+  lang: MarketplaceLang;
+}) {
+  const copy = marketplaceCopy(lang);
+  const text = product.copy[lang] ?? product.copy.ru;
+  const dto = toCatalogProductDto(product);
+  const category = copy.catalog.categories[product.category] ?? product.category;
+  const tiers = orderedTiers(dto.tiers);
+  const bundle = product.kind === 'bundle' ? dto.bundle : null;
+  const delivery =
+    product.deliveryMode === 'assisted' ? copy.card.deliveryAssisted : copy.card.deliverySelf;
+  const isEn = lang === 'en';
+  const catalogHref = isEn ? '/en' : '/';
+
+  return (
+    <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
+      <div className="mx-auto w-full max-w-[1160px] px-5 py-8 sm:px-8 sm:py-10">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-meta text-agentos-subtle">
+          <Link href={isEn ? '/en' : '/'} className="transition-colors hover:text-agentos-ink">
+            {copy.detail.breadcrumbHome}
+          </Link>
+          <span aria-hidden="true">/</span>
+          <Link href={catalogHref} className="transition-colors hover:text-agentos-ink">
+            {copy.detail.breadcrumbCatalog}
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span className="text-agentos-ink">{text.name}</span>
+        </nav>
+
+        <header className="mt-6 flex flex-col gap-4 border-b border-agentos-line pb-8 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex items-start gap-4">
+            <span className="flex h-12 w-12 flex-none items-center justify-center rounded-control border border-agentos-line bg-agentos-card text-agentos-ink">
+              <ProductIcon icon={product.icon} category={product.category} size={20} />
+            </span>
+            <div>
+              <p className="text-eyebrow uppercase text-agentos-subtle">{category}</p>
+              <h1 className="mt-1 text-h2 text-balance text-agentos-ink sm:text-h1">{text.name}</h1>
+              <p className="mt-3 max-w-[720px] text-body text-agentos-muted">{text.summary}</p>
+              <p className="mt-3 text-meta text-agentos-subtle">{delivery}</p>
+            </div>
+          </div>
+          <Link
+            href={catalogHref}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap text-small text-agentos-muted transition-colors hover:text-agentos-ink"
+          >
+            <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
+            {copy.detail.backToCatalog}
+          </Link>
+        </header>
+
+        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10">
+          <div className="order-2 space-y-10 lg:order-1">
+            {/* Зачем / что решает */}
+            <section aria-labelledby="about-title">
+              <h2 id="about-title" className="text-h3 text-agentos-ink">
+                {copy.detail.aboutTitle}
+              </h2>
+              <p className="mt-3 max-w-[760px] whitespace-pre-line text-body leading-[1.7] text-agentos-muted">
+                {text.description || text.summary}
+              </p>
+            </section>
+
+            {/* Что входит */}
+            {text.features.length > 0 ? (
+              <section aria-labelledby="features-title">
+                <h2 id="features-title" className="text-h3 text-agentos-ink">
+                  {copy.detail.featuresTitle}
+                </h2>
+                <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {text.features.map((feature) => (
+                    <li
+                      key={feature}
+                      className="flex items-start gap-2 rounded-agentos border border-agentos-line bg-agentos-card p-4 text-small text-agentos-muted"
+                    >
+                      <Check size={15} strokeWidth={2} className="mt-0.5 shrink-0 text-agentos-ink" aria-hidden="true" />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            {/* Как работает */}
+            <section aria-labelledby="how-title">
+              <h2 id="how-title" className="text-h3 text-agentos-ink">
+                {copy.detail.howTitle}
+              </h2>
+              <ol className="mt-4 grid gap-4 sm:grid-cols-3">
+                {copy.detail.howSteps.map((step, index) => (
+                  <li key={step.title} className="rounded-agentos border border-agentos-line bg-agentos-card p-4">
+                    <p className="font-mono text-meta text-agentos-subtle">0{index + 1}</p>
+                    <p className="mt-2 text-small font-medium text-agentos-ink">{step.title}</p>
+                    <p className="mt-1 text-meta leading-[1.55] text-agentos-muted">{step.text}</p>
+                  </li>
+                ))}
+              </ol>
+            </section>
+
+            {/* Состав связки */}
+            {bundle && bundle.items.length > 0 ? (
+              <section aria-labelledby="bundle-title">
+                <h2 id="bundle-title" className="text-h3 text-agentos-ink">
+                  {copy.detail.bundleTitle}
+                </h2>
+                <p className="mt-2 text-small text-agentos-muted">{copy.detail.bundleLead}</p>
+
+                <ul className="mt-4 divide-y divide-agentos-line rounded-agentos border border-agentos-line bg-agentos-card">
+                  {bundle.items.map((item) => (
+                    <li key={item.slug} className="flex items-center justify-between gap-4 p-4">
+                      <span className="flex min-w-0 items-center gap-3">
+                        <ProductIcon icon={item.icon} category={item.category} size={16} />
+                        <span className="truncate text-small text-agentos-ink">
+                          {item.name[lang] ?? item.name.ru}
+                        </span>
+                      </span>
+                      <span className="whitespace-nowrap text-small tabular-nums text-agentos-muted">
+                        {formatUsd(item.priceUsd)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-small">
+                  <span className="text-agentos-muted">
+                    {copy.detail.bundleTotal}: {formatUsd(bundle.listTotalUsd)}
+                  </span>
+                  <span className="font-medium text-agentos-ink">
+                    {copy.detail.bundleSave(formatUsd(bundle.saveUsd), bundle.savePercent)}
+                  </span>
+                </div>
+              </section>
+            ) : null}
+
+            {/* Тарифы */}
+            <section aria-labelledby="tiers-title">
+              <h2 id="tiers-title" className="text-h3 text-agentos-ink">
+                {copy.detail.tiersTitle}
+              </h2>
+              <p className="mt-2 text-small text-agentos-muted">{copy.detail.tiersLead}</p>
+
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                {tiers.map((tier) => (
+                  <article
+                    key={tier.tier}
+                    className={cn(
+                      'flex flex-col rounded-agentos border bg-agentos-card p-5',
+                      tier.tier === 'standard' ? 'border-agentos-ink' : 'border-agentos-line',
+                    )}
+                  >
+                    <p className="text-eyebrow uppercase text-agentos-subtle">{tier.title}</p>
+                    <p className="mt-2 text-h3 tabular-nums text-agentos-ink">
+                      {tierHasPrice(tier) ? formatUsd(tier.priceUsd) : copy.limits.priceOnRequest}
+                    </p>
+                    <p className="mt-1 text-meta text-agentos-subtle">
+                      {copy.limits.term(tier.termDays)}
+                    </p>
+
+                    {tier.features.length > 0 ? (
+                      <ul className="mt-4 space-y-2">
+                        {tier.features.map((feature) => (
+                          <li key={feature} className="flex items-start gap-2 text-small text-agentos-muted">
+                            <Check size={14} strokeWidth={2} className="mt-0.5 shrink-0 text-agentos-ink" aria-hidden="true" />
+                            <span>{feature}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </article>
+                ))}
+              </div>
+            </section>
+
+            {/* Похожие */}
+            {related.length > 0 ? (
+              <section aria-labelledby="related-title">
+                <h2 id="related-title" className="text-h3 text-agentos-ink">
+                  {copy.detail.relatedTitle}
+                </h2>
+                <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {related.map((item) => {
+                    const itemText = item.copy[lang] ?? item.copy.ru;
+                    const itemPrice = item.tiers.find((tier) => tier.tier === 'standard')?.priceUsd ?? 0;
+                    return (
+                      <li key={item.slug}>
+                        <Link
+                          href={
+                            isEn
+                              ? `${item.kind === 'bundle' ? '/en/bundles' : '/en/agents'}/${item.slug}`
+                              : `${item.kind === 'bundle' ? '/bundles' : '/agents'}/${item.slug}`
+                          }
+                          className="flex h-full flex-col rounded-agentos border border-agentos-line bg-agentos-card p-4 transition-colors hover:border-agentos-ink"
+                        >
+                          <span className="flex h-8 w-8 items-center justify-center rounded-control border border-agentos-line bg-agentos-bg text-agentos-ink">
+                            <ProductIcon icon={item.icon} category={item.category} size={15} />
+                          </span>
+                          <span className="mt-3 text-small font-medium text-agentos-ink">{itemText.name}</span>
+                          <span className="mt-1 line-clamp-2 text-meta text-agentos-muted">{itemText.summary}</span>
+                          <span className="mt-auto pt-3 text-meta tabular-nums text-agentos-ink">
+                            {itemPrice > 0 ? `${copy.card.from} ${formatUsd(itemPrice)}` : copy.card.onRequest}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : null}
+
+            <Link
+              href={catalogHref}
+              className="inline-flex items-center gap-1.5 text-small text-agentos-muted transition-colors hover:text-agentos-ink"
+            >
+              <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
+              {copy.detail.backToCatalog}
+            </Link>
+          </div>
+
+          <div className="order-1 lg:order-2">
+            <PurchasePanel product={dto} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

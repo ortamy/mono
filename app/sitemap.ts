@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { AGENT_CASES } from '@/data/agent-cases';
 import { DESIGN_CASES } from '@/data/design-cases';
 import { getAllPosts } from '@/lib/blog';
+import { listCatalog } from '@/lib/marketplace/catalog';
 import { canonicalPageUrl } from '@/lib/site';
 
 // См. комментарий в app/robots.ts: в статическом экспорте директива обязательна,
@@ -66,9 +67,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: number;
   }> = [
     { ru: '/', en: '/en', changeFrequency: 'weekly', priority: 1 },
-    // Витрина готовых агентов: цены, оплата и выдача доступа. Пара RU ↔ EN
-    // стоит сразу после главной: это коммерческий вход, а не раздел «о нас».
-    { ru: '/marketplace', en: '/en/marketplace', changeFrequency: 'weekly', priority: 0.9 },
+    // Витрина слилась с главной: `/marketplace` отдаёт 301 на `/`, поэтому
+    // пары `/marketplace` ↔ `/en/marketplace` в карте больше нет. Сами товары
+    // индексируются отдельными детальными страницами — см. marketplaceEntries.
     { ru: '/concierge', en: '/en/concierge', changeFrequency: 'weekly', priority: 0.9 },
     { ru: '/pricing', en: '/en/pricing', changeFrequency: 'monthly', priority: 0.5 },
     { ru: '/ai-agents', en: '/en/ai-agents', changeFrequency: 'monthly', priority: 0.7 },
@@ -147,10 +148,48 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ];
   });
 
+  /**
+   * Детальные страницы SKU (Шаг 5). Только live-товары: `listCatalog()` по
+   * умолчанию отсекает draft/архив, поэтому в карту не попадут несуществующие
+   * URL. Связки и агенты идут парами RU ↔ EN с общим x-default.
+   */
+  const marketplaceProducts = await listCatalog().catch(() => []);
+  const marketplaceEntries: MetadataRoute.Sitemap = marketplaceProducts
+    .filter((item) => item.kind === 'agent' || item.kind === 'bundle')
+    .flatMap((item) => {
+      const ruPath =
+        item.kind === 'bundle' ? `/bundles/${item.slug}` : `/agents/${item.slug}`;
+      const enPath =
+        item.kind === 'bundle' ? `/en/bundles/${item.slug}` : `/en/agents/${item.slug}`;
+      const languages = {
+        ru: canonicalPageUrl(ruPath),
+        en: canonicalPageUrl(enPath),
+        'x-default': canonicalPageUrl(ruPath),
+      };
+      return [
+        {
+          url: canonicalPageUrl(ruPath),
+          lastModified,
+          changeFrequency: 'weekly',
+          priority: item.featured ? 0.8 : 0.7,
+          alternates: { languages },
+        },
+        {
+          url: canonicalPageUrl(enPath),
+          lastModified,
+          changeFrequency: 'weekly',
+          priority: item.featured ? 0.7 : 0.6,
+          alternates: { languages },
+        },
+      ];
+    });
+
   return [
     // Пары RU ↔ EN: главная, продукт, тарифы, услуги, право и контакты.
     // Стоят первыми — это точки входа, а не отдельные проекты.
     ...translatedEntries,
+    // Агенты и связки: коммерческие входы, поэтому сразу после статических пар.
+    ...marketplaceEntries,
     // /product больше не самостоятельный вход: лендинг студии слился с хабом
     // решений (/for-small-business), а старый адрес отдаёт 301. Записи в карте нет —
     // заглушка закрыта noindex и индексировать её нечего.

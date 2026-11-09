@@ -152,10 +152,17 @@ const expectMoved = (source: string, destination: string) => {
   check(`positioning: ${source} is 301`, status === 301, String(status));
 };
 
-expectMoved('/agents', '/ai-agents/');
-expectMoved('/agents/', '/ai-agents/');
-expectMoved('/agents/:path*', '/ai-agents/:path*');
-expectMoved('/en/agents', '/en/ai-agents/');
+expectMoved('/marketplace', '/');
+expectMoved('/marketplace/', '/');
+expectMoved('/en/marketplace', '/en/');
+expectMoved('/en/marketplace/', '/en/');
+
+expectMoved('/agents', '/');
+expectMoved('/agents/', '/');
+expectMoved('/agents/work/:path*', '/ai-agents/work/:path*');
+expectMoved('/agents/pipeline', '/ai-agents/pipeline/');
+expectMoved('/en/agents', '/en/');
+expectMoved('/en/agents/work/:path*', '/en/ai-agents/work/:path*');
 expectMoved('/ka/agents', '/ka/ai-agents/');
 expectMoved('/agentic', '/ai-agents/clinics-hotels/');
 expectMoved('/en/agentic', '/en/ai-agents/clinics-hotels/');

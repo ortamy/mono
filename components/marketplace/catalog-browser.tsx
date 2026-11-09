@@ -5,12 +5,10 @@ import { Search, SlidersHorizontal } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import { MarketplaceProductCard } from '@/components/marketplace/product-card';
-import { MarketplaceCheckoutModal } from '@/components/marketplace/checkout-modal';
 import { marketplaceCopy, type MarketplaceLang } from '@/components/marketplace/copy';
 import type {
   CatalogProductDto,
   CatalogResponse,
-  CheckoutMethodsDto,
 } from '@/lib/marketplace/api-types';
 import {
   CATALOG_SORTS,
@@ -72,12 +70,6 @@ export default function CatalogBrowser({ lang }: { lang: MarketplaceLang }) {
   }
   const [category, setCategory] = useState<string | null>(null);
   const [sort, setSort] = useState<CatalogSort>('popular');
-  const [selected, setSelected] = useState<CatalogProductDto | null>(null);
-  /**
-   * Доступность методов оплаты приходит с сервера вместе с каталогом: без неё
-   * модалка показала бы «крипту» на инстансе без ключа BlockBee.
-   */
-  const [methods, setMethods] = useState<CheckoutMethodsDto | undefined>(undefined);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -99,7 +91,6 @@ export default function CatalogBrowser({ lang }: { lang: MarketplaceLang }) {
           return;
         }
         setProducts(payload.products);
-        setMethods(payload.methods);
         setStatus('ready');
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -136,9 +127,6 @@ export default function CatalogBrowser({ lang }: { lang: MarketplaceLang }) {
     const suffix = params.toString();
     router.replace(suffix ? `${pathname}?${suffix}` : pathname, { scroll: false });
   }, [pathname, router, searchParams]);
-
-  const openProduct = useCallback((product: CatalogProductDto) => setSelected(product), []);
-  const closeProduct = useCallback(() => setSelected(null), []);
 
   return (
     <section id="catalog" className="scroll-mt-24 border-b border-agentos-line">
@@ -276,27 +264,12 @@ export default function CatalogBrowser({ lang }: { lang: MarketplaceLang }) {
                   index={index}
                   copy={copy}
                   lang={lang}
-                  onOpen={openProduct}
                 />
               ))}
             </div>
           ) : null}
         </div>
       </div>
-
-      {/*
-        key по slug: смена товара должна начинать checkout с чистого листа
-        (тариф, промокод, шаг). Без ключа состояние прошлого агента осталось бы
-        в модалке — React переиспользует компонент между двумя товарами.
-      */}
-      <MarketplaceCheckoutModal
-        key={selected?.id ?? 'closed'}
-        product={selected}
-        copy={copy}
-        lang={lang}
-        methods={methods}
-        onClose={closeProduct}
-      />
     </section>
   );
 }

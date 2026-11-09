@@ -1,6 +1,7 @@
 'use client';
 
 import { motion, useReducedMotion } from 'framer-motion';
+import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
 import ProductIcon from '@/components/marketplace/product-icon';
@@ -34,7 +35,6 @@ export interface MarketplaceProductCardProps {
   index: number;
   copy: MarketplaceCopy;
   lang: 'ru' | 'en';
-  onOpen: (product: CatalogProductDto) => void;
 }
 
 /** Копия товара на языке витрины; RU — запасной вариант. */
@@ -47,7 +47,6 @@ export function MarketplaceProductCard({
   index,
   copy,
   lang,
-  onOpen,
 }: MarketplaceProductCardProps) {
   const reduceMotion = useReducedMotion();
   const text = productLocaleCopy(product, lang);
@@ -59,6 +58,13 @@ export function MarketplaceProductCard({
   const priceLabel = hasPrice ? `${copy.card.from} ${formatUsd(priced)}` : copy.card.onRequest;
   const actionLabel = hasPrice ? copy.card.buy : copy.card.request;
   const delay = Math.min(index, 8) * 0.04;
+  const base = lang === 'en' ? '/en' : '';
+  const href =
+    product.kind === 'bundle'
+      ? `${base}/bundles/${product.slug}`
+      : product.kind === 'subscription'
+        ? `${base}/pricing`
+        : `${base}/agents/${product.slug}`;
 
   return (
     <motion.article
@@ -132,10 +138,9 @@ export function MarketplaceProductCard({
         </span>
       </div>
 
-      {/* Растянутая цель клика: вся карточка, но семантика — кнопка. */}
-      <button
-        type="button"
-        onClick={() => onOpen(product)}
+      {/* Растянутая цель клика: вся карточка ведёт на детальную страницу SKU. */}
+      <Link
+        href={href}
         aria-label={copy.card.open(text.name)}
         className="absolute inset-0 rounded-agentos focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/40 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
       />

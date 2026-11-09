@@ -74,6 +74,8 @@ export interface CatalogBundleDto {
 export interface CatalogProductDto {
   id: string;
   slug: string;
+  /** false — карточка «скоро» или сломанный seed без runtime-роли. */
+  installable?: boolean;
   category: string;
   featured: boolean;
   icon: string | null;

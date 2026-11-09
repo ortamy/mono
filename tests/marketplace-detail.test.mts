@@ -1,0 +1,116 @@
+// Шаг 5: детальные страницы агентов/связок.
+//
+// Проверяем статически то, что легко потерять при рефакторинге:
+//   • четыре route-файла существуют и читают каталог через один loader;
+//   • metadata объявляет canonical/hreflang для RU ↔ EN;
+//   • JSON-LD содержит Product, Offer и BreadcrumbList;
+//   • OS-gate ведёт на /pricing, а не открывает модалку;
+//   • связка блокируется, если компонент уже куплен;
+//   • /marketplace и легаси /agents/* уходят 301, а slug-роут не перехвачен;
+//   • карточка каталога ведёт на детальную страницу, а не в модалку;
+//   • sitemap содержит SKU и больше не содержит /marketplace.
+import { existsSync, readFileSync } from 'node:fs';
+import { positioningRedirects } from '../lib/agents-redirects.mjs';
+
+let pass = 0;
+let fail = 0;
+const check = (name: string, ok: boolean, extra = '') => {
+  console.log((ok ? 'ok   ' : 'FAIL ') + name + (extra ? '  ' + extra : ''));
+  ok ? pass++ : fail++;
+};
+
+const read = (path: string) => readFileSync(path, 'utf8');
+const exists = (path: string) => existsSync(path);
+
+const agentRu = 'app/agents/[slug]/page.tsx';
+const agentEn = 'app/en/agents/[slug]/page.tsx';
+const bundleRu = 'app/bundles/[slug]/page.tsx';
+const bundleEn = 'app/en/bundles/[slug]/page.tsx';
+const productPage = 'components/storefront/product-page.tsx';
+const purchasePanel = 'components/storefront/purchase-panel.tsx';
+const jsonLd = 'components/seo/product-json-ld.tsx';
+
+check('RU agent route exists', exists(agentRu));
+check('EN agent route exists', exists(agentEn));
+check('RU bundle route exists', exists(bundleRu));
+check('EN bundle route exists', exists(bundleEn));
+check('shared ProductPage exists', exists(productPage));
+check('purchase panel exists', exists(purchasePanel));
+check('Product JSON-LD exists', exists(jsonLd));
+
+for (const [label, file] of [
+  ['agent RU', agentRu],
+  ['agent EN', agentEn],
+  ['bundle RU', bundleRu],
+  ['bundle EN', bundleEn],
+] as const) {
+  const src = read(file);
+  check(`${label}: uses getCatalogItemBySlug`, src.includes('getCatalogItemBySlug'));
+  check(`${label}: 404 for missing/draft`, src.includes('notFound()'));
+  check(`${label}: generates static params`, src.includes('generateStaticParams'));
+  check(`${label}: has ISR`, src.includes('revalidate = 300'));
+  check(`${label}: builds metadata`, src.includes('generateMetadata'));
+  check(`${label}: renders JSON-LD`, src.includes('ProductJsonLd'));
+  check(`${label}: wraps header/footer`, src.includes('SiteHeader') && src.includes('SiteFooter'));
+}
+
+const agentSrc = read(agentRu);
+const bundleSrc = read(bundleRu);
+check('agent metadata keeps RU canonical', agentSrc.includes('`/agents/${product.slug}/`'));
+check('agent metadata links EN hreflang', agentSrc.includes('`/en/agents/${product.slug}/`'));
+check('bundle metadata keeps RU canonical', bundleSrc.includes('`/bundles/${product.slug}/`'));
+check('bundle metadata links EN hreflang', bundleSrc.includes('`/en/bundles/${product.slug}/`'));
+
+const jsonSrc = read(jsonLd);
+check('JSON-LD emits Product', jsonSrc.includes("'@type': 'Product'"));
+check('JSON-LD emits AggregateOffer', jsonSrc.includes('AggregateOffer'));
+check('JSON-LD emits BreadcrumbList', jsonSrc.includes('BreadcrumbList'));
+check('JSON-LD uses canonical URL', jsonSrc.includes('canonicalPageUrl'));
+check('JSON-LD escapes script-breaking <', jsonSrc.includes("replace(/</g, '\\\\u003c')"));
+
+const panel = read(purchasePanel);
+check('panel reads OS state', panel.includes('/api/marketplace/access/'));
+check('panel reads entitlements', panel.includes('/api/marketplace/entitlements/'));
+check('no OS → pricing', panel.includes('`/pricing?next=${encodeURIComponent(pathname)}`'));
+check('no OS link is a Link', panel.includes('href={pricingHref}'));
+check('bundle component conflict blocks buy', panel.includes("product.kind === 'bundle'") && panel.includes('setGate(\'conflict\')'));
+check('conflict copy names the component', panel.includes('copy.detail.conflictText(conflictName)'));
+check('own product is not sold twice', panel.includes("setGate('owned')"));
+check('modal opens only for ready/guest', panel.includes("gate === 'ready' || gate === 'guest'"));
+
+const layout = read(productPage);
+check('layout renders breadcrumbs', layout.includes('aria-label="Breadcrumb"'));
+check('panel is sticky', read(purchasePanel).includes('lg:sticky'));
+check('layout renders bundle composition', layout.includes('copy.detail.bundleTitle'));
+check('layout renders savings', layout.includes('copy.detail.bundleSave'));
+check('layout renders related products', layout.includes('copy.detail.relatedTitle'));
+check('layout renders tiers', layout.includes('copy.detail.tiersTitle'));
+
+const card = read('components/marketplace/product-card.tsx');
+check(
+  'catalog card links to detail',
+  card.includes('href={href}') && card.includes('`${base}/agents/${product.slug}`'),
+);
+check('catalog card handles bundles', card.includes('`${base}/bundles/${product.slug}`'));
+
+const rules = positioningRedirects();
+const bySource = new Map(rules.map((rule: { source: string }) => [rule.source, rule]));
+const moved = (source: string, destination: string) => {
+  const rule = bySource.get(source) as { destination?: string; statusCode?: number } | undefined;
+  return rule?.destination === destination && rule?.statusCode === 301;
+};
+
+check('/marketplace → / is 301', moved('/marketplace', '/'));
+check('/en/marketplace → /en/ is 301', moved('/en/marketplace', '/en/'));
+check('/agents → / is 301', moved('/agents', '/'));
+check('/agents/[slug] is not swallowed', !bySource.has('/agents/:path*'));
+check('/agents/work/* keeps 301', moved('/agents/work/:path*', '/ai-agents/work/:path*'));
+check('/en/agents work keeps 301', moved('/en/agents/work/:path*', '/en/ai-agents/work/:path*'));
+
+const sitemap = read('app/sitemap.ts');
+check('sitemap drops /marketplace', !sitemap.includes("ru: '/marketplace'"));
+check('sitemap includes agent/bundle entries', sitemap.includes("`/bundles/${item.slug}`") && sitemap.includes("`/agents/${item.slug}`"));
+check('sitemap links EN twins', sitemap.includes('`/en/agents/${item.slug}`'));
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail === 0 ? 0 : 1);

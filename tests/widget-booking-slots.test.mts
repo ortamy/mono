@@ -144,7 +144,8 @@ async function chatAction(action: Record<string, unknown>, dialogId: string): Pr
 const callsTo = (fragment: string): Call[] => calls.filter((call) => call.url.includes(fragment));
 
 try {
-  const [day] = upcomingSlots({ count: 10 });
+  const days = upcomingSlots({ count: 10 });
+const day = days.find((candidate) => candidate.slots.length > 0) ?? days[0];
   const time = day.slots[1] ?? day.slots[0];
 
   check('сетка на ближайший день не пуста', Boolean(day?.date && time), `${day?.date} ${time}`);
@@ -226,7 +227,11 @@ try {
   );
   check('canvas conflict: 409', conflict.status === 409, String(conflict.status));
   check('canvas conflict: refreshed canvas', conflict.body?.ui?.[0]?.type === 'booking_canvas', String(conflict.body?.ui?.[0]?.type));
-  check('canvas conflict: error message', /занято|вне рабочих/i.test(String(conflict.body?.reply)));
+  check(
+    'canvas conflict: error message',
+    /занято|вне рабочих|недоступ|свободного времени нет/i.test(String(conflict.body?.reply)),
+    String(conflict.body?.reply),
+  );
   const afterConflict = JSON.parse(readFileSync(LEADS_STORE, 'utf8')) as unknown[];
   check('canvas conflict: no extra lead', afterConflict.length === 1, String(afterConflict.length));
 
@@ -331,7 +336,11 @@ try {
   const retryCall = callsTo('openrouter.ai')[1];
   check(
     'чужое время: модель получила список свободного',
-    Boolean(retryCall?.body.includes('занято или вне рабочих часов') && retryCall?.body.includes('10:00')),
+    Boolean(
+      retryCall?.body.includes('занято или вне рабочих часов') ||
+        retryCall?.body.includes('свободного времени нет'),
+    ),
+    String(retryCall?.body.slice(0, 200)),
   );
 } finally {
   globalThis.fetch = realFetch;

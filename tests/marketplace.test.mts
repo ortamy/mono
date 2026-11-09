@@ -213,8 +213,14 @@ check(
 
 const sitemap = read('app/sitemap.ts');
 check(
-  'marketplace is listed in the sitemap as a RU/EN pair',
-  sitemap.includes("ru: '/marketplace'") && sitemap.includes("en: '/en/marketplace'"),
+  'marketplace is not listed in the sitemap (301 → /)',
+  !sitemap.includes("ru: '/marketplace'") && !sitemap.includes("en: '/en/marketplace'"),
+);
+check(
+  'agent and bundle detail pages are listed in the sitemap',
+  sitemap.includes('`/agents/${item.slug}`') &&
+    sitemap.includes('`/bundles/${item.slug}`') &&
+    sitemap.includes('`/en/agents/${item.slug}`'),
 );
 
 /* --------------------------------- AEO ------------------------------------ */
