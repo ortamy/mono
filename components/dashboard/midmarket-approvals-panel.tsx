@@ -12,6 +12,7 @@ import {
   nextSendWindow,
 } from '@/lib/draft-timing';
 import { cn } from '@/lib/utils';
+import { LoadingState } from '@/components/ui/loading-state';
 import { CopyButton } from './copy-button';
 import { useDashboardI18n } from './i18n';
 import { useMinuteClock } from './minute-clock';
@@ -337,9 +338,7 @@ export function MidMarketApprovalsPanel() {
       ) : null}
 
       {state.status === 'loading' ? (
-        <p role="status" className="text-[12px] leading-[1.6] text-agentos-muted">
-          {copy.loading}
-        </p>
+        <p role="status" className="text-[12px] leading-[1.6] text-agentos-muted"><LoadingState label={copy.loading} /></p>
       ) : state.status === 'error' ? (
         <p role="alert" className="text-[12px] leading-[1.6] text-agentos-muted">
           {copy.error}

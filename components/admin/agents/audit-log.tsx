@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Database, Loader2, RefreshCw } from 'lucide-react';
+import { Database, RefreshCw } from 'lucide-react';
+import { ThinkingOrb } from '../ThinkingOrb';
 
 import { fetchAdminAgentAudit, seedAdminDemoData } from '@/lib/admin/client';
 import type { AgentAuditEntry } from '@/lib/agents/audit';
@@ -167,7 +168,7 @@ export default function AuditLog() {
             className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[11.5px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink disabled:cursor-not-allowed disabled:opacity-60"
           >
             {seeding ? (
-              <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+              <ThinkingOrb state="working" size={20} label="Загрузка" />
             ) : (
               <Database size={13} strokeWidth={1.8} aria-hidden="true" />
             )}
@@ -198,7 +199,7 @@ export default function AuditLog() {
 
       {loading ? (
         <p className="inline-flex items-center gap-2 py-8 text-[13px] text-agentos-muted">
-          <Loader2 size={14} className="animate-spin" aria-hidden="true" /> {copy.loading}
+          <ThinkingOrb state="working" size={20} label="Загрузка" /> {copy.loading}
         </p>
       ) : entries.length === 0 ? (
         <div className="rounded-[8px] border border-agentos-line bg-agentos-card px-5 py-10 text-center">

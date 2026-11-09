@@ -9,6 +9,7 @@ import ProductIcon from '@/components/marketplace/product-icon';
 import type { AccessResponse, EntitlementDto, EntitlementsResponse } from '@/lib/marketplace/api-types';
 import { formatDate } from '@/lib/marketplace/catalog-ui';
 import { cn } from '@/lib/utils';
+import { LoadingState } from '@/components/ui/loading-state';
 
 /**
  * Обзор Agent OS в кабинете.
@@ -196,9 +197,7 @@ export default function AgentOsOverview() {
   if (status === 'loading') {
     return (
       <div className="mx-auto w-full max-w-[1100px] px-5 py-16 sm:px-8">
-        <p role="status" className="text-small text-agentos-muted">
-          {copy.loading}
-        </p>
+        <p role="status" className="text-small text-agentos-muted"><LoadingState label={copy.loading} /></p>
       </div>
     );
   }

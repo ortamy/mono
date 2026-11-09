@@ -12,12 +12,12 @@ import {
   AlertTriangle,
   CheckCircle2,
   FileUp,
-  Loader2,
   Pencil,
   Play,
   RefreshCw,
   Trash2,
 } from 'lucide-react';
+import { ThinkingOrb } from '../ThinkingOrb';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -357,7 +357,7 @@ export default function LeadManager({
               >
                 {importing ? (
                   <>
-                    <Loader2 size={13} strokeWidth={1.7} className="animate-spin" aria-hidden="true" />
+                    <ThinkingOrb state="working" size={20} label="Загрузка" />
                     {copy.importing}
                   </>
                 ) : (
@@ -542,7 +542,7 @@ export default function LeadManager({
             >
               {saving ? (
                 <>
-                  <Loader2 size={13} strokeWidth={1.7} className="animate-spin" aria-hidden="true" />
+                  <ThinkingOrb state="working" size={20} label="Загрузка" />
                   {copy.saving}
                 </>
               ) : (
@@ -710,7 +710,7 @@ export default function LeadManager({
         >
           {running ? (
             <>
-              <Loader2 size={13} strokeWidth={1.7} className="animate-spin" aria-hidden="true" />
+              <ThinkingOrb state="working" size={20} label="Загрузка" />
               {copy.running}
             </>
           ) : (

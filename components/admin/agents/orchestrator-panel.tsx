@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
+import { ThinkingOrb } from '../ThinkingOrb';
 
 import {
   approveAdminOrchestration,
@@ -161,7 +162,7 @@ export default function OrchestratorPanel({ onCompleted }: { onCompleted?: () =>
           className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-control bg-agentos-ink px-4 text-[12.5px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? (
-            <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+            <ThinkingOrb state="working" size={20} label="Загрузка" />
           ) : (
             <Sparkles size={13} strokeWidth={1.8} aria-hidden="true" />
           )}

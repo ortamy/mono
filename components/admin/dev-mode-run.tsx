@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Loader2, Play } from 'lucide-react';
+import { Play } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import type { DevRunPlan } from '@/lib/admin/dev-mode';
 import { useAdminI18n } from './i18n';
@@ -70,7 +71,7 @@ export default function DevModeRun({
         </div>
         {planning && (
           <span className="inline-flex shrink-0 items-center gap-1 text-[10.5px] text-agentos-muted" role="status">
-            <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+            <ThinkingOrb state="working" size={20} label="Загрузка" />
             {copy.planning}
           </span>
         )}
@@ -134,7 +135,7 @@ export default function DevModeRun({
               className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-control bg-agentos-ink px-2.5 text-[11px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
             >
               {deciding ? (
-                <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+                <ThinkingOrb state="working" size={20} label="Загрузка" />
               ) : null}
               {approveCopy.approve}
             </button>

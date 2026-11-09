@@ -3,7 +3,8 @@
 import { useId, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import Link from 'next/link';
-import { ArrowRight, Check, LoaderCircle, X } from 'lucide-react';
+import { ArrowRight, Check, X } from 'lucide-react';
+import { ThinkingOrb } from '../admin/ThinkingOrb';
 
 import { GOALS, trackGoal } from '@/lib/metrika';
 import { cn } from '@/lib/utils';
@@ -411,14 +412,15 @@ export default function HighTicketBlock({ lang = 'ru' }: HighTicketBlockProps) {
                   </p>
                 )}
 
-                <button
+                  <button
                   type="submit"
                   disabled={status === 'sending'}
+                  aria-live="polite"
                   className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-wait disabled:opacity-60"
                 >
                   {status === 'sending' ? (
                     <>
-                      <LoaderCircle size={16} strokeWidth={1.8} className="animate-spin" aria-hidden="true" />
+                      <ThinkingOrb state="working" size={20} label="Отправка" decorative />
                       {copy.modal.sending}
                     </>
                   ) : (

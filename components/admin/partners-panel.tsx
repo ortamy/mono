@@ -6,10 +6,10 @@ import {
   BadgeCheck,
   CircleAlert,
   Handshake,
-  Loader2,
   RefreshCw,
   Wallet,
 } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import { fetchAdminPartners, payoutPartner } from '@/lib/admin/client';
 import type { AdminPartnerRow, AdminPartnersSnapshot } from '@/lib/partners/types';
@@ -146,12 +146,11 @@ export default function PartnersPanel({ active }: { active: boolean }) {
             disabled={refreshing || loading}
             className="inline-flex h-8 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
           >
-            <RefreshCw
-              size={12}
-              strokeWidth={1.8}
-              aria-hidden="true"
-              className={refreshing ? 'animate-spin' : undefined}
-            />
+            {refreshing ? (
+              <ThinkingOrb state="working" size={20} label="Загрузка" decorative />
+            ) : (
+              <RefreshCw size={12} strokeWidth={1.8} aria-hidden="true" />
+            )}
             {t.common.refresh}
           </button>
         </div>
@@ -195,7 +194,7 @@ export default function PartnersPanel({ active }: { active: boolean }) {
       <Card className="mt-4 overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center gap-2 px-4 py-14 text-[12.5px] text-agentos-muted">
-            <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+            <ThinkingOrb state="working" size={20} label="Загрузка" />
             {t.partners.loading}
           </div>
         ) : partners.length === 0 ? (
@@ -255,7 +254,7 @@ export default function PartnersPanel({ active }: { active: boolean }) {
                             className="inline-flex h-8 items-center gap-1.5 rounded-control bg-agentos-ink px-2.5 text-[11.5px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
                           >
                             {busyId === row.id && (
-                              <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+                              <ThinkingOrb state="working" size={20} label="Загрузка" />
                             )}
                             {t.partners.confirm(money(row.owed, lang))}
                           </button>

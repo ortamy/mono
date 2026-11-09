@@ -16,7 +16,8 @@
  */
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { CircleAlert, Globe, Loader2, Search } from 'lucide-react';
+import { CircleAlert, Globe, Search } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import {
   MAX_PARSER_URLS,
@@ -304,7 +305,7 @@ export default function ChatWidgetsFinder() {
           >
             {isRunning ? (
               <>
-                <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+                <ThinkingOrb state="working" size={20} label="Загрузка" />
                 {t.leadParser.checking(formatElapsed(elapsedMs, t))}
               </>
             ) : (
@@ -337,7 +338,7 @@ export default function ChatWidgetsFinder() {
               <h2 className="text-[15px] font-semibold tracking-[-0.3px] text-agentos-ink">{t.leadParser.results}</h2>
               {isRunning && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-bg px-2 py-0.5 text-[10.5px] text-agentos-muted">
-                  <Loader2 size={11} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+                  <ThinkingOrb state="working" size={20} label="Загрузка" />
                   <span role="status">{t.leadParser.inProgress}</span>
                 </span>
               )}

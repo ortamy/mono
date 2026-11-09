@@ -15,7 +15,8 @@
 
 import { useId, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check, Globe, LoaderCircle, Search, TriangleAlert } from 'lucide-react';
+import { ArrowRight, Check, Globe, Search, TriangleAlert } from 'lucide-react';
+import { ThinkingOrb } from '../admin/ThinkingOrb';
 
 type Status = 'idle' | 'checking' | 'done';
 
@@ -186,11 +187,12 @@ export default function SiteAuditForm() {
           <button
             type="submit"
             disabled={status === 'checking'}
+            aria-live="polite"
             className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-control bg-agentos-ink px-5 text-[14px] font-medium text-white transition-colors hover:bg-agentos-graphite disabled:cursor-wait disabled:opacity-70"
           >
             {status === 'checking' ? (
               <>
-                <LoaderCircle size={15} strokeWidth={1.8} className="animate-spin" aria-hidden="true" />
+                <ThinkingOrb state="searching" size={20} label="Проверяем сайт" decorative />
                 Проверяем…
               </>
             ) : (

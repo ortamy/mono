@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Check, Copy, FileText, Loader2, Play, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { Check, Copy, FileText, Play, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import {
   createAdminPromptbook,
@@ -558,7 +559,7 @@ export default function PromptbooksPanel({ active }: { active: boolean }) {
 
       {loading ? (
         <p className="inline-flex items-center gap-2 py-8 text-[13px] text-agentos-muted">
-          <Loader2 size={14} className="animate-spin" aria-hidden="true" /> {t.promptbooks.loading}
+          <ThinkingOrb state="working" size={20} label="Загрузка" /> {t.promptbooks.loading}
         </p>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
@@ -718,7 +719,7 @@ export default function PromptbooksPanel({ active }: { active: boolean }) {
                       className={cn(SECONDARY_CLASS, 'h-8')}
                     >
                       {uploading ? (
-                        <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+                        <ThinkingOrb state="working" size={20} label="Загрузка" />
                       ) : (
                         <Upload size={13} aria-hidden="true" />
                       )}
@@ -789,7 +790,7 @@ export default function PromptbooksPanel({ active }: { active: boolean }) {
                                   className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] text-agentos-muted transition-colors hover:bg-agentos-downSoft hover:text-agentos-down disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
                                 >
                                   {deletingFileId === file.id ? (
-                                    <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+                                    <ThinkingOrb state="working" size={20} label="Загрузка" />
                                   ) : (
                                     <Trash2 size={12} aria-hidden="true" />
                                   )}
@@ -868,7 +869,7 @@ export default function PromptbooksPanel({ active }: { active: boolean }) {
                       className={PRIMARY_CLASS}
                     >
                       {busy === 'save' ? (
-                        <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+                        <ThinkingOrb state="working" size={20} label="Загрузка" />
                       ) : (
                         <Check size={13} aria-hidden="true" />
                       )}
@@ -899,7 +900,7 @@ export default function PromptbooksPanel({ active }: { active: boolean }) {
                     className={DANGER_CLASS}
                   >
                     {busy === 'delete' ? (
-                      <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+                      <ThinkingOrb state="working" size={20} label="Загрузка" />
                     ) : (
                       <Trash2 size={13} aria-hidden="true" />
                     )}
@@ -998,7 +999,7 @@ export default function PromptbooksPanel({ active }: { active: boolean }) {
 
                     {running ? (
                       <p className="mt-2 inline-flex items-center gap-2 text-[13px] text-agentos-muted">
-                        <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                        <ThinkingOrb state="working" size={20} label="Загрузка" />
                         {t.promptbooks.running}
                       </p>
                     ) : (
@@ -1023,7 +1024,7 @@ export default function PromptbooksPanel({ active }: { active: boolean }) {
                   className={PRIMARY_CLASS}
                 >
                   {running ? (
-                    <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+                    <ThinkingOrb state="working" size={20} label="Загрузка" />
                   ) : (
                     <Play size={13} aria-hidden="true" />
                   )}

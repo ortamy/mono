@@ -5,10 +5,10 @@ import {
   CheckCircle2,
   CircleAlert,
   Gauge,
-  Loader2,
   MessagesSquare,
   UserPlus,
 } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import type { AdminMetrics } from '@/lib/admin/metrics-types';
 import type { PulseSurface } from '@/lib/admin/pulse-actions';
@@ -372,7 +372,7 @@ export function OverviewPanel({
 
       {loading && overview && (
         <p className="mt-3 inline-flex items-center gap-2 text-[11px] text-agentos-subtle">
-          <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+          <ThinkingOrb state="working" size={20} label="Загрузка" />
           {t.overview.updating}
         </p>
       )}

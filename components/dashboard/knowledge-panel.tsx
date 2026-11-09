@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
-import { Check, CheckCircle2, CircleAlert, Loader2, Paperclip, X, XCircle } from 'lucide-react';
+import { Check, CheckCircle2, CircleAlert, Paperclip, X, XCircle } from 'lucide-react';
+import { ThinkingOrb } from '../admin/ThinkingOrb';
 import type { Account } from '@/lib/accounts/types';
 import { saveAccount } from '@/lib/accounts/browser';
 import { localeTag } from '@/lib/i18n';
@@ -551,7 +552,7 @@ export function KnowledgePanel({ account, onSaved }: KnowledgePanelProps) {
               aria-busy={saving}
               className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-white transition-all duration-200 hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-agentos-soft disabled:text-agentos-subtle disabled:active:scale-100 sm:w-auto"
             >
-              {saving && <Loader2 size={14} strokeWidth={2} className="animate-spin" aria-hidden="true" />}
+              {saving && <ThinkingOrb state="working" size={20} label="Загрузка" />}
               {saving ? t.knowledge.saving : dirty ? t.knowledge.save : t.knowledge.savedButton}
             </button>
           </div>

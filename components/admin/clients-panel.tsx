@@ -6,11 +6,11 @@ import {
   CircleAlert,
   CreditCard,
   IdCard,
-  Loader2,
   RefreshCw,
   Search,
   Users,
 } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import { EXPIRING_SOON_DAYS, daysUntilExpiry } from '@/lib/accounts/lifecycle';
 import {
@@ -188,12 +188,11 @@ export function ClientsPanel({
             disabled={refreshing || loading}
             className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-meta font-medium text-agentos-muted transition-colors hover:border-agentos-ink hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-graphite focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
           >
-            <RefreshCw
-              size={16}
-              strokeWidth={1.8}
-              aria-hidden="true"
-              className={refreshing ? 'animate-spin' : undefined}
-            />
+            {refreshing ? (
+              <ThinkingOrb state="working" size={20} label="Загрузка" decorative />
+            ) : (
+              <RefreshCw size={16} strokeWidth={1.8} aria-hidden="true" />
+            )}
             {t.common.refresh}
           </button>
         </div>
@@ -351,7 +350,7 @@ export function ClientsPanel({
 
       {loading && rows.length > 0 && (
         <p className="mt-3 inline-flex items-center gap-2 text-meta text-agentos-subtle">
-          <Loader2 size={16} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+          <ThinkingOrb state="working" size={20} label="Загрузка" />
           {t.clients.updating}
         </p>
       )}

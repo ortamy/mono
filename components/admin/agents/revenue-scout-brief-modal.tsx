@@ -1,7 +1,8 @@
 'use client';
 
 import * as Dialog from '@radix-ui/react-dialog';
-import { Loader2, Play, X } from 'lucide-react';
+import { Play, X } from 'lucide-react';
+import { ThinkingOrb } from '../ThinkingOrb';
 import { useState, type FormEvent } from 'react';
 
 import type { AgentSummary, RevenueScoutBrief } from '@/lib/agents/types';
@@ -211,7 +212,7 @@ export default function RevenueScoutBriefModal({
                 className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-[12px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isRunning ? (
-                  <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                  <ThinkingOrb state="working" size={20} label="Загрузка" />
                 ) : (
                   <Play size={14} strokeWidth={2.2} aria-hidden="true" />
                 )}

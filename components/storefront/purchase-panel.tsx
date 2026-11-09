@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowRight, Loader2, TriangleAlert } from 'lucide-react';
+import { ArrowRight, TriangleAlert } from 'lucide-react';
+import { ThinkingOrb } from '../admin/ThinkingOrb';
 
 import { marketplaceCopy } from '@/components/marketplace/copy';
 import { MarketplaceCheckoutModal } from '@/components/marketplace/checkout-modal';
@@ -134,7 +135,7 @@ export function PurchasePanel({ product }: { product: CatalogProductDto }) {
               disabled
               className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-control bg-agentos-ink px-5 text-ui font-medium text-agentos-inverseInk opacity-60"
             >
-              <Loader2 size={16} strokeWidth={1.8} className="animate-spin" aria-hidden="true" />
+              <ThinkingOrb state="working" size={20} label="Загрузка" />
               {copy.detail.buy}
             </button>
           ) : null}

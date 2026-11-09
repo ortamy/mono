@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Info, Loader2, RefreshCw } from 'lucide-react';
+import { Info, RefreshCw } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import { fetchAdminPipeline } from '@/lib/admin/client';
 import { humanizeDuration } from '@/lib/agents/pipeline-format';
@@ -157,7 +158,7 @@ export default function PipelinePanel({ active }: { active: boolean }) {
           className={SECONDARY_BUTTON_CLASS}
         >
           {loading ? (
-            <Loader2 size={13} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+            <ThinkingOrb state="working" size={20} label="Загрузка" />
           ) : (
             <RefreshCw size={13} strokeWidth={1.8} aria-hidden="true" />
           )}

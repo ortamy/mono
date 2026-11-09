@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
-import { AlertTriangle, FileText, Loader2, Upload } from 'lucide-react';
+import { AlertTriangle, FileText, Upload } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import { createAdminPromptbook, uploadAdminPromptbookFile } from '@/lib/admin/client';
 import {
@@ -237,7 +238,7 @@ export default function KnowledgeChecklist({
       {!loaded ? (
         loading && (
           <p className="mt-4 inline-flex items-center gap-2 text-[12px] text-agentos-muted">
-            <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+            <ThinkingOrb state="working" size={20} label="Загрузка" />
             {copy.loading}
           </p>
         )
@@ -401,7 +402,7 @@ function ChecklistRow({
         className={SECONDARY_CLASS}
       >
         {busy ? (
-          <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+          <ThinkingOrb state="working" size={20} label="Загрузка" />
         ) : (
           <Upload size={12} aria-hidden="true" />
         )}

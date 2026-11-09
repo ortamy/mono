@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { CheckCircle2, Clock, Loader2, X } from 'lucide-react';
+import { CheckCircle2, Clock, X } from 'lucide-react';
+import { ThinkingOrb } from '../ThinkingOrb';
 
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from '../i18n';
@@ -149,7 +150,7 @@ export default function AgentRunProgressModal({
                     {state === 'done' ? (
                       <CheckCircle2 size={12} strokeWidth={2.2} />
                     ) : state === 'current' ? (
-                      <Loader2 size={12} className="animate-spin" />
+                      <ThinkingOrb state="working" size={20} label="Загрузка" />
                     ) : (
                       <Clock size={12} strokeWidth={1.8} />
                     )}

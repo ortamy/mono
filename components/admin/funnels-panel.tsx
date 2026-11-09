@@ -8,9 +8,9 @@ import {
   CircleAlert,
   CircleHelp,
   CircleSlash,
-  Loader2,
   RefreshCw,
 } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import type {
   FunnelId,
@@ -338,7 +338,7 @@ export default function FunnelsPanel({ active = true }: { active?: boolean }) {
             className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-agentos-line bg-agentos-card px-3 text-[11px] text-agentos-graphite transition-colors hover:border-agentos-ink hover:text-agentos-ink disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
           >
             {loading ? (
-              <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+              <ThinkingOrb state="working" size={20} label="Загрузка" />
             ) : (
               <RefreshCw size={12} strokeWidth={2} aria-hidden="true" />
             )}
@@ -363,7 +363,7 @@ export default function FunnelsPanel({ active = true }: { active?: boolean }) {
 
       {loading && !report ? (
         <div className="flex items-center gap-2 rounded-agentos border border-agentos-line bg-agentos-card p-6 text-[12px] text-agentos-muted">
-          <Loader2 size={14} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+          <ThinkingOrb state="working" size={20} label="Загрузка" />
           {copy.loading}
         </div>
       ) : null}
@@ -673,7 +673,7 @@ export default function FunnelsPanel({ active = true }: { active?: boolean }) {
                         className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full border border-agentos-line bg-agentos-bg px-2.5 text-[10px] text-agentos-graphite transition-colors hover:border-agentos-ink hover:text-agentos-ink disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
                       >
                         {markingId === item.sessionId ? (
-                          <Loader2 size={11} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+                          <ThinkingOrb state="working" size={20} label="Загрузка" />
                         ) : (
                           <Check size={11} strokeWidth={2} aria-hidden="true" />
                         )}

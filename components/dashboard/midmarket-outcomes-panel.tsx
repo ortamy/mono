@@ -7,6 +7,7 @@ import type { DashboardSeriesPoint } from '@/lib/dashboard-metrics-types';
 import { useDashboardI18n } from './i18n';
 import { Card } from './ui';
 import { useDashboardOverview } from './use-dashboard-overview';
+import { LoadingState } from '@/components/ui/loading-state';
 
 /**
  * «Результаты» Mid-Market-кабинета: что автоматизация поймала за 30 дней.
@@ -87,9 +88,7 @@ export function MidMarketOutcomesPanel() {
   return (
     <div className="space-y-3">
       {state.status === 'loading' ? (
-        <p role="status" className="text-[12px] leading-[1.6] text-agentos-muted">
-          {copy.loading}
-        </p>
+        <p role="status" className="text-[12px] leading-[1.6] text-agentos-muted"><LoadingState label={copy.loading} /></p>
       ) : state.status === 'error' ? (
         <div role="alert">
           <p className="text-[12px] leading-[1.6] text-agentos-muted">{copy.error}</p>

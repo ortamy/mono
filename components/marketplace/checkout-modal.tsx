@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Loader2, TriangleAlert } from 'lucide-react';
+import { CheckCircle2, TriangleAlert } from 'lucide-react';
+import { ThinkingOrb } from '../admin/ThinkingOrb';
 
 import DevModeSurface from '@/components/admin/dev-mode-surface';
 import { BankInvoicePanel } from '@/components/marketplace/bank-invoice-panel';
@@ -522,7 +523,7 @@ export function MarketplaceCheckoutModal({
                     className="inline-flex h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-5 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {status === 'loading' ? (
-                      <Loader2 size={16} strokeWidth={1.8} className="animate-spin" aria-hidden="true" />
+                      <ThinkingOrb state="working" size={20} label="Загрузка" />
                     ) : null}
                     {status === 'loading' ? copy.checkout.paying : copy.checkout.pay}
                   </button>

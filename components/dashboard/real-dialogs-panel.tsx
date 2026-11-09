@@ -6,6 +6,7 @@ import { MessageSquare, RefreshCw, TriangleAlert } from 'lucide-react';
 import { sessionToken } from '@/lib/accounts/browser';
 import { Card } from './ui';
 import { useDashboardI18n } from './i18n';
+import { LoadingState } from '@/components/ui/loading-state';
 
 /**
  * Реальные диалоги клиента (P0-03, вторая часть).
@@ -114,7 +115,7 @@ export function RealDialogsPanel() {
           {[0, 1, 2].map((row) => (
             <div key={row} className="h-12 animate-pulse rounded-[8px] bg-agentos-soft" aria-hidden="true" />
           ))}
-          <p className="text-[12px] text-agentos-subtle">{copy.loading}</p>
+          <p className="text-[12px] text-agentos-subtle"><LoadingState label={copy.loading} /></p>
         </div>
       ) : null}
 

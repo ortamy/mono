@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { RotateCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ThinkingOrb } from '../admin/ThinkingOrb';
 
 /**
  * Кнопка «Обновить».
@@ -39,12 +40,11 @@ export default function RefreshButton() {
       )}
       disabled={isPending}
     >
-      <RotateCw
-        size={13}
-        strokeWidth={1.9}
-        aria-hidden="true"
-        className={cn('shrink-0', (isPending || clicked) && 'animate-spin')}
-      />
+      {(isPending || clicked) ? (
+        <ThinkingOrb state="working" size={20} label="Загрузка" decorative />
+      ) : (
+        <RotateCw size={13} strokeWidth={1.9} aria-hidden="true" />
+      )}
       {isPending ? 'Обновление' : 'Обновить'}
     </button>
   );

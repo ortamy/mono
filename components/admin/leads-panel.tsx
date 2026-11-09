@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CircleAlert, Inbox, Loader2, RefreshCw } from 'lucide-react';
+import { CircleAlert, Inbox, RefreshCw } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import { fetchAdminLeads, updateAdminLead } from '@/lib/admin/client';
 import type { AdminLeadProductOption, AdminLeadRow } from '@/lib/admin/types';
@@ -323,12 +324,11 @@ export function LeadsPanel({ active }: { active: boolean }) {
             disabled={refreshing || loading}
             className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-meta font-medium text-agentos-muted transition-colors hover:border-agentos-ink hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-graphite focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
           >
-            <RefreshCw
-              size={16}
-              strokeWidth={1.8}
-              aria-hidden="true"
-              className={refreshing ? 'animate-spin' : undefined}
-            />
+            {refreshing ? (
+              <ThinkingOrb state="working" size={20} label="Загрузка" decorative />
+            ) : (
+              <RefreshCw size={16} strokeWidth={1.8} aria-hidden="true" />
+            )}
             {t.common.refresh}
           </button>
         </div>
@@ -774,7 +774,7 @@ function NotesEditor({
           className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-meta font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-graphite disabled:opacity-60"
         >
           {state === 'saving' && (
-            <Loader2 size={16} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+            <ThinkingOrb state="working" size={20} label="Загрузка" />
           )}
           {state === 'saving' ? t.ops.leads.saving : t.ops.leads.saveNotes}
         </button>

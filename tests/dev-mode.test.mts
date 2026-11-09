@@ -335,7 +335,7 @@ check(
     pill.includes('onPower') &&
     pill.includes('Power') &&
     pill.includes('PAUSING') &&
-    pill.includes('Loader2') &&
+    pill.includes('ThinkingOrb') &&
     !pill.includes('Maximize2'),
 );
 check('капсула: панель Aa закрывается при открытии модалки', pill.includes('modalOpen') && pill.includes('setAppearanceOpen(false)'));

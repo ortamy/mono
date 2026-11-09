@@ -20,7 +20,8 @@
 
 import { useId, useState } from 'react';
 import type { JSX } from 'react';
-import { FileImage, Loader2, Printer, X } from 'lucide-react';
+import { FileImage, Printer, X } from 'lucide-react';
+import { ThinkingOrb } from '../admin/ThinkingOrb';
 
 import {
   AUDIT_CHECK_META,
@@ -157,12 +158,7 @@ export default function AuditReport({
             className={TOOLBAR_BUTTON}
           >
             {downloading ? (
-              <Loader2
-                size={16}
-                strokeWidth={1.8}
-                className="animate-spin motion-reduce:animate-none"
-                aria-hidden="true"
-              />
+              <ThinkingOrb state="working" size={20} label="Загрузка" />
             ) : (
               <FileImage size={16} strokeWidth={1.8} aria-hidden="true" />
             )}

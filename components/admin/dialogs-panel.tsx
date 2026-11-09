@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { CircleAlert, Loader2, MessagesSquare, RefreshCw, X } from 'lucide-react';
+import { CircleAlert, MessagesSquare, RefreshCw, X } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import { fetchAdminDialogs, fetchAdminThread } from '@/lib/admin/client';
 import type { AdminChatMessage, AdminDialogRow } from '@/lib/admin/types';
@@ -134,12 +135,11 @@ export function DialogsPanel({ active }: { active: boolean }) {
           disabled={refreshing || loading}
           className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
         >
-          <RefreshCw
-            size={12}
-            strokeWidth={1.8}
-            aria-hidden="true"
-            className={refreshing ? 'animate-spin' : undefined}
-          />
+          {refreshing ? (
+              <ThinkingOrb state="working" size={20} label="Загрузка" decorative />
+            ) : (
+              <RefreshCw size={12} strokeWidth={1.8} aria-hidden="true" />
+            )}
           {t.common.refresh}
         </button>
       </div>
@@ -295,7 +295,7 @@ export function DialogsPanel({ active }: { active: boolean }) {
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
               {threadLoading ? (
                 <p className="inline-flex items-center gap-2 text-[12px] text-agentos-muted">
-                  <Loader2 size={13} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+                  <ThinkingOrb state="working" size={20} label="Загрузка" />
                   {t.ops.dialogs.threadLoading}
                 </p>
               ) : threadError ? (

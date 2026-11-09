@@ -6,13 +6,13 @@ import {
   ChevronUp,
   History,
   Info,
-  Loader2,
   Play,
   Plus,
   Power,
   Trash2,
   X,
 } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import {
   createAdminTask,
@@ -439,7 +439,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
                 disabled={saving}
                 className="inline-flex h-9 items-center gap-1.5 rounded-control bg-agentos-ink px-3.5 text-[12px] font-medium text-white transition-opacity hover:opacity-85 disabled:opacity-50"
               >
-                {saving && <Loader2 size={13} className="animate-spin" aria-hidden="true" />}
+                {saving && <ThinkingOrb state="working" size={20} label="Загрузка" />}
                 {t.tasks.create}
               </button>
             </div>
@@ -449,7 +449,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
 
       {loading ? (
         <p className="inline-flex items-center gap-2 py-8 text-[13px] text-agentos-muted">
-          <Loader2 size={14} className="animate-spin" aria-hidden="true" /> {t.tasks.loading}
+          <ThinkingOrb state="working" size={20} label="Загрузка" /> {t.tasks.loading}
         </p>
       ) : tasks.length === 0 ? (
         <div className="rounded-[8px] border border-agentos-line bg-agentos-card px-5 py-10 text-center">
@@ -587,7 +587,7 @@ function TaskRow({
               aria-label={t.tasks.run}
               className="inline-flex h-8 w-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-[5px] border border-agentos-line px-0 text-[11.5px] text-agentos-ink transition-colors hover:bg-agentos-soft disabled:opacity-50 sm:w-auto sm:px-2"
             >
-              {busy ? <Loader2 size={12} className="animate-spin" aria-hidden="true" /> : <Play size={12} aria-hidden="true" />}
+              {busy ? <ThinkingOrb state="working" size={20} label="Загрузка" /> : <Play size={12} aria-hidden="true" />}
               <span className="hidden sm:inline">{t.tasks.run}</span>
             </button>
             <button
@@ -628,7 +628,7 @@ function TaskRow({
           <td colSpan={5} className="px-4 py-3">
             {runsLoading ? (
               <p className="inline-flex items-center gap-2 text-[12px] text-agentos-muted">
-                <Loader2 size={12} className="animate-spin" aria-hidden="true" /> {t.tasks.runsLoading}
+                <ThinkingOrb state="working" size={20} label="Загрузка" /> {t.tasks.runsLoading}
               </p>
             ) : runs.length === 0 ? (
               <p className="text-[12px] text-agentos-muted">{t.tasks.noRuns}</p>

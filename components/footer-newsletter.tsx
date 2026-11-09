@@ -1,7 +1,8 @@
 'use client';
 
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { ArrowRight, Check, Loader2 } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
+import { ThinkingOrb } from './admin/ThinkingOrb';
 
 type Status = 'idle' | 'loading' | 'success' | 'error';
 
@@ -151,7 +152,7 @@ export default function FooterNewsletter({ lang = 'ru' }: { lang?: 'ru' | 'en' }
         className="mt-2 inline-flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-3 text-[13px] font-medium text-agentos-bg transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg active:translate-y-px disabled:cursor-wait disabled:opacity-60"
       >
         {status === 'loading' ? (
-          <Loader2 size={13} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+          <ThinkingOrb state="working" size={20} label="Загрузка" />
         ) : (
           <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
         )}

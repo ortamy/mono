@@ -12,12 +12,12 @@ import {
   CreditCard,
   Gauge,
   ListChecks,
-  Loader2,
   MessagesSquare,
   RefreshCw,
   Send,
   ShieldCheck,
 } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 import type { LucideIcon } from 'lucide-react';
 
 import type { AdminMessages } from '@/lib/admin-i18n';
@@ -408,7 +408,7 @@ export function NotificationsPanel({
           className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-50"
         >
           {loading ? (
-            <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+            <ThinkingOrb state="working" size={20} label="Загрузка" />
           ) : (
             <RefreshCw size={14} aria-hidden="true" />
           )}
@@ -486,7 +486,7 @@ export function NotificationsPanel({
         {bothStatusEmpty && !watchdogError && !croError && (
           <p className="mt-2 inline-flex items-center gap-2 text-[11px] text-agentos-subtle">
             {croLoading || watchdogLoading ? (
-              <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+              <ThinkingOrb state="working" size={20} label="Загрузка" />
             ) : (
               <Bell size={12} aria-hidden="true" />
             )}

@@ -3,7 +3,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, CircleAlert, Eye, EyeOff, Loader2, LockKeyhole } from 'lucide-react';
+import { ArrowLeft, CircleAlert, Eye, EyeOff, LockKeyhole } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import { LanguageToggle } from '@/components/i18n/language-toggle';
 import { adminLogin, adminSession } from '@/lib/admin/client';
@@ -222,7 +223,7 @@ export default function AdminLoginForm() {
                 >
                   {submitting ? (
                     <>
-                      <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+                      <ThinkingOrb state="working" size={20} label="Загрузка" />
                       {t.login.submitting}
                     </>
                   ) : (

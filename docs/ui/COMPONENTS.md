@@ -1696,3 +1696,29 @@ Smart покупаются той же криптокассой, что и та�
 - [ ] Если это кнопка — подпись ≤ 2 слов и `whitespace-nowrap`.
 - [ ] Запись в этом файле: путь, пропсы, пример.
 - [ ] `npm run typecheck && npm run check:buttons`.
+
+
+## 9. Состояния загрузки (Loaders)
+
+**Жёсткое правило.** Запрещено использовать стандартные спиннеры (`Loader2`,
+`animate-spin`) или текстовые заглушки. Все состояния загрузки в интерфейсе
+`mono.` должны использовать компонент `ThinkingOrb` с соответствующим
+текстовым статусом. Это стандарт дизайн-системы.
+
+```tsx
+import { ThinkingOrb } from '@/components/admin/ThinkingOrb';
+
+<p role="status" aria-live="polite" className="inline-flex items-center gap-2">
+  <ThinkingOrb state="working" size={20} label="Загружаем агентов" decorative />
+  Загружаем агентов…
+</p>
+```
+
+- Inline-состояния (кнопки, строки, карточки) — `size={20}`.
+- Полноэкранные состояния — `size={64}`, текст обязателен.
+- Если рядом есть текст, передавайте `decorative`: скринридер не должен
+  читать одну и ту же фразу дважды.
+- Контейнер статуса — `role="status"` + `aria-live="polite"`.
+- Готовый текстовый вариант — `LoadingState` из `components/ui/loading-state.tsx`.
+- `Loader2`, `LoaderCircle`, `animate-spin` и голый текст «Загружаем…»
+  запрещены. CI-греп и ревью блокируют такие вхождения.

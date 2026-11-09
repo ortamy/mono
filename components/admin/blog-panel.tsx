@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FileText, Loader2, PenLine, Plus, Save, Search, Sparkles, Target, Trash2 } from 'lucide-react';
+import { FileText, PenLine, Plus, Save, Search, Sparkles, Target, Trash2 } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import {
   fetchAdminBlogPosts,
@@ -347,7 +348,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
         <aside className="lg:sticky lg:top-20 lg:self-start">
           {loading ? (
             <p className="inline-flex items-center gap-2 py-6 text-[12.5px] text-agentos-muted">
-              <Loader2 size={14} className="animate-spin" aria-hidden="true" /> {t.blog.loading}
+              <ThinkingOrb state="working" size={20} label="Загрузка" /> {t.blog.loading}
             </p>
           ) : posts.length === 0 ? (
             <div className="rounded-[8px] border border-agentos-line bg-agentos-card px-4 py-6 text-center">
@@ -495,7 +496,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                 className="inline-flex h-9 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-bg px-3 text-[12.5px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft disabled:opacity-60"
               >
                 {topicsLoading ? (
-                  <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                  <ThinkingOrb state="working" size={20} label="Загрузка" />
                 ) : (
                   <Search size={14} aria-hidden="true" />
                 )}
@@ -535,7 +536,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                         className="mt-3 inline-flex h-8 w-fit items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft disabled:opacity-60"
                       >
                         {drafting ? (
-                          <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+                          <ThinkingOrb state="working" size={20} label="Загрузка" />
                         ) : (
                           <PenLine size={12} aria-hidden="true" />
                         )}
@@ -576,7 +577,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
               disabled={generating}
               className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-control bg-agentos-ink px-3 text-[12.5px] font-medium text-white transition-colors hover:bg-agentos-graphite disabled:opacity-60"
             >
-              {generating ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />}
+              {generating ? <ThinkingOrb state="working" size={20} label="Загрузка" /> : <Sparkles size={14} aria-hidden="true" />}
               {generating ? t.blog.generating : t.blog.generate}
             </button>
           </div>
@@ -734,7 +735,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                   disabled={saving}
                   className="inline-flex h-9 items-center gap-1.5 rounded-control bg-agentos-ink px-3 text-[12.5px] font-medium text-white transition-colors hover:bg-agentos-graphite disabled:opacity-60"
                 >
-                  {saving ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Save size={14} aria-hidden="true" />}
+                  {saving ? <ThinkingOrb state="working" size={20} label="Загрузка" /> : <Save size={14} aria-hidden="true" />}
                   {saving ? t.blog.saving : t.blog.save}
                 </button>
               </div>

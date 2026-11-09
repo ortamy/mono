@@ -42,8 +42,8 @@ import {
   CreditCard,
   Globe,
   Landmark,
-  Loader2,
-} from 'lucide-react';
+  } from 'lucide-react';
+import { ThinkingOrb } from '../admin/ThinkingOrb';
 
 import type { AuditLang } from '@/data/ai-audit';
 import { CHECKOUT_UI, type CheckoutCopy, type CheckoutMethodCopy } from '@/data/checkout';
@@ -351,7 +351,7 @@ function CheckoutForm({
         <button type="submit" disabled={creating} className={cn(PRIMARY_CTA, 'mt-3')}>
           {creating ? (
             <>
-              <Loader2 size={16} strokeWidth={1.8} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              <ThinkingOrb state="working" size={20} label="Загрузка" />
               {copy.creating}
             </>
           ) : (

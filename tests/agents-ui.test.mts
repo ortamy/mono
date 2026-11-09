@@ -339,8 +339,8 @@ try {
       lead.includes('if (isBlocked) return;'),
   );
   check(
-    'lead modal shows a spinner while running',
-    lead.includes('Loader2') && lead.includes('animate-spin'),
+    'lead modal shows a ThinkingOrb while running',
+    lead.includes('ThinkingOrb') && lead.includes('state="working"'),
   );
   check(
     'lead modal caps the request at 2000 and constraints at 500',

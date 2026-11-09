@@ -10,6 +10,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import type { AdminMessages } from '@/lib/admin-i18n';
 import {
@@ -200,12 +201,11 @@ export function ProductPulse({
           title={t.pulse.refresh}
           className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-agentos-line bg-agentos-card text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
         >
-          <RefreshCw
-            size={13}
-            strokeWidth={1.8}
-            aria-hidden="true"
-            className={refreshing ? 'animate-spin' : undefined}
-          />
+          {refreshing ? (
+              <ThinkingOrb state="working" size={20} label="Загрузка" decorative />
+            ) : (
+              <RefreshCw size={13} strokeWidth={1.8} aria-hidden="true" />
+            )}
         </button>
       </div>
 

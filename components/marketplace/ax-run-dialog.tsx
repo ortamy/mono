@@ -3,7 +3,8 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
-import { AlertTriangle, ArrowRight, Check, Loader2, Play, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, Play, X } from 'lucide-react';
+import { ThinkingOrb } from '../admin/ThinkingOrb';
 
 import { GlassPanel } from '@/components/ui/glass';
 import type { AgentRunResponse, EntitlementDto } from '@/lib/marketplace/api-types';
@@ -258,7 +259,7 @@ export default function AxRunDialog({
                       className="rounded-control border border-agentos-line bg-agentos-bg px-3 py-3"
                     >
                       <p className="flex items-center gap-2 text-ui font-medium text-agentos-ink">
-                        <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                        <ThinkingOrb state="working" size={20} label="Загрузка" />
                         {copy.progressTitle}
                       </p>
                       <ol className="mt-2 space-y-1 text-meta text-agentos-muted">
@@ -327,7 +328,7 @@ export default function AxRunDialog({
                     className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {phase === 'running' ? (
-                      <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                      <ThinkingOrb state="working" size={20} label="Загрузка" />
                     ) : (
                       <Play size={14} strokeWidth={1.8} aria-hidden="true" />
                     )}

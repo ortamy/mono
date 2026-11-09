@@ -19,6 +19,7 @@ import { currentSnapshot, signOut } from '@/lib/accounts/browser';
 import type { AuthSnapshot } from '@/lib/accounts/browser';
 import { DashboardSessionProvider } from './dashboard-session';
 import { useDashboardI18n } from './i18n';
+import { LoadingState } from '@/components/ui/loading-state';
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -59,7 +60,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     // раньше, чем согласие на авторизацию загрузилось и попало в localStorage.
     return (
       <div className="flex min-h-screen items-center justify-center bg-agentos-bg font-agentos text-agentos-ink">
-        <p className="text-[14px] text-agentos-muted">{t.auth.loading}</p>
+        <p className="text-[14px] text-agentos-muted"><LoadingState label={t.auth.loading} /></p>
       </div>
     );
   }

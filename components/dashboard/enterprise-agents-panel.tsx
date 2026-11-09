@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Loader2, Play } from 'lucide-react';
+import { Play } from 'lucide-react';
+import { ThinkingOrb } from '../admin/ThinkingOrb';
 
 import type { Account } from '@/lib/accounts/types';
 import type { Agent } from '@/lib/agents/types';
 import { HR_HUNTER_SLUG } from '@/lib/dashboard-scope';
 import { cn } from '@/lib/utils';
+import { LoadingState } from '@/components/ui/loading-state';
 import { IntelligenceBadge } from '@/components/ui/intelligence-badge';
 import { Card } from './ui';
 import { useDashboardI18n } from './i18n';
@@ -181,9 +183,7 @@ export function EnterpriseAgentsPanel({ account }: { account: Account | null }) 
       <p className="text-[12px] leading-[1.6] text-agentos-muted">{company}</p>
 
       {state.status === 'loading' ? (
-        <p role="status" className="text-[12px] leading-[1.6] text-agentos-muted">
-          {copy.loading}
-        </p>
+        <p role="status" className="text-[12px] leading-[1.6] text-agentos-muted"><LoadingState label={copy.loading} /></p>
       ) : state.status === 'error' ? (
         <p role="alert" className="text-[12px] leading-[1.6] text-agentos-muted">
           {state.message || copy.error}
@@ -236,7 +236,7 @@ export function EnterpriseAgentsPanel({ account }: { account: Account | null }) 
                     className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-2.5 text-[11px] font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {runningId === agent.id ? (
-                      <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+                      <ThinkingOrb state="working" size={20} label="Загрузка" />
                     ) : (
                       <Play size={12} strokeWidth={2.2} aria-hidden="true" />
                     )}

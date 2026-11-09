@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent, type ReactElement } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { BadgeCheck, CircleAlert, CreditCard, Loader2, X } from 'lucide-react';
+import { BadgeCheck, CircleAlert, CreditCard, X } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import { nextPlanExpiry } from '@/lib/accounts/lifecycle';
 import { activatePlan } from '@/lib/admin/client';
@@ -391,7 +392,7 @@ export default function ActivatePlanDialog({
             >
               {submitting ? (
                 <>
-                  <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+                  <ThinkingOrb state="working" size={20} label="Загрузка" />
                   {t.activatePlan.submitting}
                 </>
               ) : (

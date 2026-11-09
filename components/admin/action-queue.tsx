@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AtSign, Check, Copy, Globe, Inbox, Loader2, Mail, Pencil, Phone, RefreshCw, Send, X } from 'lucide-react';
+import { AtSign, Check, Copy, Globe, Inbox, Mail, Pencil, Phone, RefreshCw, Send, X } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import { decideAdminAction, fetchAdminActionQueue, saveAdminActionDraft } from '@/lib/admin/client';
 import type { AgentDraft, OutreachChannel } from '@/lib/agents/action-types';
@@ -262,12 +263,11 @@ export function ActionQueue({ active }: { active: boolean }) {
             disabled={loading}
             className={ICON_BUTTON_CLASS}
           >
-            <RefreshCw
-              size={12}
-              strokeWidth={1.8}
-              aria-hidden="true"
-              className={cn(loading && 'animate-spin')}
-            />
+            {loading ? (
+              <ThinkingOrb state="working" size={20} label="Загрузка" decorative />
+            ) : (
+              <RefreshCw size={12} strokeWidth={1.8} aria-hidden="true" />
+            )}
             {t.actionQueue.refresh}
           </button>
         </div>
@@ -293,7 +293,7 @@ export function ActionQueue({ active }: { active: boolean }) {
 
       {loading && actions.length === 0 && (
         <Card className="flex items-center justify-center gap-2 p-8 text-[12.5px] text-agentos-muted">
-          <Loader2 size={14} strokeWidth={1.8} aria-hidden="true" className="animate-spin" />
+          <ThinkingOrb state="working" size={20} label="Загрузка" />
           {t.actionQueue.loading}
         </Card>
       )}
@@ -543,7 +543,7 @@ export function ActionQueue({ active }: { active: boolean }) {
                           className={PRIMARY_BUTTON_CLASS}
                         >
                           {savingEdit ? (
-                            <Loader2 size={13} strokeWidth={1.8} aria-hidden="true" className="animate-spin" />
+                            <ThinkingOrb state="working" size={20} label="Загрузка" />
                           ) : (
                             <Check size={13} strokeWidth={2} aria-hidden="true" />
                           )}
@@ -581,7 +581,7 @@ export function ActionQueue({ active }: { active: boolean }) {
                       className={PRIMARY_BUTTON_CLASS}
                     >
                       {busy ? (
-                        <Loader2 size={13} strokeWidth={1.8} aria-hidden="true" className="animate-spin" />
+                        <ThinkingOrb state="working" size={20} label="Загрузка" />
                       ) : (
                         <Check size={13} strokeWidth={2} aria-hidden="true" />
                       )}

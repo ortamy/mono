@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ChevronRight, History, Loader2, RefreshCw, Sparkles } from 'lucide-react';
+import { ChevronRight, History, RefreshCw, Sparkles } from 'lucide-react';
+import { ThinkingOrb } from '../../ThinkingOrb';
 
 import { fetchAdminAgentRun, fetchAdminAgentRuns } from '@/lib/admin/client';
 import type { AgentRunHeader } from '@/lib/agents/store';
@@ -122,11 +123,11 @@ export default function HistoryTab({
           disabled={loading}
           className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-control border border-agentos-line px-2 text-[11px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-50"
         >
-          <RefreshCw
-            size={12}
-            className={loading ? 'animate-spin' : undefined}
-            aria-hidden="true"
-          />
+          {loading ? (
+              <ThinkingOrb state="working" size={20} label="Загрузка" decorative />
+            ) : (
+              <RefreshCw size={12} aria-hidden="true" />
+            )}
           {copy.refresh}
         </button>
       </div>
@@ -214,7 +215,7 @@ export default function HistoryTab({
                   </span>
                 ) : null}
                 {openingId === run.id ? (
-                  <Loader2 size={13} className="shrink-0 animate-spin text-agentos-muted" aria-hidden="true" />
+                  <ThinkingOrb state="working" size={20} label="Загрузка" />
                 ) : (
                   <ChevronRight
                     size={13}

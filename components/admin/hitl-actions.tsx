@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, type KeyboardEvent } from 'react';
-import { ExternalLink, Loader2, Send } from 'lucide-react';
+import { ExternalLink, Send } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import { closeHitlSession, replyToHitl } from '@/lib/admin/client';
 import type { AdminWaitingSession } from '@/lib/admin/types';
@@ -145,7 +146,7 @@ export function HitlActions({
           className="inline-flex h-[32px] shrink-0 items-center gap-1 rounded-control border border-agentos-ink/20 bg-agentos-ink px-2 text-[11px] font-medium text-white whitespace-nowrap transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {busy === 'reply' ? (
-            <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+            <ThinkingOrb state="working" size={20} label="Загрузка" />
           ) : (
             <Send size={12} strokeWidth={1.8} aria-hidden="true" />
           )}
@@ -158,7 +159,7 @@ export function HitlActions({
           className="inline-flex h-[32px] shrink-0 items-center rounded-control border border-agentos-line bg-agentos-card px-2 text-[11px] font-medium text-agentos-muted whitespace-nowrap transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-50"
         >
           {busy === 'close' ? (
-            <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+            <ThinkingOrb state="working" size={20} label="Загрузка" />
           ) : null}
           {t.ops.hitl.close}
         </button>

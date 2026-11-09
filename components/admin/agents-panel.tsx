@@ -7,7 +7,6 @@ import {
   Clock,
   Info,
   LayoutGrid,
-  Loader2,
   Network,
   Play,
   ScrollText,
@@ -535,8 +534,12 @@ export default function AgentsPanel({
           )}
 
           {loading ? (
-            <p className="inline-flex items-center gap-2 py-8 text-[13px] text-agentos-muted">
-              <Loader2 size={14} className="animate-spin" aria-hidden="true" /> {t.agents.loading}
+            <p
+              role="status"
+              aria-live="polite"
+              className="inline-flex items-center gap-2 py-8 text-[13px] text-agentos-muted"
+            >
+              <ThinkingOrb state="working" size={20} label="Загрузка" decorative /> {t.agents.loading}
             </p>
           ) : agents.length === 0 ? (
             <div className="rounded-[8px] border border-agentos-line bg-agentos-card px-5 py-10 text-center">

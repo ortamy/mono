@@ -39,10 +39,10 @@ import {
   Check,
   Download,
   Globe,
-  Loader2,
   RefreshCw,
   X,
 } from 'lucide-react';
+import { ThinkingOrb } from '../admin/ThinkingOrb';
 
 import AuditReport from '@/components/lead-gen/audit-report';
 import CheckoutStep from '@/components/lead-gen/checkout-step';
@@ -122,12 +122,7 @@ function ScanningBody({ copy, url }: { copy: AuditUiCopy; url: string }) {
 
   return (
     <div role="status" aria-live="polite" className="flex flex-col items-center py-2 text-center">
-      <Loader2
-        size={24}
-        strokeWidth={1.8}
-        className="animate-spin text-agentos-ink motion-reduce:animate-none"
-        aria-hidden="true"
-      />
+      <ThinkingOrb state="working" size={20} label="Загрузка" />
       <p className="mt-4 text-ui font-medium text-agentos-ink">{copy.scanningTitle}</p>
       <p className="mt-1 max-w-full break-all font-mono text-caption text-agentos-subtle">
         {url.trim()}

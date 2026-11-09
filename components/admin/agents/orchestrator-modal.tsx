@@ -6,11 +6,11 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
-  Loader2,
   ShieldCheck,
   X,
   XCircle,
 } from 'lucide-react';
+import { ThinkingOrb } from '../ThinkingOrb';
 
 import { fetchAdminOrchestrationStatus } from '@/lib/admin/client';
 import type {
@@ -389,7 +389,7 @@ export default function OrchestratorModal({
                             aria-hidden="true"
                           >
                             {cardState === 'running' ? (
-                              <Loader2 size={13} className="animate-spin" />
+                              <ThinkingOrb state="working" size={20} label="Загрузка" />
                             ) : cardState === 'completed' ? (
                               <CheckCircle2 size={13} strokeWidth={2} />
                             ) : cardState === 'failed' ? (
@@ -676,7 +676,7 @@ export default function OrchestratorModal({
                     className="inline-flex h-9 items-center justify-center gap-1.5 rounded-control bg-agentos-ink px-3.5 text-[12px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {busy ? (
-                      <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+                      <ThinkingOrb state="working" size={20} label="Загрузка" />
                     ) : null}
                     {busy ? copy.approving : copy.approve}
                   </button>

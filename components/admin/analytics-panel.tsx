@@ -11,7 +11,6 @@ import {
   Gauge,
   Globe,
   Inbox,
-  Loader2,
   MessageSquareText,
   RefreshCw,
   Search,
@@ -19,6 +18,7 @@ import {
   Wallet,
   Zap,
 } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import type { AdminMetrics, SiteDevice, SiteMetricSummary } from '@/lib/admin/metrics-types';
 import { localeTag, type Language } from '@/lib/i18n';
@@ -100,12 +100,11 @@ export function AnalyticsPanel({
             disabled={refreshing || loading}
             className="inline-flex h-8 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
           >
-            <RefreshCw
-              size={12}
-              strokeWidth={1.8}
-              aria-hidden="true"
-              className={refreshing ? 'animate-spin' : undefined}
-            />
+            {refreshing ? (
+              <ThinkingOrb state="working" size={20} label="Загрузка" decorative />
+            ) : (
+              <RefreshCw size={12} strokeWidth={1.8} aria-hidden="true" />
+            )}
             {t.common.refresh}
           </button>
         </div>
@@ -136,7 +135,7 @@ export function AnalyticsPanel({
 
       {loading && metrics && (
         <p className="mt-4 inline-flex items-center gap-2 text-[11.5px] text-agentos-subtle">
-          <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+          <ThinkingOrb state="working" size={20} label="Загрузка" />
           {t.analytics.updating}
         </p>
       )}

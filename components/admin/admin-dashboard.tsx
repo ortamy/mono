@@ -22,7 +22,6 @@ import {
   LayoutDashboard,
   ListChecks,
   ListTodo,
-  Loader2,
   LogOut,
   Map as MapIcon,
   NotebookPen,
@@ -35,6 +34,7 @@ import {
   Users,
   Workflow,
 } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 import type { LucideIcon } from 'lucide-react';
 
 import { adminLogout, fetchAdminCro, fetchAdminMetrics, fetchAdminNotifications, fetchAdminOverview, fetchAdminWatchdog } from '@/lib/admin/client';
@@ -1192,7 +1192,7 @@ function DesktopSidebar({
           className="mt-1 flex w-full items-center gap-2.5 rounded-control px-3 py-2 text-left text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-60"
         >
           {loggingOut ? (
-            <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+            <ThinkingOrb state="working" size={20} label="Загрузка" />
           ) : (
             <LogOut size={15} strokeWidth={1.7} aria-hidden="true" />
           )}

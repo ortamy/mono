@@ -6,11 +6,11 @@ import {
   CircleDollarSign,
   FileText,
   Info,
-  Loader2,
   Receipt,
   RefreshCw,
   ShieldCheck,
 } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import type { AdminFinopsData } from '@/lib/finops/api-types';
 import { FINOPS_BLOAT_MIN_SAMPLE } from '@/lib/finops/derive';
@@ -219,7 +219,7 @@ export default function FinopsPanel({ active }: { active: boolean }) {
           className={SECONDARY_BUTTON_CLASS}
         >
           {loading ? (
-            <Loader2 size={13} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+            <ThinkingOrb state="working" size={20} label="Загрузка" />
           ) : (
             <RefreshCw size={13} strokeWidth={1.8} aria-hidden="true" />
           )}
@@ -529,7 +529,7 @@ export default function FinopsPanel({ active }: { active: boolean }) {
                       className={PRIMARY_BUTTON_CLASS}
                     >
                       {busy === 'approve' ? (
-                        <Loader2 size={13} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+                        <ThinkingOrb state="working" size={20} label="Загрузка" />
                       ) : null}
                       {busy === 'approve' ? copy.report.approving : copy.report.approve}
                     </button>
@@ -550,7 +550,7 @@ export default function FinopsPanel({ active }: { active: boolean }) {
                     className={SECONDARY_BUTTON_CLASS}
                   >
                     {busy === 'generate' ? (
-                      <Loader2 size={13} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+                      <ThinkingOrb state="working" size={20} label="Загрузка" />
                     ) : (
                       <FileText size={13} strokeWidth={1.8} aria-hidden="true" />
                     )}

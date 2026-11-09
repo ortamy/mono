@@ -81,8 +81,8 @@ try {
   );
   check('stage status is announced politely', modal.includes('aria-live="polite"'));
   check(
-    'stage icons come from lucide-react only',
-    ['Loader2', 'CheckCircle2', 'Clock', 'X'].every((icon) => modal.includes(icon)) &&
+    'stage icons use ThinkingOrb and lucide-react',
+    ['ThinkingOrb', 'CheckCircle2', 'Clock', 'X'].every((icon) => modal.includes(icon)) &&
       modal.includes("from 'lucide-react'"),
   );
   check('stage labels come from the dictionary', modal.includes('copy.stages.map'));

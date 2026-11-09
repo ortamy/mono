@@ -7,12 +7,12 @@ import {
   Briefcase,
   CalendarClock,
   CircleAlert,
-  Loader2,
   Plus,
   RefreshCcw,
   RefreshCw,
   X,
 } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import {
   createAdminProject,
@@ -328,12 +328,11 @@ export default function CrmPanel({ view, active }: { view: CrmView; active: bool
             disabled={refreshing || loading}
             className={OUTLINE_BUTTON_CLASS}
           >
-            <RefreshCw
-              size={12}
-              strokeWidth={1.8}
-              aria-hidden="true"
-              className={refreshing ? 'animate-spin' : undefined}
-            />
+            {refreshing ? (
+              <ThinkingOrb state="working" size={20} label="Загрузка" decorative />
+            ) : (
+              <RefreshCw size={12} strokeWidth={1.8} aria-hidden="true" />
+            )}
             {t.common.refresh}
           </button>
 
@@ -378,7 +377,7 @@ export default function CrmPanel({ view, active }: { view: CrmView; active: bool
       {view === 'projects' ? (
         loading ? (
           <div className="mt-4 flex items-center justify-center gap-2 rounded-agentos border border-agentos-line bg-agentos-card px-4 py-16 text-[12.5px] text-agentos-muted">
-            <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+            <ThinkingOrb state="working" size={20} label="Загрузка" />
             {projectsCopy.loading}
           </div>
         ) : projects.length === 0 ? (
@@ -497,7 +496,7 @@ export default function CrmPanel({ view, active }: { view: CrmView; active: bool
         <Card className="mt-4 overflow-hidden">
           {loading ? (
             <div className="flex items-center justify-center gap-2 px-4 py-16 text-[12.5px] text-agentos-muted">
-              <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+              <ThinkingOrb state="working" size={20} label="Загрузка" />
               {retainersCopy.loading}
             </div>
           ) : retainers.length === 0 ? (
@@ -590,7 +589,7 @@ export default function CrmPanel({ view, active }: { view: CrmView; active: bool
                             className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
                           >
                             {busyId === row.id ? (
-                              <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+                              <ThinkingOrb state="working" size={20} label="Загрузка" />
                             ) : (
                               <CalendarClock size={12} strokeWidth={1.8} aria-hidden="true" />
                             )}
@@ -851,7 +850,7 @@ function ProjectDialog({ onCreated }: { onCreated: (project: Project) => void })
             <button type="submit" disabled={submitting} className={PRIMARY_BUTTON_CLASS}>
               {submitting ? (
                 <>
-                  <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+                  <ThinkingOrb state="working" size={20} label="Загрузка" />
                   {copy.submitting}
                 </>
               ) : (
@@ -1025,7 +1024,7 @@ function RetainerDialog({ project, onCreated }: { project: Project; onCreated: (
             <button type="submit" disabled={submitting} className={PRIMARY_BUTTON_CLASS}>
               {submitting ? (
                 <>
-                  <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+                  <ThinkingOrb state="working" size={20} label="Загрузка" />
                   {copy.submitting}
                 </>
               ) : (

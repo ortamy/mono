@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Activity, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import { cn } from '@/lib/utils';
 
@@ -231,7 +232,11 @@ export default function ObservabilityTimeline() {
             disabled={loading}
             className="inline-flex h-8 items-center gap-1.5 rounded-control border border-agentos-line px-2.5 text-[11.5px] text-agentos-muted transition-colors hover:text-agentos-ink disabled:opacity-50"
           >
-            <RefreshCw size={13} className={cn(loading && 'animate-spin')} aria-hidden="true" />
+            {loading ? (
+              <ThinkingOrb state="working" size={20} label="Загрузка" decorative />
+            ) : (
+              <RefreshCw size={13} aria-hidden="true" />
+            )}
             Обновить
           </button>
         </div>

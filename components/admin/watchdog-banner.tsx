@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowRight, CheckCircle2, CircleAlert, Gauge, Loader2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2, CircleAlert, Gauge } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import type { WatchdogItem, WatchdogStatus } from '@/lib/admin/watchdog';
 import { cn } from '@/lib/utils';
@@ -121,7 +122,7 @@ export function WatchdogBanner({
         className="mt-4 flex items-center gap-2 rounded-agentos border border-agentos-line bg-agentos-card px-4 py-3 text-[11.5px] text-agentos-subtle"
       >
         {loading ? (
-          <Loader2 size={14} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+          <ThinkingOrb state="working" size={20} label="Загрузка" />
         ) : (
           <CircleAlert size={14} strokeWidth={1.8} aria-hidden="true" />
         )}

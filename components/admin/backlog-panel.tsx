@@ -10,6 +10,7 @@ import {
   SearchX,
   X,
 } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { fetchAdminBacklog } from '@/lib/admin/client';
@@ -324,12 +325,11 @@ export default function BacklogPanel({ active }: { active: boolean }) {
             disabled={refreshing || loading}
             className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-meta font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
           >
-            <RefreshCw
-              size={13}
-              strokeWidth={1.8}
-              aria-hidden="true"
-              className={cn(refreshing && 'animate-spin')}
-            />
+            {refreshing ? (
+              <ThinkingOrb state="working" size={20} label="Загрузка" decorative />
+            ) : (
+              <RefreshCw size={13} strokeWidth={1.8} aria-hidden="true" />
+            )}
             {t.common.refresh}
           </button>
         </div>

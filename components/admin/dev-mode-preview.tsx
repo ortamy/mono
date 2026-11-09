@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { Loader2, RotateCw } from 'lucide-react';
+import { RotateCw } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import {
   DEV_MODE_PREVIEW_PATHS,
@@ -216,7 +217,7 @@ export default function DevModePreview({ focus, className }: DevModePreviewProps
             aria-live="polite"
             className="absolute inset-0 z-10 flex items-center justify-center gap-2 text-[12px] text-agentos-muted"
           >
-            <Loader2 size={14} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+            <ThinkingOrb state="working" size={20} label="Загрузка" />
             {copy.loading}
           </p>
         )}

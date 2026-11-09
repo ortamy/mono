@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Check, Circle, Loader2, Pause, Play, Square, Sparkles, X } from 'lucide-react';
+import { Check, Circle, Pause, Play, Square, Sparkles, X } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import type {
   DevConnection,
@@ -54,7 +55,7 @@ export interface DevModeStreamModalProps {
 
 function StepStateIcon({ state }: { state: DevStepSnapshot['state'] }) {
   if (state === 'running') {
-    return <Loader2 size={15} strokeWidth={2} className={cn(STEP_ICON, 'animate-spin text-agentos-ink')} aria-hidden="true" />;
+    return <ThinkingOrb state="working" size={20} label="Загрузка" />;
   }
   if (state === 'done') {
     return <Check size={15} strokeWidth={2} className={cn(STEP_ICON, 'text-agentos-upText')} aria-hidden="true" />;
@@ -89,7 +90,7 @@ export default function DevModeStreamModal({
   const controlState = control?.state ?? 'IDLE';
   const transportBusy = transportPending || controlState === 'PAUSING';
   const canStop = controlState === 'RUNNING' || controlState === 'PAUSING' || controlState === 'PAUSED';
-  const TransportIcon = transportBusy ? Loader2 : controlState === 'RUNNING' ? Pause : Play;
+  const TransportIcon = controlState === 'RUNNING' ? Pause : Play;
   const transportLabel = transportBusy
     ? copy.transport.pausing
     : controlState === 'RUNNING'
@@ -148,12 +149,15 @@ export default function DevModeStreamModal({
             title={transportError || transportLabel}
             className="flex h-7 w-7 items-center justify-center rounded-control border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-60"
           >
-            <TransportIcon
-              size={13}
-              strokeWidth={1.8}
-              aria-hidden="true"
-              className={transportBusy ? 'animate-spin' : undefined}
-            />
+            {transportBusy ? (
+              <ThinkingOrb state="working" size={20} label="Загрузка" decorative />
+            ) : (
+              <TransportIcon
+                size={13}
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+            )}
           </button>
           <button
             type="button"

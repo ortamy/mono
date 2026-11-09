@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import { useAdminI18n } from '@/components/admin/i18n';
+import { ThinkingOrb } from '@/components/admin/ThinkingOrb';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -133,7 +134,12 @@ export default function OutreachCopywriterPage() {
               className="w-full justify-end"
             >
               {submitting ? (
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                <>
+                  <span role="status" aria-live="polite" className="sr-only">
+                    Генерация письма…
+                  </span>
+                  <ThinkingOrb state="working" size={20} label="Генерация письма" decorative />
+                </>
               ) : (
                 t.agents.generateEmail.generate
               )}

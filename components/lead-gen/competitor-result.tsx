@@ -22,10 +22,10 @@ import {
   ArrowRight,
   Check,
   ChevronRight,
-  Loader2,
   RefreshCw,
   Globe,
 } from 'lucide-react';
+import { ThinkingOrb } from '../admin/ThinkingOrb';
 
 import {
   AUDIT_CHECK_META,
@@ -89,12 +89,7 @@ function LoadingBody({ copy }: { copy: CompetitorUpsellCopy }) {
 
   return (
     <div role="status" aria-live="polite" className="mx-auto flex w-full max-w-[460px] flex-col items-center py-4 text-center">
-      <Loader2
-        size={24}
-        strokeWidth={1.8}
-        className="animate-spin text-agentos-ink motion-reduce:animate-none"
-        aria-hidden="true"
-      />
+      <ThinkingOrb state="working" size={20} label="Загрузка" />
       <p className="mt-4 text-ui font-medium text-agentos-ink">{copy.loadingTitle}</p>
 
       <ol className="mt-5 w-full space-y-2 text-left">

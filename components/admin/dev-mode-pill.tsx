@@ -7,7 +7,6 @@ import {
   Bot,
   Database,
   DollarSign,
-  Loader2,
   Monitor,
   Pause,
   Play,
@@ -15,6 +14,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import type {
   DevConnection,
@@ -145,7 +145,7 @@ export default function DevModePill({
 
   const controlState = control?.state ?? 'IDLE';
   const transportBusy = transportPending || controlState === 'PAUSING';
-  const transportIcon = transportBusy ? Loader2 : controlState === 'RUNNING' ? Pause : Play;
+  const transportIcon = controlState === 'RUNNING' ? Pause : Play;
   const transportLabel = transportBusy
     ? copy.transport.pausing
     : controlState === 'RUNNING'
@@ -299,12 +299,15 @@ export default function DevModePill({
               aria-busy={transportBusy}
               className={cn(ICON_BUTTON, 'border-l border-agentos-islandLine')}
             >
-              <TransportIcon
-                size={14}
-                strokeWidth={1.8}
-                aria-hidden="true"
-                className={transportBusy ? 'animate-spin' : undefined}
-              />
+              {transportBusy ? (
+                <ThinkingOrb state="working" size={20} label="Загрузка" decorative />
+              ) : (
+                <TransportIcon
+                  size={14}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+              )}
             </button>
 
             {/* Отключение режима — с подтверждением. */}

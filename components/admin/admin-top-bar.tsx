@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { Loader2, BookOpen, LogOut, Settings as SettingsIcon, ShieldCheck } from 'lucide-react';
+import { BookOpen, LogOut, Settings as SettingsIcon, ShieldCheck } from 'lucide-react';
+import { ThinkingOrb } from './ThinkingOrb';
 
 import { LanguageToggle } from '@/components/i18n/language-toggle';
 import { cn } from '@/lib/utils';
@@ -121,7 +122,7 @@ export function AdminTopBar({
             className={cn(iconButton, 'lg:hidden')}
           >
             {loggingOut ? (
-              <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+              <ThinkingOrb state="working" size={20} label="Загрузка" />
             ) : (
               <LogOut size={15} strokeWidth={1.7} aria-hidden="true" />
             )}
