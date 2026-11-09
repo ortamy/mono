@@ -107,7 +107,7 @@ check(
 const schedule = readBlogSchedule(NOW);
 check(
   'schedule splits upcoming and past',
-  schedule.upcoming.length === 15 && schedule.past.length === 3,
+  schedule.upcoming.length === 20 && schedule.past.length === 3,
   `upcoming=${schedule.upcoming.length} past=${schedule.past.length}`,
 );
 check(
@@ -129,7 +129,7 @@ check(
 );
 check(
   'schedule block counts and lists scheduled posts',
-  block.includes('Scheduled for the future (hidden from the site until their date): 15') &&
+  block.includes('Scheduled for the future (hidden from the site until their date): 20') &&
     block.includes(`- 2026-11-03 | ${plannedSlug} |`),
   block.slice(0, 400),
 );

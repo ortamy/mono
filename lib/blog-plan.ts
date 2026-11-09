@@ -183,6 +183,64 @@ const FACT_OUR_PRICING: BlogPlanFact = {
 };
 
 /* -------------------------------------------------------------------------- */
+/* Факт-пак кластера AEO                                                      */
+/* -------------------------------------------------------------------------- */
+
+/** Рубрика AEO-сканера: 24 проверки в 7 категориях, балл 0–100. */
+const FACT_AEO_SCAN: BlogPlanFact = {
+  claim:
+    'Бесплатный AEO-сканер проверяет 24 параметра в 7 категориях за 10 секунд: балл 0–100, три главные проблемы и отчёт по e-mail, без регистрации.',
+  source: 'mono., AEO-сканер и публичная витрина /ai-search',
+  url: '/ai-search',
+  year: '2026',
+  kind: 'official',
+  note: 'Внутренний факт: лимиты и формулировки совпадают с data/lead-gen.ts.',
+};
+
+/** Веса категорий из рубрики — суммарно 100. */
+const FACT_AEO_WEIGHTS: BlogPlanFact = {
+  claim:
+    'Веса категорий AEO-оценки: discovery 18, structure 20, schema 18, meta 14, trust 14, llms 8, technical 8 — в сумме 100 баллов.',
+  source: 'mono., открытая рубрика lib/aeo-audit/rubric.ts',
+  url: '/ai-search',
+  year: '2026',
+  kind: 'official',
+  note: 'Внутренний факт: числа совпадают с RUBRIC и CATEGORY_WEIGHTS в коде.',
+};
+
+/** Доступ для AI-краулеров — отдельная проверка с весом 9. */
+const FACT_AEO_CRAWLERS: BlogPlanFact = {
+  claim: 'Проверка robots_ai_access весит 9 баллов и проверяет доступ для 6 AI-краулеров.',
+  source: 'mono., рубрика AEO-сканера lib/aeo-audit/rubric.ts',
+  url: '/ai-search',
+  year: '2026',
+  kind: 'official',
+  note: 'Внутренний факт: проверка robots_ai_access и список краулеров в коде.',
+};
+
+/** llms.txt — проверка с весом 8 из 100. */
+const FACT_AEO_LLMS: BlogPlanFact = {
+  claim:
+    'Проверка llms_txt весит 8 баллов из 100: файл короче 50 символов получает половину баллов, отсутствие файла — ноль.',
+  source: 'mono., рубрика AEO-сканера lib/aeo-audit/rubric.ts',
+  url: '/ai-search',
+  year: '2026',
+  kind: 'official',
+  note: 'Внутренний факт: порог 50 символов и вес 8 заданы в коде.',
+};
+
+/** Подписки: Agent OS и AEO-агент. */
+const FACT_AEO_PRICING: BlogPlanFact = {
+  claim:
+    'Agent OS — $29/мес: кабинет, 1000 кредитов и доступ к агентам. AEO-агент — $49/мес: вносит правки на сайте и следит за видимостью 24/7.',
+  source: 'mono., data/lead-gen.ts и /ai-search',
+  url: '/ai-search',
+  year: '2026',
+  kind: 'official',
+  note: 'Внутренний факт: цены совпадают с витриной и FAQ на /ai-search.',
+};
+
+/* -------------------------------------------------------------------------- */
 /* Новые статьи: RU                                                           */
 /* -------------------------------------------------------------------------- */
 
@@ -710,9 +768,227 @@ const UPGRADES: BlogPlanEntry[] = [
 ];
 
 /* -------------------------------------------------------------------------- */
+/* Кластер AEO: скан и AEO-агент                                              */
+/* -------------------------------------------------------------------------- */
 
 /**
- * Полный план: 10 новых статей (6 RU + 4 EN) + 4 апгрейда существующих.
+ * Пять статей, которые продают бесплатный AEO-скан и подписку на AEO-агента.
+ *
+ * Тексты написаны вручную и живут в `content/blog/*.mdx` — поэтому slug'и
+ * перечислены и здесь (план, перелинковка, проверки), и в BLOG_PUBLISHED_SLUGS
+ * ниже. Генератор их не трогает: `kind: 'new'` остаётся ради валидации
+ * заголовка, ключа и H2, но BLOG_PLAN_NEW их отфильтровывает.
+ */
+const AEO_NEW: BlogPlanEntry[] = [
+  {
+    slug: 'kak-popast-v-otvety-chatgpt',
+    lang: 'ru',
+    niche: 'cross',
+    kind: 'new',
+    title: 'Как попасть в ответы ChatGPT и Google AI Overviews',
+    keyword: 'как попасть в ответы chatgpt',
+    secondaryKeywords: ['ответы chatgpt', 'ai overviews', 'видимость сайта в chatgpt', 'aeo продвижение'],
+    intent: 'learn',
+    pain:
+      'Владелец бизнеса видит, что ChatGPT называет конкурентов, но не его клинику или отель, и не понимает, от чего это зависит.',
+    angle:
+      'Показать путь до попадания в ответ: доступ для AI-ботов, понятный текст и структура, разметка сущностей, факты и контакты — с проверкой шансов за 10 секунд.',
+    outline: [
+      'Как попасть в ответы ChatGPT и что для этого проверить',
+      'Почему ответ модели не равен ссылке в выдаче',
+      'Что модели нужно прочитать и понять на странице',
+      'Проверка за 10 секунд',
+      'Порядок правок',
+      'Что не работает и почему',
+      'Что делать дальше',
+      'Проверьте сайт бесплатно',
+    ],
+    facts: [FACT_AEO_SCAN, FACT_AEO_WEIGHTS, FACT_AEO_CRAWLERS],
+    caseNote:
+      'Бесплатный скан /ai-search/: 24 проверки, 7 категорий, балл 0–100 и три главные проблемы.',
+    demoUrl: '/ai-search/',
+    internalLinks: [
+      { anchor: 'что такое AEO', slug: 'chto-takoe-aeo' },
+      { anchor: 'почему ИИ не видит сайт', slug: 'pochemu-ii-ne-vidit-sajt' },
+      { anchor: 'llms.txt для сайта', slug: 'llms-txt-dlya-sajta' },
+      { anchor: 'как выбрать AI-чат', slug: 'kak-vybrat-ai-chat' },
+    ],
+    cta: { label: 'Проверить сайт', href: '/ai-search/' },
+    metaTitle: 'Как попасть в ответы ChatGPT и AI Overviews',
+    metaDescription:
+      'Что модели читают на странице сайта, как за 10 секунд проверить свои шансы и в каком порядке исправлять ошибки. Разбор на 24 проверках AEO-сканера mono.',
+    wordTarget: [1000, 1500],
+  },
+  {
+    slug: 'chto-takoe-aeo',
+    lang: 'ru',
+    niche: 'cross',
+    kind: 'new',
+    title: 'Что такое AEO и почему ChatGPT не называет ваш бизнес',
+    keyword: 'что такое aeo',
+    secondaryKeywords: [
+      'aeo продвижение',
+      'answer engine optimization',
+      'видимость в нейросетях',
+      'aeo оптимизация',
+    ],
+    intent: 'learn',
+    pain:
+      'Владелец слышал «AEO», но не понимает, чем это отличается от SEO и за что платить подрядчику.',
+    angle:
+      'Определить AEO через рубрику продукта: 24 проверки, 7 категорий, балл 0–100 — и показать, что именно модель читает на сайте.',
+    outline: [
+      'Что такое AEO и чем оно отличается от SEO',
+      'Семь категорий и 24 проверки AEO-сканера',
+      'Что модель читает на вашем сайте',
+      'Как выглядит балл 0–100',
+      'Три главные проблемы и что они значат',
+      'Чем AEO отличается от разовых аудитов и агентств',
+      'Проверьте сайт бесплатно',
+    ],
+    facts: [FACT_AEO_WEIGHTS, FACT_AEO_SCAN, FACT_AEO_CRAWLERS],
+    caseNote:
+      'Бесплатный скан /ai-search/: те же 24 проверки, что превращает термин в собственный балл.',
+    demoUrl: '/ai-search/',
+    internalLinks: [
+      { anchor: 'как попасть в ответы ChatGPT', slug: 'kak-popast-v-otvety-chatgpt' },
+      { anchor: 'почему ИИ не видит сайт', slug: 'pochemu-ii-ne-vidit-sajt' },
+      { anchor: 'llms.txt для сайта', slug: 'llms-txt-dlya-sajta' },
+      { anchor: 'сколько стоит AEO-продвижение', slug: 'skolko-stoit-aeo-prodvizhenie' },
+    ],
+    cta: { label: 'Проверить сайт', href: '/ai-search/' },
+    metaTitle: 'Что такое AEO и зачем бизнесу видимость в ChatGPT',
+    metaDescription:
+      'AEO без мифов: чем оно отличается от SEO, что входит в 24 проверки, как читается балл 0–100 и какие три проблемы чинить первыми на сайте клиники или отеля.',
+    wordTarget: [1000, 1500],
+  },
+  {
+    slug: 'llms-txt-dlya-sajta',
+    lang: 'ru',
+    niche: 'cross',
+    kind: 'new',
+    title: 'Зачем сайту llms.txt и что в нём писать',
+    keyword: 'зачем сайту llms txt',
+    secondaryKeywords: ['llms.txt для сайта', 'llms.txt пример', 'карта сайта для нейросетей', 'llms txt'],
+    intent: 'solve',
+    pain:
+      'Модель не знает, какие услуги есть у бизнеса и чем он отличается, и не находит файл, где это описано.',
+    angle:
+      'Показать llms.txt как карту услуг: структура файла, пример для клиники и отеля, отличие от sitemap и robots.txt и проверка, что AI файл прочитал.',
+    outline: [
+      'Зачем сайту llms.txt',
+      'Чем llms.txt отличается от sitemap и robots.txt',
+      'Структура файла',
+      'Пример llms.txt для клиники и отеля',
+      'Где размещать файл',
+      'Как проверить, что нейросеть прочитала llms.txt',
+      'Файл не заменяет правки на страницах',
+      'Проверьте сайт бесплатно',
+    ],
+    facts: [FACT_AEO_LLMS, FACT_AEO_WEIGHTS, FACT_AEO_SCAN],
+    caseNote:
+      'Скан /ai-search/ показывает отдельный балл по llms_txt: 8 из 100 и нулевую проверку без файла.',
+    demoUrl: '/ai-search/',
+    internalLinks: [
+      { anchor: 'что такое AEO', slug: 'chto-takoe-aeo' },
+      { anchor: 'как попасть в ответы ChatGPT', slug: 'kak-popast-v-otvety-chatgpt' },
+      { anchor: 'почему ИИ не видит сайт', slug: 'pochemu-ii-ne-vidit-sajt' },
+      { anchor: 'сколько стоит сайт в Тбилиси', slug: 'how-much-does-website-cost-tbilisi' },
+    ],
+    cta: { label: 'Проверить сайт', href: '/ai-search/' },
+    metaTitle: 'Зачем сайту llms.txt и как его составить',
+    metaDescription:
+      'llms.txt как карта услуг для нейросетей: структура файла, пример для клиники и отеля, отличие от sitemap и robots.txt, проверка, что AI его прочитал.',
+    wordTarget: [1000, 1500],
+  },
+  {
+    slug: 'pochemu-ii-ne-vidit-sajt',
+    lang: 'ru',
+    niche: 'cross',
+    kind: 'new',
+    title: 'Почему ИИ не видит ваш сайт и что исправлять первым',
+    keyword: 'почему ии не видит сайт',
+    secondaryKeywords: ['chatgpt не видит сайт', 'ai краулеры', 'закрыт для ai', 'aeo аудит'],
+    intent: 'solve',
+    pain:
+      'Клиент спрашивает в ChatGPT, а модели не знают о бизнесе; владелец не понимает, дело в контенте или в доступе.',
+    angle:
+      'Три причины по частоте — закрытый доступ, контент только после JS, невнятная структура — с проверкой и порядком правок.',
+    outline: [
+      'Почему ИИ не видит ваш сайт: три причины',
+      'Причина первая: доступ для AI-ботов закрыт',
+      'Причина вторая: контент виден только после JavaScript',
+      'Причина третья: страница не объясняет, что вы продаёте',
+      'Как найти свою причину за один скан',
+      'Три правки, которые дают больше всего',
+      'Что делать, если правок много',
+      'Поручить правки AEO-агенту',
+    ],
+    facts: [FACT_AEO_CRAWLERS, FACT_AEO_SCAN, FACT_AEO_PRICING],
+    caseNote:
+      'Скан /ai-search/ отдельно показывает доступ для 6 AI-краулеров и контент, видимый только после JS.',
+    demoUrl: '/agents/aeo-auditor/',
+    internalLinks: [
+      { anchor: 'как попасть в ответы ChatGPT', slug: 'kak-popast-v-otvety-chatgpt' },
+      { anchor: 'llms.txt для сайта', slug: 'llms-txt-dlya-sajta' },
+      { anchor: 'сколько стоит AEO-продвижение', slug: 'skolko-stoit-aeo-prodvizhenie' },
+      { anchor: 'куда утекают заявки клиники', slug: 'klinika-teryayet-zayavki' },
+    ],
+    cta: { label: 'Купить AEO-агента', href: '/agents/aeo-auditor/' },
+    metaTitle: 'Почему ИИ не видит ваш сайт и что исправлять',
+    metaDescription:
+      'Три причины, по которым модели не читают сайт: закрытые AI-боты, JS-only контент и невнятная структура. Как найти свою причину и что править первым.',
+    wordTarget: [1000, 1500],
+  },
+  {
+    slug: 'skolko-stoit-aeo-prodvizhenie',
+    lang: 'ru',
+    niche: 'cross',
+    kind: 'new',
+    title: 'Сколько стоит AEO-продвижение и что входит в цену',
+    keyword: 'сколько стоит aeo продвижение',
+    secondaryKeywords: ['aeo цена', 'aeo агентство', 'стоимость aeo', 'aeo агент'],
+    intent: 'buy',
+    pain:
+      'Владелец сравнивает счета агентств и подписки и не видит, за что именно платит и что останется через год.',
+    angle:
+      'Разложить цену по моделям — разовый аудит, агентство, подписка — показать $29 за Agent OS и $49 за AEO-агента и расчёт на 12 месяцев.',
+    outline: [
+      'Сколько стоит AEO-продвижение и из чего складывается цена',
+      'Разовый аудит против подписки',
+      'Что входит в Agent OS за $29 в месяц',
+      'Что входит в AEO-агента за $49 в месяц',
+      'Сравнение: агентство, консультант, подписка',
+      'Расчёт на 12 месяцев',
+      'Как проверить решение до оплаты',
+      'Купить AEO-агента',
+    ],
+    facts: [FACT_AEO_PRICING, FACT_AEO_SCAN, FACT_AEO_WEIGHTS],
+    caseNote:
+      'Две подписки вместо счёта агентства: Agent OS $29/мес и AEO-агент $49/мес; бесплатный скан до оплаты.',
+    demoUrl: '/agents/aeo-auditor/',
+    internalLinks: [
+      { anchor: 'что такое AEO', slug: 'chto-takoe-aeo' },
+      { anchor: 'как попасть в ответы ChatGPT', slug: 'kak-popast-v-otvety-chatgpt' },
+      { anchor: 'почему ИИ не видит сайт', slug: 'pochemu-ii-ne-vidit-sajt' },
+      { anchor: 'сколько стоит AI-консьерж', slug: 'ai-concierge-price-georgia' },
+    ],
+    cta: { label: 'Купить AEO-агента', href: '/agents/aeo-auditor/' },
+    metaTitle: 'Сколько стоит AEO-продвижение в 2026',
+    metaDescription:
+      'Цена AEO без диапазона «от 1000»: разовый аудит против подписки, что входит в Agent OS за $29 и в AEO-агента за $49, расчёт на год и проверка до оплаты.',
+    wordTarget: [1000, 1500],
+  },
+];
+
+/** Slug'и AEO-кластера: статьи написаны вручную и живут в `content/blog`. */
+export const BLOG_AEO_SLUGS: string[] = AEO_NEW.map((entry) => entry.slug);
+
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Полный план: 10 новых статей (6 RU + 4 EN), 5 статей AEO-кластера и
+ * 4 апгрейда существующих.
  *
  * Три EN-темы (общая цена, AI receptionist vs answering service, guardrails)
  * уже опубликованы параллельной сессией и в план не входят — они перечислены
@@ -720,9 +996,9 @@ const UPGRADES: BlogPlanEntry[] = [
  * RU: цель по общему числу статей достигнута за счёт уже вышедших материалов.
  *
  * Порядок внутри массива — рекомендуемый порядок генерации: сначала RU,
- * затем EN, апгрейды последними.
+ * затем EN, апгрейды, кластер AEO последним (он уже написан вручную).
  */
-export const BLOG_PLAN: BlogPlanEntry[] = [...RU_NEW, ...EN_NEW, ...UPGRADES];
+export const BLOG_PLAN: BlogPlanEntry[] = [...RU_NEW, ...EN_NEW, ...UPGRADES, ...AEO_NEW];
 
 /** Опубликованные статьи, на которые ссылаются новые материалы. */
 export const BLOG_PUBLISHED_SLUGS: string[] = [
@@ -733,10 +1009,19 @@ export const BLOG_PUBLISHED_SLUGS: string[] = [
   'ai-concierge-cost-2026',
   'ai-receptionist-vs-answering-service',
   'ai-concierge-guardrails-clinics-hotels',
+  // Кластер AEO: написан вручную, опубликован из content/blog/*.mdx.
+  ...BLOG_AEO_SLUGS,
 ];
 
-/** Новые статьи, которые нужно сгенерировать в этой итерации. */
-export const BLOG_PLAN_NEW: BlogPlanEntry[] = BLOG_PLAN.filter((entry) => entry.kind === 'new');
+/**
+ * Новые статьи, которые нужно сгенерировать в этой итерации.
+ *
+ * Кластер AEO исключён: статьи уже написаны и лежат в content/blog, генератор
+ * не должен создавать им дубли в Supabase.
+ */
+export const BLOG_PLAN_NEW: BlogPlanEntry[] = BLOG_PLAN.filter(
+  (entry) => entry.kind === 'new' && !BLOG_PUBLISHED_SLUGS.includes(entry.slug),
+);
 
 /** Существующие статьи, которые нужно усилить. */
 export const BLOG_PLAN_UPGRADES: BlogPlanEntry[] = BLOG_PLAN.filter((entry) => entry.kind === 'upgrade');

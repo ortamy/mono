@@ -23,12 +23,13 @@ const { getBlogSchedule } = await import('../lib/admin/content-calendar.ts');
 const NOW = new Date('2026-11-01T00:00:00Z');
 
 /* ---------------------------------------------------------------------------
- * 1. Реальный content/blog: 3 вышедших статьи и 15 запланированных.
+ * 1. Реальный content/blog: 3 вышедших статьи и 20 запланированных
+ *    (15 EN из старого плана + 5 RU из AEO-кластера).
  * ------------------------------------------------------------------------- */
 
 const real = getBlogSchedule(NOW);
 check('real posts split into published and scheduled', real.published.length === 3, String(real.published.length));
-check('real schedule has all future posts', real.scheduled.length === 15, String(real.scheduled.length));
+check('real schedule has all future posts', real.scheduled.length === 20, String(real.scheduled.length));
 check(
   'scheduled starts with the nearest date',
   real.scheduled[0]?.date === '2026-11-03' && real.scheduled[0]?.slug === '14-day-ai-integration-roadmap',
@@ -44,7 +45,12 @@ check(
   real.published.every((post) => new Date(post.date) <= NOW),
 );
 check('every entry keeps title, slug, date and status', real.scheduled.every((post) => Boolean(post.title && post.slug && post.date && post.status)));
-check('lang comes from frontmatter', real.published.some((post) => post.lang === 'ru') && real.scheduled.every((post) => post.lang === 'en'));
+check(
+  'lang comes from frontmatter',
+  real.published.some((post) => post.lang === 'ru') &&
+    real.scheduled.find((post) => post.slug === 'chto-takoe-aeo')?.lang === 'ru' &&
+    real.scheduled.find((post) => post.slug === '14-day-ai-integration-roadmap')?.lang === 'en',
+);
 
 /* ---------------------------------------------------------------------------
  * 2. Фикстура: даты, сортировки, отсев черновика/архива/битого frontmatter.

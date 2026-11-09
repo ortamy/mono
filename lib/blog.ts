@@ -100,13 +100,22 @@ function readPostFile(filePath: string, includeAll = false): BlogPost | null {
   if (!fs.existsSync(filePath)) return null;
   const raw = fs.readFileSync(filePath, 'utf8');
   const { data, content } = matter(raw);
-  const frontmatter = data as BlogFrontmatter & { lang?: string };
+  // seo_title/seo_description в файле необязательны: без них страница берёт
+  // title/description. Раньше поля жили только в Supabase, и MDX-статья
+  // не могла задать <title> короче 60 символов.
+  const frontmatter = data as BlogFrontmatter & {
+    lang?: string;
+    seo_title?: string;
+    seo_description?: string;
+  };
   if (!frontmatter || !frontmatter.title) return null;
   if (!includeAll && (frontmatter.status === 'archived' || frontmatter.status === 'draft')) return null;
   const slug = path.basename(filePath).replace(/\.mdx?$/, '');
   return {
     ...frontmatter,
     slug,
+    seo_title: frontmatter.seo_title ?? null,
+    seo_description: frontmatter.seo_description ?? null,
     content,
     readingTime: parseReadingTime(content),
     // Язык берём из frontmatter: `lang: "en"` публикует файл в /en/blog,

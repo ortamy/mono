@@ -78,8 +78,18 @@ for (const entry of BLOG_PLAN) {
   if (entry.demoUrl) {
     // Роутинг-рефакторинг перевёл кейсы на /ai-agents/work/; старый /agents/work/
     // остаётся 301-редиректом, поэтому в плане допустим только новый адрес.
-    const allowed = entry.demoUrl.startsWith('/demo/') || entry.demoUrl.startsWith('/ai-agents/work/');
-    if (!allowed) fail(`${where}: demoUrl должен вести на /demo/ или /ai-agents/work/, а не ${entry.demoUrl}`);
+    // AEO-кластеру «демо» заменяет живой скан и карточка агента — это те же
+    // точки входа, куда ведёт CTA статьи.
+    const allowed =
+      entry.demoUrl.startsWith('/demo/') ||
+      entry.demoUrl.startsWith('/ai-agents/work/') ||
+      entry.demoUrl.startsWith('/ai-search/') ||
+      entry.demoUrl.startsWith('/agents/aeo-auditor/');
+    if (!allowed) {
+      fail(
+        `${where}: demoUrl должен вести на /demo/, /ai-agents/work/, /ai-search/ или /agents/aeo-auditor/, а не ${entry.demoUrl}`,
+      );
+    }
   }
 
   if (entry.kind === 'new' && !entry.demoUrl) fail(`${where}: у новой статьи нет демо/кейса`);

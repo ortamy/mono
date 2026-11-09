@@ -25,6 +25,10 @@ author: "mono."            # или имя автора
 - `cover` — путь к обложке.
 - `lang` — язык статьи: `ru` (по умолчанию) или `en`. Английская статья с `lang: "en"`
   публикуется в `/en/blog` и попадает в sitemap.
+- `seo_title` — заголовок для `<title>`, до 60 символов. Без поля страница берёт `title`.
+- `seo_description` — описание для meta description. Без поля страница берёт `description`.
+  Эти два поля читает `readPostFile` в `lib/blog.ts`; они же позволяют держать
+  SEO-заголовок короче H1 и не дублировать текст карточки.
 
 ## Значения status
 
@@ -56,3 +60,17 @@ sitemap и в списке похожих статей — фильтр стои
 3. Напишите текст в формате MDX (поддерживаются h2/h3, списки, код, цитаты).
 4. `npm run dev` → проверьте `/blog/<slug>` (или `/en/blog/<slug>` при `lang: "en"`).
 5. `npm run typecheck && npm run lint && npm run build`.
+
+## Кластер AEO
+
+Пять статей, которые продают бесплатный скан `/ai-search/` и AEO-агента
+`/agents/aeo-auditor/`, написаны вручную и лежат здесь же:
+`kak-popast-v-otvety-chatgpt`, `chto-takoe-aeo`, `llms-txt-dlya-sajta`,
+`pochemu-ii-ne-vidit-sajt`, `skolko-stoit-aeo-prodvizhenie`.
+
+- План, ключевые запросы и H2 этих статей продублированы в `lib/blog-plan.ts`
+  (массив `AEO_NEW`), поэтому `check-blog-plan` проверяет и их.
+- Генератор их не перезаписывает: slug'и перечислены в `BLOG_PUBLISHED_SLUGS`,
+  а `BLOG_PLAN_NEW` их отфильтровывает.
+- Контент-требования (объём, H2, ключ в H1/первом H2/первом абзаце, ссылки, CTA,
+  запрещённые клише) проверяет `tests/aeo-articles.test.mts`.
