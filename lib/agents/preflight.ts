@@ -292,10 +292,14 @@ const AEO_AUDITOR_SPEC: PreflightSpec = {
   ],
 };
 
-/** Поля «экрана подтверждения» для ролей без обязательного ввода. */
-const CONFIRM_FIELDS: readonly PreflightField[] = [
-  { id: 'note', kind: 'textarea', maxLength: 500, rows: 2 },
-];
+/**
+ * Поля «экрана подтверждения» для ролей без обязательного ввода.
+ *
+ * Намеренно пусто: заметка, которая не уходит в промпт, — обманка. Если роли
+ * понадобится вход, он описывается явной спецификацией, а не необязательным
+ * полем «для галочки».
+ */
+const CONFIRM_FIELDS: readonly PreflightField[] = [];
 
 const ROLE_SPECS: Record<string, PreflightSpec> = {
   [REVENUE_SCOUT_SLUG]: REVENUE_SCOUT_SPEC,

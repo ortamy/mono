@@ -645,20 +645,22 @@ export default function PreFlightDialog({
                 </div>
               ) : null}
 
-              <details className="group rounded-control border border-agentos-line bg-agentos-bg">
-                <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2 text-[11px] font-medium text-agentos-muted marker:content-none">
-                  <Eye size={13} strokeWidth={1.8} aria-hidden="true" />
-                  {t.agents.preflight.previewTitle}
-                </summary>
-                <div className="border-t border-agentos-line px-3 py-2">
-                  <p className="text-[10px] leading-[1.5] text-agentos-subtle">
-                    {t.agents.preflight.previewHint}
-                  </p>
-                  <pre className="mt-1.5 max-h-32 overflow-auto whitespace-pre-wrap break-words font-mono text-[10.5px] leading-[1.5] text-agentos-muted">
-                    {previewLines.length > 0 ? previewLines.join('\n') : '—'}
-                  </pre>
-                </div>
-              </details>
+              {visible.length > 0 ? (
+                <details className="group rounded-control border border-agentos-line bg-agentos-bg">
+                  <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2 text-[11px] font-medium text-agentos-muted marker:content-none">
+                    <Eye size={13} strokeWidth={1.8} aria-hidden="true" />
+                    {t.agents.preflight.previewTitle}
+                  </summary>
+                  <div className="border-t border-agentos-line px-3 py-2">
+                    <p className="text-[10px] leading-[1.5] text-agentos-subtle">
+                      {t.agents.preflight.previewHint}
+                    </p>
+                    <pre className="mt-1.5 max-h-32 overflow-auto whitespace-pre-wrap break-words font-mono text-[10.5px] leading-[1.5] text-agentos-muted">
+                      {previewLines.length > 0 ? previewLines.join('\n') : '—'}
+                    </pre>
+                  </div>
+                </details>
+              ) : null}
 
             </div>
 
