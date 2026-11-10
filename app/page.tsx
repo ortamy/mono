@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 
 import AutomationLevels from '@/components/home/automation-levels';
 import HowItWorks from '@/components/home/how-it-works';
+import RoleScenarios from '@/components/home/role-scenarios';
 import AgentSearch from '@/components/marketplace/agent-search';
 import FeaturedAgents from '@/components/marketplace/featured-agents';
 import FounderBlock from '@/components/marketing/founder-block';
@@ -33,7 +34,7 @@ import { toCatalogProductDto } from '@/lib/marketplace/dto';
 export const metadata: Metadata = buildMetadata({
   title: 'Маркетплейс AI-агентов — наймите команду для бизнеса',
   description:
-    'Готовые AI-сотрудники для продаж, поддержки и маркетинга: аудит, автоматизация, контент. Подписка Agent OS за $29/мес, агенты от $49/мес — выберите в каталоге и запустите 24/7.',
+    'Сканер находит проблему, агент её исправляет: маркетплейс AI-агентов для аудита, продаж и поддержки. Agent OS — $29/мес, агенты — от $49/мес, запуск 24/7.',
   path: '/',
   languages: { ru: '/', en: '/en', 'x-default': '/' },
 });
@@ -126,8 +127,8 @@ export default async function HomePage() {
             </h1>
 
             <p className="mt-6 max-w-[680px] text-balance text-body-lg text-agentos-muted sm:text-lead">
-              Готовые AI-сотрудники для продаж, поддержки и маркетинга. Выберите специалиста или соберите связку в
-              Agent OS.
+              Сканер находит проблему, агент её исправляет: готовые AI-сотрудники для продаж, поддержки и
+              маркетинга. Выберите специалиста или соберите связку в Agent OS.
             </p>
 
             {/* Главный элемент первого экрана: поиск с автокомплитом по
@@ -160,6 +161,11 @@ export default async function HomePage() {
             </p>
           </div>
         </section>
+
+        {/* СЦЕНАРИИ ПО РОЛЯМ — под hero: посетитель узнаёт себя в продукте
+            (маркетолог, SEO, основатель) и видит путь «находка → правка».
+            Текст без вёрстки-конструктора: табы и два предложения на роль. */}
+        <RoleScenarios lang="ru" />
 
         {/* ТОПОВЫЕ АГЕНТЫ — сразу под hero: три карточки из каталога и крупный
             переход в полный каталог. Порядок задаёт FeaturedAgents. */}

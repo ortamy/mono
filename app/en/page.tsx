@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 
 import AutomationLevels from '@/components/home/automation-levels';
 import HowItWorks from '@/components/home/how-it-works';
+import RoleScenarios from '@/components/home/role-scenarios';
 import AgentSearch from '@/components/marketplace/agent-search';
 import FeaturedAgents from '@/components/marketplace/featured-agents';
 import FounderBlock from '@/components/marketing/founder-block';
@@ -29,7 +30,7 @@ import { toCatalogProductDto } from '@/lib/marketplace/dto';
 export const metadata: Metadata = buildMetadata({
   title: 'AI agent marketplace — hire a team for your business',
   description:
-    'Ready-made AI employees for sales, support and marketing: audit, automation and content. Agent OS from $29/mo, agents from $49/mo — pick one in the catalog and launch 24/7.',
+    'The scanner finds the problem, the agent fixes it: an AI agent marketplace for audit, sales and support. Agent OS from $29/mo, agents from $49/mo, launched 24/7.',
   path: '/en',
   languages: { ru: '/', en: '/en', 'x-default': '/' },
 });
@@ -117,8 +118,8 @@ export default async function EnHomePage() {
             </h1>
 
             <p className="mt-6 max-w-[680px] text-balance text-body-lg text-agentos-muted sm:text-lead">
-              Ready-made AI employees for sales, support and marketing. Pick a specialist or assemble a bundle in Agent
-              OS.
+              The scanner finds the problem, the agent fixes it: ready-made AI employees for sales, support and
+              marketing. Pick a specialist or assemble a bundle in Agent OS.
             </p>
 
             <div className="mt-10 w-full max-w-[760px]">
@@ -148,6 +149,11 @@ export default async function EnHomePage() {
             </p>
           </div>
         </section>
+
+        {/* SCENARIOS BY ROLE — directly under the hero: the visitor recognises
+            themselves (marketer, SEO, founder) and sees the find → fix path.
+            Plain tabs with two sentences per role, no demo machinery. */}
+        <RoleScenarios lang="en" />
 
         {/* TOP AGENTS — directly under the hero, three catalog cards and the
             large catalog CTA. */}
