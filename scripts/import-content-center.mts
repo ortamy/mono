@@ -131,29 +131,44 @@ async function writeArticle(row: ContentImportRow): Promise<void> {
 
 async function writeItem(row: ContentImportRow, publishedAt: string): Promise<void> {
   const state = Date.parse(publishedAt) <= Date.now() ? 'published' : 'scheduled';
-  const { error } = await supabase.from('content_items').upsert(
-    {
-      state,
-      title: row.title,
-      slug: row.slug,
-      lang: row.lang,
-      keywords: row.keywords,
-      mode: 'review',
-      scheduled_for: publishedAt,
-      content_state: 'ready',
-      review_state: 'passed',
-      article_slug: row.slug,
-      meta: {
-        source: 'legacy-file',
-        file: row.file,
-        offSchedule: row.offSchedule,
-      },
-      created_by: 'import-content-center',
-      created_at: publishedAt,
-      updated_at: new Date().toISOString(),
+  const payload = {
+    state,
+    title: row.title,
+    slug: row.slug,
+    lang: row.lang,
+    keywords: row.keywords,
+    mode: 'review',
+    scheduled_for: publishedAt,
+    content_state: 'ready',
+    review_state: 'passed',
+    article_slug: row.slug,
+    meta: {
+      source: 'legacy-file',
+      file: row.file,
+      offSchedule: row.offSchedule,
     },
-    { onConflict: 'slug' },
-  );
+    created_by: 'import-content-center',
+    created_at: publishedAt,
+    updated_at: new Date().toISOString(),
+  };
+
+  /**
+   * `upsert({ onConflict: 'slug' })` здесь не работает: уникальность slug —
+   * частичный индекс (`where slug is not null`), а PostgREST не умеет
+   * указывать predicate в ON CONFLICT. Поэтому select → update/insert:
+   * идемпотентно и не требует менять схему.
+   */
+  const { data: existing, error: findError } = await supabase
+    .from('content_items')
+    .select('id')
+    .eq('slug', row.slug)
+    .maybeSingle();
+
+  if (findError) throw new Error(`content_items/${row.slug}: ${findError.message}`);
+
+  const { error } = existing
+    ? await supabase.from('content_items').update(payload).eq('id', String(existing.id))
+    : await supabase.from('content_items').insert(payload);
 
   if (error) throw new Error(`content_items/${row.slug}: ${error.message}`);
 }
