@@ -564,19 +564,17 @@ check(
   !footerSrc.includes("href: '/ai-agents/clinics-hotels'") &&
     !footerSrc.includes("label: 'Agentic AI'"),
 );
-// 2026-11-10: подвал — зеркало шапки, три колонки одного веса:
-// Маркетплейс · Решения · Компания. Из «Решений» ушло деление по размеру
-// бизнеса, а отдельной колонки «Платформа» и услуг студии больше нет.
+// 2026-11-10: подвал — зеркало шапки, четыре колонки одного веса:
+// Маркетплейс · Решения · Платформа · Компания. Из «Решений» ушло деление по
+// размеру бизнеса, из «Платформы» — A.R.G.U.S. и «Разработка агентов».
 check(
-  'footer columns are marketplace, solutions and company',
-  ['Маркетплейс', 'Решения', 'Компания'].every((title) => footerSrc.includes(`title: '${title}'`)) &&
-    ['Marketplace', 'Solutions', 'Company'].every((title) =>
+  'footer columns are marketplace, solutions, platform and company',
+  ['Маркетплейс', 'Решения', 'Платформа', 'Компания'].every((title) => footerSrc.includes(`title: '${title}'`)) &&
+    ['Marketplace', 'Solutions', 'Platform', 'Company'].every((title) =>
       footerSrc.includes(`title: '${title}'`),
-    ) &&
-    !footerSrc.includes("title: 'Платформа'") &&
-    !footerSrc.includes("title: 'Platform'"),
+    ),
 );
-check('footer grid has three equal columns on desktop', footerSrc.includes('lg:grid-cols-3'));
+check('footer grid has four equal columns on desktop', footerSrc.includes('lg:grid-cols-4'));
 /** Текст одной колонки: от её title до title следующей колонки. */
 const footerColumn = (title: string) => {
   const start = footerSrc.indexOf(`title: '${title}'`);
@@ -584,34 +582,32 @@ const footerColumn = (title: string) => {
   const next = footerSrc.indexOf("title: '", start + 1);
   return footerSrc.slice(start, next === -1 ? undefined : next);
 };
-// «Тарифы» живут в «Маркетплейсе» рядом с каталогом и Agent OS, а «Сценарии» —
-// в «Компании». Проверяем именно колонку, а не наличие href в файле, иначе
-// переезд можно откатить незаметно.
+// «Тарифы» живут в «Платформе» рядом с Agent OS, Enterprise OS и Custom
+// Architecture, а «Сценарии» — в «Компании». Проверяем именно колонку, а не
+// наличие href в файле, иначе переезд можно откатить незаметно.
 check(
-  'footer puts pricing in the marketplace column',
-  footerColumn('Маркетплейс').includes("href: '/pricing'") &&
-    footerColumn('Marketplace').includes("href: '/en/pricing'"),
+  'footer puts pricing in the platform column',
+  footerColumn('Платформа').includes("href: '/pricing'") &&
+    footerColumn('Platform').includes("href: '/en/pricing'"),
 );
 check(
-  'footer marketplace column is catalog, Agent OS and pricing',
-  ['/agents', '/agent-os', '/pricing'].every((href) =>
-    footerColumn('Маркетплейс').includes(`href: '${href}'`),
+  'footer platform column lists Agent OS, Enterprise OS and Custom Architecture',
+  ['/agent-os', '/enterprise-os', '/enterprise'].every((href) =>
+    footerColumn('Платформа').includes(`href: '${href}'`),
   ) &&
-    ['/en/agents', '/en/agent-os', '/en/pricing'].every((href) =>
-      footerColumn('Marketplace').includes(`href: '${href}'`),
+    ['/en/agent-os', '/en/enterprise-os', '/en/enterprise'].every((href) =>
+      footerColumn('Platform').includes(`href: '${href}'`),
     ),
 );
-// Продуктовые лендинги (консьерж, AI-поиск, AI Audience, голос) остаются
-// живыми и индексируемыми, но в подвале их больше нет: колонка продаёт каталог,
-// Agent OS и тарифы, а не инвентаризацию продуктов.
 check(
-  'footer marketplace column drops the old product landings',
-  ['/concierge', '/ai-search', '/ai-audience', '/voice'].every(
-    (href) => !footerColumn('Маркетплейс').includes(`href: '${href}'`),
-  ) &&
-    ['/en/concierge', '/en/ai-search', '/en/ai-audience', '/en/voice'].every(
-      (href) => !footerColumn('Marketplace').includes(`href: '${href}'`),
-    ),
+  'footer platform column drops A.R.G.U.S. and agent development',
+  !footerColumn('Платформа').includes('/enterprise/argus') &&
+    !footerColumn('Платформа').includes("label: 'A.R.G.U.S.'") &&
+    !footerColumn('Платформа').includes('/ai-agents') &&
+    !footerColumn('Платформа').includes("label: 'Разработка агентов'") &&
+    !footerColumn('Platform').includes('/en/enterprise/argus') &&
+    !footerColumn('Platform').includes('/en/ai-agents') &&
+    !footerColumn('Platform').includes("label: 'Agent development'"),
 );
 check(
   'footer puts scenarios in the company column',
@@ -629,6 +625,17 @@ check(
   footerColumn('Маркетплейс').includes("href: '/agents'") &&
     footerColumn('Marketplace').includes("href: '/en/agents'"),
 );
+// Маркетплейс продаёт не только каталог: консьерж, AI-поиск и AI Audience —
+// готовые агентские продукты, поэтому они остаются в этой колонке.
+check(
+  'footer marketplace column keeps the ready-made agents',
+  ['/concierge', '/ai-search', '/ai-audience'].every((href) =>
+    footerColumn('Маркетплейс').includes(`href: '${href}'`),
+  ) &&
+    ['/en/concierge', '/en/ai-search', '/en/ai-audience'].every((href) =>
+      footerColumn('Marketplace').includes(`href: '${href}'`),
+    ),
+);
 // Юридические документы вынесены в нижнюю панель: отдельной колонки «Ресурсы»
 // больше нет, но ссылки обязаны остаться.
 check(
@@ -639,10 +646,15 @@ check(
     !footerSrc.includes("title: 'Resources'"),
 );
 check(
-  'footer links the marketplace, industry and company pages',
+  'footer links the marketplace, platform, industry and company pages',
   [
     '/agents',
+    '/concierge',
+    '/ai-search',
+    '/ai-audience',
     '/agent-os',
+    '/enterprise-os',
+    '/enterprise',
     '/pricing',
     '/for-dental',
     '/for-hotels',
@@ -656,8 +668,7 @@ check(
 );
 // Подвал больше не продаёт услуги студии и не делит клиентов по размеру
 // бизнеса: размерные хабы, A.R.G.U.S., «Разработка агентов», Голосовой AI,
-// Корпоративная ОС (Enterprise OS), Custom Architecture, Омниканальный ИИ и
-// продуктовые лендинги сняты (2026-11-10).
+// Омниканальный ИИ и Движок выручки сняты (2026-11-10).
 const FOOTER_LEGACY = [
   '/for-small-business',
   '/en/for-small-business',
@@ -665,20 +676,10 @@ const FOOTER_LEGACY = [
   '/en/for-mid-market',
   '/for-enterprise',
   '/en/for-enterprise',
-  '/enterprise-os',
-  '/en/enterprise-os',
-  '/enterprise',
-  '/en/enterprise',
   '/enterprise/argus',
   '/en/enterprise/argus',
   '/ai-agents',
   '/en/ai-agents',
-  '/concierge',
-  '/en/concierge',
-  '/ai-search',
-  '/en/ai-search',
-  '/ai-audience',
-  '/en/ai-audience',
   '/voice',
   '/en/voice',
   '/omnichannel-ai',
@@ -710,17 +711,29 @@ check(
     !footerSrc.includes("'/en/mid-market/agentic-system'"),
 );
 check(
-  'footer keeps EN twins of the marketplace and company links',
-  ['/en/agents', '/en/agent-os', '/en/pricing', '/en/about', '/en/cases', '/en/blog', '/en/partners', '/en/contact'].every(
-    (href) => footerSrc.includes(`href: '${href}'`),
-  ),
+  'footer keeps EN twins of the marketplace, platform and company links',
+  [
+    '/en/agents',
+    '/en/concierge',
+    '/en/ai-search',
+    '/en/ai-audience',
+    '/en/agent-os',
+    '/en/enterprise-os',
+    '/en/enterprise',
+    '/en/pricing',
+    '/en/about',
+    '/en/cases',
+    '/en/blog',
+    '/en/partners',
+    '/en/contact',
+  ].every((href) => footerSrc.includes(`href: '${href}'`)),
 );
-// AI Audience больше не выводится в подвале: шапка и подвал продают
-// Маркетплейс, а продуктовые лендинги остаются живыми по прямым ссылкам.
+// AI Audience — один продукт, один вход: раньше он стоял в трёх колонках и
+// читался как три разных продукта. Теперь он в «Маркетплейсе» один раз.
 check(
-  'footer drops AI Audience from the navigation',
-  (footerColumn('Маркетплейс').match(/href: '\/ai-audience'/g) ?? []).length === 0 &&
-    (footerColumn('Marketplace').match(/href: '\/en\/ai-audience'/g) ?? []).length === 0,
+  'footer lists AI Audience once, in the marketplace column',
+  (footerColumn('Маркетплейс').match(/href: '\/ai-audience'/g) ?? []).length === 1 &&
+    (footerColumn('Marketplace').match(/href: '\/en\/ai-audience'/g) ?? []).length === 1,
 );
 // Подгрупп в подвале больше нет: «Отрасли» и «Ресурсы» стали полноценными
 // колонками, поэтому механизм вложенных блоков из компонента удалён, а ссылки

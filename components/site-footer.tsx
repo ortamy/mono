@@ -20,16 +20,18 @@ interface FooterColumn {
 }
 
 /**
- * Три навигационные колонки подвала — зеркало шапки.
+ * Четыре навигационные колонки подвала — зеркало шапки.
  *
  * 2026-11-10: подвал пересобран вместе с шапкой. Сайт продаёт один Маркетплейс
- * AI-агентов, поэтому деления по размеру бизнеса, услуг студии (A.R.G.U.S.,
- * ИИ-консалтинг, Корпоративная ОС, Омниканальный ИИ) и отдельной колонки
- * «Платформа» больше нет. Колонки:
+ * AI-агентов, поэтому деления клиентов по размеру бизнеса и услуг студии
+ * (A.R.G.U.S., «Разработка агентов», ИИ-консалтинг, Омниканальный ИИ) в нём
+ * больше нет. Колонки:
  *
- *  1. «Маркетплейс» — вход в каталог, продукт Agent OS и тарифы.
+ *  1. «Маркетплейс» — каталог и готовые агентские продукты, которые продаются
+ *     как агенты (консьерж, AI-поиск, AI Audience).
  *  2. «Решения» — три коммерческих отраслевых лендинга.
- *  3. «Компания» — о студии, сценарии использования, блог, партнёрская
+ *  3. «Платформа» — Agent OS, Enterprise OS, Custom Architecture и тарифы.
+ *  4. «Компания» — о студии, сценарии использования, блог, партнёрская
  *     программа и контакт.
  *
  * Порядок и адреса совпадают с шапкой (`lib/header-nav.ts`): клиент не должен
@@ -50,16 +52,26 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       title: 'Маркетплейс',
       links: [
         { label: 'Все агенты', href: '/agents' },
-        { label: 'Agent OS', href: '/agent-os' },
-        { label: 'Тарифы', href: '/pricing' },
+        { label: 'AI Консьерж', href: '/concierge' },
+        { label: 'AI-поиск', href: '/ai-search' },
+        { label: 'AI Audience', href: '/ai-audience' },
       ],
     },
     {
       title: 'Решения',
       links: [
         { label: 'Для стоматологий', href: '/for-dental' },
-        { label: 'Отели', href: '/for-hotels' },
-        { label: 'Юристы', href: '/for-legal' },
+        { label: 'Для отелей', href: '/for-hotels' },
+        { label: 'Для юристов', href: '/for-legal' },
+      ],
+    },
+    {
+      title: 'Платформа',
+      links: [
+        { label: 'Agent OS', href: '/agent-os' },
+        { label: 'Enterprise OS', href: '/enterprise-os' },
+        { label: 'Custom Architecture', href: '/enterprise' },
+        { label: 'Тарифы', href: '/pricing' },
       ],
     },
     {
@@ -78,8 +90,9 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       title: 'Marketplace',
       links: [
         { label: 'All agents', href: '/en/agents' },
-        { label: 'Agent OS', href: '/en/agent-os' },
-        { label: 'Pricing', href: '/en/pricing' },
+        { label: 'AI concierge', href: '/en/concierge' },
+        { label: 'AI Search', href: '/en/ai-search' },
+        { label: 'AI Audience', href: '/en/ai-audience' },
       ],
     },
     {
@@ -91,6 +104,15 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'Dental clinics', href: '/for-dental' },
         { label: 'Hotels', href: '/for-hotels' },
         { label: 'Law firms', href: '/for-legal' },
+      ],
+    },
+    {
+      title: 'Platform',
+      links: [
+        { label: 'Agent OS', href: '/en/agent-os' },
+        { label: 'Enterprise OS', href: '/en/enterprise-os' },
+        { label: 'Custom Architecture', href: '/en/enterprise' },
+        { label: 'Pricing', href: '/en/pricing' },
       ],
     },
     {
@@ -177,9 +199,9 @@ const LEGAL_CLASS =
   'rounded-[2px] transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg';
 
 /**
- * Единый подвал сайта: бренд с подпиской + три плоские колонки + нижняя панель.
+ * Единый подвал сайта: бренд с подпиской + четыре плоские колонки + нижняя панель.
  *
- * Верхняя строка — бренд и подписка во всю ширину; ниже — три равные колонки.
+ * Верхняя строка — бренд и подписка во всю ширину; ниже — четыре равные колонки.
  * На мобильных колонки — нативный аккордеон `<details>`: без JavaScript и без
  * второго набора ссылок в DOM, поэтому все ссылки остаются в серверном HTML. На
  * десктопе те же `<details>` раскрыты всегда (`lg:block`), заголовок перестаёт
@@ -238,8 +260,8 @@ export default function SiteFooter({ lang = 'ru' }: SiteFooterProps) {
           </div>
         </div>
 
-        {/* Три равные колонки: mobile — аккордеон, sm — 2×2, lg — три. */}
-        <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-8 lg:mt-12 lg:grid-cols-3 lg:gap-10">
+        {/* Четыре равные колонки: mobile — аккордеон, sm — 2×2, lg — четыре. */}
+        <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-8 lg:mt-12 lg:grid-cols-4 lg:gap-10">
           {columns.map((column) => (
             <nav
               key={column.title}
