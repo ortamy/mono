@@ -115,7 +115,57 @@ check('headings include questions', facts.headings.filter((h) => h.text.includes
 check('first paragraph is parsed', facts.firstParagraph.startsWith('Прямой ответ'), facts.firstParagraph);
 check('word count is positive', facts.wordCount > 10, String(facts.wordCount));
 check('images are counted', facts.imagesTotal === 2 && facts.imagesWithAlt === 1, `${facts.imagesWithAlt}/${facts.imagesTotal}`);
+
+// Служебные картинки не считаются контентом: пиксель Метрики, 1×1-пиксель,
+// скрытый и декоративный `<img>` не должны портить alt_text. Иначе сайт с
+// корректным `alt=""` у счётчика получает ложный провал (так и случилось на
+// getmono.site: 1 из 2 «картинок» — пиксель аналитики).
+const WITH_PIXELS = HTML.replace(
+  '</body>',
+  `  <noscript><div><img src="https://mc.yandex.ru/watch/123456" style="position:absolute;left:-9999px" alt="" /></div></noscript>
+  <img src="/pixel.gif" width="1" height="1" />
+  <img src="/decor.svg" alt="" aria-hidden="true" />
+  <img src="/hidden.png" alt="" hidden />
+</body>`,
+);
+const withPixels = parseSiteFacts(snapshot({ home: resource(WITH_PIXELS) }));
+check(
+  'tracking and decorative images are not counted as content',
+  withPixels.imagesTotal === 2 && withPixels.imagesWithAlt === 1,
+  `${withPixels.imagesWithAlt}/${withPixels.imagesTotal}`,
+);
+
+// Обратная сторона: у настоящей картинки пустой alt — это по-прежнему пропуск.
+const withEmptyAlt = parseSiteFacts(
+  snapshot({ home: resource(HTML.replace('<img src="/a.jpg" alt="Кабинет" />', '<img src="/a.jpg" alt="" />')) }),
+);
+check(
+  'a content image with an empty alt still counts as missing',
+  withEmptyAlt.imagesTotal === 2 && withEmptyAlt.imagesWithAlt === 0,
+  `${withEmptyAlt.imagesWithAlt}/${withEmptyAlt.imagesTotal}`,
+);
+
 check('JSON-LD types are parsed', facts.jsonLd.types.includes('Organization') && facts.jsonLd.types.includes('FAQPage'));
+
+// Лимит на число типов не должен отсекать легитимную разметку: Service и
+// AggregateOffer идут последними блоками layout, и при лимите 12 страница с
+// FAQ и отзывами теряла их — проверка jsonld_offer падала при живой разметке.
+const MANY_TYPES = parseSiteFacts(
+  snapshot({
+    home: resource(
+      HTML.replace(
+        '</head>',
+        `  <script type="application/ld+json">{"@type":["WebSite","WebPage","BreadcrumbList","ImageObject","LocalBusiness","Store","Corporation","Offer","Product","ItemList","ListItem","Article","BlogPosting","Country","City","ContactPoint","Person","Rating","Review","Service","AggregateOffer"]}</script>
+</head>`,
+      ),
+    ),
+  }),
+);
+check(
+  'the JSON-LD type cap keeps Service and AggregateOffer behind many other types',
+  MANY_TYPES.jsonLd.types.includes('Service') && MANY_TYPES.jsonLd.types.includes('AggregateOffer'),
+  String(MANY_TYPES.jsonLd.types.length),
+);
 check('FAQPage flag is set', facts.jsonLd.hasFaqPage === true);
 check('sameAs flag is set', facts.jsonLd.hasSameAs === true);
 check('invalid JSON-LD is counted', facts.jsonLd.invalidBlocks === 1, String(facts.jsonLd.invalidBlocks));

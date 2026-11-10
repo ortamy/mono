@@ -25,9 +25,26 @@ const AI_BOTS = [
 ] as const;
 
 const MAX_HEADINGS = 40;
-const MAX_JSONLD_TYPES = 12;
+/**
+ * Сколько разных `@type` запоминаем. 24 покрывает реалистичный набор страницы
+ * (Organization + ProfessionalService, Service + AggregateOffer, FAQPage с
+ * Question/Answer, Review с Person/Rating, адрес, гео, хлебные крошки) и не
+ * отсекает типы из-за порядка блоков в HTML. Прежний лимит 12 молча выбрасывал
+ * `Service`, если на странице были ещё FAQ и отзывы, — проверка `jsonld_offer`
+ * падала при живой разметке в документе. Лимит остаётся: он защищает парсер от
+ * страницы с сотнями типов.
+ */
+const MAX_JSONLD_TYPES = 24;
 const MAX_TITLE = 300;
 const MAX_TEXT = 300;
+
+/**
+ * Служебные пиксели аналитики: Метрика, Google Analytics, пиксели рекламных
+ * сетей. Контента они не показывают, поэтому требовать у них осмысленный alt
+ * нельзя — правильная разметка счётчика это как раз `alt=""`.
+ */
+const ANALYTICS_IMAGE_SOURCES =
+  /(?:mc\.yandex\.ru|yandex\.ru\/watch|google-analytics\.com|googletagmanager\.com|doubleclick\.net|facebook\.com\/tr|connect\.facebook\.net|vk\.com\/rtrg|top-fb\.ru|tiktok\.com\/i18n|hotjar\.com|bat\.bing\.com|matomo|piwik)/i;
 
 function collapse(value: string): string {
   return value.replace(/\s+/g, ' ').trim();
@@ -55,6 +72,28 @@ function attr(tag: string, name: string): string {
 function firstMatch(html: string, pattern: RegExp, max = MAX_TEXT): string {
   const match = html.match(pattern);
   return match ? stripTags(match[1]).slice(0, max) : '';
+}
+
+/**
+ * Контентное ли изображение. Пиксель счётчика, 1×1-пиксель, скрытый элемент и
+ * декоративная картинка (`aria-hidden`) не претендуют на осмысленный alt:
+ * у декоративного изображения `alt=""` — и есть правильная разметка (WCAG).
+ * Считать их провалом значит заставлять дописывать alt туда, где его не должно
+ * быть. Проверка alt_text при этом не смягчается: у настоящих картинок пустой
+ * alt по-прежнему считается пропуском.
+ */
+function isContentImage(tag: string): boolean {
+  const source = attr(tag, 'src') || attr(tag, 'data-src');
+  if (source && ANALYTICS_IMAGE_SOURCES.test(source)) return false;
+  if (attr(tag, 'aria-hidden').toLowerCase() === 'true') return false;
+  // Значения атрибутов вырезаем перед поиском `hidden`: слово в alt не делает
+  // картинку скрытой.
+  const bare = tag.replace(/"[^"]*"|'[^']*'/g, '""');
+  if (/(?:^|\s)hidden(?=[\s=/>])/i.test(bare)) return false;
+  const style = attr(tag, 'style').replace(/\s+/g, '').toLowerCase();
+  if (/display:none|visibility:hidden|left:-9{3,}|width:1px|height:1px/.test(style)) return false;
+  if (attr(tag, 'width') === '1' && attr(tag, 'height') === '1') return false;
+  return true;
 }
 
 function metaContent(html: string, key: string): string {
@@ -275,7 +314,7 @@ export function parseSiteFacts(snapshot: SiteSnapshot): SiteFacts {
 
   const jsonLd = html ? parseJsonLd(html) : { blocks: 0, types: [], hasFaqPage: false, hasSameAs: false, invalidBlocks: 0 };
 
-  const imgTags = html.match(/<img\b[^>]*>/gi) ?? [];
+  const imgTags = (html.match(/<img\b[^>]*>/gi) ?? []).filter(isContentImage);
   const imagesWithAlt = imgTags.filter((tag) => attr(tag, 'alt').length > 0).length;
 
   const paragraphs = (html.match(/<p\b[^>]*>([\s\S]*?)<\/p>/gi) ?? [])
