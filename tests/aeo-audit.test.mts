@@ -5,11 +5,15 @@
 // knowledge-health / admin-health: одинаковые факты → одинаковый балл.
 import { AEO_AUDIT_VERSION, CATEGORY_WEIGHTS, CHECKS, scoreFacts } from '../lib/aeo-audit/rubric.ts';
 import {
+  auditTechCsv,
+  auditTechCsvFileName,
+  auditTechMarkdown,
   auditTechStatus,
   auditTechTotals,
   fillAuditTechCopy,
   groupAuditChecks,
 } from '../lib/audit-tech.ts';
+import type { AuditResponse } from '../lib/aeo-audit/types.ts';
 import type { SiteFacts } from '../lib/site-facts/types.ts';
 
 let pass = 0;
@@ -284,6 +288,71 @@ check(
 check(
   'техотчёт: неразмеченный плейсхолдер остаётся видимым, а не превращается в пустоту',
   fillAuditTechCopy('{unknown}', {}) === '{unknown}',
+);
+
+/* --------------------------- tech export --------------------------------- */
+// Копирование и CSV на технической вкладке собираются из того же grouping,
+// что и экран. Проверяем, что в файл не просачиваются бизнес-разделы.
+
+const techResponse: AuditResponse = {
+  ...techResult,
+  ok: true,
+  checkedAt: '2026-11-05T10:00:00.000Z',
+  url: { requested: 'https://example.com/', final: 'https://example.com/' },
+};
+
+const techMd = auditTechMarkdown(techResponse, 'ru');
+const techMdRows = techMd.split('\n').filter((line) => /^\| (Pass|Fail) \|/.test(line));
+check(
+  'техотчёт: Markdown копирует все 24 проверки со статусами',
+  techMdRows.length === 24 &&
+    techResult.checks.every((item) => techMd.includes(item.id)) &&
+    techMd.includes('| Статус | Проверка |'),
+  `${techMdRows.length} rows / ${techMd.length} chars`,
+);
+check(
+  'техотчёт: Markdown не содержит бизнес-графиков, резюме и оффера',
+  !techMd.includes('Вы vs Конкуренты') &&
+    !techMd.includes('Резюме для руководителя') &&
+    !techMd.includes('Верните клиентов'),
+);
+check(
+  'техотчёт: EN Markdown переведён и не содержит кириллицы',
+  auditTechMarkdown(techResponse, 'en').includes('# All 24 checks') &&
+    !/[\u0400-\u04FF]/.test(auditTechMarkdown(techResponse, 'en')),
+);
+
+const techCsv = auditTechCsv(techResponse, 'ru');
+const techCsvLines = techCsv.split('\r\n');
+check(
+  'техотчёт: CSV — заголовок и ровно 24 строки проверок',
+  techCsvLines.length === 25 &&
+    techCsvLines[0].startsWith('Категория,Статус,Проверка,Сырая причина,Баллы,Вес') &&
+    techCsvLines.slice(1).every((line) => /,(Pass|Fail),/.test(line)) &&
+    !techCsv.includes('Вы vs Конкуренты') &&
+    !techCsv.includes('Верните клиентов'),
+  `${techCsvLines.length} lines`,
+);
+check(
+  'техотчёт: EN CSV использует английский заголовок',
+  auditTechCsv(techResponse, 'en').startsWith('Category,Status,Check,Raw reason,Points,Weight'),
+);
+
+const csvEdge: AuditResponse = {
+  ...techResponse,
+  checks: techResponse.checks.map((item, index) =>
+    index === 0 ? { ...item, evidence: 'HTTP 404, "Not Found"' } : item,
+  ),
+};
+check(
+  'техотчёт: CSV экранирует запятые и кавычки в evidence',
+  auditTechCsv(csvEdge, 'ru').includes('"HTTP 404, ""Not Found"""'),
+);
+check(
+  'техотчёт: имя CSV безопасно для файловой системы',
+  auditTechCsvFileName('example.com') === 'ai-visibility-checks-example.com.csv' &&
+    auditTechCsvFileName('bad/name<>') === 'ai-visibility-checks-bad-name-.csv',
+  auditTechCsvFileName('bad/name<>'),
 );
 
 /* ------------------------------ determinism ------------------------------ */

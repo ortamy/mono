@@ -655,11 +655,20 @@ export interface AuditTechCopy {
   checkColumn: string;
   evidenceColumn: string;
   pointsColumn: string;
+  categoryColumn: string;
+  weightColumn: string;
   pass: string;
   fail: string;
   footnote: string;
   /** Заметка для скринридера: файлы содержат оба раздела. */
   exportNote: string;
+  /** Кнопки в шапке технической вкладки. */
+  copy: string;
+  copied: string;
+  copyFailed: string;
+  downloadCsv: string;
+  csvSaved: string;
+  csvFailed: string;
 }
 
 export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
@@ -823,11 +832,19 @@ export const AUDIT_TECH_UI: Record<AuditLang, AuditTechCopy> = {
     checkColumn: 'Проверка',
     evidenceColumn: 'Сырая причина',
     pointsColumn: 'Баллы',
+    categoryColumn: 'Категория',
+    weightColumn: 'Вес',
     pass: 'Pass',
     fail: 'Fail',
     footnote:
       'Оценка 0–100 собрана из этих проверок по весам рубрики. Баллы в строке — вклад проверки, а не штраф.',
     exportNote: 'PDF и PNG содержат бизнес-отчёт и технический чек-лист со всеми 24 проверками.',
+    copy: 'Копировать',
+    copied: 'Скопировано',
+    copyFailed: 'Не получилось',
+    downloadCsv: 'Скачать CSV',
+    csvSaved: 'CSV сохранён.',
+    csvFailed: 'Не получилось. Попробуйте ещё раз.',
   },
   en: {
     tabBusiness: 'Business report',
@@ -843,11 +860,19 @@ export const AUDIT_TECH_UI: Record<AuditLang, AuditTechCopy> = {
     checkColumn: 'Check',
     evidenceColumn: 'Raw reason',
     pointsColumn: 'Points',
+    categoryColumn: 'Category',
+    weightColumn: 'Weight',
     pass: 'Pass',
     fail: 'Fail',
     footnote:
       'The 0–100 score is built from these checks by rubric weights. The points column is each check contribution, not a penalty.',
     exportNote: 'PDF and PNG include the business report and the full 24-check technical checklist.',
+    copy: 'Copy',
+    copied: 'Copied',
+    copyFailed: 'Copy failed',
+    downloadCsv: 'Download CSV',
+    csvSaved: 'CSV saved.',
+    csvFailed: 'Something went wrong. Try again.',
   },
 };
 

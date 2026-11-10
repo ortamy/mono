@@ -15,12 +15,16 @@
  * В PNG та же таблица свёрстана отдельной карточкой (`audit-export-card.tsx`)
  * с фиксированной светлой палитрой: документ должен читаться вне темы сайта.
  *
+ * На экране технической вкладки в её шапке есть «Копировать» (Markdown для
+ * Linear/Notion/PR) и «Скачать CSV» — оба отдают только 24 проверки, без
+ * бизнес-графиков и оффера. В PDF/превью кнопок нет: это действия интерфейса.
+ *
  * Стили — только токены `agentos.*` и роль-рампа кеглей. ID и причины набраны
  * моноширинным шрифтом: это технический документ, а не маркетинговый текст.
  */
 
-import { useId } from 'react';
-import { Check, X } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
+import { Check, Copy, FileDown, X } from 'lucide-react';
 
 import {
   AUDIT_TECH_CATEGORY_META,
@@ -29,11 +33,15 @@ import {
 } from '@/data/ai-audit';
 import type { AuditResponse } from '@/lib/aeo-audit/types';
 import {
+  auditTechCsv,
+  auditTechCsvFileName,
+  auditTechMarkdown,
   auditTechTotals,
   fillAuditTechCopy,
   groupAuditChecks,
   isAuditTechPass,
 } from '@/lib/audit-tech';
+import { copyTextToClipboard, saveBlob } from '@/lib/audit-export';
 import { formatReportDate, shortDomain } from '@/lib/audit-report-format';
 import { cn } from '@/lib/utils';
 
@@ -47,20 +55,33 @@ export interface AuditTechReportProps {
    * документ живёт без интерфейса.
    */
   heading?: boolean;
+  /**
+   * Кнопки «Копировать» и «Скачать CSV» — только на экране технической вкладки.
+   * В PDF и на печати их нет: это действия интерфейса, а не часть документа.
+   */
+  showActions?: boolean;
 }
 
 const CELL = 'border-b border-agentos-line py-1.5 pr-3 align-top last:pr-0';
 const HEAD_CELL =
   'border-b border-agentos-line py-1.5 pr-3 text-eyebrow uppercase text-agentos-subtle last:pr-0';
 
+/** Компактные утилиты в шапке вкладки: та же высота, что у «Назад» в отчёте. */
+const ACTION_BUTTON =
+  'inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-small font-medium text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-50';
+
 export default function AuditTechReport({
   lang,
   result,
   url = '',
   heading = true,
+  showActions = false,
 }: AuditTechReportProps) {
   const copy = AUDIT_TECH_UI[lang];
   const titleId = useId();
+
+  const [busy, setBusy] = useState<'copy' | 'csv' | null>(null);
+  const [status, setStatus] = useState<{ text: string; error: boolean } | null>(null);
 
   const groups = groupAuditChecks(result.checks, result.categories);
   const totals = auditTechTotals(result.checks);
@@ -77,6 +98,49 @@ export default function AuditTechReport({
     date: formatReportDate(result.checkedAt, lang),
   });
 
+  /** Статус — подтверждение действия, а не сообщение: живёт недолго. */
+  useEffect(() => {
+    if (!status) return;
+    const timer = window.setTimeout(() => setStatus(null), status.error ? 6000 : 4000);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
+  async function handleCopy() {
+    if (busy) return;
+
+    setBusy('copy');
+    setStatus(null);
+
+    try {
+      await copyTextToClipboard(auditTechMarkdown(result, lang));
+      setStatus({ text: copy.copied, error: false });
+    } catch {
+      setStatus({ text: copy.copyFailed, error: true });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function handleCsv() {
+    if (busy) return;
+
+    setBusy('csv');
+    setStatus(null);
+
+    try {
+      // BOM нужен Excel: без него кириллица в CSV открывается как мусор.
+      const blob = new Blob(['\uFEFF', auditTechCsv(result, lang)], {
+        type: 'text/csv;charset=utf-8',
+      });
+      saveBlob(blob, auditTechCsvFileName(domain));
+      setStatus({ text: copy.csvSaved, error: false });
+    } catch {
+      setStatus({ text: copy.csvFailed, error: true });
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <section
       aria-labelledby={heading ? titleId : undefined}
@@ -92,6 +156,46 @@ export default function AuditTechReport({
           </h3>
           <p className="mt-1.5 max-w-[560px] text-small text-agentos-muted">{copy.subtitle}</p>
         </header>
+      ) : null}
+
+      {/* Шапка вкладки: только технические действия. PDF/PNG с бизнес-отчётом
+          остаются на соседней вкладке; здесь экспорт не смешивается с графиками. */}
+      {showActions ? (
+        <div className="mb-3 flex flex-wrap items-center justify-end gap-2 print:hidden">
+          <button
+            type="button"
+            onClick={() => void handleCopy()}
+            disabled={busy !== null}
+            aria-busy={busy === 'copy'}
+            className={ACTION_BUTTON}
+          >
+            <Copy size={14} strokeWidth={1.8} aria-hidden="true" />
+            {copy.copy}
+          </button>
+          <button
+            type="button"
+            onClick={handleCsv}
+            disabled={busy !== null}
+            aria-busy={busy === 'csv'}
+            className={ACTION_BUTTON}
+          >
+            <FileDown size={14} strokeWidth={1.8} aria-hidden="true" />
+            {copy.downloadCsv}
+          </button>
+        </div>
+      ) : null}
+
+      {showActions ? (
+        <p
+          role={status?.error ? 'alert' : 'status'}
+          aria-live={status?.error ? 'assertive' : 'polite'}
+          className={cn(
+            'mb-2 min-h-4 text-right text-meta',
+            status?.error ? 'text-agentos-down' : 'text-agentos-muted',
+          )}
+        >
+          {status?.text ?? ''}
+        </p>
       ) : null}
 
       {/* Факты о проверке: домен, HTTP-статус и версия рубрики — первое, что

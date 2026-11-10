@@ -12,13 +12,20 @@
  * зелёной галочки на половине проверки.
  */
 
-import { AUDIT_CATEGORY_ORDER } from '@/data/ai-audit';
+import {
+  AUDIT_CATEGORY_ORDER,
+  AUDIT_TECH_CATEGORY_META,
+  AUDIT_TECH_UI,
+  type AuditLang,
+} from '@/data/ai-audit';
 import type {
   AuditCategoryId,
   AuditCategoryResult,
   AuditCheckResult,
+  AuditResponse,
   AuditStatus,
 } from '@/lib/aeo-audit/types';
+import { formatReportDate, shortDomain } from '@/lib/audit-report-format';
 
 export type AuditTechStatus = 'pass' | 'fail';
 
@@ -120,4 +127,111 @@ export function fillAuditTechCopy(
   return template.replace(/\{(\w+)\}/g, (match, key: string) =>
     key in values ? String(values[key]) : match,
   );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Экспорт технической вкладки                                                */
+/* -------------------------------------------------------------------------- */
+
+/** Основа имени CSV: `ai-visibility-checks-example.com.csv`. */
+const CSV_FILE_BASE = 'ai-visibility-checks';
+
+/** Ячейка CSV: кавычки, переводы строк и запятые не должны ломать таблицу. */
+function csvCell(value: string): string {
+  const text = value.replace(/\r?\n/g, ' ').trim();
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+/** Ячейка Markdown-таблицы: `|` внутри evidence иначе создаёт лишний столбец. */
+function markdownCell(value: string): string {
+  return value.replace(/\r?\n/g, ' ').replace(/\|/g, '\\|').trim();
+}
+
+/**
+ * CSV только с техническим чек-листом: заголовок и ровно 24 проверки.
+ *
+ * Никаких бизнес-графиков, оценок и оффера: файл открывают в таблице или
+ * скрипте. Категория идёт отдельным столбцом, чтобы группировка сохранялась
+ * после сортировки; `Pass`/`Fail` — те же бинарные статусы, что на экране.
+ */
+export function auditTechCsv(result: AuditResponse, lang: AuditLang): string {
+  const copy = AUDIT_TECH_UI[lang];
+  const groups = groupAuditChecks(result.checks, result.categories);
+
+  const header = [
+    copy.categoryColumn,
+    copy.statusColumn,
+    copy.checkColumn,
+    copy.evidenceColumn,
+    copy.pointsColumn,
+    copy.weightColumn,
+  ];
+
+  const rows = groups.flatMap((group) =>
+    group.checks.map((check) => [
+      AUDIT_TECH_CATEGORY_META[group.category].label[lang],
+      isAuditTechPass(check) ? copy.pass : copy.fail,
+      check.id,
+      check.evidence,
+      String(check.points),
+      String(check.weight),
+    ]),
+  );
+
+  return [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
+}
+
+/**
+ * Markdown-версия технического отчёта для буфера обмена.
+ *
+ * Тот же состав, что на экране: домен, HTTP-статус, версия рубрики, сводка
+ * `pass/fail` и таблица по каждой категории. Формат рассчитан на вставку в
+ * Linear/Notion/PR: машинные ID в code-span, причины экранированы, чтобы `|`
+ * не ломал таблицу.
+ */
+export function auditTechMarkdown(result: AuditResponse, lang: AuditLang): string {
+  const copy = AUDIT_TECH_UI[lang];
+  const groups = groupAuditChecks(result.checks, result.categories);
+  const totals = auditTechTotals(result.checks);
+  const domain = shortDomain(result.url.final || result.url.requested);
+
+  const summary = fillAuditTechCopy(copy.summary, {
+    total: totals.total,
+    pass: totals.pass,
+    fail: totals.fail,
+  });
+  const meta = fillAuditTechCopy(copy.metaLine, {
+    status: result.meta.httpStatus,
+    version: result.version,
+    date: formatReportDate(result.checkedAt, lang),
+  });
+
+  const lines: string[] = [`# ${copy.title}`, '', `${copy.kicker}: ${domain || '—'}`, meta, summary, ''];
+
+  for (const group of groups) {
+    lines.push(
+      `## ${AUDIT_TECH_CATEGORY_META[group.category].label[lang]} (${group.points}/${group.weight})`,
+      '',
+      `| ${copy.statusColumn} | ${copy.checkColumn} | ${copy.evidenceColumn} | ${copy.pointsColumn} |`,
+      '| --- | --- | --- | --- |',
+    );
+
+    for (const check of group.checks) {
+      lines.push(
+        `| ${isAuditTechPass(check) ? copy.pass : copy.fail} | \`${check.id}\` | ${markdownCell(check.evidence)} | ${check.points}/${check.weight} |`,
+      );
+    }
+
+    lines.push('');
+  }
+
+  lines.push(`_${copy.footnote}_`);
+
+  return `${lines.join('\n').trim()}\n`;
+}
+
+/** Имя CSV: домен чистим от символов, запрещённых в файловых системах. */
+export function auditTechCsvFileName(domain: string): string {
+  const safe = (domain.trim() || 'site').replace(/[\\/:*?"<>|]+/g, '-').replace(/\.+$/, '');
+  return `${CSV_FILE_BASE}-${safe}.csv`;
 }

@@ -194,11 +194,19 @@ export async function shareAudit(input: AuditShareInput): Promise<AuditShareOutc
     }
   }
 
-  await copyToClipboard(input.url);
+  await copyTextToClipboard(input.url);
   return 'copied';
 }
 
-async function copyToClipboard(value: string): Promise<void> {
+/**
+ * Копирует текст в буфер обмена с резервным путём для старых браузеров.
+ *
+ * `navigator.clipboard` требует secure context и разрешения; если он недоступен
+ * или отклонён, временная textarea + `execCommand('copy')` остаётся рабочим
+ * путём. Экспортируется, потому что техническая вкладка копирует Markdown тем
+ * же механизмом, что и «Поделиться» — поведение не должно расходиться.
+ */
+export async function copyTextToClipboard(value: string): Promise<void> {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(value);

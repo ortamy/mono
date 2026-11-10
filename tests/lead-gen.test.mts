@@ -617,6 +617,27 @@ check(
     techSrc.includes('AUDIT_TECH_UI'),
 );
 check(
+  'the technical tab copies Markdown and downloads a technical-only CSV',
+  techSrc.includes('showActions') &&
+    techSrc.includes('auditTechMarkdown(result, lang)') &&
+    techSrc.includes('copyTextToClipboard') &&
+    techSrc.includes('auditTechCsv(result, lang)') &&
+    techSrc.includes('text/csv;charset=utf-8') &&
+    techSrc.includes('saveBlob') &&
+    techSrc.includes('copy.downloadCsv') &&
+    techSrc.includes('print:hidden') &&
+    modalSrc.includes('showActions'),
+);
+check(
+  'tech actions carry copy and CSV labels in both languages',
+  AUDIT_TECH_UI.ru.copy === 'Копировать' &&
+    AUDIT_TECH_UI.en.copy === 'Copy' &&
+    AUDIT_TECH_UI.ru.copied === 'Скопировано' &&
+    AUDIT_TECH_UI.en.copied === 'Copied' &&
+    AUDIT_TECH_UI.ru.downloadCsv === 'Скачать CSV' &&
+    AUDIT_TECH_UI.en.downloadCsv === 'Download CSV',
+);
+check(
   'the tab bar is keyboard-navigable ARIA tabs and stays out of print',
   modalSrc.includes('handleTabKeyDown') &&
     modalSrc.includes('ArrowRight') &&

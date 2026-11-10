@@ -529,7 +529,7 @@ export default function AuditResultModal({
                 onClose={() => handleOpenChange(false)}
               />
             ) : result && view === 'tech' ? (
-              <AuditTechReport lang={lang} result={result} url={url} heading={false} />
+              <AuditTechReport lang={lang} result={result} url={url} heading={false} showActions />
             ) : result ? (
               <>
                 {/* 1. Левая колонка: оценка, вердикт, домен, категории и
