@@ -100,17 +100,23 @@ export const REPORT_MARKDOWN_STYLES: MarkdownStyles = {
   h4: 'mt-5 text-[14px] font-semibold text-agentos-ink',
   p: 'mt-4 text-small leading-[1.7] text-agentos-ink',
   li: 'text-small leading-[1.6]',
-  ul: 'mt-4 list-disc space-y-2 pl-5 text-agentos-ink',
+  // Точки заменяет Check-иконка в рендерере; у ol номера остаются значимыми.
+  ul: 'mt-4 list-none space-y-2 pl-0 text-agentos-ink',
   ol: 'mt-4 list-decimal space-y-2 pl-5 text-agentos-ink',
-  th: 'border border-agentos-line bg-agentos-soft px-3 py-2 text-left text-meta font-semibold text-agentos-muted',
-  td: 'border border-agentos-line px-3 py-2 text-small text-agentos-ink',
-  tableWrap: 'mt-4 overflow-x-auto rounded-control border border-agentos-line',
+  // Только горизонтальные разделители: таблица читается как список, а не сетка.
+  th: 'border-b border-agentos-line px-3 py-2 text-left text-meta font-semibold text-agentos-muted',
+  td: 'border-b border-agentos-line px-3 py-2 text-small text-agentos-ink',
+  tableWrap: 'mt-4 overflow-x-auto border-y border-agentos-line',
   table: 'w-full border-collapse text-small',
   a: 'text-agentos-ink underline decoration-agentos-line underline-offset-4 transition-colors hover:text-agentos-graphite hover:decoration-agentos-graphite',
-  code: 'rounded bg-agentos-bg px-1.5 py-0.5 font-mono text-[12px] text-agentos-ink',
-  pre: 'mt-4 overflow-x-auto rounded-control border border-agentos-line bg-agentos-bg p-3',
-  codeBlock: 'font-mono text-[12px] leading-[1.65] text-agentos-ink',
-  quote: 'mt-4 border-l-2 border-agentos-line pl-4 text-small leading-[1.7] text-agentos-muted',
+  // Inline-код: мягкая поверхность, не чёрный терминал.
+  code: 'rounded-control bg-agentos-soft px-1.5 py-0.5 font-mono text-small text-agentos-ink',
+  // Fallback, если код-блок не поймал терминальный декоратор.
+  pre: 'mt-4 overflow-x-auto rounded-control border border-agentos-line bg-agentos-ink p-3',
+  // Пара ink/bg переворачивается вместе с темой: терминал остаётся контрастным.
+  codeBlock: 'font-mono text-[12px] leading-[1.65] text-agentos-bg',
+  // Цитаты в отчётах — предупреждения: акцентная полоса + мягкий фон.
+  quote: 'mt-4 rounded-r-control border-l-4 border-agentos-warn bg-agentos-soft px-4 py-3 text-small leading-[1.7] text-agentos-muted',
   quoteP: 'mt-2 first:mt-0',
   hr: 'mt-6 border-agentos-line',
 };

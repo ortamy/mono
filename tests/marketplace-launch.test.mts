@@ -14,6 +14,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { MARKETPLACE_SEED } from '../data/marketplace.ts';
 import { canProduceArtifact } from '../lib/marketplace/capabilities.ts';
 import { REPORT_MARKDOWN_STYLES, markdownToHtml } from '../lib/markdown.ts';
+import { decorateReportHtml } from '../lib/markdown-report.ts';
 
 let pass = 0;
 let fail = 0;
@@ -94,6 +95,12 @@ check(
     renderer.includes('dangerouslySetInnerHTML'),
 );
 check(
+  'Markdown renderer decorates headings, lists and tables',
+  renderer.includes('decorateReportHtml') &&
+    renderer.includes('createPortal') &&
+    renderer.includes("from 'lucide-react'"),
+);
+check(
   'Markdown renderer copies the original Markdown',
   renderer.includes('navigator.clipboard.writeText(content)') && renderer.includes('Copy'),
 );
@@ -118,8 +125,8 @@ check(
 );
 const reportCode = markdownToHtml('```ts\nconst a = 1\n```', REPORT_MARKDOWN_STYLES);
 check(
-  'report code block is monospace on agentos-bg',
-  reportCode.includes('bg-agentos-bg') && reportCode.includes('font-mono'),
+  'report code block fallback is a dark terminal',
+  reportCode.includes('bg-agentos-ink') && reportCode.includes('font-mono'),
 );
 check(
   'raw HTML from the model is escaped',
@@ -128,6 +135,67 @@ check(
 check(
   'javascript: links are neutralized',
   !markdownToHtml('[x](javascript:alert(1))', REPORT_MARKDOWN_STYLES).includes('javascript:'),
+);
+
+const decorated = decorateReportHtml(
+  markdownToHtml(
+    [
+      '## Карта намерений и действий',
+      '',
+      '| Намерение | Действие | Состояние |',
+      '|---|---|---|',
+      '| Запись | POST | confirmed |',
+      '| Отмена | GET | error |',
+      '',
+      '## Что проверено',
+      '',
+      '- **JSON-LD** размечен',
+      '',
+      '## Три приоритетные правки',
+      '',
+      '1. Добавить FAQPage.',
+      '',
+      '```jsonld',
+      '{"@context":"https://schema.org"}',
+      '```',
+      '',
+      'Inline `GET` для примера.',
+    ].join('\n'),
+    REPORT_MARKDOWN_STYLES,
+  ),
+);
+
+check(
+  'report headings get semantic icons',
+  decorated.includes('data-report-icon="map"') &&
+    decorated.includes('data-report-icon="check"') &&
+    decorated.includes('data-report-icon="wrench"') &&
+    decorated.includes('report-heading-icon'),
+);
+check(
+  'report list items get a check marker',
+  decorated.includes('report-li') && decorated.includes('data-report-icon="check-small"'),
+);
+check(
+  'report status column becomes colored badges',
+  decorated.includes('bg-agentos-upSoft') && decorated.includes('bg-agentos-downSoft'),
+);
+check(
+  'report action column becomes a mono chip',
+  decorated.includes('bg-agentos-soft') && decorated.includes('font-mono'),
+);
+check(
+  'report tables keep only horizontal separators',
+  decorated.includes('border-b border-agentos-line') &&
+    !decorated.includes('border border-agentos-line px-3'),
+);
+check(
+  'report code block becomes a terminal',
+  decorated.includes('report-terminal') && decorated.includes('Terminal'),
+);
+check(
+  'priority fixes become a callout',
+  decorated.includes('report-callout') && decorated.includes('border-l-agentos-warn'),
 );
 
 const myAgents = read('components/marketplace/my-agents.tsx');
