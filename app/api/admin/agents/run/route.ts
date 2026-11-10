@@ -21,6 +21,8 @@ import {
 } from '@/lib/agents/action-types';
 import { persistAxArtifacts, type AxArtifactRef } from '@/lib/agents/ax-run';
 import { runAgentReport } from '@/lib/agents/executive';
+import { AgentDeadlineError } from '@/lib/agents/llm';
+import { llmFailureDetails } from '@/lib/llm/failures';
 import { COST_OPTIMIZER_SLUG } from '@/lib/agents/prompts/cost-optimizer';
 import { ensureFinancialAnalystSections } from '@/lib/agents/prompts/financial-analyst';
 import * as store from '@/lib/agents/store';
@@ -844,7 +846,15 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const timedOut = error instanceof Error && error.name === 'AbortError';
+    /**
+     * Дедлайн лестницы — это `timeout`, а не `failed`: `AgentDeadlineError`
+     * называет причину прямо, а `AbortError` приходит от платформенного abort.
+     * Раньше проверялся только `AbortError`, и исчерпанный дедлайн попадал в
+     * статистику «провалов провайдера».
+     */
+    const timedOut = error instanceof AgentDeadlineError || (error instanceof Error && error.name === 'AbortError');
+    /** Класс отказа для аудита: провайдер, HTTP-статус и охват лестницы. */
+    const failure = llmFailureDetails(error);
     // Failed-run пишем best-effort: ошибка записи не должна маскировать причину.
     try {
       const failed = await store.createAgentRun({
@@ -870,7 +880,7 @@ export async function POST(request: NextRequest) {
         endTime: new Date(),
         durationMs: Date.now() - traceStartedAt,
         status: 'error',
-        attributes: { status: failed.status, error: message.slice(0, 300) },
+        attributes: { status: failed.status, error: message.slice(0, 300), ...failure },
       });
       await logAdminAction({
         actor,
@@ -885,6 +895,9 @@ export async function POST(request: NextRequest) {
           tier: runAttribution.tier,
           source: runAttribution.source,
           error: message.slice(0, 300),
+          // Провайдер и класс отказа: без них Watchdog показывал «All LLM
+          // providers failed» и не мог назвать виновника.
+          ...failure,
           ...(axCredit ? { creditsRefunded: axCredit.planned } : {}),
         },
       });

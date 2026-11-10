@@ -1,5 +1,6 @@
 import { oneLine, wrapUntrusted } from '@/lib/ai-guard';
 import { devSessionGate, finishDevSession, noteDevSessionProgress } from '@/lib/admin/dev-mode-session';
+import { llmFailureDetails } from '@/lib/llm/failures';
 
 import { runAgentReport } from './executive';
 import { callAgentJson } from './llm';
@@ -684,7 +685,13 @@ async function executeOrchestratorSession(
             endTime: new Date(),
             durationMs: Date.now() - stepStartedAt,
             status: 'error',
-            attributes: { status: 'failed', error: message.slice(0, 300) },
+            attributes: {
+              status: 'failed',
+              error: message.slice(0, 300),
+              // Провайдер и класс отказа: шаг плана падает по той же лестнице,
+              // что и одиночный запуск, и оператору нужен виновник.
+              ...llmFailureDetails(error),
+            },
           });
           results.push({
             agentId: agent.id,

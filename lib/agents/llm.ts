@@ -1,5 +1,11 @@
 import { oneLine } from '@/lib/ai-guard';
 
+import {
+  classifyLlmFailure,
+  withLlmKind,
+  type LlmFailureKind,
+} from '@/lib/llm/failures';
+import { recordLlmFailure } from '@/lib/llm/telemetry';
 import { openAiCompatibleTargets, postOpenAiCompatible, type OpenAiCompatibleTarget } from '@/lib/llm/openai-compatible';
 import { estimateCostUsd } from './pricing';
 import { recordTraceEvent, type TraceContext } from './trace';
@@ -65,6 +71,17 @@ const VIBECODE_DEFAULT_VISION_MODEL = 'gemini-3-flash-preview';
 /** Модель должна ответить за минуту; дольше — считаем провайдера недоступным. */
 const REQUEST_TIMEOUT_MS = 60_000;
 /**
+ * Потолок всей текстовой лестницы, если вызывающая сторона не задала свой.
+ *
+ * Роут запуска агента живёт 300 секунд (`maxDuration`). Шесть ступеней по
+ * 60 секунд давали 360 — платформа убивала функцию до записи failed-run, и
+ * Watchdog видел «всё чисто». 240 секунд оставляют запас на запись прогона,
+ * аудит и ответ, а причина отказа гарантированно доезжает до базы.
+ */
+const LADDER_BUDGET_MS = 240_000;
+/** Vision-лестница короче: две ступени по 90 секунд плюс запас на запись. */
+const VISION_LADDER_BUDGET_MS = 180_000;
+/**
  * Vision-модель обрабатывает картинку дольше текстовой, а роут разрешает
  * 120 секунд: 15 секунд на скриншот + 90 секунд на ответ укладываются в лимит.
  */
@@ -88,11 +105,73 @@ export type AgentLlmProvider = 'openrouter' | 'deepseek' | 'openai' | 'local' | 
  * упереться в лимит функции. `deadlineAt` — абсолютное время (ms epoch), после
  * которого новые провайдеры не пробуются, а запросу остаётся ровно столько
  * времени, сколько есть до дедлайна.
+ *
+ * Дедлайн — это класс `timeout`, а не «провал модели»: от него зависит и
+ * текст оператору, и решение не повторять запрос.
  */
 export class AgentDeadlineError extends Error {
-  constructor(message = 'Дедлайн запуска исчерпан') {
+  /** Класс отказа для аудита и телеметрии: дедлайн — не поломка провайдера. */
+  readonly kind: LlmFailureKind = 'timeout';
+  /** Явный признак для роутов: запуск не уложился, это `timeout`, а не `failed`. */
+  readonly deadlineExceeded = true;
+  /** Сколько провайдеров успели попробовать до дедлайна. */
+  readonly attempts: readonly AgentLlmAttempt[];
+
+  constructor(message = 'Дедлайн запуска исчерпан', attempts: readonly AgentLlmAttempt[] = []) {
     super(message);
     this.name = 'AgentDeadlineError';
+    this.attempts = attempts;
+  }
+}
+
+/**
+ * Одна неудачная ступень лестницы — то, что раньше жило только в `console.warn`.
+ *
+ * Поля выбраны так, чтобы оператор мог принять решение без чтения логов:
+ * `provider` — у кого проблема, `status` — HTTP-код, `kind` — биллинг/лимит/
+ * ключ/недоступность, `detail` — короткий текст ответа провайдера.
+ */
+export interface AgentLlmAttempt {
+  provider: AgentLlmProvider;
+  model: string;
+  kind: LlmFailureKind;
+  status?: number;
+  detail: string;
+  latencyMs: number;
+  /** Номер ступени, начиная с 1. */
+  attempt: number;
+}
+
+/** Как ступень выглядит в одной строке сообщения: `openrouter 402 credits`. */
+function describeAttempt(attempt: AgentLlmAttempt): string {
+  return [attempt.provider, attempt.status, attempt.kind].filter(Boolean).join(' ');
+}
+
+/**
+ * Ни один провайдер не ответил.
+ *
+ * До 108-й итерации здесь было безымянное `Error('All LLM providers failed…')`:
+ * `failures[]` уходил в консоль, а оператор видел только «проверьте балансы».
+ * Теперь причина — часть объекта ошибки: её читают роут (пишет в `agent_runs` и
+ * `admin_actions`), трейс и Telegram-эвристика.
+ */
+export class AgentLlmFailureError extends Error {
+  readonly kind = 'all_providers_failed';
+  /** Дедлайн не исчерпан: все настроенные ступени реально ответили ошибкой. */
+  readonly deadlineExceeded = false;
+
+  constructor(
+    readonly attempts: readonly AgentLlmAttempt[],
+    prefix = 'All LLM providers failed',
+  ) {
+    const summary = attempts.map(describeAttempt).join('; ');
+    super(summary ? `${prefix}: ${summary}` : `${prefix}.`);
+    this.name = 'AgentLlmFailureError';
+  }
+
+  /** Провайдеры, до которых дошла лестница, без повторов. */
+  get providersTried(): AgentLlmProvider[] {
+    return Array.from(new Set(this.attempts.map((attempt) => attempt.provider)));
   }
 }
 
@@ -342,16 +421,6 @@ async function callOpenAiCompatibleAgent(
   return payloadResult(payload);
 }
 
-/** HTTP-статус из ошибки OpenAI SDK или из текста `Provider 402: …`. */
-function httpStatusOf(error: unknown): number | undefined {
-  if (!error || typeof error !== 'object') return undefined;
-  const status = (error as { status?: unknown }).status;
-  if (typeof status === 'number' && status >= 100 && status <= 599) return status;
-  const text = error instanceof Error ? error.message : String(error);
-  const match = /\b(401|402|403|408|429|500|502|503|504)\b/.exec(text);
-  return match ? Number(match[1]) : undefined;
-}
-
 /** Одна ступень лестницы: провайдер, его ключ, модель и конкретный вызов. */
 interface ProviderAttempt {
   provider: AgentLlmProvider;
@@ -403,19 +472,25 @@ function traceLlmAttempt(
 /**
  * Сгенерировать текст через первую живую ступень лестницы.
  *
- * Порядок фиксирован: OpenRouter → DeepSeek → Vibecode. Каждый настроенный
- * провайдер пробуется ровно один раз, без повторов: ошибка одного — повод
- * перейти к следующему, а не упасть сразу. Если не задан ни один ключ, бросаем
- * ошибку конфигурации; если отказали все — одну общую, по которой дежурный
- * сразу видит, где искать баланс. Подробности остаются в логе.
+ * Порядок фиксирован: OpenRouter → DeepSeek → дешёвый OpenRouter → OpenAI/
+ * Local → Vibecode. Каждый настроенный провайдер пробуется ровно один раз,
+ * без повторов: ошибка одного — повод перейти к следующему, а не упасть сразу.
+ * Если не задан ни один ключ, бросаем ошибку конфигурации; если отказали все —
+ * `AgentLlmFailureError` со списком ступеней, статусами и классами причин.
+ *
+ * Почему у лестницы теперь есть бюджет по умолчанию: роут запуска агента живёт
+ * 300 секунд, а шесть ступеней по 60 секунд не влезали. Платформа убивала
+ * функцию до записи failed-run, и Watchdog видел «всё чисто». `deadlineAt`
+ * вызывающей стороны по-прежнему приоритетнее.
  *
  * Роут превратит исключение в 502, а не в пустую карточку.
  */
 export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmResult> {
   const attempts: ProviderAttempt[] = [];
-  const deadlineAt = request.deadlineAt;
+  const deadlineAt =
+    typeof request.deadlineAt === 'number' ? request.deadlineAt : Date.now() + LADDER_BUDGET_MS;
 
-  if (typeof deadlineAt === 'number' && deadlineAt <= Date.now()) {
+  if (deadlineAt <= Date.now()) {
     throw new AgentDeadlineError('Дедлайн запуска исчерпан до вызова модели');
   }
 
@@ -499,16 +574,17 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
     );
   }
 
-  const failures: string[] = [];
+  /** Что уже попробовали: уходит в текст ошибки, аудит и трейс. */
+  const attemptsMade: AgentLlmAttempt[] = [];
 
   for (let index = 0; index < attempts.length; index += 1) {
     const attempt = attempts[index];
     const budget = request.timeoutMs ?? REQUEST_TIMEOUT_MS;
-    const remaining =
-      typeof deadlineAt === 'number' ? deadlineAt - Date.now() : budget;
+    const remaining = deadlineAt - Date.now();
     if (remaining <= 0) {
       throw new AgentDeadlineError(
         `Дедлайн запуска исчерпан перед провайдером ${attempt.provider}`,
+        attemptsMade,
       );
     }
 
@@ -518,7 +594,11 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
     try {
       const result = await attempt.call(attempt.key, timeoutMs);
       const latencyMs = Date.now() - startedAt;
-      if (!result.text.trim()) throw new Error('Модель вернула пустой ответ');
+      if (!result.text.trim()) {
+        // Ответ 200 без текста — это `bad_response`, а не «сеть»: оператору
+        // важно отличать «провайдер недоступен» от «модель вернула мусор».
+        throw withLlmKind(new Error('Модель вернула пустой ответ'), 'bad_response');
+      }
       traceLlmAttempt(request, {
         provider: attempt.provider,
         model: attempt.model,
@@ -535,41 +615,69 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
         latencyMs,
       };
     } catch (error) {
-      const detail = error instanceof Error ? error.message.slice(0, 200) : String(error);
-      const status = httpStatusOf(error);
+      const failure = classifyLlmFailure(error, attempt.provider);
+      const latencyMs = Date.now() - startedAt;
+      const failureRecord: AgentLlmAttempt = {
+        provider: attempt.provider,
+        model: attempt.model,
+        kind: failure.kind,
+        ...(failure.status !== undefined ? { status: failure.status } : {}),
+        detail: failure.detail,
+        latencyMs,
+        attempt: index + 1,
+      };
+      attemptsMade.push(failureRecord);
+
       traceLlmAttempt(request, {
         provider: attempt.provider,
         model: attempt.model,
         attempt: index + 1,
-        latencyMs: Date.now() - startedAt,
+        latencyMs,
         status: 'error',
-        error: detail,
+        error: failure.detail,
       });
-      failures.push(`${attempt.provider}: ${detail}`);
+      void recordLlmFailure({
+        provider: attempt.provider,
+        model: attempt.model,
+        kind: failure.kind,
+        ...(failure.status !== undefined ? { status: failure.status } : {}),
+        detail: failure.detail,
+        attempt: index + 1,
+        channel: 'agents',
+        traceId: request.trace?.traceId,
+        agentSlug: request.trace?.agentSlug ?? null,
+      });
+
       // 402/429 — повод сразу идти к следующей ступени, а не повторять тот же
       // запрос: баланс и минутный лимит так не лечатся. 401/403 — ключ, его
       // тоже не лечим повтором. Логируем причину коротко, без тела ответа.
       const reason =
-        status === 402
+        failure.kind === 'credits'
           ? 'insufficient balance'
-          : status === 429
+          : failure.kind === 'rate_limit'
             ? 'rate limited'
-            : status === 401 || status === 403
+            : failure.kind === 'auth'
               ? 'auth failed'
-              : 'failed';
+              : failure.kind;
       console.warn(
-        `[agents/llm] ${attempt.provider} ${reason}${status ? ` (${status})` : ''}, next provider:`,
-        detail,
+        `[agents/llm] ${attempt.provider} ${reason}${failure.status ? ` (${failure.status})` : ''}, next provider:`,
+        failure.detail,
       );
     }
   }
 
-  if (typeof deadlineAt === 'number' && deadlineAt <= Date.now()) {
-    throw new AgentDeadlineError('Дедлайн запуска исчерпан во время провайдерской лестницы');
+  if (deadlineAt <= Date.now()) {
+    throw new AgentDeadlineError(
+      'Дедлайн запуска исчерпан во время провайдерской лестницы',
+      attemptsMade,
+    );
   }
 
-  console.error('[agents/llm] all providers failed:', failures.join(' | '));
-  throw new Error('All LLM providers failed. Check balances for OpenRouter, DeepSeek, and Vibecode.');
+  console.error(
+    '[agents/llm] all providers failed:',
+    attemptsMade.map((attempt) => `${attempt.provider}: ${attempt.detail}`).join(' | '),
+  );
+  throw new AgentLlmFailureError(attemptsMade);
 }
 
 /**
@@ -615,9 +723,12 @@ export async function callAgentVision(request: AgentVisionRequest): Promise<Agen
   }
 
   const budget = request.timeoutMs ?? VISION_REQUEST_TIMEOUT_MS;
-  const deadlineAt = request.deadlineAt;
+  const deadlineAt =
+    typeof request.deadlineAt === 'number'
+      ? request.deadlineAt
+      : Date.now() + VISION_LADDER_BUDGET_MS;
 
-  if (typeof deadlineAt === 'number' && deadlineAt <= Date.now()) {
+  if (deadlineAt <= Date.now()) {
     throw new AgentDeadlineError('Дедлайн запуска исчерпан до вызова vision-модели');
   }
 
@@ -655,15 +766,15 @@ export async function callAgentVision(request: AgentVisionRequest): Promise<Agen
     );
   }
 
-  const failures: string[] = [];
+  const attemptsMade: AgentLlmAttempt[] = [];
 
   for (let index = 0; index < attempts.length; index += 1) {
     const attempt = attempts[index];
-    const remaining =
-      typeof deadlineAt === 'number' ? deadlineAt - Date.now() : budget;
+    const remaining = deadlineAt - Date.now();
     if (remaining <= 0) {
       throw new AgentDeadlineError(
         `Дедлайн запуска исчерпан перед vision-провайдером ${attempt.provider}`,
+        attemptsMade,
       );
     }
 
@@ -673,7 +784,9 @@ export async function callAgentVision(request: AgentVisionRequest): Promise<Agen
     try {
       const result = await attempt.call(timeoutMs);
       const latencyMs = Date.now() - startedAt;
-      if (!result.text.trim()) throw new Error('Vision-модель вернула пустой ответ');
+      if (!result.text.trim()) {
+        throw withLlmKind(new Error('Vision-модель вернула пустой ответ'), 'bad_response');
+      }
       traceLlmAttempt(request, {
         provider: attempt.provider,
         model: attempt.model,
@@ -690,26 +803,52 @@ export async function callAgentVision(request: AgentVisionRequest): Promise<Agen
         latencyMs,
       };
     } catch (error) {
-      const detail = error instanceof Error ? error.message.slice(0, 200) : String(error);
+      const failure = classifyLlmFailure(error, attempt.provider);
+      const latencyMs = Date.now() - startedAt;
+      attemptsMade.push({
+        provider: attempt.provider,
+        model: attempt.model,
+        kind: failure.kind,
+        ...(failure.status !== undefined ? { status: failure.status } : {}),
+        detail: failure.detail,
+        latencyMs,
+        attempt: index + 1,
+      });
       traceLlmAttempt(request, {
         provider: attempt.provider,
         model: attempt.model,
         attempt: index + 1,
-        latencyMs: Date.now() - startedAt,
+        latencyMs,
         status: 'error',
-        error: detail,
+        error: failure.detail,
       });
-      failures.push(`${attempt.provider}: ${detail}`);
-      console.warn(`[agents/llm] vision ${attempt.provider} failed:`, detail);
+      void recordLlmFailure({
+        provider: attempt.provider,
+        model: attempt.model,
+        kind: failure.kind,
+        ...(failure.status !== undefined ? { status: failure.status } : {}),
+        detail: failure.detail,
+        attempt: index + 1,
+        channel: 'agents',
+        traceId: request.trace?.traceId,
+        agentSlug: request.trace?.agentSlug ?? null,
+      });
+      console.warn(`[agents/llm] vision ${attempt.provider} failed:`, failure.detail);
     }
   }
 
-  if (typeof deadlineAt === 'number' && deadlineAt <= Date.now()) {
-    throw new AgentDeadlineError('Дедлайн запуска исчерпан во время vision-лестницы');
+  if (deadlineAt <= Date.now()) {
+    throw new AgentDeadlineError(
+      'Дедлайн запуска исчерпан во время vision-лестницы',
+      attemptsMade,
+    );
   }
 
-  console.error('[agents/llm] vision providers failed:', failures.join(' | '));
-  throw new Error(`Vision недоступен. ${failures.join(' | ')}`);
+  console.error(
+    '[agents/llm] vision providers failed:',
+    attemptsMade.map((attempt) => `${attempt.provider}: ${attempt.detail}`).join(' | '),
+  );
+  throw new AgentLlmFailureError(attemptsMade, 'Vision недоступен');
 }
 
 /**

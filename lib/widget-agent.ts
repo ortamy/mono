@@ -21,6 +21,7 @@ import {
   postOpenAiCompatible,
   type OpenAiCompatibleTarget,
 } from './llm/openai-compatible'
+import { classifyLlmFailure as classifyFailure } from './llm/failures'
 import {
   HISTORY_WINDOW,
   MAX_KNOWLEDGE_CHARS,
@@ -1911,73 +1912,20 @@ function recordLlmRequest(
 }
 
 /**
- * Класс отказа провайдера. Нужен, чтобы отличить биллинг (402) и лимит частоты
- * (429) от сетевого сбоя: в журнале это разные причины, а клиенту — разные
- * подсказки. Без классификации все отказы выглядели одинаково («LLM request
- * failed»), и кончившийся баланс OpenRouter искали только по тексту ошибки.
- */
-export type LlmFailureKind = 'credits' | 'rate_limit' | 'auth' | 'unavailable' | 'unknown'
-
-export type LlmFailure = {
-  /** Кто ответил ошибкой: openrouter, deepseek, openai, local, vibecode или неизвестно. */
-  provider: LlmProvider | 'unknown'
-  kind: LlmFailureKind
-  /** HTTP-статус, если провайдер его прислал. */
-  status?: number
-  /** Короткий текст ошибки без стека: уходит в лог и admin_actions. */
-  detail: string
-}
-
-/** Статус из ошибки OpenAI-совместимого SDK (`error.status`), если он есть. */
-function httpStatusOf(error: unknown): number | undefined {
-  if (!error || typeof error !== 'object') return undefined
-  const value = (error as { status?: unknown }).status
-  return typeof value === 'number' && value >= 100 && value <= 599 ? value : undefined
-}
-
-/**
- * Разбор отказа LLM-провайдера без знания конкретного SDK.
+ * Класс отказа провайдера и его разбор — общие для виджета и агентов.
  *
- * OpenAI SDK кладёт HTTP-статус в `error.status`, наш прямой вызов DeepSeek
- * пишет его текстом («DeepSeek 402: …»), а сетевые ошибки статуса не имеют.
- * Поэтому сначала смотрим поле, затем ищем код ответа в тексте.
+ * Правило живёт в `lib/llm/failures.ts`: раньше классификатор был скопирован
+ * сюда и в лестницу агентов, и копии успели разойтись (402/429/сеть).
+ * Виджет и его тесты импортируют `classifyLlmFailure` из этого модуля,
+ * поэтому здесь остался совместимый адаптер.
  */
-export function classifyLlmFailure(error: unknown, provider?: LlmProvider): LlmFailure {
-  const detail = (error instanceof Error ? error.message : String(error)).slice(0, 300)
-  const status =
-    httpStatusOf(error) ?? (Number(/\b(402|429|401|403|408|500|502|503|504)\b/.exec(detail)?.[1]) || undefined)
+export type { LlmFailure, LlmFailureKind } from './llm/failures'
 
-  const failedProvider: LlmProvider | 'unknown' =
-    provider ??
-    (/^Vibecode\b/.test(detail)
-      ? 'vibecode'
-      : /^OpenAI\b/.test(detail)
-        ? 'openai'
-        : /^Local\b/.test(detail)
-          ? 'local'
-          : /^DeepSeek\b/.test(detail)
-            ? 'deepseek'
-            : 'openrouter')
-
-  let kind: LlmFailureKind = 'unknown'
-  if (
-    status === 402 ||
-    /insufficient (balance|credits|funds)|payment required|requires more credits|no credits|out of credits|max_tokens|prompt tokens limit|budget/i.test(detail)
-  ) {
-    kind = 'credits'
-  } else if (status === 429 || /rate.?limit|too many requests|quota/i.test(detail)) {
-    kind = 'rate_limit'
-  } else if (status === 401 || status === 403 || /unauthor|invalid.*api.?key|incorrect api key/i.test(detail)) {
-    kind = 'auth'
-  } else if (
-    (status !== undefined && status >= 500) ||
-    status === 408 ||
-    /bad gateway|upstream|timeout|timed out|econn|enotfound|fetch failed|socket hang up/i.test(detail)
-  ) {
-    kind = 'unavailable'
-  }
-
-  return { provider: failedProvider, kind, ...(status !== undefined ? { status } : {}), detail }
+export function classifyLlmFailure(
+  error: unknown,
+  provider?: LlmProvider,
+): import('./llm/failures').LlmFailure {
+  return classifyFailure(error, provider)
 }
 
 /**

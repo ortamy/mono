@@ -3,6 +3,8 @@ import { join, relative, sep } from 'node:path';
 
 import { buildEducationSyncReport } from './education-sync';
 import { formatBlogSchedule, readBlogSchedule } from './tools/blog-fetcher';
+import { classifyLlmFailure } from '@/lib/llm/failures';
+import { recordLlmFailure } from '@/lib/llm/telemetry';
 import type { Task } from './types';
 
 /**
@@ -104,6 +106,8 @@ async function generateWithLlm(config: ContentConfig): Promise<string | null> {
     `Нужно черновиков: ${config.count}. Разделяй их строкой "---".`,
   ].join('\n');
 
+  const model = process.env.AGENTS_CONTENT_MODEL || 'deepseek/deepseek-chat';
+
   try {
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
@@ -112,20 +116,52 @@ async function generateWithLlm(config: ContentConfig): Promise<string | null> {
         'content-type': 'application/json',
       },
       body: JSON.stringify({
-        model: process.env.AGENTS_CONTENT_MODEL || 'deepseek/deepseek-chat',
+        model,
         messages: [{ role: 'user', content: prompt }],
         max_tokens: 3000,
         temperature: 0.6,
       }),
       signal: AbortSignal.timeout(60_000),
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      /**
+       * Раньше здесь был голый `return null`: шаблон-фолбэк выглядел как
+       * успешный прогон, и Watchdog не видел отказа. Теперь причина едет в
+       * `llm_error` с каналом `task`, а прогон остаётся успешным только по
+       * факту созданного файла — это видно в тексте summary.
+       */
+      const text = await response.text().catch(() => '');
+      const failure = classifyLlmFailure(
+        new Error(`OpenRouter ${response.status}: ${text}`),
+        'openrouter',
+      );
+      void recordLlmFailure({
+        provider: 'openrouter',
+        model,
+        kind: failure.kind,
+        ...(failure.status !== undefined ? { status: failure.status } : {}),
+        detail: failure.detail,
+        attempt: 1,
+        channel: 'task',
+      });
+      return null;
+    }
     const payload = (await response.json()) as {
       choices?: { message?: { content?: string } }[];
     };
     const text = payload.choices?.[0]?.message?.content?.trim();
     return text || null;
-  } catch {
+  } catch (error) {
+    const failure = classifyLlmFailure(error, 'openrouter');
+    void recordLlmFailure({
+      provider: 'openrouter',
+      model,
+      kind: failure.kind,
+      ...(failure.status !== undefined ? { status: failure.status } : {}),
+      detail: failure.detail,
+      attempt: 1,
+      channel: 'task',
+    });
     return null;
   }
 }

@@ -1885,6 +1885,13 @@ export interface AgentRunHeader {
   status: AgentRun['status'];
   valueGenerated: boolean;
   error: string | null;
+  /**
+   * Кто обслужил прогон (миграция 092). Необязательное: история должна
+   * читаться и на базе без 092, а прогоны без модели (краулер) его не имеют.
+   */
+  provider?: string | null;
+  /** Длительность успешной попытки, мс (092). */
+  latencyMs?: number | null;
   createdAt: string;
 }
 
@@ -1894,6 +1901,8 @@ interface AgentRunHeaderRow {
   status: AgentRun['status'];
   value_generated: boolean;
   error: string | null;
+  provider?: string | null;
+  latency_ms?: number | null;
   created_at: string;
 }
 
@@ -1905,18 +1914,28 @@ export async function listAgentRunHeaders(limit = 100): Promise<AgentRunHeader[]
   if (await isSupabaseReady()) {
     const client = serviceClient();
     if (!client) return [];
-    const { data, error } = await client
-      .from('agent_runs')
-      .select('id, agent_id, status, value_generated, error, created_at')
-      .order('created_at', { ascending: false })
-      .limit(safeLimit);
-    if (error) throw new Error(`agent run headers read failed: ${error.message}`);
-    return ((data || []) as AgentRunHeaderRow[]).map((row) => ({
+    /**
+     * `provider` нужен Watchdog, чтобы понять, где был последний успех.
+     * Колонка появилась в 092, поэтому при отказе деградируем к старой
+     * проекции: лента уведомлений обязана работать и на немигрированной базе.
+     */
+    const base = 'id, agent_id, status, value_generated, error, created_at';
+    const read = (columns: string) =>
+      client
+        .from('agent_runs')
+        .select(columns)
+        .order('created_at', { ascending: false })
+        .limit(safeLimit);
+    let result = await read(`${base}, provider`);
+    if (result.error) result = await read(base);
+    if (result.error) throw new Error(`agent run headers read failed: ${result.error.message}`);
+    return ((result.data || []) as unknown as AgentRunHeaderRow[]).map((row) => ({
       id: row.id,
       agentId: row.agent_id,
       status: row.status,
       valueGenerated: row.value_generated,
       error: row.error,
+      provider: typeof row.provider === 'string' ? row.provider : null,
       createdAt: row.created_at,
     }));
   }
@@ -1931,6 +1950,7 @@ export async function listAgentRunHeaders(limit = 100): Promise<AgentRunHeader[]
       status: run.status,
       valueGenerated: run.valueGenerated,
       error: run.error,
+      provider: run.provider ?? null,
       createdAt: run.createdAt,
     }));
 }
@@ -2124,19 +2144,30 @@ export async function listAgentRunHistory(options: {
   if (await isSupabaseReady()) {
     const client = serviceClient();
     if (!client) return [];
-    const { data, error } = await client
-      .from('agent_runs')
-      .select('id, agent_id, status, value_generated, error, created_at')
-      .eq('agent_id', options.agentId)
-      .order('created_at', { ascending: false })
-      .limit(safeLimit);
-    if (error) throw new Error(`agent run history read failed: ${error.message}`);
-    return ((data || []) as AgentRunHeaderRow[]).map((row) => ({
+    /**
+     * Сначала просим колонки телеметрии 092, при отказе — базовую проекцию.
+     * Так паспорт агента показывает провайдера на мигрированной базе и
+     * продолжает работать на немигрированной, а не отдаёт 500.
+     */
+    const base = 'id, agent_id, status, value_generated, error, created_at';
+    const read = (columns: string) =>
+      client
+        .from('agent_runs')
+        .select(columns)
+        .eq('agent_id', options.agentId)
+        .order('created_at', { ascending: false })
+        .limit(safeLimit);
+    let result = await read(`${base}, provider, latency_ms`);
+    if (result.error) result = await read(base);
+    if (result.error) throw new Error(`agent run history read failed: ${result.error.message}`);
+    return ((result.data || []) as unknown as AgentRunHeaderRow[]).map((row) => ({
       id: row.id,
       agentId: row.agent_id,
       status: row.status,
       valueGenerated: row.value_generated,
       error: row.error,
+      provider: typeof row.provider === 'string' ? row.provider : null,
+      latencyMs: nonNegativeInt(row.latency_ms),
       createdAt: row.created_at,
     }));
   }
@@ -2153,6 +2184,8 @@ export async function listAgentRunHistory(options: {
       status: run.status,
       valueGenerated: run.valueGenerated,
       error: run.error,
+      provider: run.provider ?? null,
+      latencyMs: run.latencyMs ?? null,
       createdAt: run.createdAt,
     }));
 }

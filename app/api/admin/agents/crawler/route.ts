@@ -6,6 +6,7 @@ import { adminRequestLogin } from '@/lib/admin/auth';
 import { crawlerBriefSchema } from '@/lib/agents/briefs';
 import * as store from '@/lib/agents/store';
 import { CRAWLER_SLUG } from '@/lib/agents/types';
+import { llmFailureDetails } from '@/lib/llm/failures';
 import { runCrawler, type CrawlResult } from '@/lib/outreach/crawl';
 import { checkOutreachSchema } from '@/lib/outreach/readiness';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -250,7 +251,7 @@ export async function POST(request: NextRequest) {
         action: 'agent.crawler_run_failed',
         entityType: 'agent',
         entityId: agent.id,
-        details: { runId: failed.id, error: message.slice(0, 300) },
+        details: { runId: failed.id, error: message.slice(0, 300), ...llmFailureDetails(error) },
       });
     } catch (writeError) {
       console.warn(

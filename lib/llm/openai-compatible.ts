@@ -67,18 +67,13 @@ export function openAiCompatibleTargets(): OpenAiCompatibleTarget[] {
 }
 
 /**
- * Баланс/кредиты, а не «модель сломалась». 402 — основной сигнал; текст нужен,
- * потому что прямой fetch DeepSeek не кладёт статус в поле.
+ * Баланс/кредиты — общее правило живёт в `lib/llm/failures.ts`.
+ *
+ * Здесь реэкспорт, потому что на `isBalanceFailure` завязан виджет и его
+ * тест `tests/llm-fallback.test.mts`; копия правила разъехалась бы с
+ * классификатором агентов на первом же новом 402-тексте провайдера.
  */
-export function isBalanceFailure(error: unknown): boolean {
-  if (!error || typeof error !== 'object') {
-    return /\b402\b|insufficient balance|out of credits|no credits|payment required/i.test(String(error));
-  }
-  const status = (error as { status?: unknown }).status;
-  if (status === 402) return true;
-  const detail = error instanceof Error ? error.message : String(error);
-  return /\b402\b|insufficient (balance|credits|funds)|out of credits|no credits|payment required/i.test(detail);
-}
+export { isBalanceFailure } from './failures';
 
 /**
  * Один POST в `/chat/completions`. Тело уже в формате OpenAI.
