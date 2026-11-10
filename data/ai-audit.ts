@@ -483,6 +483,54 @@ export function auditVisibilityBand(score: number): AuditBand {
 }
 
 /**
+ * «Резюме для руководителя» в модалке результата.
+ *
+ * Один абзац на языке денег: что происходит с заявками и что делать. Текст
+ * зависит от полосы видимости (та же, что у рубрики), а `{count}` заменяется
+ * числом главных проблем — поэтому резюме не врёт про «3 ошибки», когда их две.
+ * Технического сленга здесь нет: это блок для владельца, а не для разработчика.
+ */
+export interface AuditExecSummaryCopy {
+  /** Заголовок блока: «Резюме для руководителя». */
+  title: string;
+  /** Абзац для каждой полосы; `{count}` — число найденных проблем. */
+  byBand: Record<AuditBand, string>;
+  /** Когда проблем не нашли: полосы нет, но резюме всё равно нужно. */
+  none: string;
+}
+
+export const AUDIT_EXEC_SUMMARY: Record<AuditLang, AuditExecSummaryCopy> = {
+  ru: {
+    title: 'Резюме для руководителя',
+    byBand: {
+      critical:
+        'Бизнес теряет заявки, так как AI не видит сайт. Критических ошибок: {count} — исправлять нужно срочно, иначе клиенты уйдут к конкурентам.',
+      watch:
+        'AI находит сайт, но рекомендует конкурентов. Критических ошибок: {count} — эти правки вернут заявки из ChatGPT.',
+      stable:
+        'Вас замечают, но конкуренты обгоняют. Критических ошибок: {count} — есть что усилить, чтобы попадать в ответы чаще.',
+      strong:
+        'AI уже рекомендует вас. Критических ошибок: {count} — удержите позицию и проверяйте данные регулярно.',
+    },
+    none: 'Критических ошибок не нашли. Проверяйте видимость регулярно: ответы AI меняются.',
+  },
+  en: {
+    title: 'Executive summary',
+    byBand: {
+      critical:
+        'The business is losing leads because AI cannot see the site. Critical issues: {count} — fix them now or customers go to competitors.',
+      watch:
+        'AI finds the site but recommends competitors. Critical issues: {count} — these fixes will bring leads back from ChatGPT.',
+      stable:
+        'AI notices you, but competitors are ahead. Critical issues: {count} — there is room to improve and get cited more often.',
+      strong:
+        'AI already recommends you. Critical issues: {count} — keep the lead and re-check your data regularly.',
+    },
+    none: 'No critical issues found. Re-check visibility regularly: AI answers change.',
+  },
+};
+
+/**
  * Экспорт и шаринг результата: панель из трёх кнопок под оценкой.
  *
  * PDF и PNG подписаны («Скачать PDF» / «Скачать PNG»), «Поделиться» — коротко:

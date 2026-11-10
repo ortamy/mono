@@ -18,6 +18,7 @@ import {
   AUDIT_BAND_META,
   AUDIT_CATEGORY_META,
   AUDIT_CHECK_META,
+  AUDIT_EXEC_SUMMARY,
   AUDIT_REPORT_UI,
   AUDIT_UI,
   auditVisibilityBand,
@@ -141,6 +142,7 @@ const categoryCopy = Object.values(AUDIT_CATEGORY_META).map((meta) => meta.label
 const CUSTOMER_UI = JSON.stringify({
   leadGen: LEAD_GEN,
   auditUi: AUDIT_UI,
+  execSummary: AUDIT_EXEC_SUMMARY,
   report: AUDIT_REPORT_UI,
   bands: AUDIT_BAND_META,
   categories: categoryCopy,
@@ -582,6 +584,25 @@ check(
     modalSrc.includes('meta.fix[lang]') &&
     !modalSrc.includes('meta.label[lang]') &&
     !modalSrc.includes('check.evidence'),
+);
+check(
+  'executive summary covers every visibility band in both languages with a real issue count',
+  (['critical', 'watch', 'stable', 'strong'] as const).every(
+    (band) =>
+      AUDIT_EXEC_SUMMARY.ru.byBand[band].includes('{count}') &&
+      AUDIT_EXEC_SUMMARY.en.byBand[band].includes('{count}'),
+  ) &&
+    AUDIT_EXEC_SUMMARY.ru.title === 'Резюме для руководителя' &&
+    AUDIT_EXEC_SUMMARY.en.title === 'Executive summary' &&
+    Boolean(AUDIT_EXEC_SUMMARY.ru.none) &&
+    Boolean(AUDIT_EXEC_SUMMARY.en.none),
+);
+check(
+  'the executive summary sits above top issues and substitutes the issue count',
+  modalSrc.includes('AUDIT_EXEC_SUMMARY') &&
+    modalSrc.includes('execCopy.title') &&
+    modalSrc.includes("execCopy.byBand[band].replace('{count}', String(issues.length))") &&
+    modalSrc.indexOf('execCopy.title') < modalSrc.indexOf('copy.issuesTitle'),
 );
 check(
   'the PDF action opens the report step, which prints #printable-audit-report',

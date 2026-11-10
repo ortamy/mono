@@ -50,6 +50,7 @@ import {
   AUDIT_CATEGORY_META,
   AUDIT_CATEGORY_ORDER,
   AUDIT_CHECK_META,
+  AUDIT_EXEC_SUMMARY,
   AUDIT_REPORT_UI,
   AUDIT_UI,
   auditVisibilityBand,
@@ -272,6 +273,16 @@ export default function AuditResultModal({
   const visibility = AUDIT_BAND_META[band];
   const readable = result?.readable === true;
   const issues = result?.topIssues.slice(0, 3) ?? [];
+  /**
+   * Резюме для руководителя: одна фраза по полосе + реальное число проблем.
+   * `{count}` подставляем здесь, чтобы «3 ошибки» не оставались при пустом
+   * списке — тогда показываем отдельный текст «критических ошибок не нашли».
+   */
+  const execCopy = AUDIT_EXEC_SUMMARY[lang];
+  const execText =
+    issues.length > 0
+      ? execCopy.byBand[band].replace('{count}', String(issues.length))
+      : execCopy.none;
   const isReport = view === 'report' && result !== null;
   /** Средний балл рынка из proof-блока — единственная честная база для сравнения. */
   const competitorScore = AEO_AUDIT_PROOF.calibration.averageScore;
@@ -502,9 +513,15 @@ export default function AuditResultModal({
                   </p>
                 </div>
 
-                {/* 4. Правая колонка: три главные проблемы и экспорт отчёта.
-                    Контент прежний — изменилась только посадка внутри сетки. */}
+                {/* 4. Правая колонка: резюме для руководителя, три главные
+                    проблемы и экспорт отчёта. Резюме стоит первым — владелец
+                    читает вывод, а не список технических находок. */}
                 <div className="flex min-h-0 min-w-0 flex-col md:border-l md:border-agentos-line md:pl-6">
+                  <div className="mb-4 rounded-control border border-agentos-line border-l-2 border-l-agentos-ink bg-agentos-soft px-3.5 py-3">
+                    <p className="text-eyebrow uppercase text-agentos-subtle">{execCopy.title}</p>
+                    <p className="mt-1.5 text-small text-agentos-ink">{execText}</p>
+                  </div>
+
                   {issues.length > 0 ? (
                     <>
                       <p className="text-eyebrow uppercase text-agentos-subtle">{copy.issuesTitle}</p>
