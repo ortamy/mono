@@ -117,7 +117,7 @@ app/                      страницы App Router
   page.tsx                главная
   layout.tsx              корневой layout, Schema.org, Метрика, DevAgentation
   globals.css             тёмная legacy-тема для части страниц
-  icon.png / favicon.ico / apple-icon.png   favicon (Next сам печатает <link rel="icon">)
+  icon.svg                favicon (Next сам печатает <link rel="icon">)
   robots.ts, sitemap.ts
   audit/, web/, mono/, wbdesign/, brand/, about/, contact/, privacy/
   agents/                 RU-лендинг агентов + layout
@@ -365,7 +365,7 @@ Env (шаблон `.env.example`, локально `.env.local`, не в git):
 
 `NEXT_PUBLIC_SITE_URL` — публичный корень сборки; на Render без подкаталога. Не добавлять `NEXT_PUBLIC_BASE_PATH` в `assetUrl()` / canonical — получится `/mono/mono/...`.
 
-Иконка — файлы `app/icon.png` (512), `app/favicon.ico` (16/32/48) и `app/apple-icon.png` (180), не поле `icons` в metadata. Ручной `assetUrl('/favicon.svg')` ломал иконку на любом хосте, кроме прописанного в SITE_URL. `public/favicon.svg` — тот же рисунок для прямых ссылок `/favicon.svg`.
+Иконка — файл `app/icon.svg` (чёрная точка, viewBox 100×100), не поле `icons` в metadata. Ручной `assetUrl('/favicon.svg')` ломал иконку на любом хосте, кроме прописанного в SITE_URL. Растровых иконок (`icon.png`, `favicon.ico`, `apple-icon.png`) больше нет; `public/favicon.svg` удалён вместе с ними.
 
 OG: сервер отдаёт `/api/og/` (satori, 1200×630). В static export скрипт перекладывает файл без расширения `out/api/og` → `out/og.png` и ставит `NEXT_PUBLIC_OG_IMAGE=/og.png`. Поле `seo.og_image: /og.svg` в site.json не используется, такого файла нет.
 

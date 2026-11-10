@@ -146,7 +146,7 @@ PR.
 | `components/design/**` | Портфолио и превью кейсов: палитра `--d-*`, внутренние мокапы |
 | `components/agents/previews/**`, `components/agents/agent-*.tsx` | Демо интерфейсов агентов: цвета внутри «экрана» |
 | `components/brand/robot-mark.tsx` | Фирменная SVG-марка, дефолтные цвета ассета |
-| `public/favicon.svg` | Файл иконки для прямых ссылок: HEX вне CSS-переменных, значения из палитры |
+| `app/icon.svg` | SVG-иконка сайта: чёрный `#000000` вне CSS-переменных, одна плоская заливка |
 | `app/api/widget/chat/route.ts` | HEX в тексте промпта — примеры кодов вида `#a1b2c3`, не стили |
 | `components/web/integrations-section.tsx` | Официальные цвета логотипов интеграций (Telegram, Supabase…) |
 | `components/dashboard/settings-panel.tsx` | Функция контраста для **пользовательского** цвета, не палитра |
@@ -254,7 +254,7 @@ git grep -n "className={'[^']*' *+" -- app components
 
 - фирменные ассеты: `components/logo.tsx`, `components/brand/robot-mark.tsx`,
   `components/brand/social-icons.tsx` (официальные марки Telegram/WhatsApp,
-  path Simple Icons MIT; заливка `currentColor`), `public/favicon.svg`;
+  path Simple Icons MIT; заливка `currentColor`), `app/icon.svg`;
 - служебный спиннер в `components/ui/button.tsx` — инлайн-SVG; долг: заменить
   на `Loader2` из `lucide-react` при следующей правке;
 - SVG внутри мокапов портфолио и демо (`components/design/**`,

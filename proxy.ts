@@ -306,5 +306,5 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
 
 export const config = {
   // Не трогаем статику: чанки, картинки и favicon мимо proxy.
-  matcher: ['/((?!_next/static|_next/image|favicon\\.svg).*)'],
+  matcher: ['/((?!_next/static|_next/image|icon\\.svg).*)'],
 };

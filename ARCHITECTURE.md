@@ -138,7 +138,7 @@ app/                       страницы (App Router) + API — 105 page.tsx,
   demo/**/                               вертикальные демо виджета (9 живых + алиасы)
   terms/ privacy/ about/ contact/        юридические и информационные страницы (EN-копии у ключевых)
   register/ login/ robots/               auth-экраны и meta-refresh пульт агентов
-  layout.tsx/ globals.css/ robots.ts/ sitemap.ts/ icon.png, favicon.ico, apple-icon.png
+  layout.tsx/ globals.css/ robots.ts/ sitemap.ts/ icon.svg
 components/                UI по доменам — 285 .tsx + 26 .ts (41 папка)
   admin/                   admin-dashboard, 22 панели, agents/, orchestrator, backlog, feature-log, action-queue,
                            promptbooks, content-calendar, migrations-banner, watchdog-banner, crm

@@ -359,7 +359,7 @@ currency, paid_at, method, note, created_by` (`supabase/migrations/003_admin_cor
   → 301 на `/agents*`; на остальное навешивает реферальную cookie `mono_ref` (30 дней,
   HttpOnly, Lax, Secure в prod; `:35-50`).
 - **Авторизации в нём нет вообще**: ни `admin_token`, ни `mono_partner`, ни Bearer не читаются.
-- `matcher` исключает `_next/static`, `_next/image`, `favicon.svg` (`:75-78`).
+- `matcher` исключает `_next/static`, `_next/image`, `icon.svg` (`:75-78`).
 - В статическом экспорте (`STATIC_EXPORT=true`, `next.config.mjs:58`) proxy не работает —
   поэтому `/admin` и `/dashboard` там открываются без всякой проверки, а API-роутов нет.
 

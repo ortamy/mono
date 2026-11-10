@@ -268,15 +268,14 @@
 
 - `lib/site.ts`: `siteUrl` (из `NEXT_PUBLIC_SITE_URL`, дефолт
   `https://mono-79im.onrender.com`), `basePath`, `pageUrl()`, `assetUrl()`.
-- **Иконка сайта — файлы `app/icon.png`, `app/apple-icon.png` и `app/favicon.ico`**,
-  а не поле `icons` в метаданных: Next сам печатает `<link rel="icon">` с учётом
-  `basePath` и хешем для сброса кэша. Собранный вручную `assetUrl('/favicon.svg')`
-  давал абсолютный URL из `siteUrl`, поэтому на локальном сервере, в превью и на
-  любом хостинге, кроме указанного в `NEXT_PUBLIC_SITE_URL`, иконка не грузилась.
-  Сама иконка — картина с роботом-джентльменом (растр), поэтому все размеры PNG/ICO.
-  `public/favicon.svg` оставлен как отдельный файл — на прямые ссылки вида
-  `/favicon.svg` смотрят закладки и боты, и в нём тот же рисунок, встроенный в SVG
-  как data URI.
+- **Иконка сайта — файл `app/icon.svg`**, а не поле `icons` в метаданных: Next сам
+  печатает `<link rel="icon" href="/icon.svg?...">` с учётом `basePath` и хешем для
+  сброса кэша. Собранный вручную `assetUrl('/favicon.svg')` давал абсолютный URL из
+  `siteUrl`, поэтому на локальном сервере, в превью и на любом хостинге, кроме
+  указанного в `NEXT_PUBLIC_SITE_URL`, иконка не грузилась. Сама иконка — векторная
+  чёрная точка (круг r=45 во viewBox 100×100) на прозрачном фоне: растр удалён
+  10.11.2026 вместе с `app/icon.png`, `app/favicon.ico`, `app/apple-icon.png` и
+  `public/favicon.svg`.
 - `lib/meta.ts`: `buildMetadata({title, description, path})` — единый builder
   canonical + OpenGraph + Twitter с абсолютными URL. `metadataBase` задаётся
   в корневом layout.

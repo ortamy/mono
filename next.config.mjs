@@ -114,7 +114,7 @@ const nextConfig = {
               // Виджет (public/widget.js) встраивается на чужие домены через
               // <script src>. nosniff и CSP ему не мешают, а вот X-Frame-Options
               // к статике применять незачем — оставляем общий набор для страниц.
-              source: '/((?!_next/static|_next/image|favicon\\.svg).*)',
+              source: '/((?!_next/static|_next/image|icon\\.svg).*)',
               headers: securityHeaders,
             },
           ];
