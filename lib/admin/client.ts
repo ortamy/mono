@@ -46,6 +46,8 @@ import type {
 import type { AdminBlogPost, AdminBlogSaveInput, BlogDraft, BlogNiche, BlogTopicIdea } from '@/lib/blog-types';
 // Только тип: lib/admin/content-calendar.ts читает node:fs и в бандл попадать не должен.
 import type { ContentCalendarEntry } from './content-calendar';
+// Только тип: контракт Контент-центра чистый, без node:* и Supabase.
+import type { ContentCenterPayload } from '@/lib/content/types';
 // Только тип: lib/admin/watchdog.ts читает стор и журнал аудита — в бандл нельзя.
 import type { WatchdogStatus } from './watchdog';
 // Только тип: контракт воронок — чистые типы, без node:* и без стора.
@@ -1515,6 +1517,33 @@ export async function fetchAdminContentCalendar(): Promise<AdminContentCalendarR
     published: result.data.published,
     scheduled: result.data.scheduled,
   };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Контент-центр                                                              */
+/* -------------------------------------------------------------------------- */
+
+export type AdminContentCenterResult =
+  | ContentCenterPayload
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Единый payload Контент-центра: правило, инбокс, 4 недели, публикации.
+ *
+ * Один запрос, а не три параллельных: сервер уже собрал связанные данные, и
+ * экран не должен показывать календарь без инбокса. Тела статей не приходят.
+ */
+export async function fetchAdminContentCenter(): Promise<AdminContentCenterResult> {
+  const result = await request<ContentCenterPayload>('/content', 'GET');
+  if (result.kind === 'offline') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'API админки недоступен. Откройте серверную версию сайта.',
+    };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return result.data;
 }
 
 /* -------------------------------------------------------------------------- */

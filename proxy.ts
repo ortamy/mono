@@ -255,6 +255,17 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
     return applyReferralCookie(NextResponse.redirect(url, 301), refCode);
   }
 
+  /**
+   * Старый «Блог» слился с Контент-центром. 308, а не 301: метод и тело
+   * сохраняются, а сам редирект не прибивается к браузеру навсегда. В
+   * статическом экспорте proxy не исполняется — там срабатывает meta refresh
+   * на самой странице /admin/blog.
+   */
+  if (pathname === '/admin/blog' || pathname === '/admin/blog/') {
+    const url = adminRedirectUrl(request, '/admin/content/', request.nextUrl.search);
+    return applyReferralCookie(NextResponse.redirect(url, 308), refCode);
+  }
+
   // Пропускаем RSC-запросы мягкой навигации: если завернуть их в редирект,
   // клиентский роутер получает вместо flight-данных HTML-страницу и
   // зацикливается (ERR_TOO_MANY_REDIRECTS). /docs проверен выше, поэтому

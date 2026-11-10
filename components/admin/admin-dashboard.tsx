@@ -55,9 +55,8 @@ import { AdminTopBar } from './admin-top-bar';
 import SettingsPanel from './settings-panel';
 import { AnalyticsPanel } from './analytics-panel';
 import { ActionQueue } from './action-queue';import BacklogPanel from './backlog-panel';
-import BlogPanel from './blog-panel';
+import ContentCenterPanel from './content-center-panel';
 import { ClientsPanel } from './clients-panel';
-import ContentCalendarPanel from './content-calendar-panel';
 import CrmPanel from './crm-panel';
 import { DialogsPanel } from './dialogs-panel';
 import { LeadsPanel } from './leads-panel';
@@ -134,6 +133,8 @@ export type AdminTabId =
 interface TabDefinition {
   id: AdminTabId;
   icon: LucideIcon;
+  /** Скрытая вкладка: остаётся в типах/deep links, но не в сайдбаре. */
+  hidden?: boolean;
 }
 
 /**
@@ -161,12 +162,15 @@ const TABS: TabDefinition[] = [
   { id: 'roadmap', icon: MapIcon },
   { id: 'backlog', icon: ListTodo },
   { id: 'competitors', icon: Radar },
-  { id: 'blog', icon: FileText },
+  // «Блог» больше не отдельный пункт меню: Контент-центр объединил его с
+  // календарём. Строка остаётся скрытой, чтобы deep links и i18n-ключи не
+  // ломались; `hidden` отфильтрован из сайдбара.
+  { id: 'content', icon: Calendar },
+  { id: 'blog', icon: FileText, hidden: true },
   { id: 'clients', icon: Users },
   { id: 'dialogs', icon: MessagesSquare },
   { id: 'analytics', icon: BarChart3 },
   { id: 'tasks', icon: ListChecks },
-  { id: 'content', icon: Calendar },
   { id: 'projects', icon: Briefcase },
   { id: 'retainers', icon: RefreshCcw },
   { id: 'partners', icon: Handshake },
@@ -191,6 +195,9 @@ function tabPath(tab: AdminTabId): string {
   if (tab === 'docs') return '/admin/docs/';
   if (tab === 'backlog') return '/admin/backlog/';
   if (tab === 'competitors') return '/admin/competitors/';
+  if (tab === 'content') return '/admin/content/';
+  // Старый «Блог» слился с Контент-центром; ссылки ведут на новый адрес.
+  if (tab === 'blog') return '/admin/content/';
   return `/admin/?tab=${tab}`;
 }
 
@@ -202,6 +209,7 @@ function normalizeAdminPath(path: string): string {
 /** Вкладка из `?tab=`: неизвестное значение игнорируем, а не падаем на обзор. */
 function tabFromSearch(search: string): AdminTabId | null {
   const value = new URLSearchParams(search).get('tab');
+  if (value === 'blog') return 'content';
   return value && TAB_IDS.has(value as AdminTabId) ? (value as AdminTabId) : null;
 }
 
@@ -221,7 +229,7 @@ const TAB_FROM_PATH: Record<string, AdminTabId> = {
   '/admin/roadmap': 'roadmap',
   '/admin/backlog': 'backlog',
   '/admin/competitors': 'competitors',
-  '/admin/blog': 'blog',
+  '/admin/blog': 'content',
   '/admin/content': 'content',
   '/admin/education': 'education',
 };
@@ -236,6 +244,8 @@ function tabFromPath(path: string): AdminTabId | null {
   if (exact) return exact;
   if (path.startsWith('/admin/agents/aeo')) return 'agents';
   if (path.startsWith('/admin/competitors')) return 'competitors';
+  if (path.startsWith('/admin/blog')) return 'content';
+  if (path.startsWith('/admin/content')) return 'content';
   return null;
 }
 
@@ -290,7 +300,11 @@ export default function AdminDashboard({
   // Скрытые разделы не рендерятся в меню, но остаются в TABS: иначе сломались
   // бы прямые ссылки, стрелки клавиатуры и порядок, закреплённый тестами.
   const visibleTabs = useMemo(
-    () => TABS.filter((tab) => tab.id === 'overview' || !settings.hiddenTabs.includes(tab.id)),
+    () =>
+      TABS.filter(
+        (tab) =>
+          !tab.hidden && (tab.id === 'overview' || !settings.hiddenTabs.includes(tab.id)),
+      ),
     [settings.hiddenTabs],
   );
   const [overview, setOverview] = useState<AdminOverview | null>(null);
@@ -491,7 +505,10 @@ export default function AdminDashboard({
     // Читаем стор напрямую: хук на первом рендере отдаёт серверный дефолт, и
     // эффект успел бы применить «Обзор» до гидратации localStorage.
     const stored = getAdminSettings();
-    const candidate = (stored.startTab === 'last' ? stored.lastTab : stored.startTab) as AdminTabId;
+    const rawCandidate = (stored.startTab === 'last' ? stored.lastTab : stored.startTab) as AdminTabId;
+    // Старый старт «Блог» после слияния открывает Контент-центр, а не пустую
+    // вкладку: скрытый id не должен ломать сохранённую настройку.
+    const candidate: AdminTabId = rawCandidate === 'blog' ? 'content' : rawCandidate;
     if (candidate === 'settings') return;
     if (!TAB_IDS.has(candidate)) return;
     if (stored.hiddenTabs.includes(candidate)) return;
@@ -945,17 +962,6 @@ export default function AdminDashboard({
           </div>
 
           <div
-            id="admin-panel-blog"
-            role="tabpanel"
-            aria-labelledby="admin-tab-blog"
-            tabIndex={-1}
-            hidden={activeTab !== 'blog'}
-            className="outline-none"
-          >
-            <BlogPanel active={activeTab === 'blog'} />
-          </div>
-
-          <div
             id="admin-panel-content"
             role="tabpanel"
             aria-labelledby="admin-tab-content"
@@ -963,7 +969,7 @@ export default function AdminDashboard({
             hidden={activeTab !== 'content'}
             className="outline-none"
           >
-            <ContentCalendarPanel active={activeTab === 'content'} />
+            <ContentCenterPanel active={activeTab === 'content'} />
           </div>
 
           <div

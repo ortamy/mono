@@ -29,6 +29,11 @@ import {
   ADMIN_SETTINGS_RU,
   type AdminSettingsMessages,
 } from './admin-settings-i18n';
+import {
+  CONTENT_CENTER_EN,
+  CONTENT_CENTER_RU,
+  type ContentCenterMessages,
+} from './admin-content-i18n';
 import type { ActionStatus, ActionType, OutreachChannel } from './agents/action-types';
 // Только тип: lib/admin/notifications.ts читает стор и журнал — в бандл нельзя.
 import type { NotificationKind, NotificationSeverity } from './admin/notifications';
@@ -1779,6 +1784,8 @@ export interface AdminMessages {
     langRu: string;
     langEn: string;
   };
+  /** Вкладка «Контент-центр»: очередь, календарь и drawer. */
+  contentCenter: ContentCenterMessages;
   /** Вкладка «Обучение»: инструкции, поиск и аккордеоны. */
   education: {
     heading: string;
@@ -4113,6 +4120,7 @@ const ru: AdminMessages = {
     langRu: 'RU',
     langEn: 'EN',
   },
+  contentCenter: CONTENT_CENTER_RU,
   education: {
     heading: 'Обучение',
     subtitle:
@@ -6356,6 +6364,7 @@ const en: AdminMessages = {
     langRu: 'RU',
     langEn: 'EN',
   },
+  contentCenter: CONTENT_CENTER_EN,
   education: {
     heading: 'Learning',
     subtitle:

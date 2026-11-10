@@ -20,6 +20,8 @@ interface BlogPostRow {
   keywords: string[] | null;
   created_at: string;
   updated_at: string;
+  /** Появился в миграции 116. Публичная дата; у старых строк = created_at. */
+  published_at?: string | null;
   /** Появился в миграции 013. Статус автоматической проверки. */
   review_status?: 'pass' | 'fail' | null;
   /** Появился в миграции 013. Список проблем критика. */
@@ -74,7 +76,9 @@ function mapRowToPost(row: BlogPostRow): BlogPost {
     slug: row.slug,
     title: row.title,
     description: str(row.seo_description),
-    date: row.created_at,
+    // Публичная дата, а не дата создания строки: планировщик ставит будущий
+    // published_at, и именно по нему блог скрывает статью до слота.
+    date: row.published_at || row.created_at,
     updated: row.updated_at,
     keywords: Array.isArray(row.keywords) ? row.keywords : [],
     status:
@@ -155,10 +159,14 @@ function byPostDateDesc(a: BlogPost, b: BlogPost): number {
  * попадал ни в /blog, ни в sitemap.xml. Теперь файлы добавляются, только если
  * такого slug в базе нет, — дублей не возникает.
  */
-function withFilePosts(dbPosts: BlogPost[], lang: BlogLang, now: Date): BlogPost[] {
-  const dbSlugs = new Set(dbPosts.map((post) => post.slug));
+function withFilePosts(
+  dbPosts: BlogPost[],
+  lang: BlogLang,
+  now: Date,
+  allDbSlugs: Set<string> = new Set(dbPosts.map((post) => post.slug)),
+): BlogPost[] {
   const onlyFiles = filePosts(false, now).filter(
-    (post) => post.lang === lang && !dbSlugs.has(post.slug),
+    (post) => post.lang === lang && !allDbSlugs.has(post.slug),
   );
   if (onlyFiles.length === 0) return dbPosts;
   return [...dbPosts, ...onlyFiles].sort(byPostDateDesc);
@@ -206,7 +214,20 @@ export async function getAllPosts(lang: BlogLang = 'ru', now: Date = new Date())
       const dbPosts = (data as BlogPostRow[])
         .map(mapRowToPost)
         .filter((post) => post.lang === lang && !isScheduledPost(post, now));
-      return withFilePosts(dbPosts, lang, now);
+
+      /**
+       * Файлы не должны «всплывать» после снятия статьи в БД. Активных строк
+       * для этого мало: архивная/черновая строка тоже делает slug своим.
+       * Отдельный лёгкий запрос за всеми slug'ами стоит одного round-trip и
+       * закрывает сценарий «сняли в админке — вернулось из MDX».
+       */
+      const { data: slugRows } = await supabase.from('blog_posts').select('slug');
+      const allDbSlugs = new Set(
+        slugRows
+          ? slugRows.map((row) => String((row as { slug?: unknown }).slug ?? ''))
+          : dbPosts.map((post) => post.slug),
+      );
+      return withFilePosts(dbPosts, lang, now, allDbSlugs);
     }
   }
   return filePosts(false, now).filter((post) => post.lang === lang);
@@ -226,17 +247,20 @@ export async function getPostBySlug(
 ): Promise<BlogPost | null> {
   const supabase = serviceClient();
   if (supabase) {
+    // Без `.eq('status','active')`: если строка есть, но снята/черновик, файл
+    // с тем же slug не должен вернуть статью на сайт. Статус проверяем ниже.
     const { data, error } = await supabase
       .from('blog_posts')
       .select('*')
       .eq('slug', slug)
-      .eq('status', 'active')
       .maybeSingle();
 
     if (error) {
       console.error('[blog] getPostBySlug failed:', error.message);
     } else if (data) {
-      const post = mapRowToPost(data as BlogPostRow);
+      const row = data as BlogPostRow;
+      if (row.status !== 'active') return null;
+      const post = mapRowToPost(row);
       return post.lang === lang && !isScheduledPost(post, now) ? post : null;
     }
   }

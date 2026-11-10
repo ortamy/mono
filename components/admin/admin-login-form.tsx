@@ -28,6 +28,7 @@ function resolveNextPath(): string {
   // Разрешаем только известные адреса админки: открытый редирект через
   // ?next=https://evil.example не должен работать.
   if (raw.endsWith('/admin/leads')) return '/admin/leads';
+  if (raw.endsWith('/admin/content')) return '/admin/content';
   if (raw.endsWith('/admin/roadmap')) return '/admin/roadmap';
   if (raw.endsWith('/admin/education')) return '/admin/education';
   // Документация переехала в админку: старый `next=/docs` и новый

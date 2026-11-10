@@ -53,9 +53,11 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
                     ? '/admin/backlog'
                     : pathname?.startsWith('/admin/competitors')
                       ? '/admin/competitors'
-                      : pathname?.startsWith('/admin/content')
-                      ? '/admin/content'
-                      : pathname?.startsWith('/admin/education')
+                      : pathname?.startsWith('/admin/blog')
+                        ? '/admin/content'
+                        : pathname?.startsWith('/admin/content')
+                          ? '/admin/content'
+                          : pathname?.startsWith('/admin/education')
                         ? '/admin/education'
                         : '/admin';
       // Вкладка на /admin живёт в query, а deep link бэклога — в search:
