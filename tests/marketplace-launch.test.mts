@@ -250,7 +250,7 @@ check(
 
 /* -------------------------------- миграция -------------------------------- */
 
-const migrationFile = 'supabase/migrations/116_launch_aeo_only.sql';
+const migrationFile = 'supabase/migrations/117_launch_aeo_only.sql';
 check('launch migration exists', exists(migrationFile));
 const migration = read(migrationFile);
 for (const slug of [
@@ -279,7 +279,7 @@ check(
 );
 check(
   'migration registers itself',
-  /insert\s+into\s+public\.applied_migrations[\s\S]{0,120}?'116'/.test(migration),
+  /insert\s+into\s+public\.applied_migrations[\s\S]{0,120}?'117'/.test(migration),
 );
 
 console.log(`\n${pass} passed, ${fail} failed`);
