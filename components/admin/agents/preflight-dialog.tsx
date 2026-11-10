@@ -14,6 +14,7 @@ import { useState, type FormEvent } from 'react';
 import type { AdminMessages } from '@/lib/admin-i18n';
 import {
   AEO_AUDITOR_ALIAS,
+  AEO_AUDITOR_SLUG,
   OUTREACH_COPYWRITER_SLUG,
   defaultPreflightValues,
   isFieldRequired,
@@ -132,6 +133,12 @@ function roleIntroFor(slug: string, t: AdminMessages): RoleIntro {
         warning: t.agents.preflight.outreach.warning,
         outcomes: t.agents.preflight.outreach.outcomes,
       };
+    /*
+     * AEO-аудитор: в базе слаг `client-aeo-auditor`, короткое имя осталось
+     * историческим алиасом. Диалог понимает оба, иначе роль получала бы
+     * generic-подтверждение без обязательного сайта.
+     */
+    case AEO_AUDITOR_SLUG:
     case AEO_AUDITOR_ALIAS:
       return {
         title: t.agents.aeo.runTitle,
@@ -275,7 +282,7 @@ function fieldCopyFor(
         hint: t.agents.preflight.financial.horizonHint,
       };
     case 'url':
-      if (slug === AEO_AUDITOR_ALIAS) {
+      if (slug === AEO_AUDITOR_SLUG || slug === AEO_AUDITOR_ALIAS) {
         return {
           label: t.agents.aeo.urlLabel,
           placeholder: t.agents.aeo.urlPlaceholder,

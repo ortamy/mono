@@ -27,6 +27,10 @@ import {
   isAeoReportClaimable,
 } from '../lib/admin/aeo/reports.ts';
 import { AEO_MAX_COMPETITORS, aeoOriginKey } from '../lib/admin/aeo/types.ts';
+import {
+  AEO_AUDITOR_ALIAS,
+  preflightSpecFor,
+} from '../lib/agents/preflight.ts';
 
 let pass = 0;
 let fail = 0;
@@ -625,35 +629,73 @@ check(
   'сетка: AEO-карточка подставлена по слагу',
   panel.includes('AEO_AUDITOR_SLUG') && panel.includes('<AeoAgentCard'),
 );
-check('сетка: карточка получает agentId для модалки', panel.includes('agentId={agent.id}'));
+check(
+  'сетка: карточка получает агента из базы и саммари',
+  panel.includes('agent={agent}') && panel.includes('summary={aeo.summary}'),
+);
 check(
   'сетка: обычная карточка не рисуется второй раз',
   panel.indexOf('AEO_AUDITOR_SLUG') < panel.indexOf('const isRunning = runningId === agent.id'),
 );
+check(
+  'сетка: форма и отчёт AEO живут в панели, а не в карточке',
+  panel.includes('<AeoAgentRunModal') &&
+    panel.includes('<AeoReportModal') &&
+    panel.includes('setAeoFormOpen(true)') &&
+    panel.includes('setAeoReportId(reportId)'),
+);
+check(
+  'сетка: AEO-запуск идёт через общий startRun',
+  panel.includes('if (agent.slug === AEO_AUDITOR_SLUG) {') &&
+    panel.includes('onRun={() => startRun(agent)}'),
+);
 
-/* --- запуск через модалку, как у остальных агентов --- */
+/* --- карточка AEO: общий каркас, а не своя разметка --- */
 
 const cardSrc = repo('components/admin/agents/aeo-agent-card.tsx');
 check('карточка: инлайн-формы больше нет', !cardSrc.includes('<input'));
-check('карточка: запуск ушёл из карточки в модалку', !cardSrc.includes('/api/aeo-agent/run'));
-check('карточка: кнопка открывает форму запуска', cardSrc.includes('setRunOpen(true)'));
 check(
-  'карточка: обе модалки рендерятся по состоянию',
-  cardSrc.includes('<AeoAgentRunModal') &&
-    cardSrc.includes('runOpen ?') &&
-    cardSrc.includes('<AeoReportModal'),
+  'карточка: рисуется общим AgentCard',
+  cardSrc.includes("from './agent-card'") && cardSrc.includes('<AgentCard'),
 );
 check(
-  'карточка: при готовом отчёте две кнопки',
-  cardSrc.includes('copy.openReport') && cardSrc.includes('copy.runShort'),
+  'карточка: сама не запрашивает данные и не держит модалок',
+  !cardSrc.includes('fetch(') &&
+    !cardSrc.includes('<AeoAgentRunModal') &&
+    !cardSrc.includes('<AeoReportModal'),
 );
 check(
-  'карточка: отчёт открывается в модалке без смены URL',
-  cardSrc.includes('setReportId(summary.id)') && !cardSrc.includes('router.push'),
+  'карточка: метрики стандартные',
+  cardSrc.includes('t.agents.value') &&
+    cardSrc.includes('t.agents.reports') &&
+    cardSrc.includes('t.agents.lastRunLabel'),
 );
 check(
-  'карточка: после модалок статус перезапрашивается',
-  cardSrc.includes('void refresh();'),
+  'карточка: балл и оценка — в строке аудита, а не в метриках',
+  cardSrc.includes('AUDIT_BAND_META') && cardSrc.includes('/100'),
+);
+check(
+  'карточка: отчёт открывается кликом по строке аудита',
+  cardSrc.includes('onOpenReport') && cardSrc.includes('aria-haspopup="dialog"'),
+);
+check(
+  'карточка: в футере один запуск, второй CTA нет',
+  cardSrc.includes('run={{') && !cardSrc.includes('copy.runShort'),
+);
+
+/* --- Pre-Flight: реальный слаг, а не только алиас --- */
+
+const aeoSpec = preflightSpecFor('client-aeo-auditor');
+check(
+  'preflight: реальный слаг AEO — контекст с обязательным сайтом',
+  aeoSpec.mode === 'context' &&
+    aeoSpec.fields.some((field) => field.id === 'url' && field.required === true),
+  aeoSpec.mode,
+);
+check(
+  'preflight: исторический алиас ведёт к той же спеке',
+  preflightSpecFor(AEO_AUDITOR_ALIAS).slug === aeoSpec.slug,
+  preflightSpecFor(AEO_AUDITOR_ALIAS).slug,
 );
 
 check(
@@ -795,10 +837,10 @@ check(
 );
 
 check(
-  'карточка: CTA из пустых состояний открывает запуск',
-  cardSrc.includes('onRunWithCompetitors={() => {') &&
-    cardSrc.includes('setReportId(null)') &&
-    cardSrc.includes('setRunOpen(true)'),
+  'отчёт: CTA из пустых состояний переоткрывает форму запуска',
+  panel.includes('onRunWithCompetitors={() => {') &&
+    panel.includes('setAeoReportId(null)') &&
+    panel.includes('setAeoFormOpen(true)'),
 );
 
 const i18n = repo('lib/admin-i18n.ts');
@@ -807,8 +849,8 @@ check(
   i18n.includes("title: 'AEO-Агент'") && i18n.includes("title: 'AEO Agent'"),
 );
 check(
-  'i18n: короткая подпись повторного запуска',
-  i18n.includes("runShort: 'Запустить'") && i18n.includes("runShort: 'Run'"),
+  'i18n: открытие отчёта переведено на оба языка',
+  i18n.includes("openReport: 'Открыть отчёт'") && i18n.includes("openReport: 'Open report'"),
 );
 
 const dashboardSrc = repo('components/admin/agents/aeo-agent-dashboard.tsx');

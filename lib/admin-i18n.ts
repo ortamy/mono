@@ -1052,19 +1052,17 @@ export interface AdminMessages {
     /** Кнопка печати отчёта: window.print() + печатные стили отчёта. */
     downloadPdf: string;
     /**
-     * AEO-Агент: карточка в сетке и страница отчёта.
+     * AEO-Агент: форма запуска, строка последнего аудита и страница отчёта.
      *
-     * Отдельный блок, а не поля `agents.*`: у роли своя механика запуска (ввод
-     * сайта и конкурентов) и свои статусы `pending → running → completed|failed`.
+     * Отдельный блок, а не поля `agents.*`: у роли своя форма (сайт и
+     * конкуренты) и свой жизненный цикл прогона `pending → running → completed|failed`.
+     * Карточка при этом живёт на общей метрике «Ценность» и словаре статусов
+     * `agents.running` / `agents.idle`.
      */
     aeo: {
       title: string;
       description: string;
-      launch: string;
-      /** Короткая подпись вторичной кнопки на карточке с готовым отчётом. */
-      runShort: string;
       openReport: string;
-      retry: string;
       scanning: string;
       scanning24: string;
       /** Пока идёт фаза `build`: сканирование закончилось, отчёт собирается. */
@@ -1083,7 +1081,6 @@ export interface AdminMessages {
       launchFailed: string;
       pageTitle: string;
       back: string;
-      statusIdle: string;
       statusDone: string;
       statusFailed: string;
       /** Клиентская предвалидация сайта: быстрее, чем ждать 400 от сервера. */
@@ -3202,10 +3199,7 @@ const ru: AdminMessages = {
     aeo: {
       title: 'AEO-Агент',
       description: 'Полный аудит: 24 проверки, до трёх конкурентов и опрос моделей.',
-      launch: 'Запустить аудит',
-      runShort: 'Запустить',
       openReport: 'Открыть отчёт',
-      retry: 'Повторить',
       scanning: 'Сканируем',
       scanning24: 'Сканируем 24 параметра',
       building: 'Собираем отчёт…',
@@ -3228,7 +3222,6 @@ const ru: AdminMessages = {
       launchFailed: 'Не удалось запустить аудит',
       pageTitle: 'AEO-отчёт',
       back: 'К агентам',
-      statusIdle: 'Не запускался',
       statusDone: 'Готово',
       statusFailed: 'Ошибка',
       urlInvalid: 'Укажите домен, например clinic.ge',
@@ -5488,10 +5481,7 @@ const en: AdminMessages = {
     aeo: {
       title: 'AEO Agent',
       description: 'Full audit: 24 checks, up to three competitors and model probes.',
-      launch: 'Run audit',
-      runShort: 'Run',
       openReport: 'Open report',
-      retry: 'Retry',
       scanning: 'Scanning',
       scanning24: 'Scanning 24 parameters',
       building: 'Building the report…',
@@ -5514,7 +5504,6 @@ const en: AdminMessages = {
       launchFailed: 'Could not start the audit',
       pageTitle: 'AEO report',
       back: 'To agents',
-      statusIdle: 'Never run',
       statusDone: 'Done',
       statusFailed: 'Error',
       urlInvalid: 'Enter a domain, e.g. clinic.ge',

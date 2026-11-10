@@ -489,6 +489,28 @@ export async function listAeoReportSummaries(
   return (data ?? []).map((row) => summaryFromRow(row as AeoSummaryRow));
 }
 
+/**
+ * Сколько аудитов завершено: карточке это число нужно для метрики «Ценность»
+ * (`Отчётов: N`). Считаем `completed`, а не все строки: `pending`/`failed` —
+ * это попытки, а не отчёты, и `valueCount` у обычных ролей тоже учитывает
+ * только успешные прогоны.
+ */
+export async function countCompletedAeoReports(
+  options: { siteOrigin?: string } = {},
+): Promise<number> {
+  const client = await requireClient();
+
+  let query = client
+    .from(TABLE)
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'completed');
+  if (options.siteOrigin) query = query.eq('site_origin', options.siteOrigin);
+
+  const { count, error } = await query;
+  if (error) throw storageError(error);
+  return count ?? 0;
+}
+
 /** Последний прогон по сайту (любой статус) — карточка показывает его. */
 export async function latestAeoReportSummaryByOrigin(
   siteOrigin: string,

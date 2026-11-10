@@ -307,6 +307,7 @@ const AEO_AUDITOR_SPEC: PreflightSpec = {
 
 /**
  * Поля «экрана подтверждения» для ролей без обязательного ввода.
+ * Поля «экрана подтверждения» для ролей без обязательного ввода.
  *
  * Намеренно пусто: заметка, которая не уходит в промпт, — обманка. Если роли
  * понадобится вход, он описывается явной спецификацией, а не необязательным
@@ -322,7 +323,14 @@ const ROLE_SPECS: Record<string, PreflightSpec> = {
   [CRAWLER_SLUG]: CRAWLER_SPEC,
   [OUTREACH_COPYWRITER_SLUG]: OUTREACH_COPYWRITER_SPEC,
   [FINANCIAL_ANALYST_SLUG]: FINANCIAL_ANALYST_SPEC,
-  /* Короткий алиас: в задачах роль называют AEO-аудитором, в базе — client-*. */
+  /*
+   * AEO-аудитор: реальный слаг из базы — `client-aeo-auditor`. Регистрация по
+   * нему обязательна: `preflightSpecFor(agent.slug)` вызывается с настоящим
+   * слагом, и запись только по алиасу отдавала бы пустой `confirm` — то есть
+   * запуск роли без сайта и конкурентов, но общим роутом (другой продукт).
+   * Короткий алиас остаётся для старых задач и внешних вызовов.
+   */
+  [AEO_AUDITOR_SLUG]: AEO_AUDITOR_SPEC,
   [AEO_AUDITOR_ALIAS]: AEO_AUDITOR_SPEC,
 };
 

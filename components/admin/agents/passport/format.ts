@@ -1,23 +1,8 @@
-import { localeTag, type Language } from '@/lib/i18n';
-
 /**
- * Момент запуска в паспорте: день, месяц, часы и минуты.
+ * Момент запуска в паспорте: тот же формат, что у карточки и строки AEO-аудита.
  *
- * Без года намеренно: история карточки — это последние пять запусков, и год в
- * каждой строке только шумит. Секунды тоже не нужны: два запуска одной минуты
- * в паспорте не различить нельзя, зато дата читается короче. Формат совпадает
- * с карточкой агента (`formatDate` в `agents-panel.tsx`), чтобы «последний
- * запуск» не выглядел двумя разными датами в двух местах.
+ * Реализация одна — `components/admin/agents/format.ts`: паспорт только
+ * переименовывает функцию под свой словарь, чтобы импорты на месте вызова
+ * читались как «дата истории».
  */
-export function formatMoment(value: string, lang: Language): string {
-  try {
-    return new Date(value).toLocaleString(localeTag(lang), {
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return value;
-  }
-}
+export { formatAgentMoment as formatMoment } from '../format';

@@ -3,21 +3,16 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import {
   Bot,
-  CheckCircle2,
-  Clock,
   Info,
   LayoutGrid,
   Network,
-  Play,
   ScrollText,
   Users,
-  XCircle,
 } from 'lucide-react';
 
 import { fetchAdminAgents, runAdminAgent, runAdminCrawler } from '@/lib/admin/client';
 import type { AdminMessages } from '@/lib/admin-i18n';
 import { AEO_AUDITOR_SLUG } from '@/lib/admin/aeo/types';
-import { agentIntelligenceLevel } from '@/lib/agents/intelligence';
 import {
   CRAWLER_SLUG,
   isStubAgent,
@@ -28,13 +23,17 @@ import {
   type AgentRun,
   type AgentSummary,
   type CrawlerBrief,
-  type TaskRun,
 } from '@/lib/agents/types';
-import { localeTag, type Language } from '@/lib/i18n';
+import { type Language } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { IntelligenceBadge } from '@/components/ui/intelligence-badge';
 import AgentsNetwork from './agents-network';
 import AeoAgentCard from './agents/aeo-agent-card';
+import AeoAgentRunModal from './agents/aeo-agent-run-modal';
+import AeoReportModal from './agents/aeo-report-modal';
+import AgentCard, {
+  AGENT_CARD_ICON_ACTION,
+  AGENT_CARD_SECONDARY_ACTION,
+} from './agents/agent-card';
 import AgentPassportModal from './agents/agent-passport-modal';
 import AgentResultModal from './agents/agent-result-modal';
 import AgentRunProgressModal, { type RunProgressPhase } from './agents/agent-run-progress-modal';
@@ -42,29 +41,14 @@ import AuditLog from './agents/audit-log';
 import LeadManager from './outreach/lead-manager';
 import OrchestratorPanel from './agents/orchestrator-panel';
 import PreFlightDialog from './agents/preflight-dialog';
-import { AgentGlyph } from './agents/agent-icon';
-import { PRIORITY_DOT } from './agents/priority-dot';
+import { useAeoAgentSummary } from './agents/aeo/use-aeo-summary';
+import { formatAgentMoment } from './agents/format';
 import { useAdminI18n } from './i18n';
 import { ThinkingOrb } from './ThinkingOrb';
 
 function formatDate(value: string | null, lang: Language, t: AdminMessages): string {
   if (!value) return t.agents.neverRun;
-  try {
-    return new Date(value).toLocaleString(localeTag(lang), {
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return value;
-  }
-}
-
-function runIcon(status: TaskRun['status']) {
-  if (status === 'success') return <CheckCircle2 size={13} className="text-agentos-upText" aria-hidden="true" />;
-  if (status === 'failed' || status === 'timeout') return <XCircle size={13} className="text-agentos-down" aria-hidden="true" />;
-  return <Clock size={13} className="text-agentos-muted" aria-hidden="true" />;
+  return formatAgentMoment(value, lang);
 }
 
 const PRIORITY_FILTERS: Array<'all' | AgentPriority> = ['all', 'critical', 'routine', 'on-demand'];
@@ -135,6 +119,17 @@ export default function AgentsPanel({
   const [viewMode, setViewMode] = useState<AgentViewMode>('grid');
   /** Подвкладка: карточки агентов или журнал аудита. */
   const [view, setView] = useState<AgentsView>('agents');
+  /** AEO-Агент: форма запуска и открытый отчёт живут в панели, как и у остальных. */
+  const [aeoFormOpen, setAeoFormOpen] = useState(false);
+  const [aeoReportId, setAeoReportId] = useState<string | null>(null);
+  /**
+   * Саммари AEO: карточка больше не запрашивает его сама. Пока открыта форма
+   * или отчёт, поллинг списка выключен — их статус приходит из своих запросов.
+   */
+  const aeo = useAeoAgentSummary({
+    enabled: active,
+    poll: !aeoFormOpen && aeoReportId === null,
+  });
 
   /**
    * Таймер передачи эстафеты «прогресс → отчёт» и флаг «окно скрыли руками».
@@ -329,12 +324,20 @@ export default function AgentsPanel({
    * обязательными полями получает форму, остальные — экран подтверждения с
    * необязательной заметкой. Прямого «одним кликом» больше нет — именно он
    * приводил к отчётам «дайте URL».
+   *
+   * AEO-Агент — исключение только по форме, а не по входу: у него свой роут
+   * (`/api/aeo-agent/run`) и своя форма с сайтом и конкурентами, поэтому общий
+   * бриф ему не подходит. Триггер остаётся тем же — `startRun`.
    */
   function startRun(agent: AgentSummary) {
     if (runningId) return;
     // Заглушка Phase 1: карточка, паспорт и граф уже блокируют кнопку, но вход
     // один — страховка на случай нового пути запуска.
     if (isStubAgent(agent.slug)) return;
+    if (agent.slug === AEO_AUDITOR_SLUG) {
+      setAeoFormOpen(true);
+      return;
+    }
     setPreflightAgent(agent);
   }
 
@@ -344,11 +347,23 @@ export default function AgentsPanel({
    */
   function submitPreflight(agent: AgentSummary, brief: Record<string, unknown>) {
     setPreflightAgent(null);
+    if (agent.slug === AEO_AUDITOR_SLUG) {
+      // Страховка: даже если AEO попадёт в общий диалог, запускать его общим
+      // роутом нельзя — это другой продукт (структурный аудит, а не Markdown).
+      setAeoFormOpen(true);
+      return;
+    }
     if (agent.slug === CRAWLER_SLUG) {
       void handleCrawlerRun(agent, brief as unknown as CrawlerBrief);
       return;
     }
     void handleRun(agent, brief as unknown as AgentBrief);
+  }
+
+  /** Форма AEO вернула id созданного (или уже идущего) отчёта. */
+  function handleAeoRunSuccess(reportId: string) {
+    setAeoFormOpen(false);
+    setAeoReportId(reportId);
   }
 
   const visibleAgents = agents.filter(
@@ -378,6 +393,21 @@ export default function AgentsPanel({
 
   /** Hunter нужен лид-менеджеру для точечного запуска по отмеченным строкам. */
   const hunterAgent = agents.find((agent) => agent.slug === FOLLOW_UP_SLUG) ?? null;
+
+  /** Роль AEO в сетке: её id уходит в форму запуска. */
+  const aeoAgent = agents.find((agent) => agent.slug === AEO_AUDITOR_SLUG) ?? null;
+
+  /**
+   * Повторный аудит предзаполняем сайтом и клиентом из последнего прогона.
+   * Конкурентов в саммари нет, поэтому их админ вводит заново — тянуть полный
+   * отчёт ради необязательного поля дороже, чем набрать пару доменов.
+   */
+  const aeoRunDefaults = aeo.summary?.siteOrigin
+    ? {
+        url: `https://${aeo.summary.siteOrigin}`,
+        clientLabel: aeo.summary.clientLabel || undefined,
+      }
+    : undefined;
 
   /**
    * Стрелки переключают подвкладки — требование ARIA для role="tablist".
@@ -600,150 +630,75 @@ export default function AgentsPanel({
               ) : viewMode === 'grid' ? (
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {visibleAgents.map((agent) => {
-                    // AEO-Агент рисует свою карточку: у него другой контракт
-                    // запуска (сайт, конкуренты) и своя страница отчёта.
-                    // Второй карточки в сетке нет — этой веткой заменяется
-                    // общая разметка для одного слага.
+                    // AEO-Агент проходит тот же `startRun`, но открывает свою
+                    // форму: у роли свой роут аудита (сайт и конкуренты). Сама
+                    // карточка — общий `AgentCard` с роль-специфичными слотами.
                     if (agent.slug === AEO_AUDITOR_SLUG) {
-                      return <AeoAgentCard key={agent.id} agentId={agent.id} />;
+                      return (
+                        <AeoAgentCard
+                          key={agent.id}
+                          agent={agent}
+                          summary={aeo.summary}
+                          totalReports={aeo.totalReports}
+                          onRun={() => startRun(agent)}
+                          onOpenReport={(reportId) => setAeoReportId(reportId)}
+                        />
+                      );
                     }
 
                     const isRunning = runningId === agent.id;
                     const isStub = isStubAgent(agent.slug);
                     return (
-                      <article key={agent.id} className="flex flex-col rounded-[8px] border border-agentos-line bg-agentos-card p-4">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                role="img"
-                                aria-label={t.agents.priorityNames[agent.priority]}
-                                title={t.agents.priorityNames[agent.priority]}
-                                className={`h-1.5 w-1.5 shrink-0 rounded-full ${PRIORITY_DOT[agent.priority]}`}
-                              />
-                              <AgentGlyph
-                                slug={agent.slug}
-                                size={16}
-                                className="shrink-0 text-agentos-muted"
-                              />
-                              <h3 className="min-w-0 truncate text-[14px] font-semibold text-agentos-ink">{agent.name}</h3>
-                            </div>
-                            <p className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-agentos-subtle">
-                              {agent.slug}
-                              <span className="rounded-full border border-agentos-line bg-agentos-bg px-1.5 py-0.5 font-sans text-[10px] uppercase tracking-[0.06em]">
-                                {t.agents.categoryNames[agent.category]}
-                              </span>
-                              {/* Потолок роли, а не уровень аккаунта: карточка
-                                  глобальная, поэтому честно показывает, что
-                                  эта роль умеет максимум. */}
-                              <IntelligenceBadge level={agentIntelligenceLevel(agent.slug)} size="xs" />
-                              {/* Заглушка: запуска ещё нет, поэтому чип честно
-                                  говорит об этом рядом со слагом. */}
-                              {isStub && (
-                                <span className="rounded-full border border-agentos-warn/40 bg-agentos-warn/5 px-1.5 py-0.5 font-sans text-[10px] uppercase tracking-[0.06em] text-agentos-warn">
-                                  {t.agents.stubBadge}
-                                </span>
-                              )}
-                            </p>
-                          </div>
-                          <span
-                            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${
-                              agent.status === 'running' || isRunning
-                                ? 'border-agentos-ink/20 bg-agentos-soft text-agentos-ink'
-                                : 'border-agentos-line bg-agentos-bg text-agentos-muted'
-                            }`}
-                          >
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full ${agent.status === 'running' || isRunning ? 'bg-agentos-up animate-pulse' : 'bg-agentos-faint'}`}
-                              aria-hidden="true"
-                            />
-                            {agent.status === 'running' || isRunning ? t.agents.running : t.agents.idle}
-                          </span>
-                        </div>
-
-                        <p className="mt-2 line-clamp-2 text-[12px] leading-[1.55] text-agentos-muted">{agent.description}</p>
-                        <p className="mt-1 flex items-center gap-1 text-[11px] text-agentos-subtle">
-                          <Clock size={11} className="shrink-0 text-agentos-faint" aria-hidden="true" />
-                          <span className="sr-only">{t.agents.frequencyLabel} </span>
-                          {agent.frequency}
-                        </p>
-
-                        <dl className="mt-3 grid grid-cols-2 gap-2 border-y border-agentos-line py-2.5">
-                          <div>
-                            <dt className="text-[10px] uppercase tracking-[0.06em] text-agentos-subtle">{t.agents.value}</dt>
-                            <dd className="mt-0.5 text-[13px] font-medium tabular-nums text-agentos-ink">
-                              {t.agents.reports(agent.valueCount)}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt className="text-[10px] uppercase tracking-[0.06em] text-agentos-subtle">{t.agents.lastRunLabel}</dt>
-                            <dd className="mt-0.5 text-[12px] text-agentos-ink">{formatDate(agent.lastRunAt, lang, t)}</dd>
-                          </div>
-                        </dl>
-
-                        {agent.recentRuns.length > 0 && (
-                          <ul className="mt-2 space-y-1.5">
-                            {agent.recentRuns.map((run) => (
-                              <li key={run.id} className="flex items-start gap-1.5 text-[11.5px] text-agentos-muted">
-                                <span className="mt-0.5 shrink-0">{runIcon(run.status)}</span>
-                                <span className="min-w-0">
-                                  <span className="block truncate text-agentos-ink">{run.taskName || t.agents.taskFallback}</span>
-                                  <span className="block truncate">{run.summary || t.tasks.runStatuses[run.status]}</span>
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-
-                        {agent.recentRuns.length === 0 && (
-                          <p className="mt-2 text-[11.5px] text-agentos-muted">{t.agents.noRuns}</p>
-                        )}
-
-                        <div className="mt-auto flex items-center gap-2 pt-3">
-                          <button
-                            type="button"
-                            onClick={() => startRun(agent)}
-                            disabled={runningId !== null || isStub}
-                            aria-busy={isRunning}
-                            title={isStub ? t.agents.stubRunHint : undefined}
-                            className="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-3 text-[12px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
-                          >
-                            {isRunning ? (
-                              <ThinkingOrb
-                                state="working"
-                                size={20}
-                                label={t.agents.running}
-                                decorative
-                              />
-                            ) : (
-                              <Play size={13} strokeWidth={2.2} aria-hidden="true" />
+                      <AgentCard
+                        key={agent.id}
+                        agent={agent}
+                        busy={agent.status === 'running' || isRunning}
+                        metrics={[
+                          { label: t.agents.value, value: t.agents.reports(agent.valueCount) },
+                          {
+                            label: t.agents.lastRunLabel,
+                            value: formatDate(agent.lastRunAt, lang, t),
+                          },
+                        ]}
+                        recentRuns={agent.recentRuns}
+                        run={{
+                          label: isRunning ? t.agents.runStarting : t.agents.runButton,
+                          onRun: () => startRun(agent),
+                          disabled: runningId !== null || isStub,
+                          busy: isRunning,
+                          title: isStub ? t.agents.stubRunHint : undefined,
+                        }}
+                        actions={
+                          <>
+                            {/* Аутрич: второй шаг для уже одобренных проспектов. */}
+                            {agent.slug === FOLLOW_UP_SLUG && (
+                              <button
+                                type="button"
+                                onClick={() => void handleRun(agent, undefined, { followUp: true })}
+                                disabled={runningId !== null}
+                                title={t.agents.outreach.followUpHint}
+                                className={AGENT_CARD_SECONDARY_ACTION}
+                              >
+                                {t.agents.outreach.followUpButton}
+                              </button>
                             )}
-                            {isRunning ? t.agents.runStarting : t.agents.runButton}
-                          </button>
-                          {agent.slug === FOLLOW_UP_SLUG && (
+                            {/* Паспорт: полное описание роли, стек и история без
+                                ухода со страницы. AEO его не получает: паспорт
+                                читает `agent_runs`, а аудиты живут в `aeo_reports`,
+                                поэтому история была бы пустой. */}
                             <button
                               type="button"
-                              onClick={() => void handleRun(agent, undefined, { followUp: true })}
-                              disabled={runningId !== null}
-                              title={t.agents.outreach.followUpHint}
-                              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-3 text-[12px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
+                              onClick={() => setPassportAgent(agent)}
+                              aria-label={t.agents.passport.open}
+                              aria-haspopup="dialog"
+                              title={t.agents.passport.open}
+                              className={AGENT_CARD_ICON_ACTION}
                             >
-                              {t.agents.outreach.followUpButton}
+                              <Info size={15} strokeWidth={1.8} aria-hidden="true" />
                             </button>
-                          )}
-                          {/* Паспорт: полное описание роли, частота и приоритет без ухода со страницы. */}
-                          <button
-                            type="button"
-                            onClick={() => setPassportAgent(agent)}
-                            aria-label={t.agents.passport.open}
-                            aria-haspopup="dialog"
-                            title={t.agents.passport.open}
-                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-agentos-line bg-agentos-card text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
-                          >
-                            <Info size={15} strokeWidth={1.8} aria-hidden="true" />
-                          </button>
-                        </div>
-                      </article>
+                          </>
+                        }
+                      />
                     );
                   })}
                 </div>
@@ -813,6 +768,32 @@ export default function AgentsPanel({
               runningId={runningId}
               onClose={() => setPreflightAgent(null)}
               onSubmit={submitPreflight}
+            />
+          ) : null}
+
+          {/* AEO-Агент: тот же триггер (`startRun`), но своя форма — сайт и
+              конкуренты — и свой роут. Закрытие формы отчётом и отчёта
+              карточкой живёт здесь, а не внутри карточки: у всех ролей одно
+              место, где закрываются модалки перед следующей. */}
+          {aeoFormOpen && aeoAgent ? (
+            <AeoAgentRunModal
+              isOpen
+              agentId={aeoAgent.id}
+              defaultValues={aeoRunDefaults}
+              onClose={() => setAeoFormOpen(false)}
+              onSuccess={handleAeoRunSuccess}
+            />
+          ) : null}
+
+          {aeoReportId ? (
+            <AeoReportModal
+              reportId={aeoReportId}
+              initialSummary={aeo.summary?.id === aeoReportId ? aeo.summary : null}
+              onRunWithCompetitors={() => {
+                setAeoReportId(null);
+                setAeoFormOpen(true);
+              }}
+              onClose={() => setAeoReportId(null)}
             />
           ) : null}
         </div>

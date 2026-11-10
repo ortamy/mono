@@ -1,7 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { adminRequestLogin } from '@/lib/admin/auth';
-import { AeoStorageError, listAeoReportSummaries } from '@/lib/admin/aeo/reports';
+import {
+  AeoStorageError,
+  countCompletedAeoReports,
+  listAeoReportSummaries,
+} from '@/lib/admin/aeo/reports';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
@@ -13,6 +17,8 @@ import { checkRateLimit } from '@/lib/rate-limit';
  *
  * Отдаём только `AeoReportSummary`: `tech_report` весит сотни килобайт, а
  * карточке нужны статус, балл и прогресс. Полный отчёт — по `/api/aeo-agent/[id]`.
+ * `total` — число завершённых аудитов: стандартная метрика «Отчётов: N» на
+ * карточке. Один запрос вместо двух: список и счётчик считаются здесь.
  */
 
 export const runtime = 'nodejs';
@@ -57,7 +63,14 @@ export async function GET(request: NextRequest) {
       ...(origin ? { siteOrigin: origin } : {}),
       limit: parseLimit(request.nextUrl.searchParams.get('limit')),
     });
-    return json({ ok: true, reports });
+    /*
+     * `total` — завершённые аудиты: карточка показывает их в стандартной
+     * метрике «Ценность» (`Отчётов: N`), как `valueCount` у обычных ролей.
+     * Список остаётся узким (`limit`): полный отчёт по-прежнему только по
+     * `/api/aeo-agent/[id]`.
+     */
+    const total = await countCompletedAeoReports(origin ? { siteOrigin: origin } : {});
+    return json({ ok: true, reports, total });
   } catch (error) {
     if (error instanceof AeoStorageError) {
       console.error('[api/aeo-agent] storage:', error.message);

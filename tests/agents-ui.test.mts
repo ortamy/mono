@@ -158,6 +158,7 @@ try {
   );
 
   const panel = read('components/admin/agents-panel.tsx');
+  const agentCard = read('components/admin/agents/agent-card.tsx');
   check('panel imports the passport modal', panel.includes("from './agents/agent-passport-modal'"));
   check(
     'card has an info button with a dictionary label',
@@ -180,7 +181,7 @@ try {
   );
   check(
     'the agent icon lives in one module',
-    panel.includes("from './agents/agent-icon'") && !panel.includes('const AGENT_ICONS'),
+    agentCard.includes("from './agent-icon'") && !panel.includes('const AGENT_ICONS'),
   );
 
   /* ---------------------- Pre-Flight перед запуском ---------------------- */
@@ -304,13 +305,13 @@ try {
   );
   check('fallback icon is Bot', /AGENT_ICONS\[slug\]\s*\?\?\s*Bot/.test(iconModule));
 
-  const iconAt = panel.indexOf('<AgentGlyph');
-  const nameAt = panel.indexOf('{agent.name}');
+  const iconAt = agentCard.indexOf('<AgentGlyph');
+  const nameAt = agentCard.indexOf('{agent.name}');
   check(
     'card renders the icon right before the agent name',
     iconAt !== -1 && nameAt !== -1 && iconAt < nameAt,
   );
-  const iconSnippet = panel.slice(iconAt, iconAt + 260);
+  const iconSnippet = agentCard.slice(iconAt, iconAt + 260);
   check(
     'card icon is 16px and muted',
     iconSnippet.includes('size={16}') && iconSnippet.includes('text-agentos-muted'),
@@ -320,9 +321,9 @@ try {
   check('agent glyphs are decorative by default', /'aria-hidden': true/.test(iconModule));
   check(
     'agent name row aligns icon and text vertically',
-    /flex items-center gap-1\.5[\s\S]{0,600}<AgentGlyph/.test(panel),
+    /flex items-center gap-1\.5[\s\S]{0,600}<AgentGlyph/.test(agentCard),
   );
-  check('card looks the icon up by slug', panel.includes('slug={agent.slug}'));
+  check('card looks the icon up by slug', agentCard.includes('slug={agent.slug}'));
 
   const priority = read('components/admin/agents/priority-dot.ts');
   check(
@@ -695,11 +696,22 @@ try {
 
   const aeoCard = read('components/admin/agents/aeo-agent-card.tsx');
   check(
-    'aeo card: searching-орб на время сканирования',
-    aeoCard.includes('state="searching"') &&
-      aeoCard.includes('size={20}') &&
-      !aeoCard.includes('Loader2'),
+    'shared card: working-орб на время запуска',
+    agentCard.includes('state="working"') &&
+      agentCard.includes('size={20}') &&
+      !agentCard.includes('Loader2'),
   );
+  check(
+    'aeo card: больше не рисует свой статус-орб',
+    !aeoCard.includes('ThinkingOrb') && !aeoCard.includes('state="searching"'),
+  );
+  check(
+    'shared card: один словарь статусов и общие CTA',
+    agentCard.includes('t.agents.running') &&
+      agentCard.includes('t.agents.idle') &&
+      agentCard.includes('AGENT_CARD_PRIMARY_ACTION'),
+  );
+  check('shared card: только токены, без HEX', !/#[0-9a-fA-F]{3,8}\b/.test(agentCard));
 
   const reportStatus = read('components/admin/agents/aeo/report-status.tsx');
   check(
