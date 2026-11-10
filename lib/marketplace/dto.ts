@@ -1,3 +1,5 @@
+import { isStubAgent } from '../agents/types';
+
 import { bundleSavings } from './bundle';
 import type { CatalogProductDto } from './api-types';
 import type { MarketplaceCatalogItem } from './types';
@@ -28,6 +30,13 @@ export function toCatalogProductDto(product: MarketplaceCatalogItem): CatalogPro
     featured: product.featured,
     // Булево, а не `undefined`: витрина не должна угадывать бета-статус.
     isBeta: product.isBeta === true,
+    /*
+     * Заглушка — свойство СЛАГА, а не строки БД: у анонсов нет runtime-роли,
+     * поэтому `agentSlug` в проде пуст (join по `agents` ничего не находит).
+     * Список `STUB_AGENT_SLUGS` — единственный источник правды, и он же закрывает
+     * заказ на сервере.
+     */
+    isStub: isStubAgent(product.slug),
     icon: product.icon,
     coverUrl: product.coverUrl,
     copy: product.copy,

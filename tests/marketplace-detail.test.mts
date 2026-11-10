@@ -76,7 +76,13 @@ check('no OS link is a Link', panel.includes('href={pricingHref}'));
 check('bundle component conflict blocks buy', panel.includes("product.kind === 'bundle'") && panel.includes('setGate(\'conflict\')'));
 check('conflict copy names the component', panel.includes('copy.detail.conflictText(conflictName)'));
 check('own product is not sold twice', panel.includes("setGate('owned')"));
-check('modal opens only for ready/guest', panel.includes("gate === 'ready' || gate === 'guest'"));
+// `shownGate` — это `gate`, перекрытый заглушкой: анонс не открывает checkout
+// ни в каком состоянии доступа (`STUB_AGENT_SLUGS`, миграция 118).
+check(
+  'modal opens only for ready/guest',
+  panel.includes("shownGate === 'ready' || shownGate === 'guest'") &&
+    panel.includes("isStub ? 'stub' : gate"),
+);
 
 const layout = read(productPage);
 check('layout renders breadcrumbs', layout.includes('aria-label="Breadcrumb"'));

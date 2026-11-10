@@ -467,6 +467,60 @@ check(
   card.includes('useReducedMotion') && card.includes('opacity: 0') && card.includes('y: 10'),
 );
 
+/*
+ * Анонсы вертикалей (миграция 118): карточка стоит в каталоге, но покупки нет.
+ * Гейт должен быть виден в каждом слое — карточка, детальная, модалка, роут
+ * заказа, — иначе отключённая кнопка в одном месте оставит рабочий checkout в
+ * другом.
+ */
+const stubBadge = read('components/marketplace/stub-badge.tsx');
+const detailPage = read('components/storefront/product-page.tsx');
+const purchasePanel = read('components/storefront/purchase-panel.tsx');
+const ordersRoute = read('app/api/marketplace/orders/route.ts');
+
+check(
+  'card renders the stub badge and a disabled action instead of Buy',
+  card.includes('product.isStub') &&
+    card.includes('<StubBadge label={copy.card.badgeStub} />') &&
+    card.includes('aria-disabled') &&
+    card.includes('copy.card.comingSoon'),
+);
+check(
+  'NEW badge is not drawn on a stub announcement',
+  card.includes('!isStub'),
+);
+check(
+  'stub badge uses tokens only',
+  stubBadge.includes('border-agentos-line') &&
+    stubBadge.includes('text-agentos-graphite') &&
+    !/#[0-9a-fA-F]{3,8}/.test(stripComments(stubBadge)) &&
+    !stripComments(stubBadge).includes('dark:'),
+);
+check(
+  'detail page shows the stub banner instead of the beta one',
+  detailPage.includes('dto.isStub') && detailPage.includes('copy.detail.stubNote'),
+);
+check(
+  'purchase panel renders a disabled Buy button and never opens checkout for a stub',
+  purchasePanel.includes('product.isStub') &&
+    purchasePanel.includes('data-stub="true"') &&
+    purchasePanel.includes('open && !isStub'),
+);
+check(
+  'checkout pay button is disabled for a stub',
+  modal.includes('product.isStub === true') && modal.includes('copy.detail.stubHint'),
+);
+check(
+  'orders route rejects a stub purchase before creating an order',
+  ordersRoute.includes('isStubAgent(product.slug)') &&
+    ordersRoute.includes('STUB_NOT_SELLABLE') &&
+    ordersRoute.includes('{ status: 409 }'),
+);
+check(
+  'payment SKU resolver refuses a stub',
+  read('lib/marketplace/payments.ts').includes('isStubAgent(product.slug)'),
+);
+
 check('checkout modal is exported with the public name', modal.includes('export function MarketplaceCheckoutModal'));
 check('checkout modal is built on DevModeSurface', modal.includes("from '@/components/admin/dev-mode-surface'"));
 check('checkout modal uses the wide surface', modal.includes('size="wide"'));
@@ -538,6 +592,7 @@ check(
 for (const [file, src] of [
   ['catalog-browser.tsx', browser],
   ['product-card.tsx', card],
+  ['stub-badge.tsx', stubBadge],
   ['checkout-modal.tsx', modal],
   ['checkout-summary.tsx', summary],
   ['payment-method-selector.tsx', methods],
@@ -563,6 +618,10 @@ const entitlementsRoute = read('app/api/marketplace/entitlements/route.ts');
 
 check('catalog route is public and cacheable', catalogRoute.includes("s-maxage=60"));
 check('catalog DTO returns the creation date for the NEW badge', catalogDto.includes('createdAt: product.createdAt'));
+check(
+  'catalog DTO marks stub agents through the shared slug list',
+  catalogDto.includes('isStub: isStubAgent(product.slug)'),
+);
 check(
   'catalog DTO returns the full tier limits',
   ['runsPerMonth', 'safetyRunsPerDay', 'maxPagesPerRun', 'maxOutputTokens', 'artifacts', 'modes'].every((field) =>

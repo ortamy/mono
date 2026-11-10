@@ -163,10 +163,16 @@ try {
    * карточка в админке (бейдж «В разработке» + выключенная кнопка), паспорт и
    * граф (`disabledSlugs`), роут запуска (409). Поэтому проверяем точный набор,
    * а не «хотя бы одну»: забытый слаг вернул бы роль в планировщик.
+   *
+   * Три слага вертикалей (`legal-doc-analyzer`, `omnichannel-support`,
+   * `outbound-sales-hunter`) добавлены как анонсы витрины: карточек ролей в
+   * админке у них пока нет, но список — единственный гейт, который делает их
+   * публичные карточки непродаваемыми.
    */
   check(
     'only the announced roles remain stubs',
-    STUB_AGENT_SLUGS.join(',') === 'client-concierge,customer-insights,eval-agent',
+    STUB_AGENT_SLUGS.join(',') ===
+      'client-concierge,customer-insights,eval-agent,legal-doc-analyzer,omnichannel-support,outbound-sales-hunter',
 
     STUB_AGENT_SLUGS.join(','),
   );

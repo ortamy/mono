@@ -481,8 +481,13 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
 - **Типы и флаги** (`lib/agents/types.ts`): `agent_type = worker | orchestrator`; `category =
   internal | client` (клиентские роли — граница продукта кабинета); `priority = critical | routine |
   on-demand`; `status = idle | running`; `run.status = queued | running | success | failed | timeout`.
-  Заглушки — закрытый список `STUB_AGENT_SLUGS` (1: `client-concierge`): карточка есть, запуск
-  запрещён (409), чтобы не выдавать правдоподобный вымышленный отчёт. `NON_ORCHESTRATABLE_AGENT_SLUGS`
+  Заглушки — закрытый список `STUB_AGENT_SLUGS` (`client-concierge`, `customer-insights`,
+  `eval-agent`, `legal-doc-analyzer`, `omnichannel-support`, `outbound-sales-hunter`): карточка есть,
+  запуск запрещён (409), чтобы не выдавать правдоподобный вымышленный отчёт. Последние три — ещё и
+  анонсы витрины (миграция 118): товар `live` (карточка видна в `/agents`), но `isStub` в DTO
+  выключает покупку, а `POST /api/marketplace/orders` отвечает 409 `STUB_NOT_SELLABLE` — «опубликован»
+  и «продаётся» здесь разные флаги, и второй держит тот же `STUB_AGENT_SLUGS`, что и запуск.
+  `NON_ORCHESTRATABLE_AGENT_SLUGS`
   — `outreach-hunter`, `lead-developer`, `prompt-architect`, `ax-designer`, `crawler`, `client-hr-hunter`,
   `client-aeo-auditor`: их нельзя ставить шагом плана (у них свой бриф, свои побочные эффекты или
   нет `accountId`).

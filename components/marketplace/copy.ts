@@ -205,6 +205,10 @@ export interface MarketplaceCardCopy {
   badgeBundle: string;
   /** Ранний доступ: бейдж рядом с названием товара. */
   badgeBeta: string;
+  /** Анонс: «В разработке» — карточка есть, покупки нет (`STUB_AGENT_SLUGS`). */
+  badgeStub: string;
+  /** Действие карточки-анонса вместо «Купить»: цена видна, кнопка выключена. */
+  comingSoon: string;
   /** Бейдж подписки Agent OS (`kind: 'subscription'`). */
   subscription: string;
   /** Период подписки для цены: «/мес». */
@@ -265,6 +269,10 @@ export interface MarketplaceDetailCopy {
   betaNote: string;
   /** Хвост плашки-ссылка: «… — напишите нам». */
   betaContact: string;
+  /** Плашка анонса: карточка опубликована, но покупки ещё нет. */
+  stubNote: string;
+  /** Подсказка у выключенной кнопки «Купить» на карточке-анонсе. */
+  stubHint: string;
   connectOs: string;
   osPrice: string;
   osGateTitle: string;
@@ -521,6 +529,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       retry: 'Повторить',
       categories: {
         audit: 'Аудит',
+        legal: 'Юридика',
         sales: 'Продажи',
         support: 'Поддержка',
         marketing: 'Маркетинг',
@@ -542,6 +551,8 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       badgeHit: 'ХИТ',
       badgeBundle: 'Связка',
       badgeBeta: 'BETA',
+      badgeStub: 'В разработке',
+      comingSoon: 'Скоро',
       subscription: 'Подписка',
       perMonth: '/мес',
       deliverySelf: 'Сам в кабинете',
@@ -718,6 +729,9 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       betaNote:
         'Агент в раннем доступе. Мы активно улучшаем его логику. Если найдете ошибку —',
       betaContact: 'напишите нам',
+      stubNote:
+        'Агент в разработке. Карточка и цена опубликованы заранее — купить его пока нельзя.',
+      stubHint: 'Купить пока нельзя: агент в разработке. Напишите нам, чтобы обсудить пилот.',
       connectOs: 'Подключить ОС',
       osPrice: 'Agent OS · $29/мес',
       osGateTitle: 'Нужна Agent OS',
@@ -883,6 +897,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       retry: 'Retry',
       categories: {
         audit: 'Audit',
+        legal: 'Legal',
         sales: 'Sales',
         support: 'Support',
         marketing: 'Marketing',
@@ -904,6 +919,8 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       badgeHit: 'HIT',
       badgeBundle: 'Bundle',
       badgeBeta: 'BETA',
+      badgeStub: 'In development',
+      comingSoon: 'Soon',
       subscription: 'Subscription',
       perMonth: '/mo',
       deliverySelf: 'Self-serve',
@@ -1066,6 +1083,9 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       betaNote:
         'This agent is in early access. We are actively improving its logic. If you find a bug —',
       betaContact: 'let us know',
+      stubNote:
+        'This agent is in development. The card and the price are published ahead of time — it is not on sale yet.',
+      stubHint: 'Not on sale yet: the agent is in development. Contact us to discuss a pilot.',
       connectOs: 'Connect OS',
       osPrice: 'Agent OS · $29/mo',
       osGateTitle: 'Agent OS is required',

@@ -1,7 +1,9 @@
 // Инварианты запуска «только AEO + AX».
 //
 // Сторожит решения, которые легко откатить незаметно:
-//   • в публичном сиде live только ax-designer и aeo-auditor;
+//   • в публичном сиде live AX, AEO и три анонса вертикалей (Legal, Support,
+//     Sales): анонсы видны в каталоге, но не продаются — их слаги в
+//     `STUB_AGENT_SLUGS`;
 //   • девять товаров скрыты в draft, AI Financial Analyst — тоже;
 //   • AEO — assisted, self-serve Run заменён заявкой;
 //   • AX Standard отдаёт jsonld;
@@ -35,8 +37,9 @@ const live = MARKETPLACE_SEED.filter((product) => product.status === 'live')
   .sort();
 
 check(
-  'only AX and AEO are live in the file seed',
-  live.join(',') === 'aeo-auditor,ax-designer',
+  'live seed is AX, AEO and the three announced stubs',
+  live.join(',') ===
+    'aeo-auditor,ax-designer,legal-doc-analyzer,omnichannel-support,outbound-sales-hunter',
   live.join(','),
 );
 

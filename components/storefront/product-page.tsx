@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 
 import { BetaBadge } from '@/components/marketplace/beta-badge';
+import { StubBadge } from '@/components/marketplace/stub-badge';
 import { marketplaceCopy, type MarketplaceLang } from '@/components/marketplace/copy';
 import ProductIcon from '@/components/marketplace/product-icon';
 import { PurchasePanel } from '@/components/storefront/purchase-panel';
@@ -87,7 +88,30 @@ export function ProductPage({
             </Link>
           </div>
 
-          {product.isBeta ? (
+          {dto.isStub ? (
+            /*
+             * Анонс: карточка опубликована заранее, но покупки нет. Это первое,
+             * что должен прочитать клиент, — поэтому плашка стоит в заголовке,
+             * а кнопка «Купить» в правой панели выключена и ведёт не в checkout.
+             */
+            <div
+              role="note"
+              className="mt-6 flex flex-col gap-2 rounded-agentos border border-agentos-line border-l-2 border-l-agentos-ink bg-agentos-card p-4 text-small leading-[1.6] text-agentos-muted sm:flex-row sm:items-center"
+            >
+              <StubBadge label={copy.card.badgeStub} />
+              <p>
+                {copy.detail.stubNote}{' '}
+                <Link
+                  href={TELEGRAM}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-agentos-ink underline underline-offset-4 transition-colors hover:text-agentos-graphite"
+                >
+                  {copy.detail.betaContact}
+                </Link>
+              </p>
+            </div>
+          ) : product.isBeta ? (
             <div
               role="note"
               className="mt-6 flex flex-col gap-2 rounded-agentos border border-agentos-line border-l-2 border-l-agentos-warn bg-agentos-card p-4 text-small leading-[1.6] text-agentos-muted sm:flex-row sm:items-center"

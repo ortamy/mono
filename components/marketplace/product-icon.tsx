@@ -8,6 +8,7 @@ import {
   LifeBuoy,
   Megaphone,
   Receipt,
+  Scale,
   ScanSearch,
   ShieldCheck,
   TrendingUp,
@@ -58,6 +59,7 @@ const ICONS: Record<string, LucideIcon> = {
   'account-ledger': Receipt,
   shield: ShieldCheck,
   'life-buoy': LifeBuoy,
+  scale: Scale,
 };
 
 /** Категория → иконка, если у товара не задан `icon`. */
@@ -70,6 +72,7 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   ops: Boxes,
   analytics: ChartColumn,
   security: ShieldCheck,
+  legal: Scale,
 };
 
 export function productIcon(icon: string | null, category: string): LucideIcon {

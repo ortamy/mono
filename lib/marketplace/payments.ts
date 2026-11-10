@@ -1,3 +1,5 @@
+import { isStubAgent } from '../agents/types';
+
 import { validateBundleItems } from './bundle';
 import { getCatalogItemById } from './catalog';
 import { MARKETPLACE_TIER_LABEL, type MarketplaceTier } from './types';
@@ -60,6 +62,14 @@ export async function resolveAgentPaymentSku(
     includeInactive: true,
   });
   if (!product) return null;
+
+  /*
+   * Заглушка не продаётся ни на витрине, ни по уже выставленному счёту: у роли
+   * нет рантайма, поэтому оплата создала бы доступ, который нечем запускать.
+   * `allowUnavailable` здесь не помогает — это не «товар снят с продажи», а
+   * «товара ещё нет».
+   */
+  if (isStubAgent(product.slug)) return null;
 
   const isBundle = product.kind === 'bundle';
   const isSubscription = product.kind === 'subscription';

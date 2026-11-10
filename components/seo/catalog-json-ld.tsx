@@ -1,4 +1,5 @@
 import type { MarketplaceLang } from '@/components/marketplace/copy';
+import { isStubAgent } from '@/lib/agents/types';
 import type { MarketplaceCatalogItem } from '@/lib/marketplace/types';
 import { canonicalPageUrl } from '@/lib/site';
 
@@ -43,6 +44,11 @@ export function CatalogJsonLd({
           : `${item.kind === 'bundle' ? '/bundles' : '/agents'}/${item.slug}`,
       );
       const priced = item.tiers.filter((tier) => tier.isActive && tier.priceUsd > 0);
+      // Заглушка стоит в каталоге, но не продаётся: PreOrder честнее InStock,
+      // иначе разметка обещала бы покупку, которой нет (`STUB_AGENT_SLUGS`).
+      const availability = isStubAgent(item.slug)
+        ? 'https://schema.org/PreOrder'
+        : 'https://schema.org/InStock';
       return {
         '@type': 'ListItem',
         position: index + 1,
@@ -61,7 +67,7 @@ export function CatalogJsonLd({
                   lowPrice: Math.min(...priced.map((tier) => tier.priceUsd)),
                   highPrice: Math.max(...priced.map((tier) => tier.priceUsd)),
                   offerCount: priced.length,
-                  availability: 'https://schema.org/InStock',
+                  availability,
                   url,
                 },
               }

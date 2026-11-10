@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { accountByToken } from '@/lib/accounts/server';
 import { accountTokenFromRequest } from '@/lib/accounts/request-session';
+import { isStubAgent } from '@/lib/agents/types';
 import { getCatalogItemBySlug } from '@/lib/marketplace/catalog';
 import {
   buildItemsSnapshot,
@@ -81,6 +82,23 @@ export async function POST(request: NextRequest) {
     const product = await getCatalogItemBySlug(parsed.data.productSlug);
     if (!product) {
       return NextResponse.json({ ok: false, error: 'Агент не найден' }, { status: 404 });
+    }
+
+    /*
+     * Заглушка — опубликованная карточка без рантайма (`STUB_AGENT_SLUGS`,
+     * миграция 118). Она `live` и с ценой, поэтому обычные проверки ниже её не
+     * остановили бы. Гейт стоит до создания заказа: иначе появился бы мёртвый
+     * заказ, который нельзя выдать, но можно оплатить.
+     */
+    if (isStubAgent(product.slug)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: 'STUB_NOT_SELLABLE',
+          error: 'Агент в разработке — купить его пока нельзя',
+        },
+        { status: 409 },
+      );
     }
 
     const isSubscription = product.kind === 'subscription';

@@ -2,10 +2,11 @@
 
 import { motion, useReducedMotion } from 'framer-motion';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Lock } from 'lucide-react';
 
 import ProductIcon from '@/components/marketplace/product-icon';
 import { BetaBadge } from '@/components/marketplace/beta-badge';
+import { StubBadge } from '@/components/marketplace/stub-badge';
 import type { MarketplaceCopy } from '@/components/marketplace/copy';
 import type { CatalogProductDto } from '@/lib/marketplace/api-types';
 import { formatUsd, isNewProduct, lowestPrice } from '@/lib/marketplace/catalog-ui';
@@ -55,9 +56,16 @@ export function MarketplaceProductCard({
   // а не бесплатно, поэтому в «от» он не попадает.
   const priced = lowestPrice(product);
   const hasPrice = priced !== null;
+  // Заглушка: карточка-анонс. Цена видна, но покупки нет — ни модалки, ни
+  // детальной кнопки «Купить»; серверный заказ тоже вернёт 409.
+  const isStub = product.isStub === true;
   const categoryLabel = copy.catalog.categories[product.category] ?? product.category;
   const priceLabel = hasPrice ? `${copy.card.from} ${formatUsd(priced)}` : copy.card.onRequest;
-  const actionLabel = hasPrice ? copy.card.buy : copy.card.request;
+  const actionLabel = isStub
+    ? copy.card.comingSoon
+    : hasPrice
+      ? copy.card.buy
+      : copy.card.request;
   const delay = Math.min(index, 8) * 0.04;
   const base = lang === 'en' ? '/en' : '';
   const href =
@@ -100,7 +108,7 @@ export function MarketplaceProductCard({
               {copy.card.badgeHit}
             </span>
           ) : null}
-          {isNewProduct(product.createdAt) ? (
+          {isNewProduct(product.createdAt) && !isStub ? (
             <span className="rounded-control border border-agentos-line bg-agentos-ink px-1.5 py-0.5 font-mono text-meta uppercase text-agentos-inverseInk">
               {copy.card.badgeNew}
             </span>
@@ -111,7 +119,11 @@ export function MarketplaceProductCard({
       <p className="mt-4 text-eyebrow uppercase text-agentos-subtle">{categoryLabel}</p>
       <div className="mt-1 flex flex-wrap items-center gap-2">
         <h3 className="text-h3 text-agentos-ink">{text.name}</h3>
-        {product.isBeta ? <BetaBadge label={copy.card.badgeBeta} /> : null}
+        {isStub ? (
+          <StubBadge label={copy.card.badgeStub} />
+        ) : product.isBeta ? (
+          <BetaBadge label={copy.card.badgeBeta} />
+        ) : null}
       </div>
       <p className="mt-2 line-clamp-2 text-small text-agentos-muted">{text.summary}</p>
 
@@ -127,18 +139,24 @@ export function MarketplaceProductCard({
         <span className="text-small font-medium tabular-nums text-agentos-ink">{priceLabel}</span>
         {/* Визуальная кнопка действия. Кликабельна не она, а растянутая цель
             ниже: вложенная кнопка в кнопку невалидна, а клавиатура и скринридер
-            уже работают через `aria-label`. */}
+            уже работают через `aria-label`. У заглушки кнопка неактивна:
+            `aria-disabled` + приглушённый вид, и модалка не открывается. */}
         <span
           aria-hidden="true"
+          aria-disabled={isStub ? 'true' : undefined}
+          title={isStub ? copy.detail.stubHint : undefined}
+          data-stub={isStub ? 'true' : undefined}
           className={cn(
             'inline-flex items-center gap-1 whitespace-nowrap rounded-control border px-2.5 py-1 text-meta font-medium',
-            hasPrice
-              ? 'border-agentos-ink bg-agentos-ink text-agentos-inverseInk'
-              : 'border-agentos-line bg-agentos-bg text-agentos-ink',
+            isStub
+              ? 'cursor-not-allowed border-agentos-line bg-agentos-soft text-agentos-subtle opacity-70'
+              : hasPrice
+                ? 'border-agentos-ink bg-agentos-ink text-agentos-inverseInk'
+                : 'border-agentos-line bg-agentos-bg text-agentos-ink',
           )}
         >
           {actionLabel}
-          <ArrowRight size={12} strokeWidth={1.8} />
+          {isStub ? <Lock size={12} strokeWidth={1.8} /> : <ArrowRight size={12} strokeWidth={1.8} />}
         </span>
       </div>
 

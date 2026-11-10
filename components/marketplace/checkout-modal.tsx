@@ -528,7 +528,11 @@ export function MarketplaceCheckoutModal({
                   <button
                     type="button"
                     onClick={pay}
-                    disabled={status === 'loading' || Boolean(osRequired) || !tierHasPrice(tier)}
+                    /* Заглушка не продаётся: кнопка выключена даже если модалку
+                       открыли в обход панели. Серверный роут заказа тоже вернёт 409. */
+                    disabled={
+                      status === 'loading' || Boolean(osRequired) || !tierHasPrice(tier) || product.isStub === true
+                    }
                     aria-busy={status === 'loading'}
                     className="inline-flex h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-5 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:cursor-not-allowed disabled:opacity-60"
                   >
@@ -542,7 +546,14 @@ export function MarketplaceCheckoutModal({
                     {activeMethod === 'manual' ? copy.checkout.bankNote : copy.checkout.activateNote}
                   </p>
 
-                  {product.isBeta ? (
+                  {product.isStub ? (
+                    <p
+                      className="border-t border-agentos-line pt-3 text-meta leading-[1.5] text-agentos-subtle"
+                      data-stub="true"
+                    >
+                      {copy.detail.stubHint}
+                    </p>
+                  ) : product.isBeta ? (
                     <p className="border-t border-agentos-line pt-3 text-meta leading-[1.5] text-agentos-subtle">
                       {copy.checkout.betaDisclaimer}
                     </p>

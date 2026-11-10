@@ -28,7 +28,7 @@ import { cn } from '@/lib/utils';
  * проверяет ОС и вернёт `OS_REQUIRED`, если её нет.
  */
 
-type Gate = 'checking' | 'guest' | 'ready' | 'no-os' | 'conflict' | 'owned';
+type Gate = 'checking' | 'guest' | 'ready' | 'no-os' | 'conflict' | 'owned' | 'stub';
 
 export function PurchasePanel({
   product,
@@ -116,6 +116,11 @@ export function PurchasePanel({
   }, [product.slug, product.kind, product.bundle, lang]);
 
   const priced = lowestPrice(product);
+  // Заглушка: карточка-анонс. Кнопка «Купить» рисуется выключенной, модалка не
+  // открывается вовсе, а серверный заказ вернёт 409 — гейт не только визуальный.
+  const isStub = product.isStub === true;
+  // Заглушка перекрывает любой OS-gate: показываем только выключенную кнопку.
+  const shownGate: Gate = isStub ? 'stub' : gate;
   const priceLabel = priced !== null ? `${copy.card.from} ${formatUsd(priced)}` : copy.card.onRequest;
   const termTier = product.tiers.find((tier) => tierHasPrice(tier)) ?? product.tiers[0] ?? null;
   const termLabel =
@@ -136,7 +141,24 @@ export function PurchasePanel({
         <p className="mt-3 text-meta text-agentos-subtle">{delivery}</p>
 
         <div className="mt-5">
-          {gate === 'checking' ? (
+          {shownGate === 'stub' ? (
+            /* Заглушка: никакого checkout. Кнопка настоящая `disabled`, чтобы
+               поведение совпадало с видом, а подсказка объясняла, что делать. */
+            <div className="space-y-2">
+              <button
+                type="button"
+                disabled
+                aria-disabled="true"
+                data-stub="true"
+                className="inline-flex h-11 w-full cursor-not-allowed items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-soft px-5 text-ui font-medium text-agentos-subtle opacity-70"
+              >
+                {copy.detail.buy}
+              </button>
+              <p className="text-meta leading-[1.5] text-agentos-subtle">{copy.detail.stubHint}</p>
+            </div>
+          ) : null}
+
+          {shownGate === 'checking' ? (
             <button
               type="button"
               disabled
@@ -147,7 +169,7 @@ export function PurchasePanel({
             </button>
           ) : null}
 
-          {gate === 'no-os' ? (
+          {shownGate === 'no-os' ? (
             <div className="space-y-2">
               <p className="text-small text-agentos-ink">{copy.detail.osGateTitle}</p>
               <p className="text-small leading-[1.55] text-agentos-muted">{copy.detail.osGateText}</p>
@@ -164,7 +186,7 @@ export function PurchasePanel({
             </div>
           ) : null}
 
-          {gate === 'conflict' ? (
+          {shownGate === 'conflict' ? (
             <div className="space-y-2 rounded-agentos border border-agentos-line bg-agentos-bg p-3">
               <p className="flex items-start gap-2 text-small text-agentos-ink">
                 <TriangleAlert size={15} strokeWidth={1.7} aria-hidden="true" className="mt-0.5 shrink-0" />
@@ -176,7 +198,7 @@ export function PurchasePanel({
             </div>
           ) : null}
 
-          {gate === 'owned' ? (
+          {shownGate === 'owned' ? (
             <div className="space-y-2">
               <p className="text-small text-agentos-ink">{copy.detail.ownedTitle}</p>
               <p className="text-small text-agentos-muted">{copy.detail.ownedText}</p>
@@ -189,7 +211,7 @@ export function PurchasePanel({
             </div>
           ) : null}
 
-          {gate === 'ready' || gate === 'guest' ? (
+          {shownGate === 'ready' || shownGate === 'guest' ? (
             <button
               type="button"
               onClick={() => setOpen(true)}
@@ -205,7 +227,7 @@ export function PurchasePanel({
       </div>
 
       <MarketplaceCheckoutModal
-        product={open ? product : null}
+        product={open && !isStub ? product : null}
         copy={copy}
         lang={lang}
         methods={methods}

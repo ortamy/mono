@@ -178,15 +178,27 @@ export function isOrchestratableAgent(agent: Pick<Agent, 'slug'>): boolean {
  * черновиком (`draft`) и запуск закрыт. Если бы слага здесь не было, кнопка
  * звала бы общий промпт совета директоров на выдуманную оценку качества.
  *
+ * `legal-doc-analyzer`, `omnichannel-support`, `outbound-sales-hunter` — три
+ * анонса вертикалей Legal, Support, Sales (миграция `118`). Их карточки
+ * `live` в витрине: задача заглушки — занять место в `/agents` и показать
+ * направление развития. Продавать их пока нельзя, поэтому слаги здесь:
+ * карточка получает бейдж «В разработке», кнопка покупки выключена, а
+ * `POST /api/marketplace/orders` отвечает 409. Без этой строки живая карточка с
+ * ценой стала бы обычным товаром без рантайма — ровно то, что запрещено.
+ *
  * Список живёт в изоморфном модуле, а не в UI: его читают клиентская панель,
  * роут запуска и файловый сид, поэтому заблокировать кнопку в одном месте и
  * забыть в другом не получится. Бейдж «В разработке» и подсказка у кнопки —
- * `t.agents.stubBadge` / `t.agents.stubRunHint`.
+ * `t.agents.stubBadge` / `t.agents.stubRunHint`, а на витрине — `isStub` из
+ * `toCatalogProductDto` и `copy.card.badgeStub` / `copy.detail.stubHint`.
  */
 export const STUB_AGENT_SLUGS = [
   'client-concierge',
   'customer-insights',
   'eval-agent',
+  'legal-doc-analyzer',
+  'omnichannel-support',
+  'outbound-sales-hunter',
 ] as const;
 
 export function isStubAgent(slug: string): boolean {

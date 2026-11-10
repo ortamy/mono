@@ -66,6 +66,33 @@ check(
 check('catalog mapper reads the DB column', read('lib/marketplace/catalog.ts').includes('row.is_beta === true'));
 check('DTO maps the flag explicitly', read('lib/marketplace/dto.ts').includes('isBeta: product.isBeta === true'));
 
+/*
+ * Анонсы вертикалей (миграция 118) — не бета: раннего доступа ещё нет, продажи
+ * тоже. Поэтому у них свой бейдж «В разработке» и флаг `isStub` в DTO. Смешать
+ * два состояния легко: карточка с BETA обещала бы покупку, которой нет.
+ */
+const STUB_VERTICALS = [
+  'legal-doc-analyzer',
+  'omnichannel-support',
+  'outbound-sales-hunter',
+] as const;
+
+check(
+  'announced verticals are not marked beta',
+  STUB_VERTICALS.every((slug) => bySlug.get(slug)?.isBeta === false),
+);
+check(
+  'DTO carries the stub flag for the announced verticals',
+  STUB_VERTICALS.every((slug) => {
+    const product = bySlug.get(slug);
+    return product ? toCatalogProductDto(product).isStub === true : false;
+  }),
+);
+check(
+  'DTO does not mark a live, sellable agent as a stub',
+  toCatalogProductDto(bySlug.get('ax-designer')!).isStub === false,
+);
+
 /* -------------------------------- словарь --------------------------------- */
 
 const ru = marketplaceCopy('ru');

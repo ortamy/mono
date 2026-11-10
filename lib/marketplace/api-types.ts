@@ -83,6 +83,13 @@ export interface CatalogProductDto {
    * сида: отсутствие поля означает «не бета», а не «сломанный каталог».
    */
   isBeta?: boolean;
+  /**
+   * Агент-заглушка: карточка опубликована как анонс, но продавать нельзя
+   * (`STUB_AGENT_SLUGS`, миграция 118). Витрина показывает бейдж «В
+   * разработке» и выключенную кнопку; сервер отвечает 409 на заказ.
+   * Опционально: отсутствие поля — не заглушка.
+   */
+  isStub?: boolean;
   icon: string | null;
   coverUrl: string | null;
   copy: Record<'ru' | 'en', CatalogProductCopyDto>;

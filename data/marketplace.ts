@@ -9,11 +9,14 @@ import type { MarketplaceCatalogItem } from '@/lib/marketplace/types';
  * форме, которую можно прочитать без Supabase. Если строки в БД есть, они
  * приоритетнее.
  *
- * Двенадцать товаров — полка «готовые агенты», а не весь ростер ролей: у каждого есть
+ * Пятнадцать товаров — полка «готовые агенты», а не весь ростер ролей: у каждого есть
  * runtime-роль (`agentSlug`) и карточка в 085/086/098. Исполняемого рантайма пока нет
  * у большинства из них, поэтому они продаются заявкой; `kind` отвечает на вопрос
- * «что продаём», а не «что уже запускается кнопкой». Исключение — анонсы в статусе
- * `draft` (`customer-insights`, `eval-agent`): они нужны админке, а не покупателю.
+ * «что продаём», а не «что уже запускается кнопкой». Исключения: анонсы в статусе
+ * `draft` (`customer-insights`, `eval-agent`), которые нужны админке, а не покупателю,
+ * и три анонса вертикалей (`legal-doc-analyzer`, `omnichannel-support`,
+ * `outbound-sales-hunter`) — они `live`, потому что стоят в публичном каталоге, но
+ * не продаются: их слаги лежат в `STUB_AGENT_SLUGS`.
  *
  * Цены (этап 3): Standard — утверждённая цена (от $49); Mindful — Standard ×
  * 3.5 (`$49 → $171.50`, `$99 → $346.50`); Super Smart — 0, то есть Custom /
@@ -1408,6 +1411,356 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
       },
     },
     tiers: [],
+  },
+  /*
+   * Анонсы трёх вертикалей: Legal, Support, Sales. Это заглушки — у ролей ещё
+   * нет рантайма, поэтому купить их нельзя.
+   *
+   * Почему `status: 'live'`, а не `draft`: публичный каталог отдаёт только
+   * `live` (`lib/marketplace/catalog.ts`, `filterCatalog`), а задача анонса —
+   * стоять в `/agents` и показывать направление развития. «Живёт в каталоге» и
+   * «можно купить» здесь разные вещи: второй гейт — `STUB_AGENT_SLUGS`
+   * (`lib/agents/types.ts`). Он один на сервер, витрину и админку: карточка
+   * получает бейдж «В разработке», кнопка покупки выключена, а роуты заказа
+   * отвечают 409. Поэтому слаги продублированы в `STUB_AGENT_SLUGS` — без этой
+   * строки живая карточка с ценой стала бы продаваемым товаром без рантайма.
+   *
+   * Тарифы нужны, чтобы карточка прошла фильтр `tiers.length > 0` и показывала
+   * будущую цену; Standard — утверждённая цена, Mindful/Super считает
+   * `applyStage3Pricing` ниже. `isBeta: false` — анонс не ранний доступ.
+   *
+   * На проде те же строки создаёт миграция `118_marketplace_stub_agents.sql`.
+   */
+  {
+    id: '9f1a0000-0000-4000-8000-000000000013',
+    slug: 'legal-doc-analyzer',
+    // Анонс, не бета: раннего доступа ещё нет.
+    isBeta: false,
+    agentId: null,
+    agentSlug: 'legal-doc-analyzer',
+    kind: 'agent',
+    deliveryMode: 'self-serve',
+    category: 'legal',
+    status: 'live',
+    featured: false,
+    sortOrder: 130,
+    icon: 'scale',
+    coverUrl: null,
+    version: '0.1.0',
+    createdAt: '2026-11-10T00:00:00.000Z',
+    updatedAt: '2026-11-10T00:00:00.000Z',
+    copy: {
+      ru: {
+        name: 'Юрист по контрактам',
+        summary:
+          'Анализ контрактов и проверка на соответствие GDPR/152-ФЗ. Найдет риски до подписания.',
+        description:
+          'Читает договор целиком и показывает, что именно опасно подписывать: кабальные условия, размытые формулировки ответственности, штрафы и автопродление. Проверяет обработку персональных данных на соответствие GDPR и 152-ФЗ и готовит список правок с цитатой из пункта и объяснением последствий для бизнеса. Это ассистент юриста, а не юридическое заключение: финальное решение принимает человек.',
+        features: [
+          'Разбор рисков по пунктам с цитатами из договора',
+          'Проверка обработки персональных данных (GDPR, 152-ФЗ)',
+          'Список правок и вопросов к контрагенту',
+          'Сроки, штрафы и автопродление — отдельным списком',
+        ],
+      },
+      en: {
+        name: 'Contract Legal Analyzer',
+        summary:
+          'Contract review and GDPR / 152-FZ compliance checks. Finds risks before you sign.',
+        description:
+          'Reads the whole contract and shows what is dangerous to sign: one-sided clauses, vague liability wording, penalties and auto-renewal. Checks personal-data processing against GDPR and 152-FZ and prepares a list of edits with the exact clause quoted and the business consequence explained. It is a legal assistant, not legal advice: a human makes the final call.',
+        features: [
+          'Clause-by-clause risk review with quotes',
+          'Personal-data checks (GDPR, 152-FZ)',
+          'Edit list and questions for the counterparty',
+          'Deadlines, penalties and auto-renewal in one list',
+        ],
+      },
+    },
+    tiers: [
+      {
+        id: '9f1a0000-0000-4000-8000-000000000131',
+        productId: '9f1a0000-0000-4000-8000-000000000013',
+        tier: 'standard',
+        title: 'Standard',
+        priceUsd: 199,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: 4,
+          safetyRunsPerDay: 20,
+          maxPagesPerRun: 1,
+          artifacts: [],
+          modes: ['contract'],
+          maxOutputTokens: 2400,
+          // Та же арифметика, что 088/091: max(3, round(199 / 20)) = 10.
+          creditsPerMonth: 10,
+        },
+        features: [],
+        isActive: true,
+        sortOrder: 10,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000132',
+        productId: '9f1a0000-0000-4000-8000-000000000013',
+        tier: 'mindful',
+        title: 'Mindful',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 60,
+          maxPagesPerRun: 2,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 3200,
+        },
+        features: [],
+        isActive: true,
+        sortOrder: 20,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000133',
+        productId: '9f1a0000-0000-4000-8000-000000000013',
+        tier: 'super-smart',
+        title: 'Super Smart',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 120,
+          maxPagesPerRun: 3,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 4800,
+        },
+        features: [],
+        isActive: true,
+        sortOrder: 30,
+      },
+    ],
+  },
+  {
+    id: '9f1a0000-0000-4000-8000-000000000014',
+    slug: 'omnichannel-support',
+    isBeta: false,
+    agentId: null,
+    agentSlug: 'omnichannel-support',
+    kind: 'agent',
+    deliveryMode: 'self-serve',
+    category: 'support',
+    status: 'live',
+    featured: false,
+    sortOrder: 140,
+    icon: 'life-buoy',
+    coverUrl: null,
+    version: '0.1.0',
+    createdAt: '2026-11-10T00:00:00.000Z',
+    updatedAt: '2026-11-10T00:00:00.000Z',
+    copy: {
+      ru: {
+        name: 'Омниканальная поддержка',
+        summary:
+          'Единый AI-агент поддержки для Telegram, WhatsApp и Email. Снимет 70% нагрузки с первой линии.',
+        description:
+          'Отвечает клиентам в Telegram, WhatsApp и на почте по одной базе знаний: не теряет историю при переходе между каналами, задаёт уточняющие вопросы и передаёт диалог человеку, когда тема выходит за рамки регламента. Типовые вопросы закрывает сам, а повторяющиеся ответы обновляет в базе знаний.',
+        features: [
+          'Один агент на Telegram, WhatsApp и Email',
+          'Единая база знаний и история диалога',
+          'Передача человеку с контекстом и причиной',
+          'Ответы по регламенту — без выдуманных фактов',
+        ],
+      },
+      en: {
+        name: 'Omnichannel Support',
+        summary:
+          'One AI support agent for Telegram, WhatsApp and Email. Takes 70% of the first-line load.',
+        description:
+          'Answers customers in Telegram, WhatsApp and email from a single knowledge base: keeps the history across channels, asks clarifying questions and hands the dialog to a human when the topic is outside the playbook. Routine questions are closed by the agent, and repeated answers update the knowledge base.',
+        features: [
+          'One agent for Telegram, WhatsApp and Email',
+          'Single knowledge base and dialog history',
+          'Human handoff with context and reason',
+          'Playbook-bound answers, no invented facts',
+        ],
+      },
+    },
+    tiers: [
+      {
+        id: '9f1a0000-0000-4000-8000-000000000141',
+        productId: '9f1a0000-0000-4000-8000-000000000014',
+        tier: 'standard',
+        title: 'Standard',
+        priceUsd: 149,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: 4,
+          safetyRunsPerDay: 20,
+          maxPagesPerRun: 1,
+          artifacts: [],
+          modes: ['contract'],
+          maxOutputTokens: 2400,
+          // max(3, round(149 / 20)) = 7.
+          creditsPerMonth: 7,
+        },
+        features: [],
+        isActive: true,
+        sortOrder: 10,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000142',
+        productId: '9f1a0000-0000-4000-8000-000000000014',
+        tier: 'mindful',
+        title: 'Mindful',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 60,
+          maxPagesPerRun: 2,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 3200,
+        },
+        features: [],
+        isActive: true,
+        sortOrder: 20,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000143',
+        productId: '9f1a0000-0000-4000-8000-000000000014',
+        tier: 'super-smart',
+        title: 'Super Smart',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 120,
+          maxPagesPerRun: 3,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 4800,
+        },
+        features: [],
+        isActive: true,
+        sortOrder: 30,
+      },
+    ],
+  },
+  {
+    id: '9f1a0000-0000-4000-8000-000000000015',
+    slug: 'outbound-sales-hunter',
+    isBeta: false,
+    agentId: null,
+    agentSlug: 'outbound-sales-hunter',
+    kind: 'agent',
+    deliveryMode: 'self-serve',
+    category: 'sales',
+    status: 'live',
+    featured: false,
+    sortOrder: 150,
+    icon: 'trending-up',
+    coverUrl: null,
+    version: '0.1.0',
+    createdAt: '2026-11-10T00:00:00.000Z',
+    updatedAt: '2026-11-10T00:00:00.000Z',
+    copy: {
+      ru: {
+        name: 'Охотник за B2B-лидами',
+        summary:
+          'Автономный поиск B2B-лидов, квалификация по ICP и генерация первых сообщений.',
+        description:
+          'Собирает компании и контакты из открытых источников и проверяет их по вашему ICP: отрасль, размер, география, сигналы роста. Для подходящих лидов готовит первое сообщение по вашему офферу и объясняет, почему компания попала в выборку. Ничего не отправляет без одобрения человека.',
+        features: [
+          'Поиск лидов из открытых источников',
+          'Квалификация по ICP с объяснением решения',
+          'Первое сообщение под ваш оффер',
+          'Черновики на одобрение — без автоотправки',
+        ],
+      },
+      en: {
+        name: 'Outbound Sales Hunter',
+        summary:
+          'Autonomous B2B lead sourcing, ICP qualification and first-message generation.',
+        description:
+          'Collects companies and contacts from public sources and checks them against your ICP: industry, size, geography, growth signals. For every qualified lead it drafts a first message based on your offer and explains why the company fits. Nothing is sent without human approval.',
+        features: [
+          'Lead sourcing from public sources',
+          'ICP qualification with reasoning',
+          'First message matched to your offer',
+          'Drafts for approval — never auto-sent',
+        ],
+      },
+    },
+    tiers: [
+      {
+        id: '9f1a0000-0000-4000-8000-000000000151',
+        productId: '9f1a0000-0000-4000-8000-000000000015',
+        tier: 'standard',
+        title: 'Standard',
+        priceUsd: 99,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: 4,
+          safetyRunsPerDay: 20,
+          maxPagesPerRun: 1,
+          artifacts: [],
+          modes: ['contract'],
+          maxOutputTokens: 2400,
+          // max(3, round(99 / 20)) = 5.
+          creditsPerMonth: 5,
+        },
+        features: [],
+        isActive: true,
+        sortOrder: 10,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000152',
+        productId: '9f1a0000-0000-4000-8000-000000000015',
+        tier: 'mindful',
+        title: 'Mindful',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 60,
+          maxPagesPerRun: 2,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 3200,
+        },
+        features: [],
+        isActive: true,
+        sortOrder: 20,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000153',
+        productId: '9f1a0000-0000-4000-8000-000000000015',
+        tier: 'super-smart',
+        title: 'Super Smart',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 120,
+          maxPagesPerRun: 3,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 4800,
+        },
+        features: [],
+        isActive: true,
+        sortOrder: 30,
+      },
+    ],
   },
 ];
 

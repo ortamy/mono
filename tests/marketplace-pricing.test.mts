@@ -57,12 +57,13 @@ check('mindful is purchasable after stage 3', isUnpaidTier(mindful?.priceUsd) ==
 /* ------------------------------ Все товары --------------------------------- */
 
 /*
- * Двенадцать товаров: девять из 085/086 плюс AI Financial Analyst (миграция 098)
- * и два анонса в статусе `draft` — Customer Insights Agent (110) и Eval Agent
- * (113). Число проверяется явно, чтобы новая карточка не появилась «сама» без
- * обновления сида и чтобы удаление товара не проходило молча.
+ * Пятнадцать товаров: девять из 085/086 плюс AI Financial Analyst (миграция 098),
+ * два анонса в статусе `draft` — Customer Insights Agent (110) и Eval Agent
+ * (113) — и три анонса вертикалей: Legal, Support, Sales (118). Число
+ * проверяется явно, чтобы новая карточка не появилась «сама» без обновления
+ * сида и чтобы удаление товара не проходило молча.
  */
-check('seed has twelve products', MARKETPLACE_SEED.length === 12);
+check('seed has fifteen products', MARKETPLACE_SEED.length === 15);
 for (const product of MARKETPLACE_SEED) {
   /*
    * Внутренние анонсы не продаются, поэтому правила тарифов к ним не
@@ -124,6 +125,44 @@ check(
   evalStub?.featured === false && evalStub?.sortOrder === 120,
 );
 
+/*
+ * Три анонса вертикалей (миграция 118). Контракт другой: `live`, потому что
+ * карточка стоит в публичном каталоге, и `isBeta: false`, потому что раннего
+ * доступа ещё нет. Продаваемость закрывает не статус, а `STUB_AGENT_SLUGS` —
+ * поэтому проверяем оба поля сразу: живой товар без слага в списке стал бы
+ * продаваемым агентом без рантайма.
+ */
+const { STUB_AGENT_SLUGS } = await import('../lib/agents/types.ts');
+const ANNOUNCED_VERTICALS = [
+  ['legal-doc-analyzer', 'legal', 199, 130],
+  ['omnichannel-support', 'support', 149, 140],
+  ['outbound-sales-hunter', 'sales', 99, 150],
+] as const;
+
+for (const [slug, category, priceUsd, sortOrder] of ANNOUNCED_VERTICALS) {
+  const announcedStub = MARKETPLACE_SEED.find((product) => product.slug === slug);
+  check(
+    `${slug} is a published stub`,
+    announcedStub?.status === 'live' &&
+      announcedStub.isBeta === false &&
+      announcedStub.kind === 'agent' &&
+      announcedStub.category === category &&
+      announcedStub.featured === false &&
+      announcedStub.sortOrder === sortOrder,
+    `${announcedStub?.status}/${announcedStub?.category}/${announcedStub?.isBeta}/${announcedStub?.sortOrder}`,
+  );
+  check(
+    `${slug} is in STUB_AGENT_SLUGS, so it cannot be bought`,
+    (STUB_AGENT_SLUGS as readonly string[]).includes(slug),
+  );
+  check(
+    `${slug} keeps the approved $${priceUsd} and three tiers`,
+    announcedStub?.tiers.length === 3 &&
+      announcedStub.tiers.find((tier) => tier.tier === 'standard')?.priceUsd === priceUsd,
+    `${announcedStub?.tiers.length}/${announcedStub?.tiers.find((tier) => tier.tier === 'standard')?.priceUsd}`,
+  );
+}
+
 check(
   'applyStage3Pricing is idempotent',
   JSON.stringify(applyStage3Pricing(ax?.tiers ?? [])) === JSON.stringify(ax?.tiers ?? []),
@@ -155,6 +194,13 @@ check('migration self-records 091', migration.includes("('091', '091_marketplace
 check(
   '042 backfills 091',
   read('supabase/migrations/042_migration_guardian.sql').includes("'091', '091_marketplace_prices_mindful'"),
+);
+
+const stubMigration = read('supabase/migrations/118_marketplace_stub_agents.sql');
+check(
+  'migration 118 publishes the three announced stubs and registers itself',
+  ANNOUNCED_VERTICALS.every(([slug]) => stubMigration.includes(`'${slug}'`)) &&
+    /insert\s+into\s+public\.applied_migrations[\s\S]{0,120}?'118'/.test(stubMigration),
 );
 
 console.log(`\n${pass} passed, ${fail} failed`);
