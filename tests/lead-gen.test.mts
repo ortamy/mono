@@ -15,11 +15,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { LEAD_GEN, leadGenCopy, type LeadGenCopy } from '../data/lead-gen.ts';
 import {
   AEO_AUDIT_PROOF,
+  AUDIT_BAND_META,
   AUDIT_CATEGORY_META,
   AUDIT_CHECK_META,
   AUDIT_REPORT_UI,
   AUDIT_UI,
-  AUDIT_VISIBILITY_META,
   auditVisibilityBand,
 } from '../data/ai-audit.ts';
 import { CHECKOUT_UI } from '../data/checkout.ts';
@@ -64,13 +64,13 @@ check(
     /competitor/i.test(en.hero.lead),
 );
 check(
-  'hero badges carry no sign-up, 24 checks and the real market average',
+  'hero badges carry no sign-up, 10 seconds and the real market average',
   ru.hero.badges.length === 2 &&
     en.hero.badges.length === 2 &&
     ru.hero.badges[0] === 'Без регистрации' &&
     en.hero.badges[0] === 'No sign-up' &&
-    /24/.test(ru.hero.badges[1]) &&
-    /24/.test(en.hero.badges[1]) &&
+    ru.hero.badges[1] === '10 секунд' &&
+    en.hero.badges[1] === '10 seconds' &&
     ru.hero.marketBadge.includes('{score}') &&
     en.hero.marketBadge.includes('{score}') &&
     ru.hero.marketBadge.replace('{score}', String(AEO_AUDIT_PROOF.calibration.averageScore)) ===
@@ -133,6 +133,7 @@ check(
 
 const checkCopy = Object.values(AUDIT_CHECK_META).map((meta) => ({
   pain: meta.pain,
+  why: meta.why,
   fix: meta.fix,
 }));
 const categoryCopy = Object.values(AUDIT_CATEGORY_META).map((meta) => meta.label);
@@ -141,7 +142,7 @@ const CUSTOMER_UI = JSON.stringify({
   leadGen: LEAD_GEN,
   auditUi: AUDIT_UI,
   report: AUDIT_REPORT_UI,
-  visibility: AUDIT_VISIBILITY_META,
+  bands: AUDIT_BAND_META,
   categories: categoryCopy,
   checks: checkCopy,
 });
@@ -164,15 +165,20 @@ check(
     !/technical readiness/i.test(JSON.stringify(AUDIT_UI)),
 );
 check(
-  'score verdict uses the three business bands from the brief',
-  AUDIT_VISIBILITY_META.critical.headline.ru ===
-    'Критически невидимы. ChatGPT рекомендует конкурентов.' &&
-    AUDIT_VISIBILITY_META.watch.headline.ru === 'Вас можно найти, но конкуренты обгоняют.' &&
+  'score verdict uses the same four bands as the rubric',
+  AUDIT_BAND_META.critical.headline.ru ===
+    'Критически невидимы. ChatGPT советует клиентам ваших конкурентов.' &&
+    AUDIT_BAND_META.watch.headline.ru ===
+      'Вас можно найти, но ChatGPT чаще выбирает конкурентов.' &&
+    AUDIT_BAND_META.stable.headline.ru === 'Вас замечают, но конкуренты обгоняют.' &&
+    AUDIT_BAND_META.strong.headline.ru === 'AI вас рекомендует. Удержите позицию.' &&
     auditVisibilityBand(0) === 'critical' &&
-    auditVisibilityBand(49) === 'critical' &&
-    auditVisibilityBand(50) === 'watch' &&
-    auditVisibilityBand(80) === 'watch' &&
-    auditVisibilityBand(81) === 'strong',
+    auditVisibilityBand(39) === 'critical' &&
+    auditVisibilityBand(40) === 'watch' &&
+    auditVisibilityBand(59) === 'watch' &&
+    auditVisibilityBand(60) === 'stable' &&
+    auditVisibilityBand(79) === 'stable' &&
+    auditVisibilityBand(80) === 'strong',
 );
 check(
   'top issues are pains, not crawler errors',
@@ -181,6 +187,15 @@ check(
     AUDIT_CHECK_META.jsonld_organization.pain.ru ===
       'Нейросети не знают, где вы находитесь и как с вами связаться.' &&
     !/HTTP 404|Missing Organization|llms\.txt|JSON-LD/i.test(JSON.stringify(checkCopy)),
+);
+check(
+  'every check explains the money consequence for the owner',
+  Object.values(AUDIT_CHECK_META).every(
+    (meta) => meta.why.ru.length >= 40 && meta.why.en.length >= 40,
+  ) &&
+    !/llms\.txt|JSON-LD|robots\.txt|sitemap\.xml|canonical|\bschema\b|Organization|FAQPage|HTTP/i.test(
+      JSON.stringify(Object.values(AUDIT_CHECK_META).map((meta) => meta.why)),
+    ),
 );
 check(
   'the exportable report is a sales document, not a crawl log',
@@ -193,6 +208,9 @@ check(
     AUDIT_REPORT_UI.ru.offer.includes('Agent OS') &&
     AUDIT_REPORT_UI.en.offer.includes('Agent OS') &&
     !/HTTP|evidence|llms\.txt|JSON-LD|robots/i.test(
+      JSON.stringify({ ru: AUDIT_REPORT_UI.ru, en: AUDIT_REPORT_UI.en }),
+    ) &&
+    !/\$199|48 (?:hours|часов)/i.test(
       JSON.stringify({ ru: AUDIT_REPORT_UI.ru, en: AUDIT_REPORT_UI.en }),
     ),
 );
@@ -229,8 +247,10 @@ const osText = `${enOs.desc} ${enOs.bullets.join(' ')}`;
 const hireText = `${enHire.desc} ${enHire.bullets.join(' ')}`;
 
 check(
-  'the free scan step names 24 checks, 10 seconds and a score',
-  scanText.includes('24') && scanText.includes('10 seconds') && scanText.includes('0–100'),
+  'the free scan step sells 10 seconds and a score, not a parameter count',
+  scanText.includes('10 seconds') &&
+    scanText.includes('0–100') &&
+    !/24 (parameters|checks)/i.test(scanText),
 );
 check(
   'the Agent OS step names the $29/mo subscription and the credits',
@@ -393,8 +413,13 @@ check(
 );
 check('copy lookup returns the requested language', leadGenCopy('ru') === ru && leadGenCopy('en') === en);
 check(
-  'meta titles name AEO and the score',
-  /AEO/i.test(ru.meta.title) && /10 секунд/i.test(ru.meta.title) && /AEO audit/i.test(en.meta.title),
+  'meta titles sell the ChatGPT question and the 10-second check, without AEO jargon',
+  /ChatGPT/i.test(ru.meta.title) &&
+    /10 секунд/i.test(ru.meta.title) &&
+    !/AEO/i.test(ru.meta.title) &&
+    /ChatGPT/i.test(en.meta.title) &&
+    /10-second/i.test(en.meta.title) &&
+    !/AEO/i.test(en.meta.title),
 );
 check(
   'meta descriptions sell the $29/$49 subscriptions, not one-off packages',
@@ -545,7 +570,7 @@ check(
     modalSrc.includes("role=\"status\" aria-live=\"polite\""),
 );
 check(
-  'the result shows the big score, the business verdict, three pains and the categories',
+  'the result shows the big score, the business verdict, three pains with their money cost and the categories',
   modalSrc.includes('topIssues.slice(0, 3)') &&
     modalSrc.includes('copy.categoriesTitle') &&
     modalSrc.includes('copy.issuesTitle') &&
@@ -553,9 +578,10 @@ check(
     modalSrc.includes('text-h1') &&
     modalSrc.includes('visibility.headline[lang]') &&
     modalSrc.includes('meta.pain[lang]') &&
+    modalSrc.includes('meta.why[lang]') &&
+    modalSrc.includes('meta.fix[lang]') &&
     !modalSrc.includes('meta.label[lang]') &&
-    !modalSrc.includes('check.evidence') &&
-    !modalSrc.includes('AUDIT_BAND_META'),
+    !modalSrc.includes('check.evidence'),
 );
 check(
   'the PDF action opens the report step, which prints #printable-audit-report',
@@ -591,13 +617,14 @@ check(
     read('lib/audit-export.ts').includes('ignoreElements'),
 );
 check(
-  'the export card carries the logo, date, domain and three pains',
+  'the export card carries the logo, date, domain and three pains with their money cost',
   exists(CARD) &&
     cardSrc.includes('audit-export-logo') &&
     cardSrc.includes('formatReportDate(result.checkedAt') &&
     cardSrc.includes('shortDomain(result.url.final || url)') &&
     cardSrc.includes('topIssues.slice(0, 3)') &&
-    cardSrc.includes('AUDIT_CHECK_META[issue.id].pain[lang]') &&
+    cardSrc.includes('meta.pain[lang]') &&
+    cardSrc.includes('meta.why[lang]') &&
     !cardSrc.includes('BUY_AGENT_LABEL') &&
     !cardSrc.includes('reportCopy.offer'),
 );
@@ -616,7 +643,10 @@ check(
   reportSrc.includes('printable-audit-report') &&
     reportSrc.includes('reportCopy.chartTitle') &&
     reportSrc.includes('reportCopy.competitorLabel') &&
+    reportSrc.includes('AUDIT_BAND_META') &&
+    reportSrc.includes('verdict') &&
     reportSrc.includes('meta.pain[lang]') &&
+    reportSrc.includes('meta.why[lang]') &&
     reportSrc.includes('reportCopy.offer') &&
     reportSrc.includes('window.print()') &&
     !reportSrc.includes('downloadAuditReportPng') &&

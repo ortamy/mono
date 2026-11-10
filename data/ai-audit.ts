@@ -49,13 +49,17 @@ export const AUDIT_CATEGORY_ORDER: readonly AuditCategoryId[] = [
  */
 export const AUDIT_CHECK_META: Record<
   AuditCheckId,
-  { label: LocalizedText; pain: LocalizedText; fix: LocalizedText }
+  { label: LocalizedText; pain: LocalizedText; why: LocalizedText; fix: LocalizedText }
 > = {
   robots_txt: {
     label: { ru: 'robots.txt', en: 'robots.txt' },
     pain: {
       ru: 'AI не понимает правила вашего сайта и обходит его стороной.',
       en: 'AI does not understand your site rules and skips it.',
+    },
+    why: {
+      ru: 'Пока правила непонятны, ChatGPT не читает страницы — заявки уходят тем, кого он нашёл.',
+      en: 'While the rules are unclear, ChatGPT skips your pages — leads go to the business it did find.',
     },
     fix: {
       ru: 'Откройте сайт для нейросетей — без этого AI не будет его читать.',
@@ -68,6 +72,10 @@ export const AUDIT_CHECK_META: Record<
       ru: 'Нейросети заблокированы: ChatGPT не может прочитать ваш сайт.',
       en: 'AI is blocked: ChatGPT cannot read your site.',
     },
+    why: {
+      ru: 'Ни одна страница не попадёт в ответ, пока доступ закрыт, — вы выпадаете из выбора целиком.',
+      en: 'No page makes it into an answer while access is closed — you drop out of the shortlist entirely.',
+    },
     fix: {
       ru: 'Разрешите AI-ботам доступ: это решает, увидит ли вас ChatGPT.',
       en: 'Let AI bots in: this decides whether ChatGPT sees you.',
@@ -78,6 +86,10 @@ export const AUDIT_CHECK_META: Record<
     pain: {
       ru: 'AI не видит карту сайта и не находит все ваши услуги.',
       en: 'AI cannot see your site map and misses your services.',
+    },
+    why: {
+      ru: 'Клиент спрашивает про услугу, которой модель не видит, — и получает ответ конкурента.',
+      en: 'A customer asks about a service the model cannot see — and gets a competitor’s answer.',
     },
     fix: {
       ru: 'Опубликуйте карту сайта, чтобы нейросети нашли все ваши страницы.',
@@ -90,6 +102,10 @@ export const AUDIT_CHECK_META: Record<
       ru: 'Нейросети не знают, где искать карту вашего сайта.',
       en: 'AI does not know where to find your site map.',
     },
+    why: {
+      ru: 'Модель обходит сайт не полностью и пропускает страницы, которые приносят заявки.',
+      en: 'The model crawls you only partly and misses the pages that bring leads.',
+    },
     fix: {
       ru: 'Укажите карту сайта в правилах для ботов.',
       en: 'Point bots to your site map in the rules.',
@@ -100,6 +116,10 @@ export const AUDIT_CHECK_META: Record<
     pain: {
       ru: 'ChatGPT не знает карту вашего сайта. Он не может найти ваши услуги.',
       en: 'ChatGPT does not know your site map. It cannot find your services.',
+    },
+    why: {
+      ru: 'Модель советует того, кого нашла, — ваш клиент уходит к конкуренту.',
+      en: 'The model recommends whoever it found — your customer goes to a competitor.',
     },
     fix: {
       ru: 'Опубликуйте карту сайта для нейросетей — по ней AI находит ваши услуги.',
@@ -112,6 +132,10 @@ export const AUDIT_CHECK_META: Record<
       ru: 'Описание компании сломано, и нейросети понимают ваши услуги неправильно.',
       en: 'Your company description is broken, so AI misreads your services.',
     },
+    why: {
+      ru: 'Модель цитирует искажённые факты — клиент видит не то, что вы продаёте.',
+      en: 'The model cites distorted facts — the customer sees something you do not sell.',
+    },
     fix: {
       ru: 'Почините описание компании — иначе AI прочитает его неправильно.',
       en: 'Fix the company description, or AI will read it wrong.',
@@ -122,6 +146,10 @@ export const AUDIT_CHECK_META: Record<
     pain: {
       ru: 'Нейросети не знают, где вы находитесь и как с вами связаться.',
       en: 'AI does not know where you are or how to contact you.',
+    },
+    why: {
+      ru: 'Без названия, адреса и контактов модель не уверена, что бизнес реальный, и не показывает его.',
+      en: 'Without a name, address and contacts the model is not sure the business is real and leaves it out.',
     },
     fix: {
       ru: 'Расскажите AI о компании: название, адрес и контакты в понятном виде.',
@@ -134,6 +162,10 @@ export const AUDIT_CHECK_META: Record<
       ru: 'AI не понимает, что вы продаёте и сколько это стоит.',
       en: 'AI does not understand what you sell or what it costs.',
     },
+    why: {
+      ru: 'Модель подставляет чужие цены — клиент уходит туда, где понятнее.',
+      en: 'The model fills in someone else’s prices — the customer goes where the offer is clearer.',
+    },
     fix: {
       ru: 'Опишите услуги и цены так, чтобы нейросеть могла их процитировать.',
       en: 'Describe your services and prices so AI can cite them.',
@@ -144,6 +176,10 @@ export const AUDIT_CHECK_META: Record<
     pain: {
       ru: 'AI не находит ответы на частые вопросы клиентов.',
       en: 'AI cannot find answers to your customers’ common questions.',
+    },
+    why: {
+      ru: 'Покупатель спрашивает про цену и запись, а модель цитирует того, у кого ответ готов.',
+      en: 'The buyer asks about price and booking, and the model cites whoever has the answer ready.',
     },
     fix: {
       ru: 'Оформите частые вопросы как готовые ответы для нейросетей.',
@@ -156,6 +192,10 @@ export const AUDIT_CHECK_META: Record<
       ru: 'AI не связывает ваш сайт с профилями компании и не доверяет бренду.',
       en: 'AI does not link your site to your profiles and does not trust the brand.',
     },
+    why: {
+      ru: 'Неподтверждённому бизнесу сложнее попасть в рекомендации — клиент выбирает знакомое имя.',
+      en: 'An unverified business is harder to recommend — customers pick a name they recognise.',
+    },
     fix: {
       ru: 'Свяжите сайт с соцсетями и картами, чтобы AI узнавал ваш бренд.',
       en: 'Link the site to your socials and maps so AI recognises your brand.',
@@ -166,6 +206,10 @@ export const AUDIT_CHECK_META: Record<
     pain: {
       ru: 'Структура страницы мешает AI понять главное.',
       en: 'Page structure stops AI from seeing the main point.',
+    },
+    why: {
+      ru: 'Модель не выделяет ваш оффер и берёт формулировку у конкурента.',
+      en: 'The model cannot isolate your offer and borrows the wording from a competitor.',
     },
     fix: {
       ru: 'Наведите порядок в заголовках: один главный, дальше — по смыслу.',
@@ -178,6 +222,10 @@ export const AUDIT_CHECK_META: Record<
       ru: 'Нейросеть не видит вопросов, на которые вы отвечаете.',
       en: 'AI does not see the questions you answer.',
     },
+    why: {
+      ru: 'Без готовых вопросов модель не выбирает вас для цитаты в ответе.',
+      en: 'Without ready-made questions the model does not pick you for the citation.',
+    },
     fix: {
       ru: 'Сформулируйте заголовки как вопросы клиентов — так AI выбирает цитаты.',
       en: 'Write headings as customer questions — that is how AI picks citations.',
@@ -188,6 +236,10 @@ export const AUDIT_CHECK_META: Record<
     pain: {
       ru: 'AI не находит прямой ответ и берёт его у конкурента.',
       en: 'AI cannot find a direct answer and takes it from a competitor.',
+    },
+    why: {
+      ru: 'Пока ответа нет в первых строках, рекомендация уходит тому, кто ответил быстрее.',
+      en: 'If the answer is not in the first lines, the recommendation goes to whoever answered faster.',
     },
     fix: {
       ru: 'Начните страницу с прямого ответа на главный вопрос клиента.',
@@ -200,6 +252,10 @@ export const AUDIT_CHECK_META: Record<
       ru: 'Текста слишком мало, чтобы AI мог вас процитировать.',
       en: 'There is too little text for AI to cite you.',
     },
+    why: {
+      ru: 'Короткую страницу нечего цитировать — модель выбирает более подробный источник.',
+      en: 'A short page gives nothing to cite — the model picks a more detailed source.',
+    },
     fix: {
       ru: 'Добавьте фактов и деталей: короткую страницу нечего цитировать.',
       en: 'Add facts and detail: a short page gives nothing to cite.',
@@ -210,6 +266,10 @@ export const AUDIT_CHECK_META: Record<
     pain: {
       ru: 'AI не понимает, что на ваших изображениях.',
       en: 'AI does not understand what is in your images.',
+    },
+    why: {
+      ru: 'Модель пропускает визуальные доказательства — услуги и результаты выглядят менее убедительно.',
+      en: 'The model skips your visual proof — services and results look less convincing.',
     },
     fix: {
       ru: 'Подпишите изображения словами — AI читает и их.',
@@ -222,6 +282,10 @@ export const AUDIT_CHECK_META: Record<
       ru: 'Ваш сайт теряется в выдаче и AI-ответах из-за слабого заголовка.',
       en: 'Your site gets lost in search and AI answers because of a weak headline.',
     },
+    why: {
+      ru: 'Клиент не понимает за секунду, чем вы полезны, и открывает конкурента.',
+      en: 'A customer cannot tell in a second what you offer and opens a competitor.',
+    },
     fix: {
       ru: 'Сделайте заголовок понятным: что вы делаете и для кого.',
       en: 'Make the headline clear: what you do and for whom.',
@@ -232,6 +296,10 @@ export const AUDIT_CHECK_META: Record<
     pain: {
       ru: 'AI и поиск не понимают, чем вы полезны, с первого взгляда.',
       en: 'AI and search do not see your value at a glance.',
+    },
+    why: {
+      ru: 'Без ясного описания модель не выбирает вас в короткий список.',
+      en: 'Without a clear description the model leaves you out of the shortlist.',
     },
     fix: {
       ru: 'Опишите предложение одной понятной фразой с конкретной выгодой.',
@@ -244,6 +312,10 @@ export const AUDIT_CHECK_META: Record<
       ru: 'Поиск и AI не понимают, какая страница главная, и теряют ваши позиции.',
       en: 'Search and AI cannot tell which page is primary and lose your rankings.',
     },
+    why: {
+      ru: 'Модель цитирует не ту версию страницы — клиент видит устаревшие цены или услуги.',
+      en: 'The model cites the wrong page version — the customer sees outdated prices or services.',
+    },
     fix: {
       ru: 'Укажите главный адрес страницы, чтобы AI не путал версии.',
       en: 'Name the primary page address so AI does not mix up versions.',
@@ -254,6 +326,10 @@ export const AUDIT_CHECK_META: Record<
     pain: {
       ru: 'AI не понимает, на каком языке ваш сайт, и пропускает его.',
       en: 'AI cannot tell your site language and skips it.',
+    },
+    why: {
+      ru: 'Модель не показывает сайт аудитории на нужном языке — заявки уходят к локальным конкурентам.',
+      en: 'The model does not show your site to the right-language audience — leads go to local competitors.',
     },
     fix: {
       ru: 'Укажите язык страницы — нейросеть должна понимать, о чём читает.',
@@ -266,6 +342,10 @@ export const AUDIT_CHECK_META: Record<
       ru: 'Клиент не может связаться с вами из AI-ответа.',
       en: 'A customer cannot contact you from an AI answer.',
     },
+    why: {
+      ru: 'Горячий клиент не находит телефон и уходит к тому, у кого контакт под рукой.',
+      en: 'A ready-to-buy customer cannot find a phone number and goes to whoever is easy to reach.',
+    },
     fix: {
       ru: 'Добавьте телефон и почту, чтобы AI мог показать контакты.',
       en: 'Add a phone and email so AI can show your contacts.',
@@ -276,6 +356,10 @@ export const AUDIT_CHECK_META: Record<
     pain: {
       ru: 'AI не видит подтверждений, что ваш бизнес реальный.',
       en: 'AI sees no proof that your business is real.',
+    },
+    why: {
+      ru: 'Без внешних подтверждений модель реже рекомендует — клиент выбирает проверенный бренд.',
+      en: 'Without outside proof the model recommends you less — customers pick a proven brand.',
     },
     fix: {
       ru: 'Добавьте ссылки на соцпрофили компании — это сигнал доверия.',
@@ -288,6 +372,10 @@ export const AUDIT_CHECK_META: Record<
       ru: 'AI не видит отзывов и советует конкурентов с отзывами.',
       en: 'AI sees no reviews and recommends competitors that have them.',
     },
+    why: {
+      ru: 'Социальное доказательство — то, что модель цитирует охотнее всего; без него вы проигрываете.',
+      en: 'Social proof is what the model cites most; without it you lose.',
+    },
     fix: {
       ru: 'Покажите отзывы клиентов — нейросети цитируют социальные доказательства.',
       en: 'Show customer reviews — AI cites social proof.',
@@ -298,6 +386,10 @@ export const AUDIT_CHECK_META: Record<
     pain: {
       ru: 'AI не может открыть ваш сайт по защищённому адресу.',
       en: 'AI cannot open your site over a secure address.',
+    },
+    why: {
+      ru: 'Незащищённый сайт выпадает из ответов — клиент не доходит до заявки.',
+      en: 'An insecure site drops out of answers — the customer never reaches the enquiry.',
     },
     fix: {
       ru: 'Переведите сайт на HTTPS: без этого нейросети его не читают.',
@@ -310,6 +402,10 @@ export const AUDIT_CHECK_META: Record<
       ru: 'AI видит пустую страницу и не находит ваш контент.',
       en: 'AI sees an empty page and cannot find your content.',
     },
+    why: {
+      ru: 'Модель не читает текст, который появляется только в браузере, — вас для неё не существует.',
+      en: 'The model cannot read text that only appears in the browser — for it, you do not exist.',
+    },
     fix: {
       ru: 'Отдавайте текст сразу, без ожидания скриптов — иначе AI его не прочитает.',
       en: 'Serve the text immediately, without waiting for scripts — or AI will miss it.',
@@ -318,20 +414,25 @@ export const AUDIT_CHECK_META: Record<
 };
 
 /**
- * Подписи полос аудита для внутренних отчётов и API.
- *
- * В клиентской модалке они не рендерятся: клиент видит человеческий вердикт из
- * `AUDIT_VISIBILITY_META`, а не слово «Readable» и не техническую готовность.
+ * Полосы оценки: один словарь и для клиентской модалки, и для PDF, и для
+ * админского отчёта. Четыре полосы совпадают с рубрикой
+ * (`lib/aeo-audit/rubric.ts`): < 40 критично, 40–59 можно найти, 60–79 заметны,
+ * 80+ рекомендуют. `label` — короткое имя полосы, `headline` — фраза на языке
+ * денег для модалки и карточки, `verdict` — пояснение для админского PDF.
  */
 export const AUDIT_BAND_META: Record<
   AuditBand,
-  { label: LocalizedText; verdict: LocalizedText }
+  { label: LocalizedText; verdict: LocalizedText; headline: LocalizedText }
 > = {
   critical: {
     label: { ru: 'Критически невидимы', en: 'Critically invisible' },
     verdict: {
       ru: 'ChatGPT рекомендует конкурентов.',
       en: 'ChatGPT recommends your competitors.',
+    },
+    headline: {
+      ru: 'Критически невидимы. ChatGPT советует клиентам ваших конкурентов.',
+      en: 'Critically invisible. ChatGPT recommends your competitors.',
     },
   },
   watch: {
@@ -340,12 +441,20 @@ export const AUDIT_BAND_META: Record<
       ru: 'Но конкуренты обгоняют.',
       en: 'But competitors are ahead.',
     },
+    headline: {
+      ru: 'Вас можно найти, но ChatGPT чаще выбирает конкурентов.',
+      en: 'You can be found, but ChatGPT picks competitors more often.',
+    },
   },
   stable: {
     label: { ru: 'Заметны для AI', en: 'Visible to AI' },
     verdict: {
       ru: 'Конкуренты обгоняют — есть что усилить.',
       en: 'Competitors are ahead — there is room to improve.',
+    },
+    headline: {
+      ru: 'Вас замечают, но конкуренты обгоняют.',
+      en: 'AI notices you, but competitors are ahead.',
     },
   },
   strong: {
@@ -354,26 +463,6 @@ export const AUDIT_BAND_META: Record<
       ru: 'Вы в числе цитируемых. Удержите позицию.',
       en: 'You are among the cited. Keep the lead.',
     },
-  },
-};
-
-/** Человеческий вердикт по деньгам и лидам: одна фраза, без технического сленга. */
-export type AuditVisibilityBand = 'critical' | 'watch' | 'strong';
-
-export const AUDIT_VISIBILITY_META: Record<AuditVisibilityBand, { headline: LocalizedText }> = {
-  critical: {
-    headline: {
-      ru: 'Критически невидимы. ChatGPT рекомендует конкурентов.',
-      en: 'Critically invisible. ChatGPT recommends your competitors.',
-    },
-  },
-  watch: {
-    headline: {
-      ru: 'Вас можно найти, но конкуренты обгоняют.',
-      en: 'You can be found, but competitors are ahead.',
-    },
-  },
-  strong: {
     headline: {
       ru: 'AI вас рекомендует. Удержите позицию.',
       en: 'AI recommends you. Keep the lead.',
@@ -382,12 +471,14 @@ export const AUDIT_VISIBILITY_META: Record<AuditVisibilityBand, { headline: Loca
 };
 
 /**
- * Полоса видимости по оценке. Границы зафиксированы брифом:
- *   < 50 — «критически невидимы», 50–80 — «конкуренты обгоняют», > 80 — сильная.
+ * Полоса видимости по оценке. Границы — те же, что в рубрике:
+ *   < 40 — «критически невидимы», 40–59 — «можно найти»,
+ *   60–79 — «заметны», 80+ — «рекомендуют».
  */
-export function auditVisibilityBand(score: number): AuditVisibilityBand {
-  if (score < 50) return 'critical';
-  if (score <= 80) return 'watch';
+export function auditVisibilityBand(score: number): AuditBand {
+  if (score < 40) return 'critical';
+  if (score < 60) return 'watch';
+  if (score < 80) return 'stable';
   return 'strong';
 }
 
@@ -586,7 +677,8 @@ export const AUDIT_REPORT_UI: Record<AuditLang, AuditReportCopy> = {
     youLabel: 'Ваш бизнес',
     competitorLabel: 'Средний конкурент',
     problemsTitle: 'Что мешает вам получать клиентов',
-    offer: 'Исправит AEO-агент в Agent OS — после подписки',
+    offer:
+      'Верните клиентов из ChatGPT: AI-агент работает 24/7 — $49/мес после подписки в Agent OS.',
     downloadPdf: 'Скачать PDF',
     back: 'Назад',
     fileName: 'ai-visibility-report',
@@ -599,7 +691,8 @@ export const AUDIT_REPORT_UI: Record<AuditLang, AuditReportCopy> = {
     youLabel: 'Your business',
     competitorLabel: 'Average competitor',
     problemsTitle: 'What costs you customers',
-    offer: 'The AEO agent fixes this in Agent OS after you subscribe',
+    offer:
+      'Win your customers back from ChatGPT: the AI agent runs 24/7 — $49/mo after you subscribe in Agent OS.',
     downloadPdf: 'Download PDF',
     back: 'Back',
     fileName: 'ai-visibility-report',

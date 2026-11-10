@@ -21,10 +21,10 @@
 import type { Ref } from 'react';
 
 import {
+  AUDIT_BAND_META,
   AUDIT_CHECK_META,
   AUDIT_REPORT_UI,
   AUDIT_UI,
-  AUDIT_VISIBILITY_META,
   auditVisibilityBand,
   type AuditLang,
 } from '@/data/ai-audit';
@@ -46,8 +46,11 @@ export default function AuditExportCard({ lang, url, result, ref }: AuditExportC
 
   const score = result.score ?? 0;
   const domain = shortDomain(result.url.final || url);
-  const issues = result.topIssues.slice(0, 3).map((issue) => AUDIT_CHECK_META[issue.id].pain[lang]);
-  const verdict = AUDIT_VISIBILITY_META[auditVisibilityBand(score)].headline[lang];
+  const issues = result.topIssues.slice(0, 3).map((issue) => {
+    const meta = AUDIT_CHECK_META[issue.id];
+    return { id: issue.id, pain: meta.pain[lang], why: meta.why[lang] };
+  });
+  const verdict = AUDIT_BAND_META[result.band ?? auditVisibilityBand(score)].headline[lang];
 
   return (
     <div ref={ref} className="audit-export-card" aria-hidden="true" data-audit-export-card>
@@ -73,12 +76,15 @@ export default function AuditExportCard({ lang, url, result, ref }: AuditExportC
 
       <p className="audit-export-section">{copy.issuesTitle}</p>
       <ol className="audit-export-list">
-        {issues.map((pain, index) => (
-          <li key={pain} className="audit-export-item">
+        {issues.map((issue, index) => (
+          <li key={issue.id} className="audit-export-item">
             <span className="audit-export-num" aria-hidden="true">
               {index + 1}
             </span>
-            <p className="audit-export-pain">{pain}</p>
+            <div>
+              <p className="audit-export-pain">{issue.pain}</p>
+              <p className="audit-export-why">{issue.why}</p>
+            </div>
           </li>
         ))}
       </ol>

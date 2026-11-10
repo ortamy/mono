@@ -46,12 +46,12 @@ import AuditExportCard from '@/components/lead-gen/audit-export-card';
 import AuditReport from '@/components/lead-gen/audit-report';
 import {
   AEO_AUDIT_PROOF,
+  AUDIT_BAND_META,
   AUDIT_CATEGORY_META,
   AUDIT_CATEGORY_ORDER,
   AUDIT_CHECK_META,
   AUDIT_REPORT_UI,
   AUDIT_UI,
-  AUDIT_VISIBILITY_META,
   auditVisibilityBand,
   type AuditLang,
   type AuditUiCopy,
@@ -82,8 +82,8 @@ const TERTIARY_TEXT =
  * а не часть копии бесплатного сканера.
  */
 const BUY_AGENT_LABEL: Record<AuditLang, string> = {
-  ru: 'Купить AEO-агента',
-  en: 'Buy the AEO agent',
+  ru: 'Запустить агента',
+  en: 'Start agent',
 };
 
 const BUY_AGENT_HREF: Record<AuditLang, string> = {
@@ -263,8 +263,13 @@ export default function AuditResultModal({
   }, [pendingPrint, view, result]);
 
   const score = result?.score ?? 0;
-  /** Вердикт на языке денег: границы < 50, 50–80, > 80 зафиксированы брифом. */
-  const visibility = AUDIT_VISIBILITY_META[auditVisibilityBand(score)];
+  /**
+   * Вердикт на языке денег. Полосу берём из ответа API (`result.band`), чтобы
+   * модалка и PDF не разошлись; `auditVisibilityBand` — тот же расчёт для
+   * состояний без результата и для тестов.
+   */
+  const band = result?.band ?? auditVisibilityBand(score);
+  const visibility = AUDIT_BAND_META[band];
   const readable = result?.readable === true;
   const issues = result?.topIssues.slice(0, 3) ?? [];
   const isReport = view === 'report' && result !== null;
@@ -416,7 +421,7 @@ export default function AuditResultModal({
                     </p>
                     {/* Человеческий вердикт вместо «Readable»/«Blind spot»:
                         клиенту важно, кого рекомендует ChatGPT, а не техническое
-                        состояние разметки. Границы — < 50 / 50–80 / > 80. */}
+                        состояние разметки. Полосы — те же четыре, что у рубрики. */}
                     <p className="mt-2 max-w-[440px] text-balance text-ui font-medium text-agentos-ink">
                       {visibility.headline[lang]}
                     </p>
@@ -519,7 +524,14 @@ export default function AuditResultModal({
                                   +{issue.points}
                                 </span>
                               </div>
-                              <p className="mt-0.5 text-caption text-agentos-muted">{meta.fix[lang]}</p>
+                              {/* Цена проблемы: одна фраза о заявках и конкурентах,
+                                  без технических деталей. */}
+                              <p className="mt-1 text-caption leading-snug text-agentos-muted">
+                                {meta.why[lang]}
+                              </p>
+                              <p className="mt-1.5 text-caption leading-snug text-agentos-subtle">
+                                {meta.fix[lang]}
+                              </p>
                             </li>
                           );
                         })}
@@ -540,7 +552,7 @@ export default function AuditResultModal({
           {view === 'audit' && status === 'result' && readable ? (
             <footer className="no-export shrink-0 border-t border-agentos-line bg-agentos-card px-5 py-4 sm:px-6">
               <p className="text-ui font-semibold text-agentos-ink">
-                {lang === 'ru' ? 'Исправить находки' : 'Fix these findings'}
+                {lang === 'ru' ? 'Верните клиентов из ChatGPT' : 'Win your customers back from ChatGPT'}
               </p>
               <Link
                 href={BUY_AGENT_HREF[lang]}
@@ -550,8 +562,8 @@ export default function AuditResultModal({
               </Link>
               <p className="mt-2 text-center text-meta text-agentos-subtle">
                 {lang === 'ru'
-                  ? 'Агент запускается в Agent OS — после подписки.'
-                  : 'The agent runs in Agent OS after you subscribe.'}
+                  ? 'AI-агент работает в Agent OS — $49/мес после подписки.'
+                  : 'The AI agent runs in Agent OS — $49/mo after you subscribe.'}
               </p>
             </footer>
           ) : null}

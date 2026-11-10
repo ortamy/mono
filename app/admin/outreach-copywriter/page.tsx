@@ -6,6 +6,7 @@ import { useAdminI18n } from '@/components/admin/i18n';
 import { ThinkingOrb } from '@/components/admin/ThinkingOrb';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { AUDIT_CHECK_META } from '@/data/ai-audit';
 
 export default function OutreachCopywriterPage() {
   const { t } = useAdminI18n();
@@ -16,7 +17,7 @@ export default function OutreachCopywriterPage() {
     subject?: string;
     body?: string;
     score?: number | null;
-    topIssues?: unknown[];
+    topIssues?: { id: string; points: number; severity: string }[];
     url?: string;
     targetName?: string;
     lang?: string;
@@ -48,7 +49,9 @@ export default function OutreachCopywriterPage() {
         subject: data.subject,
         body: data.body,
         score: data.score,
-        topIssues: data.topIssues,
+        topIssues: Array.isArray(data.topIssues)
+          ? (data.topIssues as { id: string; points: number; severity: string }[])
+          : undefined,
         url,
         targetName,
         lang,
@@ -169,17 +172,20 @@ export default function OutreachCopywriterPage() {
               <div className="mb-4">
                 <p className="text-agentos-muted text-sm mb-1">
                   {result.lang === 'en'
-                    ? `AEO Score: ${result.score}/100`
-                    : `AEO оценка: ${result.score}/100`}
+                    ? `Visibility score: ${result.score}/100`
+                    : `Оценка видимости: ${result.score}/100`}
                 </p>
                 {result.topIssues && result.topIssues.length > 0 && (
                   <div className="mt-2 text-agentos-muted text-xs">
                     <p>{result.lang === 'en' ? 'Top issues:' : 'Топ-проблемы:'}</p>
-                    {result.topIssues.slice(0, 3).map((issue, i) => (
-                      <p key={i} className="mt-0.5">
-                        {String(issue)}
-                      </p>
-                    ))}
+                    {result.topIssues.slice(0, 3).map((issue) => {
+                      const meta = AUDIT_CHECK_META[issue.id as keyof typeof AUDIT_CHECK_META];
+                      return (
+                        <p key={issue.id} className="mt-0.5">
+                          {meta ? meta.pain[result.lang === 'en' ? 'en' : 'ru'] : issue.id}
+                        </p>
+                      );
+                    })}
                   </div>
                 )}
               </div>

@@ -25,8 +25,10 @@ import type { JSX } from 'react';
 import { ArrowLeft, Printer } from 'lucide-react';
 
 import {
+  AUDIT_BAND_META,
   AUDIT_CHECK_META,
   AUDIT_REPORT_UI,
+  auditVisibilityBand,
   type AuditLang,
 } from '@/data/ai-audit';
 import type { AuditResponse } from '@/lib/aeo-audit/types';
@@ -76,11 +78,14 @@ export default function AuditReport({
       : null;
   const domain = shortDomain(result.url.final || url);
   const checkedAt = formatReportDate(result.checkedAt, lang);
+  /** Тот же вердикт, что в модалке: полосу берём из ответа API. */
+  const verdict = AUDIT_BAND_META[result.band ?? auditVisibilityBand(score)].headline[lang];
 
-  // Ровно три главные боли, и только их формулировка для клиента.
+  // Ровно три главные боли: что не так и почему это стоит денег. Технические
+  // детали и «как исправить» остаются в модалке — PDF продаёт, а не учит.
   const problems = result.topIssues.slice(0, 3).map((issue) => {
     const meta = AUDIT_CHECK_META[issue.id];
-    return meta.pain[lang];
+    return { id: issue.id, pain: meta.pain[lang], why: meta.why[lang] };
   });
 
   const chartRows: Array<{ id: 'you' | 'competitor'; label: string; value: number }> = [
@@ -147,6 +152,7 @@ export default function AuditReport({
               {reportCopy.title}
             </h2>
             <p className="mt-1.5 text-small text-agentos-muted">{reportCopy.subtitle}</p>
+            <p className="mt-1.5 text-small font-medium text-agentos-ink">{verdict}</p>
             <p className="mt-2 break-all font-mono text-caption text-agentos-ink">
               {domain || '—'}
             </p>
@@ -205,7 +211,7 @@ export default function AuditReport({
               <ul className="mt-2 space-y-2">
                 {problems.map((problem, index) => (
                   <li
-                    key={`${index}-${problem}`}
+                    key={problem.id}
                     className="flex items-start gap-2.5 rounded-control border border-agentos-line bg-agentos-bg p-3"
                   >
                     <span
@@ -214,7 +220,12 @@ export default function AuditReport({
                     >
                       {index + 1}
                     </span>
-                    <p className="min-w-0 text-small text-agentos-ink">{problem}</p>
+                    <div className="min-w-0">
+                      <p className="text-small text-agentos-ink">{problem.pain}</p>
+                      <p className="mt-1 text-caption leading-snug text-agentos-muted">
+                        {problem.why}
+                      </p>
+                    </div>
                   </li>
                 ))}
               </ul>

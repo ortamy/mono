@@ -151,14 +151,14 @@ export interface LeadGenCopy {
 
 const RU: LeadGenCopy = {
   meta: {
-    title: 'AEO-аудит сайта за 10 секунд — видимость в ChatGPT и AI Overviews',
+    title: 'Рекомендует ли ChatGPT ваш бизнес? Проверка за 10 секунд',
     description:
-      'Сколько клиентов вы теряете в ChatGPT? Бесплатная проверка за 10 секунд: 24 параметра и три главные проблемы. Дальше — Agent OS за $29/мес и AEO-агент за $49/мес, который сам исправляет сайт.',
+      'Сколько клиентов вы теряете в ChatGPT? Бесплатная проверка за 10 секунд: покажем, рекомендует ли AI вас или конкурентов, и три причины, почему клиенты уходят. Дальше — Agent OS за $29/мес и AI-агент за $49/мес, который сам исправляет сайт.',
   },
   hero: {
     title: 'Сколько клиентов вы теряете в ChatGPT?',
     lead: 'Узнайте, рекомендует ли ChatGPT ваш бизнес или ваших конкурентов',
-    badges: ['Без регистрации', '24 проверки'],
+    badges: ['Без регистрации', '10 секунд'],
     marketBadge: 'Средний балл рынка: {score}/100',
     mockup: {
       label: 'Карта AI-ответов',
@@ -183,7 +183,7 @@ const RU: LeadGenCopy = {
   },
   method: {
     label: '/ Методика',
-    title: 'Что проверяет AEO-оценка',
+    title: 'Что показывает оценка',
     lead: '24 проверки в 7 категориях. Оценку считает алгоритм по открытой методике — без «магии» и выдуманных цифр.',
     items: [
       {
@@ -222,7 +222,7 @@ const RU: LeadGenCopy = {
       {
         num: '01',
         title: 'Бесплатный скан',
-        desc: 'Проверяем 24 параметра за 10 секунд и показываем ваш балл: три главные проблемы и сколько очков вернёт каждая правка.',
+        desc: 'За 10 секунд показываем, видит ли AI ваш сайт, и три проблемы, которые забирают клиентов.',
         bullets: ['Балл 0–100', 'Три главные проблемы', 'Отчёт по e-mail'],
       },
       {
@@ -329,14 +329,14 @@ const RU: LeadGenCopy = {
 
 const EN: LeadGenCopy = {
   meta: {
-    title: 'AEO audit in 10 seconds — visibility in ChatGPT and AI Overviews',
+    title: 'Does ChatGPT recommend your business? A 10-second check',
     description:
-      'How many customers are you losing in ChatGPT? A free check in 10 seconds: 24 parameters and the three biggest issues. Then Agent OS at $29/mo and the AEO agent at $49/mo, which fixes the site for you.',
+      'How many customers are you losing in ChatGPT? A free 10-second check: see whether AI recommends you or your competitors, and the three reasons customers leave. Then Agent OS at $29/mo and the AI agent at $49/mo, which fixes your site for you.',
   },
   hero: {
     title: 'How many customers are you losing in ChatGPT?',
     lead: 'Find out whether ChatGPT recommends your business or your competitors',
-    badges: ['No sign-up', '24 checks'],
+    badges: ['No sign-up', '10 seconds'],
     marketBadge: 'Market average: {score}/100',
     mockup: {
       label: 'AI answer map',
@@ -361,7 +361,7 @@ const EN: LeadGenCopy = {
   },
   method: {
     label: '/ Methodology',
-    title: 'What the AEO score checks',
+    title: 'What the score shows',
     lead: '24 checks in 7 categories. The score is calculated by an algorithm against an open methodology — no magic and no invented numbers.',
     items: [
       {
@@ -400,7 +400,7 @@ const EN: LeadGenCopy = {
       {
         num: '01',
         title: 'Free scan',
-        desc: 'We check 24 parameters in 10 seconds and show your score: the three biggest issues and how many points each fix returns.',
+        desc: 'In 10 seconds we show whether AI sees your site, and the three issues that cost you customers.',
         bullets: ['0–100 score', 'Top three issues', 'Report by email'],
       },
       {

@@ -18,6 +18,7 @@ import { z } from 'zod';
 
 import { isAdminRequest } from '@/lib/admin/auth';
 import { callAgentText } from '@/lib/agents/llm';
+import { AUDIT_CHECK_META } from '@/data/ai-audit';
 import type { AuditResponse, AuditTopIssue } from '@/lib/aeo-audit/types';
 
 export const runtime = 'nodejs';
@@ -63,10 +64,29 @@ async function runAudit(url: string): Promise<{ score: number | null; topIssues:
 /** Системный промпт: роль + инструкция + данные аудита. */
 function buildSystemPrompt(locale: 'ru' | 'en', audit: { score: number | null; topIssues: AuditTopIssue[] }): string {
   const issues = Array.isArray(audit.topIssues) ? audit.topIssues.slice(0, 5) : [];
+  /**
+   * В письмо идут бизнес-боли, а не машинные ID проверок (`llms_txt`,
+   * `jsonld_organization`): модель склонна повторять то, что видит, и
+   * технический сленг утекал бы в холодное письмо.
+   */
   const issuesText = issues.length
-    ? issues.map((issue) => `- ${issue.id} (${issue.severity})`).join('\n')
-    : 'Проблем не обнаружено.';
-  const scoreLine = audit.score === null ? 'оценка недоступна' : `оценка ${audit.score}/100`;
+    ? issues
+        .map((issue) => {
+          const meta = AUDIT_CHECK_META[issue.id];
+          return meta ? `- ${meta.pain[locale]} — ${meta.why[locale]}` : `- ${issue.id}`;
+        })
+        .join('\n')
+    : locale === 'en'
+      ? 'No issues found.'
+      : 'Проблем не обнаружено.';
+  const scoreLine =
+    audit.score === null
+      ? locale === 'en'
+        ? 'score unavailable'
+        : 'оценка недоступна'
+      : locale === 'en'
+        ? `score ${audit.score}/100`
+        : `оценка ${audit.score}/100`;
 
   return locale === 'en'
     ? `
@@ -136,9 +156,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return fail('Не удалось сгенерировать письмо. Попробуйте позже.', 502);
   }
 
-  // 3. Тема письма — короткая, без воды.
+  // 3. Тема письма — короткая, без воды, на языке проспекта.
   const subject = lang === 'en'
-    ? `Относительно ${targetName} и ChatGPT`
+    ? `About ${targetName} and ChatGPT`
     : `По поводу ${targetName} и ChatGPT`;
 
   return NextResponse.json(

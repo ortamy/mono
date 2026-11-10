@@ -671,6 +671,13 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
   line-height: 1.5;
 }
 
+.audit-export-why {
+  margin: 4px 0 0;
+  color: #737373;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 .audit-export-footer {
   display: flex;
   justify-content: space-between;
