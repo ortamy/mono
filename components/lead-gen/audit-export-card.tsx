@@ -19,16 +19,25 @@
  */
 
 import type { Ref } from 'react';
+import { Check, X } from 'lucide-react';
 
 import {
   AUDIT_BAND_META,
   AUDIT_CHECK_META,
   AUDIT_REPORT_UI,
+  AUDIT_TECH_CATEGORY_META,
+  AUDIT_TECH_UI,
   AUDIT_UI,
   auditVisibilityBand,
   type AuditLang,
 } from '@/data/ai-audit';
 import type { AuditResponse } from '@/lib/aeo-audit/types';
+import {
+  auditTechTotals,
+  fillAuditTechCopy,
+  groupAuditChecks,
+  isAuditTechPass,
+} from '@/lib/audit-tech';
 import { formatReportDate, shortDomain } from '@/lib/audit-report-format';
 
 export interface AuditExportCardProps {
@@ -51,6 +60,20 @@ export default function AuditExportCard({ lang, url, result, ref }: AuditExportC
     return { id: issue.id, pain: meta.pain[lang], why: meta.why[lang] };
   });
   const verdict = AUDIT_BAND_META[result.band ?? auditVisibilityBand(score)].headline[lang];
+
+  const techCopy = AUDIT_TECH_UI[lang];
+  const techGroups = groupAuditChecks(result.checks, result.categories);
+  const techTotals = auditTechTotals(result.checks);
+  const techSummary = fillAuditTechCopy(techCopy.summary, {
+    total: techTotals.total,
+    pass: techTotals.pass,
+    fail: techTotals.fail,
+  });
+  const techMeta = fillAuditTechCopy(techCopy.metaLine, {
+    status: result.meta.httpStatus,
+    version: result.version,
+    date: formatReportDate(result.checkedAt, lang),
+  });
 
   return (
     <div ref={ref} className="audit-export-card" aria-hidden="true" data-audit-export-card>
@@ -88,6 +111,58 @@ export default function AuditExportCard({ lang, url, result, ref }: AuditExportC
           </li>
         ))}
       </ol>
+
+      {/* Вторая «страница» PNG: технический чек-лист. У PNG нет страниц, но
+          раздел отделён толстой линией и отступом, чтобы в мессенджере было
+          видно: это приложение с фактами, а не продолжение списка болей.
+          Классы `audit-export-tech*` — из globals.css: у карточки фиксированная
+          светлая палитра, токены темы здесь не работают. */}
+      <section className="audit-export-page" aria-label={techCopy.title}>
+        <p className="audit-export-section">{techCopy.title}</p>
+        <p className="audit-export-tech-meta">{techMeta}</p>
+        <p className="audit-export-tech-summary">{techSummary}</p>
+
+        {techGroups.map((group) => (
+          <div key={group.category} className="audit-export-tech-group">
+            <div className="audit-export-tech-head">
+              <span>{AUDIT_TECH_CATEGORY_META[group.category].label[lang]}</span>
+              <span className="audit-export-tech-count">
+                {group.points}/{group.weight} · {group.pass}/{group.checks.length}
+              </span>
+            </div>
+
+            <ul className="audit-export-tech-list">
+              {group.checks.map((check) => {
+                const pass = isAuditTechPass(check);
+
+                return (
+                  <li key={check.id} className="audit-export-tech-row">
+                    <span
+                      className={
+                        pass
+                          ? 'audit-export-tech-status is-pass'
+                          : 'audit-export-tech-status is-fail'
+                      }
+                    >
+                      {pass ? (
+                        <Check size={11} strokeWidth={2.4} aria-hidden="true" />
+                      ) : (
+                        <X size={11} strokeWidth={2.4} aria-hidden="true" />
+                      )}
+                      {pass ? techCopy.pass : techCopy.fail}
+                    </span>
+                    <span className="audit-export-tech-id">{check.id}</span>
+                    <span className="audit-export-tech-evidence">{check.evidence}</span>
+                    <span className="audit-export-tech-points">
+                      {check.points}/{check.weight}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </section>
 
       <div className="audit-export-footer">
         <span>{copy.export.cardFooter}</span>

@@ -23,13 +23,20 @@
  * `text-caption`…), поэтому обе темы и `check:design` не ломаются. Цвета и
  * размеры не дублируются в модалке — она наследует тему страницы.
  *
+ * Результат — две вкладки: «Бизнес-отчёт» (оценка, вердикт, боли — по
+ * умолчанию) и «Технический отчёт» (`audit-tech-report.tsx`: все 24 проверки,
+ * их ID, Pass/Fail и сырые причины). Обе живут в одной прокручиваемой области,
+ * вкладки закреплены над ней. Печатный отчёт — отдельный шаг `report`: он
+ * содержит оба раздела, поэтому PDF и PNG — не только бизнес-вывод.
+ *
  * Раскладка результата — сетка из двух колонок с `md`: слева огромная оценка,
  * вердикт, проверенный домен, категории и дисклеймер, справа — компактный
- * список болей. Прокручивается одна контентная область, футер вне её, поэтому
- * оффер виден всегда, а вложенных скроллов нет.
+ * список болей. Техническая вкладка — одна колонка на всю ширину. Прокручивается
+ * одна контентная область, футер вне её, поэтому оффер виден всегда, а
+ * вложенных скроллов нет.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
@@ -44,6 +51,7 @@ import { ThinkingOrb } from '../admin/ThinkingOrb';
 import AuditExportActions from '@/components/lead-gen/audit-export-actions';
 import AuditExportCard from '@/components/lead-gen/audit-export-card';
 import AuditReport from '@/components/lead-gen/audit-report';
+import AuditTechReport from '@/components/lead-gen/audit-tech-report';
 import {
   AEO_AUDIT_PROOF,
   AUDIT_BAND_META,
@@ -52,16 +60,23 @@ import {
   AUDIT_CHECK_META,
   AUDIT_EXEC_SUMMARY,
   AUDIT_REPORT_UI,
+  AUDIT_TECH_UI,
   AUDIT_UI,
   auditVisibilityBand,
   type AuditLang,
   type AuditUiCopy,
 } from '@/data/ai-audit';
 import type { AuditResponse } from '@/lib/aeo-audit/types';
+import { fillAuditTechCopy, auditTechTotals } from '@/lib/audit-tech';
 import { shortDomain } from '@/lib/audit-report-format';
 import { cn } from '@/lib/utils';
 
 export type AuditUiStatus = 'idle' | 'scanning' | 'result' | 'error';
+
+/** Вкладки результата: бизнес-язык и инженерный чек-лист. */
+type AuditTab = 'audit' | 'tech';
+
+const AUDIT_TAB_ORDER: readonly AuditTab[] = ['audit', 'tech'];
 
 /** Как часто подсвечивается следующий шаг сканера. */
 const STEP_INTERVAL_MS = 460;
@@ -76,6 +91,17 @@ const SECONDARY_CTA =
 /** «Другой сайт» в состояниях ошибки: действие, а не переход, поэтому button. */
 const TERTIARY_TEXT =
   'inline-flex h-9 w-full items-center justify-center whitespace-nowrap rounded-control px-3 text-small text-agentos-muted underline underline-offset-4 transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card';
+
+/**
+ * Вкладки «Бизнес-отчёт» / «Технический отчёт»: underline-бар, как в отчётах
+ * кабинета. Вкладки — не кнопки-действия, а навигация по одному результату,
+ * поэтому ни заливки, ни тени: активная подчёркнута ink-линией.
+ */
+const TAB_BUTTON =
+  '-mb-px inline-flex h-10 items-center whitespace-nowrap border-b-2 px-0.5 text-small transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card';
+
+const TAB_ACTIVE = 'border-agentos-ink text-agentos-ink';
+const TAB_IDLE = 'border-transparent text-agentos-muted hover:text-agentos-ink';
 
 /**
  * Единственный оффер результата — страница агента, а не платный чекаут.
@@ -224,11 +250,13 @@ export default function AuditResultModal({
 
   /**
    * Шаги одной модалки. `view` живёт здесь, а не в виджете: шаг — это
-   * представление результата, а не его данные. Сброс на закрытии гарантирует,
-   * что новый аудит не откроется сразу в экспортируемом отчёте; `key` в
-   * `audit-widget.tsx` дополнительно пересоздаёт модалку при каждом открытии.
+   * представление результата, а не его данные. `audit` и `tech` — вкладки
+   * одного результата, `report` — отдельный документ для печати. Сброс на
+   * закрытии гарантирует, что новый аудит не откроется сразу в техническом
+   * отчёте или в экспортируемом отчёте; `key` в `audit-widget.tsx`
+   * дополнительно пересоздаёт модалку при каждом открытии.
    */
-  const [view, setView] = useState<'audit' | 'report'>('audit');
+  const [view, setView] = useState<'audit' | 'tech' | 'report'>('audit');
   /**
    * Печать отчёта запускается после переключения на шаг `report`: только там
    * смонтирован `#printable-audit-report`, по которому работает print-CSS.
@@ -240,6 +268,7 @@ export default function AuditResultModal({
   const exportRef = useRef<HTMLDivElement | null>(null);
 
   const reportCopy = AUDIT_REPORT_UI[lang];
+  const techCopy = AUDIT_TECH_UI[lang];
 
   // Переход к отчёту не должен оставлять прокрутку от длинного результата
   // аудита: иначе отчёт открывается «с середины».
@@ -286,10 +315,16 @@ export default function AuditResultModal({
   const isReport = view === 'report' && result !== null;
   /** Средний балл рынка из proof-блока — единственная честная база для сравнения. */
   const competitorScore = AEO_AUDIT_PROOF.calibration.averageScore;
-  /** Читаемый результат — единственный экран, который растягиваем и делим на колонки. */
-  const isResultView = view === 'audit' && status === 'result' && readable;
+  /**
+   * Читаемый результат — единственный экран с вкладками. `audit` и `tech` —
+   * две вкладки одного результата; `report` — печатный документ, у него своя
+   * навигация («Назад»), поэтому вкладок в нём нет.
+   */
+  const isResultView = view !== 'report' && status === 'result' && readable;
   /** `result.url.final` — куда пришёл редирект, `url` — что ввёл человек. */
   const siteDomain = result ? shortDomain(result.url.final || url) : '';
+  /** Сводка для live-региона и шапки технической вкладки. */
+  const techTotals = result ? auditTechTotals(result.checks) : null;
 
   /**
    * Одна постоянная live-регион: монтируется пустой вместе с модалкой, поэтому
@@ -299,13 +334,19 @@ export default function AuditResultModal({
   const announcement =
     view === 'report'
       ? `${reportCopy.title}. ${reportCopy.chartTitle}`
-      : status === 'error'
-        ? `${copy.errorTitle}. ${errorText || copy.errorHint}`
-        : result && !readable
-          ? copy.unreadableTitle
-          : result && readable
-            ? `${score} ${copy.scoreSuffix}. ${visibility.headline[lang]}`
-            : '';
+      : view === 'tech' && techTotals
+        ? `${techCopy.title}. ${fillAuditTechCopy(techCopy.summary, {
+            total: techTotals.total,
+            pass: techTotals.pass,
+            fail: techTotals.fail,
+          })}`
+        : status === 'error'
+          ? `${copy.errorTitle}. ${errorText || copy.errorHint}`
+          : result && !readable
+            ? copy.unreadableTitle
+            : result && readable
+              ? `${score} ${copy.scoreSuffix}. ${visibility.headline[lang]}`
+              : '';
 
   function resetFlows() {
     setView('audit');
@@ -321,15 +362,42 @@ export default function AuditResultModal({
     resetFlows();
   }
 
+  /** Стрелки/Home/End переключают вкладки — требование ARIA для tablist. */
+  function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+
+    const current = AUDIT_TAB_ORDER.indexOf(view === 'tech' ? 'tech' : 'audit');
+    let next: AuditTab;
+
+    if (event.key === 'Home') next = AUDIT_TAB_ORDER[0];
+    else if (event.key === 'End') next = AUDIT_TAB_ORDER[AUDIT_TAB_ORDER.length - 1];
+    else {
+      const delta = event.key === 'ArrowRight' ? 1 : -1;
+      next = AUDIT_TAB_ORDER[(current + delta + AUDIT_TAB_ORDER.length) % AUDIT_TAB_ORDER.length];
+    }
+
+    setView(next);
+    document.getElementById(`audit-tab-${next}`)?.focus();
+  }
+
   function handlePdf() {
     if (!result || !readable) return;
     setView('report');
     setPendingPrint(true);
   }
 
-  const headerEyebrow = isReport ? copy.resultTitle : copy.badge;
-  const headerTitle = isReport ? reportCopy.title : copy.modalTitle;
-  const headerDescription = isReport ? reportCopy.subtitle : copy.modalDescription;
+  const headerEyebrow = isReport
+    ? copy.resultTitle
+    : view === 'tech'
+      ? techCopy.kicker
+      : copy.badge;
+  const headerTitle = isReport ? reportCopy.title : view === 'tech' ? techCopy.title : copy.modalTitle;
+  const headerDescription = isReport
+    ? reportCopy.subtitle
+    : view === 'tech'
+      ? techCopy.subtitle
+      : copy.modalDescription;
 
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
@@ -376,13 +444,59 @@ export default function AuditResultModal({
             </Dialog.Close>
           </header>
 
+          {/* Вкладки над контентом: по умолчанию «Бизнес-отчёт», технический
+              чек-лист — второй слой того же результата. Бар закреплён вне
+              прокручиваемой области, поэтому переключение не теряется при
+              скролле длинного списка. На печать не идёт: PDF собирается из
+              шага `report`, а не из интерфейса. */}
+          {isResultView ? (
+            <div className="shrink-0 border-b border-agentos-line px-5 sm:px-6 print:hidden">
+              <div
+                role="tablist"
+                aria-label={techCopy.tablistLabel}
+                className="flex gap-5"
+                onKeyDown={handleTabKeyDown}
+              >
+                <button
+                  id="audit-tab-audit"
+                  type="button"
+                  role="tab"
+                  aria-selected={view === 'audit'}
+                  aria-controls="audit-panel-audit"
+                  tabIndex={view === 'audit' ? 0 : -1}
+                  onClick={() => setView('audit')}
+                  className={cn(TAB_BUTTON, view === 'audit' ? TAB_ACTIVE : TAB_IDLE)}
+                >
+                  {techCopy.tabBusiness}
+                </button>
+                <button
+                  id="audit-tab-tech"
+                  type="button"
+                  role="tab"
+                  aria-selected={view === 'tech'}
+                  aria-controls="audit-panel-tech"
+                  tabIndex={view === 'tech' ? 0 : -1}
+                  onClick={() => setView('tech')}
+                  className={cn(TAB_BUTTON, view === 'tech' ? TAB_ACTIVE : TAB_IDLE)}
+                >
+                  {techCopy.tabTech}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
           <div
             ref={bodyRef}
+            id={isResultView ? `audit-panel-${view}` : undefined}
+            role={isResultView ? 'tabpanel' : undefined}
+            aria-labelledby={isResultView ? `audit-tab-${view}` : undefined}
+            tabIndex={isResultView ? 0 : undefined}
             className={cn(
-              'min-h-0 flex-1 overflow-y-auto px-5 sm:px-6',
-              // Результат — сетка колонок внутри единственной прокручиваемой
+              'min-h-0 flex-1 overflow-y-auto px-5 focus-visible:outline-none sm:px-6',
+              // Бизнес-отчёт — сетка колонок внутри единственной прокручиваемой
               // области: вложенных скроллов нет, футер не перекрывает контент.
-              isResultView
+              // Технический чек-лист — одна колонка на всю ширину.
+              isResultView && view === 'audit'
                 ? 'grid grid-cols-1 gap-5 py-4 md:grid-cols-[1fr_1fr] md:gap-6'
                 : 'py-5',
             )}
@@ -414,6 +528,8 @@ export default function AuditResultModal({
                 onRetry={onRetry}
                 onClose={() => handleOpenChange(false)}
               />
+            ) : result && view === 'tech' ? (
+              <AuditTechReport lang={lang} result={result} url={url} heading={false} />
             ) : result ? (
               <>
                 {/* 1. Левая колонка: оценка, вердикт, домен, категории и
@@ -561,12 +677,13 @@ export default function AuditResultModal({
           </div>
 
           {/* Оффер закреплён под прокручиваемым результатом: его видно сразу,
-              даже если человек не доскроллил до конца проблем и категорий.
-              Показываем только при читаемом результате — на ошибке продавать
-              нечего. Платного чекаута здесь нет: одна ссылка на страницу агента.
-              `no-export`: оффер — часть модалки, а не документа, и в PNG/PDF
-              он попадать не должен, даже если кто-то снимет узел целиком. */}
-          {view === 'audit' && status === 'result' && readable ? (
+              даже если человек не доскроллил до конца проблем, категорий или
+              технического чек-листа. Показываем при читаемом результате — на
+              ошибке продавать нечего. Платного чекаута здесь нет: одна ссылка
+              на страницу агента. `no-export`: оффер — часть модалки, а не
+              документа, и в PNG/PDF он попадать не должен, даже если кто-то
+              снимет узел целиком. */}
+          {view !== 'report' && status === 'result' && readable ? (
             <footer className="no-export shrink-0 border-t border-agentos-line bg-agentos-card px-5 py-4 sm:px-6">
               <p className="text-ui font-semibold text-agentos-ink">
                 {lang === 'ru' ? 'Верните клиентов из ChatGPT' : 'Win your customers back from ChatGPT'}

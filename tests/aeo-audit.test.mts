@@ -4,6 +4,12 @@
 // SiteFacts руками и проверяет формулу. Это тот же контракт, что у
 // knowledge-health / admin-health: одинаковые факты → одинаковый балл.
 import { AEO_AUDIT_VERSION, CATEGORY_WEIGHTS, CHECKS, scoreFacts } from '../lib/aeo-audit/rubric.ts';
+import {
+  auditTechStatus,
+  auditTechTotals,
+  fillAuditTechCopy,
+  groupAuditChecks,
+} from '../lib/audit-tech.ts';
 import type { SiteFacts } from '../lib/site-facts/types.ts';
 
 let pass = 0;
@@ -220,6 +226,65 @@ const down = scoreFacts(baseFacts({ ok: false, status: 0, error: 'HTTP 503' }));
 check('unreachable page is not readable', down.readable === false);
 check('unreachable page has no score', down.score === null);
 check('unreachable reason is explicit', down.error === 'unreadable', String(down.error));
+
+/* ------------------------------ tech report ------------------------------ */
+// Вкладка «Технический отчёт» и экспорт используют один и тот же разбор
+// `result.checks`: 24 проверки, сгруппированные по 7 категориям, статус Pass/Fail
+// и вклад в баллы. Тест держит этот контракт, чтобы PDF и PNG не разошлись с UI.
+
+const techResult = scoreFacts(baseFacts());
+const techGroups = groupAuditChecks(techResult.checks, techResult.categories);
+const techTotals = auditTechTotals(techResult.checks);
+
+check(
+  'техотчёт: все 24 проверки разложены по 7 категориям без потерь',
+  techGroups.length === 7 &&
+    techGroups.reduce((sum, group) => sum + group.checks.length, 0) === techResult.checks.length &&
+    techResult.checks.length === 24,
+  `${techGroups.length} groups / ${techTotals.total} checks`,
+);
+check(
+  'техотчёт: категории идут в порядке рубрики и их баллы сходятся с результатом',
+  techGroups.every((group, index) => group.category === techResult.categories[index]?.id) &&
+    techGroups.every((group) => group.points === group.checks.reduce((sum, item) => sum + item.points, 0)),
+);
+check(
+  'техотчёт: сводка считает pass/fail и веса без выдуманных чисел',
+  techTotals.total === 24 &&
+    techTotals.pass + techTotals.fail === techTotals.total &&
+    techTotals.weight === 100 &&
+    techTotals.points === techResult.score,
+  `${techTotals.pass}/${techTotals.fail} · ${techTotals.points}/${techTotals.weight}`,
+);
+check(
+  'техотчёт: Pass только у pass, partial — Fail с частичными баллами',
+  auditTechStatus('pass') === 'pass' &&
+    auditTechStatus('partial') === 'fail' &&
+    auditTechStatus('fail') === 'fail' &&
+    auditTechStatus('unavailable') === 'fail',
+);
+const partialTitle = scoreFacts(baseFacts({ title: 'short' })).checks.find(
+  (item) => item.id === 'title',
+);
+check(
+  'техотчёт: частичная проверка сохраняет баллы, но показывается как Fail',
+  partialTitle?.status === 'partial' &&
+    partialTitle.points > 0 &&
+    auditTechStatus(partialTitle.status) === 'fail',
+  partialTitle?.evidence,
+);
+check(
+  'техотчёт: шаблон подставляет счётчики, а не печатает плейсхолдеры',
+  fillAuditTechCopy('{total} checks · {pass} pass · {fail} fail', {
+    total: techTotals.total,
+    pass: techTotals.pass,
+    fail: techTotals.fail,
+  }) === `24 checks · ${techTotals.pass} pass · ${techTotals.fail} fail`,
+);
+check(
+  'техотчёт: неразмеченный плейсхолдер остаётся видимым, а не превращается в пустоту',
+  fillAuditTechCopy('{unknown}', {}) === '{unknown}',
+);
 
 /* ------------------------------ determinism ------------------------------ */
 

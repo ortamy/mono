@@ -17,9 +17,12 @@ import {
   AEO_AUDIT_PROOF,
   AUDIT_BAND_META,
   AUDIT_CATEGORY_META,
+  AUDIT_CATEGORY_ORDER,
   AUDIT_CHECK_META,
   AUDIT_EXEC_SUMMARY,
   AUDIT_REPORT_UI,
+  AUDIT_TECH_CATEGORY_META,
+  AUDIT_TECH_UI,
   AUDIT_UI,
   auditVisibilityBand,
 } from '../data/ai-audit.ts';
@@ -586,6 +589,44 @@ check(
     !modalSrc.includes('check.evidence'),
 );
 check(
+  'the result exposes two tabs and opens the business report by default',
+  modalSrc.includes("useState<'audit' | 'tech' | 'report'>('audit')") &&
+    modalSrc.includes('AUDIT_TAB_ORDER') &&
+    modalSrc.includes('role="tablist"') &&
+    modalSrc.includes('role="tab"') &&
+    modalSrc.includes("aria-selected={view === 'audit'}") &&
+    modalSrc.includes("aria-selected={view === 'tech'}") &&
+    modalSrc.includes('AUDIT_TECH_UI[lang]') &&
+    modalSrc.includes('techCopy.tabBusiness') &&
+    modalSrc.includes('techCopy.tabTech'),
+);
+const TECH = 'components/lead-gen/audit-tech-report.tsx';
+check(`${TECH} exists`, exists(TECH));
+const techSrc = exists(TECH) ? read(TECH) : '';
+check(
+  'the technical tab renders every check grouped by category with ID, Pass/Fail and raw evidence',
+  techSrc.includes('groupAuditChecks') &&
+    techSrc.includes('AUDIT_TECH_CATEGORY_META') &&
+    techSrc.includes('isAuditTechPass') &&
+    techSrc.includes('check.id') &&
+    techSrc.includes('check.evidence') &&
+    techSrc.includes('check.points') &&
+    techSrc.includes('font-mono') &&
+    techSrc.includes('text-agentos-upText') &&
+    techSrc.includes('text-agentos-down') &&
+    techSrc.includes('AUDIT_TECH_UI'),
+);
+check(
+  'the tab bar is keyboard-navigable ARIA tabs and stays out of print',
+  modalSrc.includes('handleTabKeyDown') &&
+    modalSrc.includes('ArrowRight') &&
+    modalSrc.includes('ArrowLeft') &&
+    modalSrc.includes('Home') &&
+    modalSrc.includes('End') &&
+    modalSrc.includes('print:hidden') &&
+    modalSrc.includes('role={isResultView ? \'tabpanel\' : undefined}'),
+);
+check(
   'executive summary covers every visibility band in both languages with a real issue count',
   (['critical', 'watch', 'stable', 'strong'] as const).every(
     (band) =>
@@ -660,7 +701,7 @@ const REPORT = 'components/lead-gen/audit-report.tsx';
 check(`${REPORT} exists`, exists(REPORT));
 const reportSrc = exists(REPORT) ? read(REPORT) : '';
 check(
-  'the report keeps only the score chart, business problems and the offer',
+  'the PDF prints the business page first and the technical checklist as page two',
   reportSrc.includes('printable-audit-report') &&
     reportSrc.includes('reportCopy.chartTitle') &&
     reportSrc.includes('reportCopy.competitorLabel') &&
@@ -670,10 +711,41 @@ check(
     reportSrc.includes('meta.why[lang]') &&
     reportSrc.includes('reportCopy.offer') &&
     reportSrc.includes('window.print()') &&
+    reportSrc.includes("import AuditTechReport") &&
+    reportSrc.includes('<AuditTechReport') &&
+    reportSrc.includes('printable-audit-tech') &&
+    reportSrc.includes('audit-print-page') &&
     !reportSrc.includes('downloadAuditReportPng') &&
-    !reportSrc.includes('evidence') &&
     !reportSrc.includes('llms.txt') &&
     !reportSrc.includes('JSON-LD'),
+);
+check(
+  'the technical page starts on a new printed page and keeps table headers',
+  read('app/globals.css').includes('.audit-print-page') &&
+    read('app/globals.css').includes('break-before: page') &&
+    read('app/globals.css').includes('table-header-group') &&
+    // Скоуп именно по отчёту: скрытое мобильное меню тоже role="dialog" и
+    // раньше прятало от печати только часть лендинга, а не весь.
+    read('app/globals.css').includes(
+      'body:has(.audit-report-dialog) > *:not(:has(.audit-report-dialog))',
+    ),
+);
+check(
+  'the PNG document carries the same 24-check technical section',
+  cardSrc.includes('AUDIT_TECH_UI') &&
+    cardSrc.includes('groupAuditChecks') &&
+    cardSrc.includes('isAuditTechPass') &&
+    cardSrc.includes('audit-export-page') &&
+    cardSrc.includes('check.evidence') &&
+    cardSrc.includes('audit-export-tech-row') &&
+    read('app/globals.css').includes('.audit-export-tech-row'),
+);
+check(
+  'the export buttons are described as containing both sections',
+  actionsSrc.includes('copy.export.fileNote') &&
+    actionsSrc.includes('aria-describedby={fileNoteId}') &&
+    AUDIT_UI.ru.export.fileNote.includes('технический') &&
+    AUDIT_UI.en.export.fileNote.includes('technical'),
 );
 check(
   'the PDF header carries the mono. logo and the checked date',
@@ -728,15 +800,36 @@ check(
     !/\$199|\$499|\$999|USDT/.test(jsonLdSrc),
 );
 check(
-  'EN audit, report and checkout copy has no Cyrillic',
+  'EN audit, report, technical and checkout copy has no Cyrillic',
   !CYRILLIC.test(
     JSON.stringify({
       modal: AUDIT_UI.en,
       report: AUDIT_REPORT_UI.en,
+      tech: AUDIT_TECH_UI.en,
       proof: AEO_AUDIT_PROOF,
       checkout: CHECKOUT_UI.en,
     }),
   ),
+);
+check(
+  'technical copy covers both languages, all seven categories and the export note',
+  (['ru', 'en'] as const).every(
+    (lang) =>
+      Boolean(AUDIT_TECH_UI[lang].tabBusiness) &&
+      Boolean(AUDIT_TECH_UI[lang].tabTech) &&
+      AUDIT_TECH_UI[lang].summary.includes('{total}') &&
+      AUDIT_TECH_UI[lang].summary.includes('{pass}') &&
+      AUDIT_TECH_UI[lang].summary.includes('{fail}') &&
+      AUDIT_TECH_UI[lang].metaLine.includes('{status}') &&
+      AUDIT_TECH_UI[lang].metaLine.includes('{version}') &&
+      AUDIT_TECH_UI[lang].metaLine.includes('{date}') &&
+      Boolean(AUDIT_TECH_UI[lang].exportNote),
+  ) &&
+    AUDIT_CATEGORY_ORDER.every(
+      (category) =>
+        Boolean(AUDIT_TECH_CATEGORY_META[category].label.ru) &&
+        Boolean(AUDIT_TECH_CATEGORY_META[category].label.en),
+    ),
 );
 
 /* -------------------------------- страницы ------------------------------- */

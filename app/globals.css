@@ -415,8 +415,11 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
 
   /* Всё, что не диалог с отчётом: оболочка публичной страницы, скрим Radix и
      прочий хром. Страница /ai-search живёт прямо в body (в отличие от кабинета
-     с data-admin-shell), поэтому без этого PDF начинался бы с лендинга. */
-  body:has(.audit-report-dialog) > *:not([role='dialog']):not(:has([role='dialog'])) {
+     с data-admin-shell), поэтому без этого PDF начинался бы с лендинга.
+     Скоуп — по классу отчёта, а не по `[role='dialog']`: скрытое мобильное меню
+     сайта тоже объявлено role="dialog" и лежит внутри оболочки страницы, из-за
+     чего прежний селектор считал всю страницу «диалогом» и не скрывал её. */
+  body:has(.audit-report-dialog) > *:not(:has(.audit-report-dialog)) {
     display: none !important;
   }
 
@@ -512,6 +515,33 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
   .no-export,
   .audit-export-card {
     display: none !important;
+  }
+
+  /* 6. Вторая страница PDF — технический чек-лист. Раздел всегда начинается
+        с новой страницы, шапка таблицы повторяется на переносе, строки не
+        рвутся между страницами. */
+  .audit-print-page {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  #printable-audit-report table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  #printable-audit-report thead {
+    display: table-header-group;
+  }
+
+  #printable-audit-report th,
+  #printable-audit-report td {
+    border-bottom: 1px solid #000 !important;
+  }
+
+  #printable-audit-report tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   @page {
@@ -687,6 +717,118 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
   border-top: 1px solid #e5e5e5;
   color: #737373;
   font-size: 11px;
+}
+
+/* ===== PNG: технический чек-лист (вторая «страница») =====
+   Та же карточка, но раздел с 24 проверками. Палитра фиксированная светлая:
+   картинка живёт в чужом чате и не должна зависеть от темы сайта. Слева —
+   статус, дальше ID проверки, сырая причина и баллы. Толстая линия сверху
+   отделяет приложение с фактами от бизнес-вывода, как перенос страницы в PDF. */
+.audit-export-page {
+  margin-top: 34px;
+  padding-top: 22px;
+  border-top: 2px solid #0a0a0a;
+}
+
+.audit-export-tech-meta {
+  margin: 8px 0 0;
+  color: #737373;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  word-break: break-word;
+}
+
+.audit-export-tech-summary {
+  margin: 6px 0 0;
+  color: #0a0a0a;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.audit-export-tech-group {
+  margin-top: 18px;
+}
+
+.audit-export-tech-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid #0a0a0a;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.audit-export-tech-count {
+  color: #737373;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.audit-export-tech-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audit-export-tech-row {
+  display: grid;
+  grid-template-columns: 52px 148px minmax(0, 1fr) 44px;
+  gap: 10px;
+  align-items: start;
+  padding: 5px 0;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.audit-export-tech-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.audit-export-tech-status.is-pass {
+  color: #15803d;
+}
+
+.audit-export-tech-status.is-fail {
+  color: #b91c1c;
+}
+
+.audit-export-tech-id {
+  color: #0a0a0a;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+.audit-export-tech-evidence {
+  color: #52525b;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.audit-export-tech-points {
+  color: #737373;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 /* ===== Премиальные эффекты лендинга: components/ui/motion/* =====

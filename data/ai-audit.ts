@@ -40,6 +40,24 @@ export const AUDIT_CATEGORY_ORDER: readonly AuditCategoryId[] = [
 ];
 
 /**
+ * Технические заголовки категорий для вкладки «Технический отчёт».
+ *
+ * `AUDIT_CATEGORY_META` — это язык денег для владельца («Могут ли нейросети
+ * читать сайт»), а здесь — короткое имя раздела для SEO-директора
+ * («Доступность», «Разметка»). Два словаря, а не один с флагом: клиентская
+ * модалка и технический чек-лист не должны подстраивать друг друга.
+ */
+export const AUDIT_TECH_CATEGORY_META: Record<AuditCategoryId, { label: LocalizedText }> = {
+  discovery: { label: { ru: 'Доступность', en: 'Access' } },
+  llms: { label: { ru: 'llms.txt', en: 'llms.txt' } },
+  schema: { label: { ru: 'Разметка', en: 'Markup' } },
+  structure: { label: { ru: 'Контент и структура', en: 'Content & structure' } },
+  meta: { label: { ru: 'Мета-теги', en: 'Meta tags' } },
+  trust: { label: { ru: 'Доверие', en: 'Trust' } },
+  technical: { label: { ru: 'Технические', en: 'Technical' } },
+};
+
+/**
  * Что видит клиент в карточке проблемы.
  *
  * `label` — машинное/техническое имя проверки: живёт в отчётах, логах и
@@ -551,6 +569,8 @@ export interface AuditExportCopy {
   copied: string;
   shared: string;
   failed: string;
+  /** Что попадёт в файл: оба раздела, а не только бизнес-отчёт. */
+  fileNote: string;
 }
 
 export interface AuditUiCopy {
@@ -611,6 +631,37 @@ export interface AuditReportCopy {
   scoreSuffix: string;
 }
 
+/**
+ * Тексты вкладки «Технический отчёт» и технического чек-листа в экспорте.
+ *
+ * Это второй, инженерный слой того же результата: сырые ID проверок
+ * (`llms_txt`, `jsonld_organization`), HTTP-коды и evidence. Он не заменяет
+ * бизнес-отчёт, а лежит рядом: по умолчанию открыт бизнес-отчёт, техническая
+ * вкладка нужна SEO-директору для проверки фактов.
+ *
+ * `summary` и `metaLine` — шаблоны с `{total}`, `{pass}`, `{fail}`, `{status}`,
+ * `{version}`, `{date}`: подстановка одна и та же на экране, в PDF и в PNG.
+ */
+export interface AuditTechCopy {
+  tabBusiness: string;
+  tabTech: string;
+  tablistLabel: string;
+  kicker: string;
+  title: string;
+  subtitle: string;
+  summary: string;
+  metaLine: string;
+  statusColumn: string;
+  checkColumn: string;
+  evidenceColumn: string;
+  pointsColumn: string;
+  pass: string;
+  fail: string;
+  footnote: string;
+  /** Заметка для скринридера: файлы содержат оба раздела. */
+  exportNote: string;
+}
+
 export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
   ru: {
     title: 'Бесплатная проверка видимости в AI',
@@ -658,6 +709,7 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
       copied: 'Ссылка скопирована.',
       shared: 'Отправлено.',
       failed: 'Не получилось. Попробуйте ещё раз.',
+      fileNote: 'Файл содержит бизнес-отчёт и технический чек-лист со всеми 24 проверками.',
     },
   },
   en: {
@@ -706,6 +758,7 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
       copied: 'Link copied.',
       shared: 'Shared.',
       failed: 'Something went wrong. Try again.',
+      fileNote: 'The file includes the business report and the full 24-check technical checklist.',
     },
   },
 };
@@ -745,6 +798,56 @@ export const AUDIT_REPORT_UI: Record<AuditLang, AuditReportCopy> = {
     back: 'Back',
     fileName: 'ai-visibility-report',
     scoreSuffix: 'out of 100',
+  },
+};
+
+/**
+ * «Технический отчёт»: второй слой результата для SEO-директора.
+ *
+ * Статусы `Pass`/`Fail` намеренно не переводятся: это машинные состояния
+ * проверок, а не маркетинговый текст. `Fail` у частичной проверки — честно:
+ * проверка не пройдена, а вклад в оценку виден в столбце баллов.
+ */
+export const AUDIT_TECH_UI: Record<AuditLang, AuditTechCopy> = {
+  ru: {
+    tabBusiness: 'Бизнес-отчёт',
+    tabTech: 'Технический отчёт',
+    tablistLabel: 'Раздел отчёта',
+    kicker: 'Технические детали',
+    title: 'Все 24 проверки',
+    subtitle:
+      'Pass — проверка пройдена. Fail — не пройдена хотя бы частично; в столбце баллов видно её вклад в оценку.',
+    summary: '{total} проверок · {pass} pass · {fail} fail',
+    metaLine: 'HTTP {status} · рубрика {version} · проверено {date}',
+    statusColumn: 'Статус',
+    checkColumn: 'Проверка',
+    evidenceColumn: 'Сырая причина',
+    pointsColumn: 'Баллы',
+    pass: 'Pass',
+    fail: 'Fail',
+    footnote:
+      'Оценка 0–100 собрана из этих проверок по весам рубрики. Баллы в строке — вклад проверки, а не штраф.',
+    exportNote: 'PDF и PNG содержат бизнес-отчёт и технический чек-лист со всеми 24 проверками.',
+  },
+  en: {
+    tabBusiness: 'Business report',
+    tabTech: 'Technical report',
+    tablistLabel: 'Report section',
+    kicker: 'Technical details',
+    title: 'All 24 checks',
+    subtitle:
+      'Pass means the check succeeded. Fail means it did not fully; the points column shows its contribution to the score.',
+    summary: '{total} checks · {pass} pass · {fail} fail',
+    metaLine: 'HTTP {status} · rubric {version} · checked {date}',
+    statusColumn: 'Status',
+    checkColumn: 'Check',
+    evidenceColumn: 'Raw reason',
+    pointsColumn: 'Points',
+    pass: 'Pass',
+    fail: 'Fail',
+    footnote:
+      'The 0–100 score is built from these checks by rubric weights. The points column is each check contribution, not a penalty.',
+    exportNote: 'PDF and PNG include the business report and the full 24-check technical checklist.',
   },
 };
 

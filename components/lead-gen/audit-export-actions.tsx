@@ -10,8 +10,11 @@
  *
  * PNG собирается не из модалки, а из отдельного документа
  * (`audit-export-card.tsx`): в нём нет офферных кнопок, он фиксированной
- * ширины и не зависит от вьюпорта. PDF печатает родитель: документ отчёта
- * выводится по `#printable-audit-report`, поэтому кнопка только зовёт `onPdf`.
+ * ширины и не зависит от вьюпорта. С недавних пор в нём два раздела — бизнес-
+ * отчёт и технический чек-лист, поэтому кнопки PDF/PNG отдают не только вывод
+ * для владельца, но и факты для SEO-директора. PDF печатает родитель: документ
+ * отчёта выводится по `#printable-audit-report`, поэтому кнопка только зовёт
+ * `onPdf`.
  *
  * Пред-рендер: картинка собирается в простое сразу после появления результата.
  * Это нужно не для скорости, а для Safari — `navigator.share` требует жеста, и
@@ -19,7 +22,7 @@
  * шит не открывается.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { FileImage, Printer, Share2 } from 'lucide-react';
 
@@ -71,6 +74,8 @@ export default function AuditExportActions({
 }: AuditExportActionsProps) {
   const copy = AUDIT_UI[lang];
   const reportCopy = AUDIT_REPORT_UI[lang];
+  /** Для скринридера: файл содержит и бизнес-отчёт, и технический чек-лист. */
+  const fileNoteId = useId();
 
   const [busy, setBusy] = useState<BusyAction>(null);
   const [status, setStatus] = useState<ExportStatus | null>(null);
@@ -202,7 +207,13 @@ export default function AuditExportActions({
       </button>
 
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <button type="button" onClick={onPdf} disabled={busy !== null} className={FILE_BUTTON}>
+        <button
+          type="button"
+          onClick={onPdf}
+          disabled={busy !== null}
+          aria-describedby={fileNoteId}
+          className={FILE_BUTTON}
+        >
           <Printer size={16} strokeWidth={1.8} aria-hidden="true" />
           {reportCopy.downloadPdf}
         </button>
@@ -212,6 +223,7 @@ export default function AuditExportActions({
           onClick={() => void handlePng()}
           disabled={busy !== null}
           aria-busy={busy === 'png'}
+          aria-describedby={fileNoteId}
           className={FILE_BUTTON}
         >
           {busy === 'png' ? (
@@ -222,6 +234,10 @@ export default function AuditExportActions({
           {copy.export.png}
         </button>
       </div>
+
+      <p id={fileNoteId} className="sr-only">
+        {copy.export.fileNote}
+      </p>
 
       {/* Высота зарезервирована: появление статуса не сдвигает кнопки. */}
       <p
