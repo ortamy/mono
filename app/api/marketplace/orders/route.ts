@@ -18,17 +18,20 @@ import {
   MarketplaceOrderStoreError,
 } from '@/lib/marketplace/orders';
 import { getAccessSnapshot, getSubscription, isSubscriptionLive } from '@/lib/marketplace/subscriptions';
+import { isOneTimeProduct } from '@/lib/marketplace/purchase-mode';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
  * POST /api/marketplace/orders — создать заказ в единой книге `orders`.
  *
- * После Большого взрыва здесь два разных входа:
+ * После Большого взрыва здесь три разных входа:
  *   • подписка Agent OS (`kind='subscription'`, SKU `os-base`) — её можно купить
  *     без активной ОС; второй живой период не создаётся;
  *   • агент/связка (`kind='agent'|'bundle'`) — только с живой ОС. Проверка идёт
  *     через Postgres-функцию `account_access_snapshot` (108), а не через
- *     `accounts.plan`: после 105 этого поля нет.
+ *     `accounts.plan`: после 105 этого поля нет;
+ *   • разовый товар (`isOneTimeProduct`, сейчас AEO-аудитор) — платят за отчёт,
+ *     ОС не нужна; блокировка аккаунта закрывает покупку и здесь.
  *
  * Цена и срок — снапшот тарифа на момент заказа; клиент не присылает сумму.
  * `accountId` берётся из сессии.
@@ -103,6 +106,8 @@ export async function POST(request: NextRequest) {
 
     const isSubscription = product.kind === 'subscription';
     const isBundle = product.kind === 'bundle';
+    /** Разовый товар: заказ создаётся и без живой Agent OS. */
+    const oneTime = isOneTimeProduct(product.slug);
 
     /*
      * Agent OS: подписка продаётся первой и не требует ОС. Но второй живой
@@ -123,9 +128,14 @@ export async function POST(request: NextRequest) {
       }
     } else {
       /*
-       * Агент/связка: единственный обязательный гейт. Считает Postgres (108):
+       * Агент/связка: гейт Agent OS. Считает Postgres (108):
        * trial/active/past_due + os-entitlement + не blocked. `null` — база/функция
        * недоступны, это fail closed, а не «пропустим».
+       *
+       * Исключение — разовые товары (`isOneTimeProduct`, AEO-аудитор): клиент
+       * платит за отчёт, а не за место в ОС, поэтому `canBuyAgents` ему не
+       * нужен. Снимок всё равно читаем: без него не отличить блокировку, а
+       * `blocked` закрывает покупку и для разового товара.
        */
       const snapshot = await getAccessSnapshot(account.id);
       if (!snapshot) {
@@ -139,7 +149,18 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      if (!snapshot.canBuyAgents) {
+      if (snapshot.blocked) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: 'ACCOUNT_BLOCKED',
+            error: 'Аккаунт заблокирован — обратитесь в поддержку',
+          },
+          { status: 403 },
+        );
+      }
+
+      if (!snapshot.canBuyAgents && !oneTime) {
         return NextResponse.json(
           {
             ok: false,

@@ -255,6 +255,12 @@ export interface MarketplaceDetailCopy {
   featuresTitle: string;
   howTitle: string;
   howSteps: readonly { title: string; text: string }[];
+  /**
+   * Шаги «Как это работает» для разового товара (`isOneTime`): покупка не
+   * начинается с подключения Agent OS, поэтому общий сценарий здесь был бы
+   * инструкцией к другому продукту.
+   */
+  howStepsOneTime: readonly { title: string; text: string }[];
   bundleTitle: string;
   bundleLead: string;
   bundleTotal: string;
@@ -263,6 +269,11 @@ export interface MarketplaceDetailCopy {
   tiersLead: string;
   faqTitle: string;
   faq: readonly { q: string; a: string }[];
+  /**
+   * FAQ для разового товара (`isOneTime`): отвечает «подписка не нужна» вместо
+   * правила «Agent OS — обязательная база». Остальные SKU используют `faq`.
+   */
+  faqOneTime: readonly { q: string; a: string }[];
   relatedTitle: string;
   buy: string;
   /** Плашка раннего доступа в заголовке детальной страницы. */
@@ -278,6 +289,11 @@ export interface MarketplaceDetailCopy {
   osGateTitle: string;
   osGateText: string;
   osCredits: string;
+  /**
+   * Срок для разового товара (`isOneTime`): у отчёта нет подписки, поэтому
+   * «Доступ 30 дней» здесь было бы неправдой.
+   */
+  oneTime: string;
   conflictTitle: string;
   conflictText: (name: string) => string;
   ownedTitle: string;
@@ -338,6 +354,12 @@ export interface MarketplaceCheckoutCopy {
   retry: string;
   back: string;
   authTitle: string;
+  /**
+   * Тот же экран входа, но для разового товара: человек покупает отчёт, а не
+   * подписку на платформу — формулировка про «оплатить» здесь читалась бы как
+   * подписка.
+   */
+  authReportTitle: string;
   loginCta: string;
   rateText: string;
   genericError: string;
@@ -628,6 +650,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       retry: 'Повторить',
       back: 'Назад',
       authTitle: 'Войдите, чтобы оплатить.',
+      authReportTitle: 'Войдите, чтобы получить отчёт.',
       loginCta: 'Войти',
       rateText: 'Слишком много счетов подряд. Попробуйте позже.',
       genericError: 'Не удалось выставить счёт. Попробуйте ещё раз.',
@@ -703,6 +726,11 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
         { title: 'Купите агента', text: 'Один SKU, один счёт, доступ сразу.' },
         { title: 'Запустите из кабинета', text: 'Результат и артефакты — в кабинете.' },
       ],
+      howStepsOneTime: [
+        { title: 'Проверьте сайт', text: 'Бесплатный скан покажет оценку и главные правки.' },
+        { title: 'Оплатите отчёт', text: '$49 за один аудит — без подписки и кабинета.' },
+        { title: 'Получите аудит', text: 'Студия пришлёт полный отчёт по вашему сайту.' },
+      ],
       bundleTitle: 'Состав связки',
       bundleLead: 'Один заказ — все агенты сразу, по цене ниже суммы.',
       bundleTotal: 'По отдельности',
@@ -724,6 +752,20 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
           a: 'Нет. Agent OS — обязательная база: она открывает кабинет, запуск и покупку агентов. Оформить её можно на этой странице.',
         },
       ],
+      faqOneTime: [
+        {
+          q: 'Как это работает?',
+          a: 'Проверьте сайт бесплатно, оплатите разовый отчёт — и студия пришлёт полный аудит по этому сайту.',
+        },
+        {
+          q: 'Нужна ли подписка Agent OS?',
+          a: 'Нет. AEO-аудитор продаётся разовым отчётом за $49; подписка Agent OS не требуется.',
+        },
+        {
+          q: 'Что входит в отчёт?',
+          a: 'Оценка видимости в AI, технический чек-лист и три главные правки в порядке приоритета.',
+        },
+      ],
       relatedTitle: 'Смотрите также',
       buy: 'Купить',
       betaNote:
@@ -738,6 +780,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       osGateText:
         'Агенты покупаются внутри Agent OS. Подключите подписку — кабинет и покупка откроются сразу.',
       osCredits: '1000 кредитов в месяц',
+      oneTime: 'разовый отчёт',
       conflictTitle: 'Один из агентов уже куплен',
       conflictText: (name) =>
         `Компонент «${name}» уже активен. Связка не продаётся повторно — продлите его отдельно.`,
@@ -996,6 +1039,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       retry: 'Retry',
       back: 'Back',
       authTitle: 'Sign in to pay.',
+      authReportTitle: 'Sign in to get your report.',
       loginCta: 'Sign in',
       rateText: 'Too many invoices in a row. Please try later.',
       genericError: 'Could not create the invoice. Please try again.',
@@ -1057,6 +1101,11 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
         { title: 'Buy the agent', text: 'One SKU, one invoice, instant access.' },
         { title: 'Launch from the dashboard', text: 'Results and artifacts live there.' },
       ],
+      howStepsOneTime: [
+        { title: 'Check your site', text: 'The free scan shows the score and the main fixes.' },
+        { title: 'Pay for the report', text: '$49 for one audit — no subscription or dashboard needed.' },
+        { title: 'Get the audit', text: 'The studio sends the full report for your site.' },
+      ],
       bundleTitle: 'Bundle composition',
       bundleLead: 'One order — every agent at once, below the sum of parts.',
       bundleTotal: 'Bought separately',
@@ -1078,6 +1127,20 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
           a: 'No. Agent OS is the mandatory base: it unlocks the dashboard, launches and agent purchases. You can subscribe on this page.',
         },
       ],
+      faqOneTime: [
+        {
+          q: 'How does it work?',
+          a: 'Check your site for free, pay for a one-time report — and the studio sends the full audit for that site.',
+        },
+        {
+          q: 'Do I need an Agent OS subscription?',
+          a: 'No. The AEO auditor is sold as a one-time $49 report; an Agent OS subscription is not required.',
+        },
+        {
+          q: 'What is in the report?',
+          a: 'An AI visibility score, the technical checklist and the three most important fixes in priority order.',
+        },
+      ],
       relatedTitle: 'See also',
       buy: 'Buy',
       betaNote:
@@ -1092,6 +1155,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       osGateText:
         'Agents are bought inside Agent OS. Subscribe once — the dashboard and purchases open right away.',
       osCredits: '1000 credits per month',
+      oneTime: 'one-time report',
       conflictTitle: 'One agent is already purchased',
       conflictText: (name) =>
         `“${name}” is already active. The bundle is not sold again — renew that agent separately.`,

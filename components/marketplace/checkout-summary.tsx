@@ -42,7 +42,11 @@ export function CheckoutSummary({
 }: CheckoutSummaryProps) {
   const text = productLocaleCopy(product, lang);
   const rows = tierLimitRows(tier);
-  const termLabel = copy.limits.term(tier.termDays);
+  /*
+   * Разовый товар (AEO-аудитор) продаётся отчётом, а не подпиской: «Доступ 30
+   * дней» рядом с ним — неправда про срок, которого нет.
+   */
+  const termLabel = product.isOneTime ? copy.detail.oneTime : copy.limits.term(tier.termDays);
 
   return (
     <div className="space-y-5">

@@ -152,14 +152,16 @@ const DEFAULT_OFFER: Record<AuditLang, AuditOfferLink> = {
     label: BUY_AGENT_LABEL.ru,
     href: BUY_AGENT_HREF.ru,
     headline: 'Верните клиентов из ChatGPT',
-    note: 'AI-агент работает в Agent OS — $49/мес после подписки.',
+    // AEO-аудитор — разовый отчёт: подписка Agent OS не нужна, и «$49/мес после
+    // подписки» здесь было бы условием другого продукта.
+    note: '$49 · разовый отчёт.',
   },
   en: {
     kind: 'link',
     label: BUY_AGENT_LABEL.en,
     href: BUY_AGENT_HREF.en,
     headline: 'Win your customers back from ChatGPT',
-    note: 'The AI agent runs in Agent OS — $49/mo after you subscribe.',
+    note: '$49 · one-time report.',
   },
 };
 

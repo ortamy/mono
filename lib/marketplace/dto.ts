@@ -2,6 +2,7 @@ import { isStubAgent } from '../agents/types';
 
 import { bundleSavings } from './bundle';
 import type { CatalogProductDto } from './api-types';
+import { isOneTimeProduct } from './purchase-mode';
 import type { MarketplaceCatalogItem } from './types';
 
 /**
@@ -37,6 +38,10 @@ export function toCatalogProductDto(product: MarketplaceCatalogItem): CatalogPro
      * заказ на сервере.
      */
     isStub: isStubAgent(product.slug),
+    // Разовая покупка (AEO-аудитор): сервер не требует Agent OS, UI не рисует
+    // OS-гейт. Поле считается из списка слагов, а не из колонки БД, — миграция
+    // не нужна, и старый ответ API просто не присылает поле.
+    isOneTime: isOneTimeProduct(product.slug),
     icon: product.icon,
     coverUrl: product.coverUrl,
     copy: product.copy,

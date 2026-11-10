@@ -40,6 +40,13 @@ export function ProductPage({
   const dto = toCatalogProductDto(product);
   const category = copy.catalog.categories[product.category] ?? product.category;
   const tiers = orderedTiers(dto.tiers);
+  /**
+   * Разовый товар (`isOneTime`, AEO-аудитор) не живёт в Agent OS: общий сценарий
+   * «Подключите Agent OS» и FAQ про обязательную подписку — инструкция к другому
+   * продукту. Для него берём ветку, где подписка не нужна.
+   */
+  const howSteps = dto.isOneTime ? copy.detail.howStepsOneTime : copy.detail.howSteps;
+  const faq = dto.isOneTime ? copy.detail.faqOneTime : copy.detail.faq;
   const bundle = product.kind === 'bundle' ? dto.bundle : null;
   const delivery =
     product.deliveryMode === 'assisted' ? copy.card.deliveryAssisted : copy.card.deliverySelf;
@@ -184,7 +191,7 @@ export function ProductPage({
                 {copy.detail.howTitle}
               </h2>
               <ol className="mt-4 grid gap-4 sm:grid-cols-3">
-                {copy.detail.howSteps.map((step, index) => (
+                {howSteps.map((step, index) => (
                   <li key={step.title} className="rounded-agentos border border-agentos-line bg-agentos-card p-4">
                     <p className="font-mono text-meta text-agentos-subtle">0{index + 1}</p>
                     <p className="mt-2 text-small font-medium text-agentos-ink">{step.title}</p>
@@ -250,7 +257,7 @@ export function ProductPage({
                       {tierHasPrice(tier) ? formatUsd(tier.priceUsd) : copy.limits.priceOnRequest}
                     </p>
                     <p className="mt-1 text-meta text-agentos-subtle">
-                      {copy.limits.term(tier.termDays)}
+                      {dto.isOneTime ? copy.detail.oneTime : copy.limits.term(tier.termDays)}
                     </p>
 
                     {tier.features.length > 0 ? (
@@ -274,7 +281,7 @@ export function ProductPage({
                 {copy.detail.faqTitle}
               </h2>
               <div className="mt-4 divide-y divide-agentos-line rounded-agentos border border-agentos-line bg-agentos-card">
-                {copy.detail.faq.map((item) => (
+                {faq.map((item) => (
                   <details key={item.q} className="group px-4 py-4">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-small font-medium text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 [&::-webkit-details-marker]:hidden">
                       {item.q}

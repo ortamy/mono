@@ -73,9 +73,9 @@ check('panel reads OS state', panel.includes('/api/marketplace/access/'));
 check('panel reads entitlements', panel.includes('/api/marketplace/entitlements/'));
 check('no OS → pricing', panel.includes('`/pricing?next=${encodeURIComponent(pathname)}`'));
 check('no OS link is a Link', panel.includes('href={pricingHref}'));
-check('bundle component conflict blocks buy', panel.includes("product.kind === 'bundle'") && panel.includes('setGate(\'conflict\')'));
+check('bundle component conflict blocks buy', panel.includes("product.kind === 'bundle'") && panel.includes("finish('conflict')"));
 check('conflict copy names the component', panel.includes('copy.detail.conflictText(conflictName)'));
-check('own product is not sold twice', panel.includes("setGate('owned')"));
+check('own product is not sold twice', panel.includes("finish('owned')"));
 // `shownGate` — это `gate`, перекрытый заглушкой: анонс не открывает checkout
 // ни в каком состоянии доступа (`STUB_AGENT_SLUGS`, миграция 118).
 check(
@@ -97,7 +97,9 @@ check('layout renders related products', layout.includes('copy.detail.relatedTit
 check('layout renders tiers', layout.includes('copy.detail.tiersTitle'));
 check(
   'layout renders the FAQ',
-  layout.includes('copy.detail.faqTitle') && layout.includes('copy.detail.faq.map'),
+  layout.includes('copy.detail.faqTitle') &&
+    (layout.includes('copy.detail.faq.map') ||
+      (layout.includes('faq.map(') && layout.includes('copy.detail.faqOneTime'))),
 );
 
 const copySrc = read('components/marketplace/copy.ts');

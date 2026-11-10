@@ -10,6 +10,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 
 import { AUDIT_CARD_UI } from '../data/ai-audit';
+import {
+  checkoutResumeHref,
+  parseCheckoutResume,
+  stripCheckoutResume,
+} from '../lib/marketplace/checkout-return';
+import { isOneTimeProduct } from '../lib/marketplace/purchase-mode';
 import { safeNext } from '../lib/safe-next';
 
 let pass = 0;
@@ -115,8 +121,7 @@ check(
   cardScan.includes('orderedTiers(product.tiers)') &&
     cardScan.includes('tierHasPrice') &&
     cardScan.includes('formatUsd(priced.priceUsd)') &&
-    cardScan.includes('priced?.termDays ?? 30') &&
-    cardScan.includes('card.offerNote(priceLabel, termDays)'),
+    cardScan.includes('card.offerNote(priceLabel)'),
 );
 check(
   'the scanner is gated by slug and hidden for stubs',
@@ -142,13 +147,94 @@ for (const lang of ['ru', 'en'] as const) {
     copy.issues(3).includes('3') && copy.issues(0).includes('0'),
   );
   check(
-    `${lang}: the offer note carries price and term`,
-    copy.offerNote('$49', 30).includes('$49') &&
-      copy.offerNote('$49', 30).includes('30') &&
-      copy.offerNote('$49', 30).toLowerCase().includes('agent os'),
+    `${lang}: the offer note is a one-time report, not a subscription`,
+    copy.offerNote('$49').includes('$49') &&
+      /разовый|one-time/i.test(copy.offerNote('$49')) &&
+      !/agent os|подписк|subscription/i.test(copy.offerNote('$49')),
   );
   check(`${lang}: the offer button is a single word`, copy.offerCta.split(' ').length <= 2);
 }
+
+/* ---------------------------- разовая покупка ---------------------------- */
+
+const purchaseMode = read('lib/marketplace/purchase-mode.ts');
+const dto = read('lib/marketplace/dto.ts');
+const ordersRoute = read('app/api/marketplace/orders/route.ts');
+const panel = read('components/storefront/purchase-panel.tsx');
+const summary = read('components/marketplace/checkout-summary.tsx');
+
+check(
+  'one-time SKUs live in one canonical list',
+  purchaseMode.includes("ONE_TIME_PRODUCT_SLUGS = ['aeo-auditor']") &&
+    purchaseMode.includes('export function isOneTimeProduct'),
+);
+check(
+  'only the AEO auditor is sold as a one-time product',
+  isOneTimeProduct('aeo-auditor') &&
+    !isOneTimeProduct('ax-designer') &&
+    !isOneTimeProduct('os-base') &&
+    !isOneTimeProduct(null) &&
+    !isOneTimeProduct(undefined) &&
+    !isOneTimeProduct(''),
+);
+check(
+  'the catalog DTO marks the one-time product',
+  dto.includes('isOneTime: isOneTimeProduct(product.slug)'),
+);
+check(
+  'the order route lets a one-time product through without Agent OS',
+  ordersRoute.includes('const oneTime = isOneTimeProduct(product.slug)') &&
+    ordersRoute.includes('!snapshot.canBuyAgents && !oneTime') &&
+    ordersRoute.includes("code: snapshot.state === 'none' ? 'OS_REQUIRED' : 'OS_INACTIVE'"),
+);
+check(
+  'a blocked account still cannot buy a one-time product',
+  ordersRoute.indexOf('if (snapshot.blocked)') <
+    ordersRoute.indexOf('!snapshot.canBuyAgents && !oneTime'),
+);
+check(
+  'the purchase panel hides the OS gate for a one-time product',
+  panel.includes('const isOneTime = product.isOneTime === true') &&
+    panel.includes('!access.access.canBuyAgents && !isOneTime') &&
+    panel.includes('copy.detail.oneTime'),
+);
+check(
+  'checkout shows a one-time report instead of a term',
+  summary.includes('product.isOneTime ? copy.detail.oneTime') &&
+    checkout.includes('oneTime ? copy.detail.oneTime : copy.limits.term(tier.termDays)'),
+);
+check(
+  'the login prompt for a one-time product talks about the report',
+  checkout.includes('copy.checkout.authReportTitle') &&
+    checkout.includes('report={product.isOneTime === true}'),
+);
+
+/* ------------- лендинг и карточка без обязательной Agent OS ---------------- */
+
+const defaultOffer =
+  modal.slice(modal.indexOf('const DEFAULT_OFFER'), modal.indexOf('const DEFAULT_OFFER') + 900) ?? '';
+const defaultOfferNotes = defaultOffer
+  .split('\n')
+  .filter((line) => line.includes('note:'))
+  .join(' ');
+check(
+  'the default modal offer sells a one-time report, not a subscription',
+  /разовый|one-time/i.test(defaultOfferNotes) &&
+    !/agent os|подписк|subscription/i.test(defaultOfferNotes),
+);
+const copySrc = read('components/marketplace/copy.ts');
+check(
+  'the product page carries a one-time scenario instead of "connect Agent OS"',
+  copySrc.includes('howStepsOneTime') &&
+    copySrc.includes('faqOneTime') &&
+    page.includes('dto.isOneTime ? copy.detail.howStepsOneTime : copy.detail.howSteps') &&
+    page.includes('dto.isOneTime ? copy.detail.faqOneTime : copy.detail.faq'),
+);
+check(
+  'the one-time FAQ answers that no Agent OS subscription is needed',
+  /Нужна ли подписка Agent OS\?[\s\S]{0,200}разовым отчётом/.test(copySrc) &&
+    /Do I need an Agent OS subscription\?[\s\S]{0,200}one-time \$49 report/.test(copySrc),
+);
 
 /* --------------------------- возврат после входа ------------------------- */
 
@@ -172,8 +258,63 @@ check(
 check(
   'checkout sends the guest back to the page they left',
   checkout.includes('`/login?next=${encodeURIComponent(next)}`') &&
-    checkout.includes('next={returnTo}') &&
+    checkout.includes('next={authNext}') &&
+    checkout.includes('checkoutResumeHref(returnTo, tier.tier) : returnTo') &&
     !checkout.includes('/login?next=/marketplace/'),
+);
+
+/* --------------------- возврат сразу в открытый checkout ------------------ */
+
+check(
+  'the resume link keeps the local path and the chosen tier',
+  checkoutResumeHref('/agents/aeo-auditor/', 'standard') ===
+    '/agents/aeo-auditor/?checkout=open&tier=standard',
+);
+check(
+  'the resume link keeps the card query and a deep path',
+  checkoutResumeHref('/en/agents/aeo-auditor/?site=clinic.ge', 'mindful') ===
+    '/en/agents/aeo-auditor/?site=clinic.ge&checkout=open&tier=mindful',
+);
+check(
+  'the resume flag parses only its own value',
+  parseCheckoutResume('?checkout=open&tier=standard').open &&
+    parseCheckoutResume('?checkout=open&tier=standard').tier === 'standard' &&
+    !parseCheckoutResume('?checkout=1&tier=standard').open &&
+    !parseCheckoutResume('?ref=x').open &&
+    parseCheckoutResume('?checkout=open').tier === null,
+);
+check(
+  'stripping the flag keeps the rest of the query',
+  stripCheckoutResume('?site=clinic.ge&checkout=open&tier=standard') === 'site=clinic.ge' &&
+    stripCheckoutResume('?checkout=open&tier=standard') === '' &&
+    stripCheckoutResume('?checkout=open&site=x') === 'site=x',
+);
+check(
+  'only the one-time checkout adds the resume flag to the login link',
+  checkout.includes('product.isOneTime && tier ? checkoutResumeHref(returnTo, tier.tier) : returnTo') &&
+    checkout.includes('resumeTier'),
+);
+check(
+  'the product card opens checkout from the flag and cleans the url',
+  panel.includes('parseCheckoutResume(window.location.search)') &&
+    panel.includes('stripCheckoutResume(window.location.search)') &&
+    panel.includes('window.history.replaceState') &&
+    panel.includes('resumeTier={resumeTier}') &&
+    panel.includes("next !== 'ready' && next !== 'guest'") &&
+    panel.includes('open && !isStub ?'),
+);
+check(
+  'the resumed modal opens on the chosen tier at the checkout step',
+  checkout.includes('const resumeMatch') &&
+    checkout.includes("resumeMatch ? 'checkout' : 'overview'") &&
+    checkout.includes('resumeMatch?.tier ??') &&
+    checkout.includes('item.tier === resumeTier && tierHasPrice(item)'),
+);
+check(
+  'only the product card resumes checkout, not the scanner or the OS card',
+  !cardScan.includes('resumeTier') &&
+    !read('components/pricing/os-purchase-card.tsx').includes('resumeTier') &&
+    !checkout.includes('localStorage'),
 );
 
 /* ------------------------- правило локального пути ----------------------- */
@@ -184,14 +325,18 @@ check('safe next rejects an absolute url', safeNext('https://evil.example') === 
 check('safe next rejects a backslash trick', safeNext('/\\evil.example') === '/dashboard');
 check('safe next falls back when empty', safeNext(null) === '/dashboard' && safeNext('') === '/dashboard');
 check('safe next can fall back to neutral', safeNext(null, '') === '' && safeNext('javascript:alert(1)', '') === '');
+check(
+  'safe next accepts the checkout resume link',
+  safeNext(checkoutResumeHref('/agents/aeo-auditor/?site=x', 'standard')) ===
+    '/agents/aeo-auditor/?site=x&checkout=open&tier=standard',
+);
 
 /* ----------------------------- канон цены -------------------------------- */
 
 const catalog = read('data/marketplace.ts');
 check(
-  'the AEO tier still ships $49 / 30 days',
-  /slug: 'aeo-auditor'/.test(catalog) &&
-    /priceUsd: 49,\s*currency: 'USD',\s*termDays: 30/.test(catalog),
+  'the AEO tier still ships at $49',
+  /slug: 'aeo-auditor'/.test(catalog) && /priceUsd: 49,\s*currency: 'USD'/.test(catalog),
 );
 
 console.log(`\n${pass} passed, ${fail} failed`);

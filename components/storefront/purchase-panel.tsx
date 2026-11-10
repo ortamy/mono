@@ -10,6 +10,7 @@ import { marketplaceCopy } from '@/components/marketplace/copy';
 import { MarketplaceCheckoutModal } from '@/components/marketplace/checkout-modal';
 import type { AccessResponse, CatalogProductDto, CheckoutMethodsDto, EntitlementsResponse } from '@/lib/marketplace/api-types';
 import { formatUsd, lowestPrice, tierHasPrice } from '@/lib/marketplace/catalog-ui';
+import { parseCheckoutResume, stripCheckoutResume } from '@/lib/marketplace/checkout-return';
 import { useLanguage } from '@/components/i18n/language-provider';
 import { cn } from '@/lib/utils';
 
@@ -22,6 +23,10 @@ import { cn } from '@/lib/utils';
  *   • у связки уже куплен компонент → 409-состояние с объяснением, покупка
  *     заблокирована;
  *   • всё в порядке → открывается общая `MarketplaceCheckoutModal`.
+ *
+ * Исключение — разовый товар (`isOneTime`, AEO-аудитор): он продаётся отчётом
+ * за прогон, поэтому гейт «нет OS» не показывается, а сервер разрешает заказ
+ * без `canBuyAgents`. Остальные SKU правило не меняют.
  *
  * Гость (401) получает обычную кнопку «Купить»: модалка сама покажет вход.
  * Ошибка чтения доступа не блокирует покупку — серверный заказ всё равно
@@ -45,9 +50,55 @@ export function PurchasePanel({
   const [conflictName, setConflictName] = useState<string>('');
   const [osPriceUsd, setOsPriceUsd] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
+  /**
+   * Разовая покупка (AEO-аудитор): отчёт за прогон, а не место в Agent OS.
+   * Такому товару OS-гейт не показываем и не отправляем человека за подпиской.
+   */
+  const isOneTime = product.isOneTime === true;
+  /**
+   * Возврат после входа: checkout-modal положил `?checkout=open&tier=…` в `next`
+   * только для разового товара. `resumeTier` — тариф, который человек выбрал до
+   * логина; заполняется в том же проходе, где читается доступ, и сразу открывает
+   * модалку на шаге оплаты (см. `finish` ниже).
+   */
+  const [resumeTier, setResumeTier] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
+    /*
+     * Флаг возврата читаем только на карточке разового товара: другие SKU и
+     * страницы возвращаются после входа на свой URL, как раньше, — для них
+     * `?checkout=open` мусор, а не команда открыть оплату.
+     */
+    const resume = isOneTime
+      ? parseCheckoutResume(window.location.search)
+      : { open: false, tier: null };
+
+    /**
+     * Зафиксировать состояние гейта и, если человек вернулся из логина, сразу
+     * открыть checkout на выбранном тарифе. Вызывается только после ответа
+     * сервера, поэтому не открываем модалку до того, как стал известен доступ.
+     */
+    function finish(next: Gate) {
+      setGate(next);
+      if (!resume.open) return;
+
+      /*
+       * Флаг одноразовый: из URL его убираем в любом исходе (открыли, уже
+       * куплено, нужна ОС), иначе F5 вечно возвращал бы `?checkout=open`.
+       * Остальные параметры карточки (`?site=` и т. п.) сохраняем.
+       */
+      const rest = stripCheckoutResume(window.location.search);
+      window.history.replaceState(
+        window.history.state,
+        '',
+        `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`,
+      );
+
+      if (next !== 'ready' && next !== 'guest') return;
+      setResumeTier(resume.tier);
+      setOpen(true);
+    }
 
     async function load() {
       try {
@@ -63,7 +114,7 @@ export function PurchasePanel({
         ]);
 
         if (accessResponse.status === 401) {
-          setGate('guest');
+          finish('guest');
           return;
         }
 
@@ -81,7 +132,7 @@ export function PurchasePanel({
           (install) => install.usable && install.product.slug === product.slug,
         );
         if (own) {
-          setGate('owned');
+          finish('owned');
           return;
         }
 
@@ -93,27 +144,27 @@ export function PurchasePanel({
           );
           if (conflict) {
             setConflictName(conflict.product.copy[lang]?.name ?? conflict.product.slug);
-            setGate('conflict');
+            finish('conflict');
             return;
           }
         }
 
-        if (access?.access && !access.access.canBuyAgents) {
-          setGate('no-os');
+        if (access?.access && !access.access.canBuyAgents && !isOneTime) {
+          finish('no-os');
           return;
         }
 
-        setGate('ready');
+        finish('ready');
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return;
         // Не блокируем: серверный заказ повторит проверку и вернёт OS_REQUIRED.
-        setGate('ready');
+        finish('ready');
       }
     }
 
     void load();
     return () => controller.abort();
-  }, [product.slug, product.kind, product.bundle, lang]);
+  }, [product.slug, product.kind, product.bundle, lang, isOneTime]);
 
   const priced = lowestPrice(product);
   // Заглушка: карточка-анонс. Кнопка «Купить» рисуется выключенной, модалка не
@@ -121,10 +172,21 @@ export function PurchasePanel({
   const isStub = product.isStub === true;
   // Заглушка перекрывает любой OS-gate: показываем только выключенную кнопку.
   const shownGate: Gate = isStub ? 'stub' : gate;
-  const priceLabel = priced !== null ? `${copy.card.from} ${formatUsd(priced)}` : copy.card.onRequest;
+
+  /*
+   * Разовый товар — это конкретная цена, а не «от»: тариф один, и «$49»
+   * читается как цена отчёта. Остальные SKU по-прежнему «от $49».
+   */
+  const priceLabel =
+    priced !== null
+      ? isOneTime
+        ? formatUsd(priced)
+        : `${copy.card.from} ${formatUsd(priced)}`
+      : copy.card.onRequest;
   const termTier = product.tiers.find((tier) => tierHasPrice(tier)) ?? product.tiers[0] ?? null;
-  const termLabel =
-    termTier?.termDays != null
+  const termLabel = isOneTime
+    ? copy.detail.oneTime
+    : termTier?.termDays != null
       ? copy.limits.term(termTier.termDays)
       : copy.myAgents.forever;
   const delivery =
@@ -226,13 +288,25 @@ export function PurchasePanel({
         <p className={cn('mt-3 text-meta text-agentos-subtle')}>{copy.checkout.activateNote}</p>
       </div>
 
-      <MarketplaceCheckoutModal
-        product={open && !isStub ? product : null}
-        copy={copy}
-        lang={lang}
-        methods={methods}
-        onClose={() => setOpen(false)}
-      />
+      {/*
+        Модалка монтируется только на открытии: так начальный шаг/тариф можно
+        взять из `resumeTier` без эффекта, а после закрытия состояние сбрасывается
+        само. Заглушка не открывает checkout даже с флагом в URL.
+      */}
+      {open && !isStub ? (
+        <MarketplaceCheckoutModal
+          product={product}
+          copy={copy}
+          lang={lang}
+          methods={methods}
+          resumeTier={resumeTier}
+          onClose={() => {
+            setOpen(false);
+            // После закрытия обычный клик «Купить» снова открывает обзор.
+            setResumeTier(null);
+          }}
+        />
+      ) : null}
     </aside>
   );
 }

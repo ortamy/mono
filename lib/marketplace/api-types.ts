@@ -90,6 +90,13 @@ export interface CatalogProductDto {
    * Опционально: отсутствие поля — не заглушка.
    */
   isStub?: boolean;
+  /**
+   * Разовая покупка без Agent OS (`lib/marketplace/purchase-mode.ts`):
+   * AEO-аудитор продаётся отчётом за прогон, а не подпиской. UI не показывает
+   * OS-гейт, сервер не требует `canBuyAgents`. Опционально: отсутствие поля —
+   * обычный агент с требованием ОС.
+   */
+  isOneTime?: boolean;
   icon: string | null;
   coverUrl: string | null;
   copy: Record<'ru' | 'en', CatalogProductCopyDto>;

@@ -1044,8 +1044,9 @@ export function auditProofLine(lang: AuditLang): string {
  * `offer` в ней быть не должно). Здесь только то, чего на лендинге нет:
  * подпись блока, «чек» после закрытия модалки и оффер товара.
  *
- * Цена приходит из DTO тарифа (`priceUsd`, `termDays`), а не из строки:
- * карточка и модалка обязаны показывать одну пару «$49 / 30 дней».
+ * Цена приходит из DTO тарифа (`priceUsd`), а не из строки: продукт продаётся
+ * разовым отчётом, поэтому карточка и модалка показывают одну и ту же сумму
+ * без срока подписки.
  */
 export interface AuditCardCopy {
   eyebrow: string;
@@ -1060,8 +1061,11 @@ export interface AuditCardCopy {
   /** Оффер в подвале модалки: заголовок и кнопка. */
   offerHeadline: string;
   offerCta: string;
-  /** Строка под кнопкой: цена тарифа и требование Agent OS. */
-  offerNote: (price: string, days: number) => string;
+  /**
+   * Строка под кнопкой. Продукт продаётся разовым отчётом, а не подпиской,
+   * поэтому здесь только цена и суть — без срока и без Agent OS.
+   */
+  offerNote: (price: string) => string;
 }
 
 export const AUDIT_CARD_UI: Record<AuditLang, AuditCardCopy> = {
@@ -1074,7 +1078,7 @@ export const AUDIT_CARD_UI: Record<AuditLang, AuditCardCopy> = {
     retry: 'Другой сайт',
     offerHeadline: 'Агент закроет эти правки за вас',
     offerCta: 'Купить',
-    offerNote: (price, days) => `${price} / ${days} дней · работает в Agent OS`,
+    offerNote: (price) => `${price} · разовый отчёт`,
   },
   en: {
     eyebrow: 'Free site check',
@@ -1085,6 +1089,6 @@ export const AUDIT_CARD_UI: Record<AuditLang, AuditCardCopy> = {
     retry: 'Another site',
     offerHeadline: 'The agent will fix these for you',
     offerCta: 'Buy',
-    offerNote: (price, days) => `${price} / ${days} days · runs inside Agent OS`,
+    offerNote: (price) => `${price} · one-time report`,
   },
 };

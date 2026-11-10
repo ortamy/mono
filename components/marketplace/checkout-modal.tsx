@@ -30,6 +30,7 @@ import {
   tierHasPrice,
   tierLimitRows,
 } from '@/lib/marketplace/catalog-ui';
+import { checkoutResumeHref } from '@/lib/marketplace/checkout-return';
 import type { MarketplaceTier } from '@/lib/marketplace/types';
 import { cn } from '@/lib/utils';
 
@@ -59,6 +60,12 @@ export interface MarketplaceCheckoutModalProps {
   methods?: CheckoutMethodsDto;
   /** Вызывается один раз, когда заказ получил доступ (например, redirect на next). */
   onCompleted?: () => void;
+  /**
+   * Возврат после входа (разовый товар): тариф, который клиент выбрал до
+   * логина. Если он есть, модалка открывается сразу на шаге оплаты с этим
+   * тарифом, а не на обзоре. `undefined` — обычное открытие по клику.
+   */
+  resumeTier?: string | null;
   onClose: () => void;
 }
 
@@ -75,11 +82,23 @@ export function MarketplaceCheckoutModal({
   lang,
   methods = DEFAULT_METHODS,
   onCompleted,
+  resumeTier,
   onClose,
 }: MarketplaceCheckoutModalProps) {
-  const [step, setStep] = useState<Step>('overview');
+  /**
+   * Возврат после входа: тариф, который клиент выбрал до логина. Панель карточки
+   * монтирует модалку уже открытой (product != null), поэтому начальный шаг и
+   * тариф берём из пропа сразу — без эффекта и лишнего кадра с обзором.
+   * Неизвестный/подменённый тариф игнорируем: останется дефолт и обзор.
+   */
+  const resumeMatch =
+    resumeTier && product
+      ? (product.tiers.find((item) => item.tier === resumeTier && tierHasPrice(item)) ?? null)
+      : null;
+
+  const [step, setStep] = useState<Step>(() => (resumeMatch ? 'checkout' : 'overview'));
   const [tierId, setTierId] = useState<MarketplaceTier>(() =>
-    product ? defaultTier(product) : 'standard',
+    resumeMatch?.tier ?? (product ? defaultTier(product) : 'standard'),
   );
   const [requestTier, setRequestTier] = useState<string | null>(null);
   const [orderId, setOrderId] = useState<string | null>(null);
@@ -173,6 +192,13 @@ export function MarketplaceCheckoutModal({
       ? '/marketplace'
       : `${window.location.pathname}${window.location.search}`;
   const osHref = `/pricing?next=${encodeURIComponent(returnTo)}`;
+  /**
+   * Ссылка на вход для разового товара (AEO): возвращаем человека не просто на
+   * карточку, а в открытый checkout с выбранным тарифом (`checkout-return.ts`).
+   * Для остальных SKU — прежний возврат на страницу: их воронку не меняем.
+   */
+  const authNext =
+    product.isOneTime && tier ? checkoutResumeHref(returnTo, tier.tier) : returnTo;
   /** После покупки ОС ведём в обзор кабинета, после агента — к списку агентов. */
   const doneHref = product?.kind === 'subscription' ? '/dashboard' : '/dashboard/agents';
 
@@ -292,9 +318,13 @@ export function MarketplaceCheckoutModal({
         } | null;
 
         /*
-         * После Шага 2 агент нельзя купить без живой Agent OS. Сервер отвечает
-         * 403 OS_REQUIRED/OS_INACTIVE — это не «ошибка оплаты», а следующий шаг
-         * продукта: показываем CTA на подписку, а не generic-текст.
+         * Агент без живой Agent OS сервер не продаёт: 403 OS_REQUIRED/OS_INACTIVE.
+         * Это не «ошибка оплаты», а следующий шаг продукта — показываем CTA на
+         * подписку, а не generic-текст.
+         *
+         * Разовый товар (`isOneTime`, AEO-аудитор) сюда не попадает: сервер
+         * разрешает заказ без `canBuyAgents`, поэтому блок ниже — только про
+         * агентов платформы.
          */
         if (orderResponse.status === 403) {
           if (orderPayload?.code === 'OS_REQUIRED' || orderPayload?.code === 'OS_INACTIVE') {
@@ -571,7 +601,7 @@ export function MarketplaceCheckoutModal({
                     </p>
                   ) : null}
 
-                  {authRequired ? <AuthPrompt copy={copy} next={returnTo} /> : null}
+                  {authRequired ? <AuthPrompt copy={copy} next={authNext} report={product.isOneTime === true} /> : null}
                 </div>
               </div>
             ) : null}
@@ -607,7 +637,7 @@ export function MarketplaceCheckoutModal({
                   </button>
                 </div>
 
-                {authRequired ? <AuthPrompt copy={copy} next={returnTo} /> : null}
+                {authRequired ? <AuthPrompt copy={copy} next={authNext} report={product.isOneTime === true} /> : null}
               </div>
             ) : null}
 
@@ -622,6 +652,7 @@ export function MarketplaceCheckoutModal({
                       key={option.tier}
                       tier={option}
                       copy={copy}
+                      oneTime={product.isOneTime === true}
                       onBuy={() => {
                         chooseTier(option);
                         setStep('checkout');
@@ -648,12 +679,21 @@ export function MarketplaceCheckoutModal({
  * клиент пришёл из карточки товара (или из сканера в её hero), и после
  * авторизации обязан вернуться туда же, иначе покупка теряется.
  */
-function AuthPrompt({ copy, next }: { copy: MarketplaceCopy; next: string }) {
+function AuthPrompt({
+  copy,
+  next,
+  report,
+}: {
+  copy: MarketplaceCopy;
+  next: string;
+  /** Разовый товар: человек покупает отчёт, а не подписку — и текст про это. */
+  report?: boolean;
+}) {
   return (
     <div className="space-y-2 rounded-agentos border border-agentos-line bg-agentos-bg p-3">
       <p className="flex items-start gap-2 text-small text-agentos-ink">
         <TriangleAlert size={15} strokeWidth={1.7} aria-hidden="true" className="mt-0.5 shrink-0" />
-        {copy.checkout.authTitle}
+        {report ? copy.checkout.authReportTitle : copy.checkout.authTitle}
       </p>
       <Link
         href={`/login?next=${encodeURIComponent(next)}`}
@@ -758,11 +798,14 @@ function OverviewPanel({
 function OverviewTierCard({
   tier,
   copy,
+  oneTime,
   onBuy,
   onRequest,
 }: {
   tier: CatalogTierDto;
   copy: MarketplaceCopy;
+  /** Разовый товар: срока подписки нет, есть один отчёт. */
+  oneTime?: boolean;
   onBuy: () => void;
   onRequest: () => void;
 }) {
@@ -781,7 +824,9 @@ function OverviewTierCard({
               : copy.limits.priceOnRequest}
         </p>
       </div>
-      <p className="mt-0.5 text-meta text-agentos-subtle">{copy.limits.term(tier.termDays)}</p>
+      <p className="mt-0.5 text-meta text-agentos-subtle">
+        {oneTime ? copy.detail.oneTime : copy.limits.term(tier.termDays)}
+      </p>
 
       {rows.length > 0 ? (
         <ul className="mt-2 space-y-1">

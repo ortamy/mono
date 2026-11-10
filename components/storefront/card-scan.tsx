@@ -40,19 +40,19 @@ export function CardScan({
   const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   /*
-   * Цена и срок — из тарифа, а не из строки. На карточке и в модалке должна
-   * быть одна пара «$49 / 30 дней»; первый тариф с ценой — тот же, что панель
-   * покупки открывает по умолчанию (`defaultTier` в checkout-modal).
+   * Цена — из тарифа, а не из строки. AEO продаётся разовым отчётом, поэтому
+   * в подписи только сумма: срока подписки у товара нет, и Agent OS не нужен.
+   * Первый тариф с ценой — тот же, что панель покупки открывает по умолчанию
+   * (`defaultTier` в checkout-modal).
    */
   const priced = orderedTiers(product.tiers).find((tier) => tierHasPrice(tier)) ?? null;
   const priceLabel = priced ? formatUsd(priced.priceUsd) : '';
-  const termDays = priced?.termDays ?? 30;
 
   const offer: AuditOffer = {
     kind: 'action',
     label: card.offerCta,
     headline: card.offerHeadline,
-    note: card.offerNote(priceLabel, termDays),
+    note: card.offerNote(priceLabel),
     onClick: () => setCheckoutOpen(true),
   };
 

@@ -547,7 +547,8 @@ check(
   'checkout offers a login link that returns to the current page',
   modal.includes('/login?next=${encodeURIComponent(next)}') &&
     modal.includes('loginCta') &&
-    modal.includes('next={returnTo}') &&
+    modal.includes('next={authNext}') &&
+    modal.includes('checkoutResumeHref(returnTo, tier.tier) : returnTo') &&
     !modal.includes('/login?next=/marketplace/'),
 );
 check(
