@@ -123,6 +123,35 @@ try {
       llm.target === 'analytics',
   );
 
+  const fallback = mapped(
+    row({
+      action: 'llm_fallback',
+      actor: 'system',
+      details: { from: 'openrouter', to: 'deepseek', reason: 'credits' },
+    }),
+  );
+  check(
+    'llm_fallback is an informational system event',
+    fallback?.kind === 'system' &&
+      fallback.severity === 'info' &&
+      fallback.subject === 'deepseek' &&
+      fallback.detail === 'credits',
+  );
+
+  const recovered = mapped(
+    row({
+      action: 'llm_provider_recovered',
+      actor: 'system',
+      details: { provider: 'deepseek' },
+    }),
+  );
+  check(
+    'llm_provider_recovered is a success event',
+    recovered?.kind === 'system' &&
+      recovered.severity === 'success' &&
+      recovered.subject === 'deepseek',
+  );
+
   const hitl = mapped(
     row({
       action: 'hitl_escalation',

@@ -493,14 +493,18 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
   «агенты читают, человек решает». У ролей Phase 2 свой контракт ответа в `lib/agents/prompts/*`;
   `buildExecutivePrompt` выбирает его по slug и получает готовый блок данных, а `handlers.ts`
   остаётся cron-исполнителем типов задач.
-- **LLM агентов** (`lib/agents/llm.ts`): лестница **OpenRouter → DeepSeek → Vibecode** (каждый
-  ровно один раз), `temperature 0.6`, `max_tokens 1400` по умолчанию; у ролей Phase 2 — свой потолок
-  и температура из `ROLE_PROMPTS`, у CRO/разведки/маркетинга/ведущего разработчика — прежние
-  отдельные бюджеты. Таймаут 60 с (90 с для vision), плюс мягкий
-  дедлайн `deadlineAt` (`AgentDeadlineError`). Модели: `AGENTS_EXEC_MODEL` (по умолчанию
-  `deepseek/deepseek-chat`), `AGENTS_VISION_MODEL` (`openai/gpt-4o`), Vibecode — `gpt-6-sol` /
-  `gemini-3-flash-preview`. В отличие от виджета, `usage` модели здесь не сохраняется — в пайплайне
-  честно нет токенов и стоимости (UI рисует прочерк, а не ноль).
+- **LLM агентов** (`lib/agents/llm.ts`, `lib/llm/*`): лестница **OpenRouter → DeepSeek → OpenRouter
+  (дешёвая модель) → OpenAI/Local → Vibecode**; каждая ступень — один раз, плюс один повтор для
+  429/408/5xx/пустого ответа (`LLM_RETRY_MAX`, backoff с jitter); 402/401/403 не повторяются.
+  `lib/llm/health.ts` держит cooldown провайдера в памяти процесса: после 402/401/429 он
+  пропускается следующими вызовами (`LLM_HEALTH_ROUTING=0` — аварийный откат), восстановление
+  пишется событием `llm_provider_recovered`, переход на резерв — `llm_fallback`. Классификация
+  отказов — `lib/llm/failures.ts`, телеметрия — `lib/llm/telemetry.ts` (`llm_error` + трейс).
+  Таймаут 60 с (90 с для vision) и мягкий дедлайн 240 с под `maxDuration=300`. Модели:
+  `AGENTS_EXEC_MODEL` (`deepseek/deepseek-chat`), `AGENTS_FALLBACK_MODEL` (`openai/gpt-4o-mini`),
+  `DEEPSEEK_MODEL`, `AGENTS_VISION_MODEL` (`openai/gpt-4o`), Vibecode — `gpt-6-sol` /
+  `gemini-3-flash-preview`. `provider/model/usage` успешного прогона сохраняются в `agent_runs`
+  (092), стоимость считается по прайсу `lib/agents/pricing.ts`.
 - **Мета-оркестратор** (`lib/agents/orchestrator.ts`, `orchestrator_sessions`): PLAN (JSON со шагами,
   ≤8) → FORECAST (влияние и стоимость по историческим `agent_runs`) → **GATE**: любой план сохраняется
   как `awaiting_approval`, исполнение не начинается → EXECUTE только после `approve`; отказ — `reject`.
@@ -747,7 +751,7 @@ TXT-запись добавить нельзя.
 | Аккаунты | `accounts`, `account_sessions`, `account_chat_logs` | `accounts`: `email unique`, `clinic_name`, `domain`, `api_key unique`, `plan check(free/start/growth/enterprise)`, `knowledge`, `widget_enabled`, `widget jsonb`, `onboarding jsonb`, `password_hash/salt`, `webhook_url`, `ics_url` (014), `plan_started_at`/`plan_expires_at` + `blocked`/`blocked_reason`/`blocked_at` (018), `role user\|admin` (022), `dashboard_tier smb\|mid\|enterprise` (054), `intelligence_level` (069), `intelligence_expires_at` (071). `account_sessions` — `token`, `account_id`, `created_at`; TTL 30 дней проверяется в коде. `account_chat_logs.id` — text (демо-id детерминированы) + `dialog_id` |
 | Платежи | `payments`, `payment_intents`, `intelligence_purchases` | `payments.note` — unique partial index = ключ идемпотентности; `plan` теперь включает `mindful`/`super-smart` (072); `provider/provider_payment_id/value_forwarded`; `payment_intents` — выданные адреса, `token unique`, `status open/paid/expired/underpaid`, **не выручка**; `intelligence_purchases` — журнал аддона с unique `note` |
 | Партнёрка | `partners`, `partner_sessions`, `partner_clicks`, `referrals`, `commissions` | `referrals.account_id` unique (один клиент = один партнёр); `commissions` + `payment_id`, `product`, `rate`, `currency`, `source_amount/source_currency` (064), unique по `payment_id`; сессия партнёра — cookie на 30 дней |
-| Аналитика | `widget_events`, `admin_actions`, `site_analytics` | `widget_events.event_type check(open/message/booking)`, `client_id` nullable (у пилотов нет строки в `accounts`); `admin_actions` — действия админа **и** системные события (`llm_request`, `llm_error`, `hitl_escalation`, `parser_scan`, `payments_dunning`, `plan_activated`, `watchdog_alert`, `watchdog_incident`); `site_analytics` — 6 колонок без PII, источник/устройство с CHECK |
+| Аналитика | `widget_events`, `admin_actions`, `site_analytics` | `widget_events.event_type check(open/message/booking)`, `client_id` nullable (у пилотов нет строки в `accounts`); `admin_actions` — действия админа **и** системные события (`llm_request`, `llm_error`, `llm_fallback`, `llm_provider_recovered`, `hitl_escalation`, `parser_scan`, `payments_dunning`, `plan_activated`, `watchdog_alert`, `watchdog_incident`, `watchdog_recovered`); `site_analytics` — 6 колонок без PII, источник/устройство с CHECK |
 | Агенты и задачи | `agents`, `tasks`, `task_runs`, `agent_runs`, `agent_lessons`, `orchestrator_sessions`, `action_queue` | `tasks.type` — 6 значений, `schedule manual/nightly/weekly`; `result_md` усечён до 200 000 символов; `agent_runs` — история отчётов; `agent_lessons` — обратная связь по ролям; `orchestrator_sessions` — план/прогноз/статус (`awaiting_approval` …); `action_queue` — `action_type`, `status pending/approved/rejected`, `payload jsonb`, `error`; циклический FK `last_run_id` не объявлен намеренно |
 | Клиенты/проекты | `projects`, `retainers` | трекинг работ и ретейнеров (034); `action_queue.account_id` nullable — часть действий адресована ретейнеру без строки в `accounts` |
 | Аутрич | `outreach_prospects` | `status CHECK`, `locale CHECK`, `dedupeKey` unique, индексы по статусу и `prospect_id` в очереди |
@@ -934,7 +938,7 @@ POST /api/analytics/track {event:'booking_completed'} → widget_events(booking,
 ```text
 POST /api/admin/agents/run {slug, brief?}         → runAgentReport (или спец-ветка брифа)
  ├─ бриф (revenue-scout | lead-developer | crawler) → свой сервис, а не общий Markdown
- ├─ LLM: OpenRouter → DeepSeek → Vibecode, дедлайн 240 с под maxDuration 300
+ ├─ LLM: ступени с cooldown по здоровью, retry 429/5xx, дедлайн 240 с под maxDuration 300
  ├─ отчёт → agent_runs (result_md ≤ 200 000) + admin_actions (аудит запуска)
  └─ если у роли есть действия → черновик в action_queue (pending), НЕ отправка
 POST /api/admin/action-queue {id, decision}       → approved: детерминированный исполнитель

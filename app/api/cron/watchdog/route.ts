@@ -3,10 +3,13 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 import {
   buildIncidentMessage,
+  buildRecoveryMessage,
   buildWatchdogReplyMarkup,
   buildWatchdogStatus,
+  deriveRecoveries,
   listWatchdogIncidentMarks,
   markWatchdogIncident,
+  markWatchdogRecovered,
   markWatchdogSent,
   shouldSendIncident,
   watchdogAlreadySentToday,
@@ -94,16 +97,20 @@ export async function POST(request: NextRequest) {
   try {
     if (mode === 'incidents') {
       const watchdog = await buildWatchdogStatus(now);
-      if (watchdog.incidents.length === 0) {
-        return NextResponse.json({ ok: true, mode, skipped: 'no-incidents', date: dateKey });
-      }
-
       const marks = await listWatchdogIncidentMarks();
       const due = watchdog.incidents.filter((incident) =>
         shouldSendIncident(incident, marks.get(incident.key), now),
       );
-      if (due.length === 0) {
-        return NextResponse.json({ ok: true, mode, skipped: 'already-alerted', date: dateKey });
+      // Восстановление — такая же новость, как инцидент: пришло раньше утра.
+      const recoveries = deriveRecoveries(marks, watchdog, now);
+
+      if (due.length === 0 && recoveries.length === 0) {
+        return NextResponse.json({
+          ok: true,
+          mode,
+          skipped: watchdog.incidents.length === 0 ? 'no-incidents' : 'already-alerted',
+          date: dateKey,
+        });
       }
 
       const sentKeys: string[] = [];
@@ -123,7 +130,27 @@ export async function POST(request: NextRequest) {
         sentKeys.push(incident.key);
       }
 
-      return NextResponse.json({ ok: true, mode, date: dateKey, sent: sentKeys });
+      const recoveredKeys: string[] = [];
+      for (const recovery of recoveries) {
+        const text = buildRecoveryMessage(recovery, now, watchdog.adminUrl);
+        // Восстановление не будит основателя: это успокаивающая новость,
+        // а не действие, которое требует человека.
+        const sent = await deliver(text, undefined, { founder: false });
+        if (!sent.ok) {
+          console.warn('[cron/watchdog] recovery telegram failed:', sent.error);
+          break;
+        }
+        await markWatchdogRecovered(recovery, now);
+        recoveredKeys.push(recovery.key);
+      }
+
+      return NextResponse.json({
+        ok: true,
+        mode,
+        date: dateKey,
+        sent: sentKeys,
+        recovered: recoveredKeys,
+      });
     }
 
     if (!force && (await watchdogAlreadySentToday(dateKey))) {

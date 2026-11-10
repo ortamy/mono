@@ -427,6 +427,8 @@ export interface AdminMessages {
       hitlReply: string;
       hitlClosed: string;
       llmError: (provider: string) => string;
+      llmFallback: (provider: string) => string;
+      llmRecovered: (provider: string) => string;
       planActivated: string;
       tierSet: string;
       intelligenceSet: string;
@@ -808,6 +810,56 @@ export interface AdminMessages {
     siteTableNoteBefore: string;
     siteTableNoteCode: string;
     siteTableNoteAfter: string;
+    /**
+     * Три глубоких графика внизу вкладки: деньги по агентам, спрос по нишам,
+     * маржа AI. Все ключи с префиксом `deep`, чтобы блок не смешивался с
+     * верхними метриками.
+     */
+    deepEyebrow: string;
+    deepHeading: string;
+    deepSubtitle: (days: number) => string;
+    deepLegacyNote: string;
+    deepRevenueTitle: string;
+    deepRevenueSubtitle: string;
+    deepRevenueModeRevenue: string;
+    deepRevenueModeRuns: string;
+    deepRevenueEmpty: string;
+    deepRevenueEmptyHint: string;
+    deepRevenueSubscription: string;
+    deepRevenueNoSubscription: string;
+    deepRevenueRestRevenue: (count: string, money: string) => string;
+    deepRevenueRestRuns: (count: string, runs: string) => string;
+    deepRevenueRunsDetail: (runs: string, success: string) => string;
+    deepRevenueLeader: string;
+    deepRevenueUnavailable: string;
+    deepRevenueAria: (summary: string) => string;
+    deepDemandTitle: string;
+    deepDemandSubtitle: string;
+    deepDemandScans: (count: string) => string;
+    deepDemandSites: (count: string) => string;
+    deepDemandUnknown: string;
+    deepDemandRest: (count: string) => string;
+    deepDemandSparse: (count: string) => string;
+    deepDemandEmpty: string;
+    deepDemandEmptyHint: string;
+    deepDemandHeuristic: (version: number) => string;
+    deepDemandAria: (summary: string) => string;
+    deepMarginTitle: string;
+    deepMarginSubtitle: string;
+    deepMarginRevenue: string;
+    deepMarginCost: string;
+    deepMarginValue: string;
+    deepMarginPositive: (percent: string) => string;
+    deepMarginNegative: (percent: string) => string;
+    deepMarginCoverage: (priced: string, total: string) => string;
+    deepMarginCoverageWarn: (missing: string) => string;
+    deepMarginEmpty: string;
+    deepMarginNoRevenue: (money: string) => string;
+    deepMarginWhere: string;
+    deepMarginNone: string;
+    deepMarginUnattributed: (money: string) => string;
+    deepMarginAria: (summary: string) => string;
+    deepMarginUnavailable: string;
   };
   /** Вкладка «Клиенты». */
   clients: {
@@ -2475,6 +2527,8 @@ const ru: AdminMessages = {
       hitlReply: 'Ответ менеджера отправлен',
       hitlClosed: 'Обращение закрыто',
       llmError: (provider) => `Ошибка LLM: ${provider}`,
+      llmFallback: (provider) => `LLM: переход на резерв (${provider})`,
+      llmRecovered: (provider) => `LLM: ${provider} снова отвечает`,
       planActivated: 'Тариф активирован',
       tierSet: 'Сегмент кабинета обновлён',
       intelligenceSet: 'Уровень интеллекта обновлён',
@@ -4793,6 +4847,8 @@ const en: AdminMessages = {
       hitlReply: 'Manager reply sent',
       hitlClosed: 'Conversation closed',
       llmError: (provider) => `LLM error: ${provider}`,
+      llmFallback: (provider) => `LLM fallback to ${provider}`,
+      llmRecovered: (provider) => `LLM: ${provider} is back`,
       planActivated: 'Plan activated',
       tierSet: 'Dashboard segment updated',
       intelligenceSet: 'Intelligence level updated',

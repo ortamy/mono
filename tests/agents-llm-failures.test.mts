@@ -19,8 +19,11 @@ delete process.env.AGENTS_FALLBACK_MODEL;
 process.env.OPENROUTER_API_KEY = 'sk-or-test';
 process.env.DEEPSEEK_API_KEY = 'sk-ds-test';
 process.env.VIBECODE_API_KEY = 'vk-test';
+// Повтор после 429 — часть поведения, но в тесте пауза не должна стоить секунд.
+process.env.LLM_RETRY_BACKOFF_MS = '5';
 
 const llm = await import('../lib/agents/llm.ts');
+const health = await import('../lib/llm/health.ts');
 const failures = await import('../lib/llm/failures.ts');
 
 let pass = 0;
@@ -85,8 +88,9 @@ try {
 
   check('ladder throws a typed failure', caught instanceof llm.AgentLlmFailureError, String(caught));
   const failure = caught as InstanceType<typeof llm.AgentLlmFailureError>;
-  // openrouter (main), deepseek, openrouter (fallback model), vibecode.
-  check('every configured rung was tried', failure.attempts.length === 4, String(failure.attempts.length));
+  // openrouter (main), deepseek, openrouter (fallback model), vibecode + один
+  // повтор 429 на последней ступени: retry разрешён только для retryable-класса.
+  check('every configured rung was tried', failure.attempts.length === 5, String(failure.attempts.length));
   check(
     'attempts carry provider, status and kind',
     failure.attempts[0]?.provider === 'openrouter' &&
@@ -109,7 +113,16 @@ try {
   );
   check('message names the providers', /All LLM providers failed: .*openrouter 402/.test(failure.message), failure.message);
   check('message names deepseek', failure.message.includes('deepseek 401'));
-  check('fetch was called once per rung', calls.length === 4, String(calls.length));
+  check(
+    'rate limit is retried once before the next provider',
+    failure.attempts[4]?.provider === 'vibecode' && failure.attempts[4]?.kind === 'rate_limit',
+    JSON.stringify(failure.attempts[4]),
+  );
+  check(
+    'credits is not retried',
+    failure.attempts.filter((attempt) => attempt.provider === 'deepseek').length === 1,
+  );
+  check('fetch was called once per try', calls.length === 5, String(calls.length));
 
   const details = failures.llmFailureDetails(failure);
   check('details expose the first failing provider', details.provider === 'openrouter');
@@ -117,7 +130,7 @@ try {
   check('details expose the status', details.status === 402);
 
   const traces = await waitForTraceLines(4);
-  check('a trace line was written per failed rung', traces.length >= 4, String(traces.length));
+  check('a trace line was written per failed try', traces.length >= 5, String(traces.length));
   const trace = traces[0] as {
     name?: string;
     status?: string;
@@ -146,6 +159,9 @@ try {
 
   /* --------------------------- пустой ответ модели ------------------------ */
 
+  // Состояние здоровья — на процесс: перед новым сценарием его сбрасываем,
+  // иначе открытый cooldown OpenRouter из прошлого кейса изменит лестницу.
+  health.resetProviderHealth();
   delete process.env.DEEPSEEK_API_KEY;
   delete process.env.VIBECODE_API_KEY;
   stubFetch({

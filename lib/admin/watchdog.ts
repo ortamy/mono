@@ -1050,20 +1050,30 @@ export async function markWatchdogSent(status: WatchdogStatus): Promise<void> {
  *
  * Читаем журнал, а не файл-маркер: диск Render эфемерный. Ключ — `key`
  * инцидента; хранится последняя отправка, чтобы повтор не чаще окна.
+ *
+ * Если по ключу есть более новое `watchdog_recovered`, инцидент считается
+ * закрытым и в карту не попадает: иначе восстановление сообщалось бы на каждом
+ * тике, пока запись не вытеснится из окна журнала.
  */
 export async function listWatchdogIncidentMarks(
   limit = 500,
 ): Promise<Map<string, WatchdogIncidentMark>> {
   const marks = new Map<string, WatchdogIncidentMark>();
+  const recoveredKeys = new Set<string>();
   try {
     const actions = await listAdminActions(limit);
     for (const action of actions) {
-      if (action.action !== WATCHDOG_INCIDENT_ACTION) continue;
       const key = action.details?.key;
+      if (typeof key !== 'string') continue;
+      if (action.action === WATCHDOG_RECOVERY_ACTION) {
+        recoveredKeys.add(key);
+        continue;
+      }
+      if (action.action !== WATCHDOG_INCIDENT_ACTION) continue;
       const sentAt = action.details?.sentAt;
       const severity = action.details?.severity;
-      if (typeof key !== 'string' || typeof sentAt !== 'string') continue;
-      if (marks.has(key)) continue;
+      if (typeof sentAt !== 'string') continue;
+      if (recoveredKeys.has(key) || marks.has(key)) continue;
       marks.set(key, {
         key,
         severity: severity === 'red' ? 'red' : 'warn',
@@ -1079,7 +1089,94 @@ export async function listWatchdogIncidentMarks(
   return marks;
 }
 
-/** Пометить инцидент отправленным. Ошибка записи не отменяет сообщение. */
+/** Действие журнала: инцидент закрыт восстановлением. */
+export const WATCHDOG_RECOVERY_ACTION = 'watchdog_recovered';
+/** Окно, в котором восстановление ещё имеет смысл сообщать. */
+export const WATCHDOG_RECOVERY_WINDOW_HOURS = 24;
+
+/** Что именно восстановилось: ключ инцидента и человеческая подпись. */
+export interface WatchdogRecovery {
+  key: string;
+  label: string;
+}
+
+/**
+ * Найти закрытые инциденты: провайдер/агент снова в норме.
+ *
+ * Читаем только «живые» отметки (без более нового `watchdog_recovered`),
+ * поэтому уведомление уходит один раз. Старше суток — не сообщаем: за это
+ * время оператор уже увидел дайджест, и «восстановилось» без контекста шумит.
+ */
+export function deriveRecoveries(
+  marks: ReadonlyMap<string, WatchdogIncidentMark>,
+  status: Pick<WatchdogStatus, 'providers' | 'downtime' | 'incidents'>,
+  now: Date,
+): WatchdogRecovery[] {
+  const activeIncidents = new Set(status.incidents.map((incident) => incident.key));
+  const windowMs = WATCHDOG_RECOVERY_WINDOW_HOURS * 3_600_000;
+  const recoveries: WatchdogRecovery[] = [];
+
+  for (const mark of Array.from(marks.values())) {
+    if (activeIncidents.has(mark.key)) continue;
+    const sentMs = Date.parse(mark.sentAt);
+    if (!Number.isFinite(sentMs)) continue;
+    const age = now.getTime() - sentMs;
+    if (age < 0 || age > windowMs) continue;
+
+    if (mark.key.startsWith('llm:')) {
+      const providerId = mark.key.slice(4);
+      const provider = status.providers.find((entry) => entry.provider === providerId);
+      // Нет провайдера в снимке — ключ больше не настроен: молчим.
+      if (!provider || provider.state !== 'ok') continue;
+      recoveries.push({ key: mark.key, label: provider.label });
+      continue;
+    }
+
+    if (mark.key.startsWith('agent:')) {
+      const slug = mark.key.slice(6);
+      const entry = status.downtime.find((item) => item.slug === slug);
+      if (entry && entry.state !== 'ok') continue;
+      recoveries.push({ key: mark.key, label: entry?.name ?? slug });
+    }
+  }
+
+  return recoveries;
+}
+
+/** Сообщение «снова в строю»: короткое, с временем и ссылкой. */
+export function buildRecoveryMessage(
+  recovery: WatchdogRecovery,
+  now: Date,
+  adminUrl: string,
+): string {
+  return [
+    `🐕 <b>Watchdog</b> · ${escapeHtml(watchdogTimeLabel(now))} (Тбилиси)`,
+    '',
+    `✅ <b>Восстановлено</b> — ${escapeHtml(clip(recovery.label))}: снова отвечает.`,
+    `Открыть админку: ${escapeHtml(adminUrl)}`,
+  ].join('\n');
+}
+
+/** Пометить инцидент закрытым. Ошибка записи не отменяет сообщение. */
+export async function markWatchdogRecovered(
+  recovery: WatchdogRecovery,
+  now = new Date(),
+): Promise<void> {
+  await logAdminAction({
+    actor: 'watchdog',
+    action: WATCHDOG_RECOVERY_ACTION,
+    entityType: 'incident',
+    entityId: recovery.key,
+    details: { key: recovery.key, sentAt: now.toISOString() },
+  });
+}
+
+/**
+ * Пометить инцидент отправленным. Ошибка записи не отменяет сообщение.
+ *
+ * Отметка нужна и для дедупликации (не чаще окна повтора), и для восстановления:
+ * по ней `deriveRecoveries` понимает, что инцидент был открыт и его пора закрыть.
+ */
 export async function markWatchdogIncident(
   incident: WatchdogIncident,
   dateKey: string,

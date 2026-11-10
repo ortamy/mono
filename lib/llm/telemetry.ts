@@ -44,6 +44,83 @@ export interface LlmFailureRecord {
   agentSlug?: string | null;
 }
 
+/** Переход на резерв: кто обслужил запрос, если первая ступень отказала. */
+export interface LlmFallbackRecord {
+  from: LlmProviderId;
+  to: LlmProviderId;
+  fromModel?: string;
+  toModel?: string;
+  /** Класс отказа, из-за которого пришлось переключиться. */
+  reason: LlmFailureKind;
+  /** Номер ступени, на которой ответил резерв. */
+  attempt?: number;
+  traceId?: string;
+  agentSlug?: string | null;
+}
+
+/**
+ * Записать переход на резервного провайдера.
+ *
+ * Событие нужно не для красоты: без него «мы переключились» видно только по
+ * косвенным признакам (успешный прогон с другим `provider`). А `fallback`
+ * означает, что дешёвый/основной провайдер сейчас сломан, — это первый сигнал
+ * до того, как кончится резерв.
+ */
+export async function recordLlmFallback(record: LlmFallbackRecord): Promise<void> {
+  console.info(
+    `[llm] fallback ${record.from} -> ${record.to} (${record.reason})${record.attempt ? `, rung ${record.attempt}` : ''}`,
+  );
+  await logSystemEvent({
+    actor: 'system',
+    action: 'llm_fallback',
+    entityType: 'llm',
+    entityId: record.to,
+    details: {
+      provider: record.to,
+      from: record.from,
+      to: record.to,
+      fromModel: record.fromModel ?? null,
+      toModel: record.toModel ?? null,
+      reason: record.reason,
+      ...(record.attempt ? { attempt: record.attempt } : {}),
+      channel: 'agents',
+      traceId: record.traceId ?? null,
+      agentSlug: record.agentSlug ?? null,
+    },
+  });
+}
+
+/** Провайдер снова отвечает после паузы или серии отказов. */
+export interface LlmRecoveredRecord {
+  provider: LlmProviderId;
+  model?: string;
+  channel: LlmFailureChannel;
+  traceId?: string;
+  agentSlug?: string | null;
+}
+
+/**
+ * Записать восстановление. Одноразовое событие, а не состояние: строка в
+ * журнале означает «в этот момент снова заработало», и по ней Watchdog может
+ * закрыть инцидент, не гадая по отсутствию ошибок.
+ */
+export async function recordLlmRecovered(record: LlmRecoveredRecord): Promise<void> {
+  console.info(`[llm] ${record.provider} recovered`);
+  await logSystemEvent({
+    actor: 'system',
+    action: 'llm_provider_recovered',
+    entityType: 'llm',
+    entityId: record.provider,
+    details: {
+      provider: record.provider,
+      model: record.model ?? null,
+      channel: record.channel,
+      traceId: record.traceId ?? null,
+      agentSlug: record.agentSlug ?? null,
+    },
+  });
+}
+
 /**
  * Записать отказ. Никогда не бросает и не задерживает вызывающий код:
  * вызывающая сторона обязана делать `void recordLlmFailure(...)`.

@@ -200,6 +200,10 @@ function titleFor(item: AdminNotification, t: AdminMessages): string {
       return titles.hitlClosed;
     case 'llm_error':
       return titles.llmError(item.subject ?? fallbacks.provider);
+    case 'llm_fallback':
+      return titles.llmFallback(item.subject ?? fallbacks.provider);
+    case 'llm_provider_recovered':
+      return titles.llmRecovered(item.subject ?? fallbacks.provider);
     case 'plan_activated':
       return titles.planActivated;
     case 'dashboard_tier_set':

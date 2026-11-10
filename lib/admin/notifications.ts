@@ -330,6 +330,26 @@ export function toNotification(
         target: 'analytics',
       };
 
+    case 'llm_fallback':
+      return {
+        ...base,
+        kind: 'system',
+        severity: 'info',
+        subject: clip(textField(details, 'to')),
+        detail: clip(textField(details, 'reason')),
+        target: 'analytics',
+      };
+
+    case 'llm_provider_recovered':
+      return {
+        ...base,
+        kind: 'system',
+        severity: 'success',
+        subject: clip(textField(details, 'provider')),
+        detail: null,
+        target: 'analytics',
+      };
+
     case 'plan_activated':
       return {
         ...base,

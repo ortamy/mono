@@ -298,7 +298,9 @@ RLS включён на всех пяти таблицах, политик не�
 | `action` | `details` | Кто пишет |
 |---|---|---|
 | `llm_request` | `provider`, `model`, `promptTokens`, `completionTokens`, `totalTokens`, `fallback` | `lib/widget-agent.ts` |
-| `llm_error` | `provider`, `message` | `lib/widget-agent.ts` |
+| `llm_error` | `provider`, `model`, `kind`, `status`, `message`, `channel`, `attempt` | `lib/widget-agent.ts`, `lib/llm/telemetry.ts` |
+| `llm_fallback` | `from`, `to`, `fromModel`, `toModel`, `reason`, `attempt` | `lib/llm/telemetry.ts` |
+| `llm_provider_recovered` | `provider`, `model`, `channel` | `lib/llm/telemetry.ts` |
 | `hitl_escalation` | `client`, `reason`, `message` | `app/api/widget/chat/route.ts` |
 | `parser_scan` | `sites`, `widgets`, `foundSites`, `saved`, `failed` | `app/api/parser/route.ts` |
 
