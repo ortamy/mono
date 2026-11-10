@@ -5,9 +5,9 @@ import CasesBody from '@/components/cases/cases-body';
 import { buildMetadata } from '@/lib/meta';
 
 export const metadata: Metadata = buildMetadata({
-  title: 'Cases — AI concierge, voice AI and turnkey implementation',
+  title: 'Usage scenarios — AI agents in real business processes',
   description:
-    'Live demos of AI concierge for dental clinics and hotels, voice AI for clinics and turnkey implementation. No invented clients — see working scenarios.',
+    'See how AI agents work in real business scenarios: dental clinics, hotels, clinics and turnkey implementation. Every demo is an interactive automation example.',
   path: '/en/cases',
   languages: { ru: '/cases', en: '/en/cases', 'x-default': '/cases' },
 });

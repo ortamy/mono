@@ -5,9 +5,9 @@ import CasesBody from '@/components/cases/cases-body';
 import { buildMetadata } from '@/lib/meta';
 
 export const metadata: Metadata = buildMetadata({
-  title: 'Кейсы — AI-консьерж, голосовой AI и внедрение под ключ',
+  title: 'Сценарии использования — AI-агенты в реальных бизнес-процессах',
   description:
-    'Живые демо AI-консьержа для стоматологий и отелей, голосовой AI для клиник и внедрение под ключ. Без выдуманных клиентов — смотрите рабочие сценарии.',
+    'Посмотрите, как AI-агенты работают в реальных бизнес-сценариях: стоматологии, отели, клиники и внедрение под ключ. Каждое демо — интерактивный пример автоматизации.',
   path: '/cases',
   languages: { ru: '/cases', en: '/en/cases', 'x-default': '/cases' },
 });

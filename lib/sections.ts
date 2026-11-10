@@ -59,7 +59,7 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // Светлые страницы на токенах agentos.
   ['/audit', { label: 'audit', tone: 'light' }],
   ['/blog', { label: 'blog', tone: 'light' }],
-  // /cases — витрина живых демо; тот же раздел в логотипе, что и «Кейсы» в меню.
+  // /cases — витрина живых демо; тот же раздел в логотипе, что и «Сценарии» в меню.
   ['/cases', { label: 'cases', tone: 'light' }],
   ['/en/cases', { label: 'cases', tone: 'light' }],
   // /agent-os — флагманский Enterprise-лендинг. Страница следует теме сайта,

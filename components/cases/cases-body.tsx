@@ -5,11 +5,10 @@ import { TELEGRAM } from '@/lib/header-nav';
 import { caseCards, type CasesLang } from '@/lib/cases';
 
 /**
- * Тело страницы /cases: честная витрина живых демо и продуктовых сценариев.
+ * Тело страницы /cases: витрина живых демо и продуктовых сценариев.
  *
  * Отдельный компонент, чтобы RU- и EN-страницы не разъезжались: данные карточек
- * лежат в lib/cases.ts, шапку/подвал рендерят сами страницы. Никаких клиентских
- * логотипов и выдуманных метрик — только рабочие ссылки.
+ * лежат в lib/cases.ts, шапку/подвал рендерят сами страницы.
  */
 
 const COPY: Record<
@@ -20,30 +19,27 @@ const COPY: Record<
     lead: string;
     badge: string;
     cta: string;
-    note: string;
     contactTitle: string;
     contactText: string;
     contactCta: string;
   }
 > = {
   ru: {
-    eyebrow: '/ Industry solutions',
-    title: 'Кейсы',
-    lead: 'Живые демо и продуктовые сценарии, которые можно открыть и проверить прямо сейчас. Без выдуманных клиентов и метрик.',
-    badge: 'Демо · не клиентские проекты',
+    eyebrow: '/ Демо',
+    title: 'Сценарии использования',
+    lead: 'Посмотрите, как наши AI-агенты работают в реальных бизнес-сценариях. Каждое демо — это интерактивный пример того, как мы автоматизируем процессы.',
+    badge: 'Интерактивные демо',
     cta: 'Смотреть демо',
-    note: 'Это не портфолио клиентов: у студии пока нет публичных кейсов, поэтому мы показываем работающие демо и сценарии внедрения. Когда появятся клиентские проекты, добавим их отдельно.',
     contactTitle: 'Нужен похожий сценарий?',
     contactText: 'Разберём задачу и предложим формат: готовый консьерж, голосовой AI или внедрение под ключ.',
     contactCta: 'Обсудить проект',
   },
   en: {
-    eyebrow: '/ Industry solutions',
-    title: 'Cases',
-    lead: 'Live demos and product scenarios you can open and test right now. No invented clients and no made-up metrics.',
-    badge: 'Demos · not client projects',
+    eyebrow: '/ Demos',
+    title: 'Usage scenarios',
+    lead: 'See how our AI agents work in real business scenarios. Every demo is an interactive example of how we automate processes.',
+    badge: 'Interactive demos',
     cta: 'View Demo',
-    note: 'This is not a client portfolio: the studio has no public client cases yet, so we show working demos and implementation scenarios. Client projects will be added separately when they go public.',
     contactTitle: 'Need a similar scenario?',
     contactText: 'Tell us the task and we will suggest the right format: a ready concierge, voice AI or turnkey implementation.',
     contactCta: 'Discuss project',
@@ -111,8 +107,6 @@ export default function CasesBody({ lang }: { lang: CasesLang }) {
               </article>
             ))}
           </div>
-
-          <p className="mt-8 max-w-[760px] text-[12px] leading-[1.6] text-agentos-faint">{copy.note}</p>
         </div>
       </section>
 
