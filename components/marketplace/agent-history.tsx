@@ -7,6 +7,7 @@ import { ArrowLeft, Check, Clock, Network, RefreshCw, X } from 'lucide-react';
 import { useLanguage } from '@/components/i18n/language-provider';
 import { cn } from '@/lib/utils';
 
+import MarkdownRenderer from './markdown-renderer';
 import { agentHistoryCopy, type HistoryLang } from './agent-history-copy';
 
 /**
@@ -203,12 +204,20 @@ export default function AgentHistoryPage() {
                       </p>
                     ) : null}
 
-                    <div className="mt-3">
-                      <p className="text-meta font-medium text-agentos-muted">{copy.report}</p>
-                      <pre className="mt-1.5 max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-small leading-[1.6] text-agentos-graphite">
-                        {text || copy.noText}
-                      </pre>
-                    </div>
+                    {text ? (
+                      <MarkdownRenderer
+                        content={text}
+                        lang={locale}
+                        label={copy.report}
+                        className="mt-3"
+                        maxHeightClass="max-h-[60vh]"
+                      />
+                    ) : (
+                      <div className="mt-3 rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5">
+                        <p className="text-meta font-medium text-agentos-muted">{copy.report}</p>
+                        <p className="mt-1 text-small text-agentos-muted">{copy.noText}</p>
+                      </div>
+                    )}
                   </li>
                 );
               })}

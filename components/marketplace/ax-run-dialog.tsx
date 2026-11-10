@@ -7,6 +7,7 @@ import { AlertTriangle, ArrowRight, Check, Play, X } from 'lucide-react';
 import { ThinkingOrb } from '../admin/ThinkingOrb';
 
 import { GlassPanel } from '@/components/ui/glass';
+import MarkdownRenderer from '@/components/marketplace/markdown-renderer';
 import type { AgentRunResponse, EntitlementDto } from '@/lib/marketplace/api-types';
 import { cn } from '@/lib/utils';
 
@@ -167,18 +168,19 @@ export default function AxRunDialog({
                 </ul>
 
                 {/*
-                 * Главный результат прогона — текст отчёта. До этого он жил
-                 * только в ответе API и в `agent_runs`, поэтому клиент платил
-                 * за прогон и не видел ничего. Показываем как есть: Markdown
-                 * читается и в <pre>, а отдельный рендерер — следующий шаг.
+                 * Главный результат прогона — отчёт. Раньше он жил только в
+                 * ответе API и в `agent_runs`, поэтому клиент платил за прогон
+                 * и не видел ничего. Теперь Markdown рендерится документом,
+                 * а кнопка копирует исходник для вставки в письмо/Notion.
                  */}
                 {result.run?.outputText?.trim() ? (
-                  <div className="mt-4">
-                    <p className="text-meta font-medium text-agentos-muted">{copy.reportLabel}</p>
-                    <pre className="mt-1.5 max-h-[40vh] overflow-auto whitespace-pre-wrap rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 font-agentos text-small leading-[1.6] text-agentos-graphite">
-                      {result.run.outputText}
-                    </pre>
-                  </div>
+                  <MarkdownRenderer
+                    content={result.run.outputText}
+                    lang={lang}
+                    label={copy.reportLabel}
+                    className="mt-4"
+                    maxHeightClass="max-h-[40vh]"
+                  />
                 ) : null}
 
                 <div className="mt-5 flex flex-wrap items-center justify-end gap-2">

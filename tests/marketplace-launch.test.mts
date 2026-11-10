@@ -13,6 +13,7 @@ import { existsSync, readFileSync } from 'node:fs';
 
 import { MARKETPLACE_SEED } from '../data/marketplace.ts';
 import { canProduceArtifact } from '../lib/marketplace/capabilities.ts';
+import { REPORT_MARKDOWN_STYLES, markdownToHtml } from '../lib/markdown.ts';
 
 let pass = 0;
 let fail = 0;
@@ -75,12 +76,58 @@ check(
 
 const dialog = read('components/marketplace/ax-run-dialog.tsx');
 check(
-  'AX success modal renders the report text',
-  dialog.includes('result.run?.outputText') && dialog.includes('<pre'),
+  'AX success modal renders the report as Markdown',
+  dialog.includes('MarkdownRenderer') && dialog.includes('result.run.outputText'),
 );
 check(
   'AX copy no longer promises a report that is not shown',
   !read('components/marketplace/ax-copy.ts').includes('отчёт с контрактом остался доступен'),
+);
+
+const rendererFile = 'components/marketplace/markdown-renderer.tsx';
+check('shared Markdown renderer exists', exists(rendererFile));
+const renderer = read(rendererFile);
+check(
+  'Markdown renderer uses the safe project parser and report styles',
+  renderer.includes('markdownToHtml') &&
+    renderer.includes('REPORT_MARKDOWN_STYLES') &&
+    renderer.includes('dangerouslySetInnerHTML'),
+);
+check(
+  'Markdown renderer copies the original Markdown',
+  renderer.includes('navigator.clipboard.writeText(content)') && renderer.includes('Copy'),
+);
+check(
+  'history renders reports as Markdown too',
+  read('components/marketplace/agent-history.tsx').includes('MarkdownRenderer'),
+);
+
+/* ------------------------- markdown safety and styling -------------------- */
+
+const reportTable = markdownToHtml('| A | B |\n|---|---|\n| 1 | 2 |', REPORT_MARKDOWN_STYLES);
+check(
+  'report table gets thin borders and the requested header/body colors',
+  reportTable.includes('<table') &&
+    reportTable.includes('border-agentos-line') &&
+    reportTable.includes('text-agentos-muted') &&
+    reportTable.includes('text-agentos-ink'),
+);
+check(
+  'report bold is font-semibold',
+  markdownToHtml('**важно**', REPORT_MARKDOWN_STYLES).includes('font-semibold'),
+);
+const reportCode = markdownToHtml('```ts\nconst a = 1\n```', REPORT_MARKDOWN_STYLES);
+check(
+  'report code block is monospace on agentos-bg',
+  reportCode.includes('bg-agentos-bg') && reportCode.includes('font-mono'),
+);
+check(
+  'raw HTML from the model is escaped',
+  !markdownToHtml('<script>alert(1)</script>', REPORT_MARKDOWN_STYLES).includes('<script>'),
+);
+check(
+  'javascript: links are neutralized',
+  !markdownToHtml('[x](javascript:alert(1))', REPORT_MARKDOWN_STYLES).includes('javascript:'),
 );
 
 const myAgents = read('components/marketplace/my-agents.tsx');

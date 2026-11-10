@@ -82,6 +82,39 @@ export const ARTICLE_MARKDOWN_STYLES: MarkdownStyles = {
   hr: 'mt-10 border-agentos-line',
 };
 
+/**
+ * Отчёт агента в кабинете: тот же markdown-контракт, что у статьи, но плотнее.
+ *
+ * Модалка и история — не колонка блога: 30-пиксельные H2 и 19-пиксельные
+ * абзацы там разрывают экран. База — `ARTICLE_MARKDOWN_STYLES` (значит,
+ * типографика остаётся общей), переопределены только размеры и цвета таблиц:
+ * шапка приглушённая, тело — основным цветом, рамки — `agentos-line`.
+ *
+ * `pre`/`code` намеренно на `bg-agentos-bg`, а не `soft`: код-блок должен
+ * читаться как отдельный листинг, а не как цитата.
+ */
+export const REPORT_MARKDOWN_STYLES: MarkdownStyles = {
+  ...ARTICLE_MARKDOWN_STYLES,
+  h2: 'mt-8 text-h3 font-semibold text-agentos-ink first:mt-0',
+  h3: 'mt-6 text-[16px] font-semibold text-agentos-ink',
+  h4: 'mt-5 text-[14px] font-semibold text-agentos-ink',
+  p: 'mt-4 text-small leading-[1.7] text-agentos-ink',
+  li: 'text-small leading-[1.6]',
+  ul: 'mt-4 list-disc space-y-2 pl-5 text-agentos-ink',
+  ol: 'mt-4 list-decimal space-y-2 pl-5 text-agentos-ink',
+  th: 'border border-agentos-line bg-agentos-soft px-3 py-2 text-left text-meta font-semibold text-agentos-muted',
+  td: 'border border-agentos-line px-3 py-2 text-small text-agentos-ink',
+  tableWrap: 'mt-4 overflow-x-auto rounded-control border border-agentos-line',
+  table: 'w-full border-collapse text-small',
+  a: 'text-agentos-ink underline decoration-agentos-line underline-offset-4 transition-colors hover:text-agentos-graphite hover:decoration-agentos-graphite',
+  code: 'rounded bg-agentos-bg px-1.5 py-0.5 font-mono text-[12px] text-agentos-ink',
+  pre: 'mt-4 overflow-x-auto rounded-control border border-agentos-line bg-agentos-bg p-3',
+  codeBlock: 'font-mono text-[12px] leading-[1.65] text-agentos-ink',
+  quote: 'mt-4 border-l-2 border-agentos-line pl-4 text-small leading-[1.7] text-agentos-muted',
+  quoteP: 'mt-2 first:mt-0',
+  hr: 'mt-6 border-agentos-line',
+};
+
 export function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
