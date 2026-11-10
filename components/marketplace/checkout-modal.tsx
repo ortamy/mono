@@ -542,6 +542,12 @@ export function MarketplaceCheckoutModal({
                     {activeMethod === 'manual' ? copy.checkout.bankNote : copy.checkout.activateNote}
                   </p>
 
+                  {product.isBeta ? (
+                    <p className="border-t border-agentos-line pt-3 text-meta leading-[1.5] text-agentos-subtle">
+                      {copy.checkout.betaDisclaimer}
+                    </p>
+                  ) : null}
+
                   {error ? (
                     <p role="alert" className="text-small text-agentos-ink">
                       {error}

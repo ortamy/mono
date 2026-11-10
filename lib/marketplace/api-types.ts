@@ -78,6 +78,11 @@ export interface CatalogProductDto {
   installable?: boolean;
   category: string;
   featured: boolean;
+  /**
+   * Ранний доступ (миграция 115). Опционально ради старых клиентов и файлового
+   * сида: отсутствие поля означает «не бета», а не «сломанный каталог».
+   */
+  isBeta?: boolean;
   icon: string | null;
   coverUrl: string | null;
   copy: Record<'ru' | 'en', CatalogProductCopyDto>;

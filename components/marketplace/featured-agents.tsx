@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
 import ProductIcon from '@/components/marketplace/product-icon';
+import { BetaBadge } from '@/components/marketplace/beta-badge';
 import { marketplaceCopy, type MarketplaceLang } from '@/components/marketplace/copy';
 import type { CatalogProductDto, CatalogResponse } from '@/lib/marketplace/api-types';
 import { formatUsd, lowestPrice } from '@/lib/marketplace/catalog-ui';
@@ -193,7 +194,10 @@ export default function FeaturedAgents({
                   </span>
                 </div>
 
-                <h3 className="mt-4 text-body-lg font-semibold leading-snug text-agentos-ink">{text.name}</h3>
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <h3 className="text-body-lg font-semibold leading-snug text-agentos-ink">{text.name}</h3>
+                  {product.isBeta ? <BetaBadge label={copy.card.badgeBeta} /> : null}
+                </div>
                 <p className="mt-2 line-clamp-2 text-small leading-[1.55] text-agentos-muted">{text.summary}</p>
 
                 <div className="mt-auto flex items-center justify-between gap-3 pt-5">

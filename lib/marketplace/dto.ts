@@ -26,6 +26,8 @@ export function toCatalogProductDto(product: MarketplaceCatalogItem): CatalogPro
     ),
     category: product.category,
     featured: product.featured,
+    // Булево, а не `undefined`: витрина не должна угадывать бета-статус.
+    isBeta: product.isBeta === true,
     icon: product.icon,
     coverUrl: product.coverUrl,
     copy: product.copy,

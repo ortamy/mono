@@ -27,6 +27,8 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
   {
     id: '9f1a0000-0000-4000-8000-000000000001',
     slug: 'ax-designer',
+    // Ранний доступ: логика агента ещё дорабатывается (см. миграцию 115).
+    isBeta: true,
     agentId: null,
     agentSlug: 'ax-designer',
     kind: 'agent',
@@ -143,6 +145,8 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
   {
     id: '9f1a0000-0000-4000-8000-000000000002',
     slug: 'aeo-auditor',
+    // Единственный агент вне беты: логика и приёмка уже стабильны.
+    isBeta: false,
     agentId: null,
     agentSlug: 'client-aeo-auditor',
     kind: 'agent',
@@ -259,6 +263,7 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
   {
     id: '9f1a0000-0000-4000-8000-000000000003',
     slug: 'cro-inspector',
+    isBeta: true,
     agentId: null,
     agentSlug: 'cro-optimizer',
     kind: 'agent',
@@ -375,6 +380,7 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
   {
     id: '9f1a0000-0000-4000-8000-000000000004',
     slug: 'legal-compliance',
+    isBeta: true,
     agentId: null,
     agentSlug: 'legal-compliance',
     kind: 'agent',
@@ -491,6 +497,7 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
   {
     id: '9f1a0000-0000-4000-8000-000000000005',
     slug: 'support-quality',
+    isBeta: true,
     agentId: null,
     agentSlug: 'support-concierge',
     kind: 'agent',
@@ -607,6 +614,7 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
   {
     id: '9f1a0000-0000-4000-8000-000000000006',
     slug: 'hr-lead-hunter',
+    isBeta: true,
     agentId: null,
     agentSlug: 'client-hr-hunter',
     kind: 'agent',
@@ -723,6 +731,7 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
   {
     id: '9f1a0000-0000-4000-8000-000000000007',
     slug: 'content-agent',
+    isBeta: true,
     agentId: null,
     agentSlug: 'linkedin-scribe',
     kind: 'agent',
@@ -839,6 +848,7 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
   {
     id: '9f1a0000-0000-4000-8000-000000000008',
     slug: 'research-agent',
+    isBeta: true,
     agentId: null,
     agentSlug: 'competitor-scout',
     kind: 'agent',
@@ -955,6 +965,7 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
   {
     id: '9f1a0000-0000-4000-8000-000000000009',
     slug: 'sales-outreach',
+    isBeta: true,
     agentId: null,
     agentSlug: 'sales-closer',
     kind: 'agent',
@@ -1084,6 +1095,7 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
   {
     id: '9f1a0000-0000-4000-8000-000000000010',
     slug: 'ai-financial-analyst',
+    isBeta: true,
     agentId: null,
     agentSlug: 'ai-financial-analyst',
     kind: 'agent',
@@ -1215,6 +1227,8 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
   {
     id: '9f1a0000-0000-4000-8000-000000000011',
     slug: 'customer-insights',
+    // Черновик: в каталог не попадает, бета-бейдж ему не нужен.
+    isBeta: false,
     agentId: null,
     agentSlug: 'customer-insights',
     kind: 'agent',
@@ -1340,6 +1354,8 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
   {
     id: '9f1a0000-0000-4000-8000-000000000012',
     slug: 'eval-agent',
+    // Внутренний черновик, не продаётся.
+    isBeta: false,
     agentId: null,
     agentSlug: 'eval-agent',
     kind: 'agent',

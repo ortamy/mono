@@ -29,7 +29,7 @@ import { listCatalog } from '@/lib/marketplace/catalog';
 export const metadata: Metadata = buildMetadata({
   title: 'Каталог AI-агентов',
   description:
-    'Готовые AI-агенты для аудита, маркетинга, поддержки, продаж и HR: цена, тарифы и лимиты видны до покупки. Выберите агента, оплатите и запустите в кабинете.',
+    'Каталог AI-агентов: сканер находит проблему на сайте, агент её исправляет. Аудит, маркетинг, поддержка, продажи и HR — цена, тарифы и лимиты видны до покупки.',
   path: '/agents',
   languages: { ru: '/agents', en: '/en/agents', 'x-default': '/agents' },
 });
@@ -70,8 +70,8 @@ export default async function AgentsCatalogPage() {
               Каталог AI-агентов
             </h1>
             <p className="mt-4 max-w-[640px] text-body leading-[1.65] text-agentos-muted">
-              Готовые цифровые сотрудники: аудит, маркетинг, поддержка, продажи и HR. Цена, тарифы и лимиты
-              видны до покупки — подключение занимает один рабочий день.
+              Сканер находит проблему — агент её исправляет: готовые цифровые сотрудники для аудита, маркетинга,
+              поддержки, продаж и HR. Цена, тарифы и лимиты видны до покупки, подключение занимает один рабочий день.
             </p>
 
             <ul className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-caption text-agentos-muted">

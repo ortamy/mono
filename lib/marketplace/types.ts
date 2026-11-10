@@ -153,6 +153,8 @@ export interface MarketplaceProduct {
   category: string;
   status: MarketplaceProductStatus;
   featured: boolean;
+  /** Ранний доступ (миграция 115): бейдж BETA, плашка на детальной и дисклеймер в checkout. */
+  isBeta: boolean;
   sortOrder: number;
   icon: string | null;
   coverUrl: string | null;

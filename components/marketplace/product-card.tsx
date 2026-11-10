@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
 import ProductIcon from '@/components/marketplace/product-icon';
+import { BetaBadge } from '@/components/marketplace/beta-badge';
 import type { MarketplaceCopy } from '@/components/marketplace/copy';
 import type { CatalogProductDto } from '@/lib/marketplace/api-types';
 import { formatUsd, isNewProduct, lowestPrice } from '@/lib/marketplace/catalog-ui';
@@ -108,7 +109,10 @@ export function MarketplaceProductCard({
       </div>
 
       <p className="mt-4 text-eyebrow uppercase text-agentos-subtle">{categoryLabel}</p>
-      <h3 className="mt-1 text-h3 text-agentos-ink">{text.name}</h3>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        <h3 className="text-h3 text-agentos-ink">{text.name}</h3>
+        {product.isBeta ? <BetaBadge label={copy.card.badgeBeta} /> : null}
+      </div>
       <p className="mt-2 line-clamp-2 text-small text-agentos-muted">{text.summary}</p>
 
       {product.deliveryMode ? (

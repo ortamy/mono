@@ -203,6 +203,8 @@ export interface MarketplaceCardCopy {
   badgeNew: string;
   badgeHit: string;
   badgeBundle: string;
+  /** Ранний доступ: бейдж рядом с названием товара. */
+  badgeBeta: string;
   /** Бейдж подписки Agent OS (`kind: 'subscription'`). */
   subscription: string;
   /** Период подписки для цены: «/мес». */
@@ -259,6 +261,10 @@ export interface MarketplaceDetailCopy {
   faq: readonly { q: string; a: string }[];
   relatedTitle: string;
   buy: string;
+  /** Плашка раннего доступа в заголовке детальной страницы. */
+  betaNote: string;
+  /** Хвост плашки-ссылка: «… — напишите нам». */
+  betaContact: string;
   connectOs: string;
   osPrice: string;
   osGateTitle: string;
@@ -296,6 +302,8 @@ export interface MarketplaceCheckoutCopy {
   total: string;
   pay: string;
   paying: string;
+  /** Мелкий дисклеймер в checkout для товаров в раннем доступе. */
+  betaDisclaimer: string;
   activateNote: string;
   bankNote: string;
   invoiceTitle: string;
@@ -529,6 +537,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       badgeNew: 'NEW',
       badgeHit: 'ХИТ',
       badgeBundle: 'Связка',
+      badgeBeta: 'BETA',
       subscription: 'Подписка',
       perMonth: '/мес',
       deliverySelf: 'Сам в кабинете',
@@ -576,6 +585,8 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       total: 'К оплате',
       pay: 'Оплатить',
       paying: 'Создаём счёт',
+      betaDisclaimer:
+        'Покупая бета-версию, вы соглашаетесь с тем, что продукт может содержать недочеты. Мы гарантируем поддержку и доработку.',
       activateNote: 'Доступ включится автоматически после подтверждения сети.',
       bankNote: 'Доступ включим после подтверждения перевода.',
       invoiceTitle: 'Счёт на оплату',
@@ -698,6 +709,9 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       ],
       relatedTitle: 'Смотрите также',
       buy: 'Купить',
+      betaNote:
+        'Агент в раннем доступе. Мы активно улучшаем его логику. Если найдете ошибку —',
+      betaContact: 'напишите нам',
       connectOs: 'Подключить ОС',
       osPrice: 'Agent OS · $29/мес',
       osGateTitle: 'Нужна Agent OS',
@@ -883,6 +897,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       badgeNew: 'NEW',
       badgeHit: 'HIT',
       badgeBundle: 'Bundle',
+      badgeBeta: 'BETA',
       subscription: 'Subscription',
       perMonth: '/mo',
       deliverySelf: 'Self-serve',
@@ -930,6 +945,8 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       total: 'Total',
       pay: 'Pay',
       paying: 'Creating invoice',
+      betaDisclaimer:
+        'By purchasing a beta version, you agree that the product may have rough edges. We guarantee support and further improvements.',
       activateNote: 'Access activates automatically after the network confirmation.',
       bankNote: 'Access is enabled after the transfer is confirmed.',
       invoiceTitle: 'Invoice',
@@ -1038,6 +1055,9 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       ],
       relatedTitle: 'See also',
       buy: 'Buy',
+      betaNote:
+        'This agent is in early access. We are actively improving its logic. If you find a bug —',
+      betaContact: 'let us know',
       connectOs: 'Connect OS',
       osPrice: 'Agent OS · $29/mo',
       osGateTitle: 'Agent OS is required',

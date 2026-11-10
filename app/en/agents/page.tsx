@@ -22,7 +22,7 @@ import { listCatalog } from '@/lib/marketplace/catalog';
 export const metadata: Metadata = buildMetadata({
   title: 'AI agents catalog',
   description:
-    'Ready-made AI agents for audit, marketing, support, sales and HR: prices, plans and limits are visible before purchase. Pick an agent, pay and launch it from your dashboard.',
+    'AI agents catalog: the scanner finds the problem on your site, the agent fixes it. Audit, marketing, support, sales and HR — prices, plans and limits before purchase.',
   path: '/en/agents',
   languages: { ru: '/agents', en: '/en/agents', 'x-default': '/agents' },
 });
@@ -63,8 +63,9 @@ export default async function EnAgentsCatalogPage() {
               AI agents catalog
             </h1>
             <p className="mt-4 max-w-[640px] text-body leading-[1.65] text-agentos-muted">
-              Ready-made digital employees for audit, marketing, support, sales and HR. Prices, plans and
-              limits are visible before purchase — connecting an agent takes one business day.
+              The scanner finds the problem, the agent fixes it: ready-made digital employees for audit, marketing,
+              support, sales and HR. Prices, plans and limits are visible before purchase; connecting an agent takes
+              one business day.
             </p>
 
             <ul className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-caption text-agentos-muted">

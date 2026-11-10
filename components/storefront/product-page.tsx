@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 
+import { BetaBadge } from '@/components/marketplace/beta-badge';
 import { marketplaceCopy, type MarketplaceLang } from '@/components/marketplace/copy';
 import ProductIcon from '@/components/marketplace/product-icon';
 import { PurchasePanel } from '@/components/storefront/purchase-panel';
@@ -8,6 +9,7 @@ import type { CatalogProductDto } from '@/lib/marketplace/api-types';
 import { formatUsd, orderedTiers, tierHasPrice } from '@/lib/marketplace/catalog-ui';
 import { toCatalogProductDto } from '@/lib/marketplace/dto';
 import type { MarketplaceCatalogItem } from '@/lib/marketplace/types';
+import { TELEGRAM } from '@/lib/header-nav';
 import { blockbeeConfigured } from '@/lib/payments/blockbee';
 import { cn } from '@/lib/utils';
 
@@ -63,25 +65,47 @@ export function ProductPage({
           <span className="text-agentos-ink">{text.name}</span>
         </nav>
 
-        <header className="mt-6 flex flex-col gap-4 border-b border-agentos-line pb-8 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-start gap-4">
-            <span className="flex h-12 w-12 flex-none items-center justify-center rounded-control border border-agentos-line bg-agentos-card text-agentos-ink">
-              <ProductIcon icon={product.icon} category={product.category} size={20} />
-            </span>
-            <div>
-              <p className="text-eyebrow uppercase text-agentos-subtle">{category}</p>
-              <h1 className="mt-1 text-h2 text-balance text-agentos-ink sm:text-h1">{text.name}</h1>
-              <p className="mt-3 max-w-[720px] text-body text-agentos-muted">{text.summary}</p>
-              <p className="mt-3 text-meta text-agentos-subtle">{delivery}</p>
+        <header className="mt-6 border-b border-agentos-line pb-8">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-start gap-4">
+              <span className="flex h-12 w-12 flex-none items-center justify-center rounded-control border border-agentos-line bg-agentos-card text-agentos-ink">
+                <ProductIcon icon={product.icon} category={product.category} size={20} />
+              </span>
+              <div>
+                <p className="text-eyebrow uppercase text-agentos-subtle">{category}</p>
+                <h1 className="mt-1 text-h2 text-balance text-agentos-ink sm:text-h1">{text.name}</h1>
+                <p className="mt-3 max-w-[720px] text-body text-agentos-muted">{text.summary}</p>
+                <p className="mt-3 text-meta text-agentos-subtle">{delivery}</p>
+              </div>
             </div>
+            <Link
+              href={catalogHref}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap text-small text-agentos-muted transition-colors hover:text-agentos-ink"
+            >
+              <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
+              {copy.detail.backToCatalog}
+            </Link>
           </div>
-          <Link
-            href={catalogHref}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap text-small text-agentos-muted transition-colors hover:text-agentos-ink"
-          >
-            <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
-            {copy.detail.backToCatalog}
-          </Link>
+
+          {product.isBeta ? (
+            <div
+              role="note"
+              className="mt-6 flex flex-col gap-2 rounded-agentos border border-agentos-line border-l-2 border-l-agentos-warn bg-agentos-card p-4 text-small leading-[1.6] text-agentos-muted sm:flex-row sm:items-center"
+            >
+              <BetaBadge label={copy.card.badgeBeta} />
+              <p>
+                {copy.detail.betaNote}{' '}
+                <Link
+                  href={TELEGRAM}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-agentos-ink underline underline-offset-4 transition-colors hover:text-agentos-graphite"
+                >
+                  {copy.detail.betaContact}
+                </Link>
+              </p>
+            </div>
+          ) : null}
         </header>
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10">

@@ -117,6 +117,9 @@ function mapProductRow(
     category: typeof row.category === 'string' && row.category.trim() ? row.category.trim() : 'other',
     status,
     featured: row.featured === true,
+    // Колонка 115. Старая БД без неё отдаёт undefined — это «не бета», а не
+    // ошибка: каталог обязан открываться до применения миграции.
+    isBeta: row.is_beta === true,
     sortOrder: typeof row.sort_order === 'number' ? row.sort_order : 0,
     icon: stringOrNull(row.icon),
     coverUrl: stringOrNull(row.cover_url),
