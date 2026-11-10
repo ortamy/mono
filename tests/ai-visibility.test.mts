@@ -324,7 +324,12 @@ const probeFetch = (async (_url: unknown, init?: RequestInit) => {
 
 const visibility = await measureVisibility(INPUT, {
   fetchImpl: probeFetch,
-  env: { OPENROUTER_API_KEY: 'test' } as NodeJS.ProcessEnv,
+  // `AEO_PROBE_MODEL` — настройка внутреннего AEO-Агента. Публичная проба не
+  // должна наследовать её: иначе дефолт снова станет «ответом по памяти».
+  env: {
+    OPENROUTER_API_KEY: 'test',
+    AEO_PROBE_MODEL: 'openai/gpt-4o-mini',
+  } as NodeJS.ProcessEnv,
   now: () => fixedNow,
 });
 
@@ -344,14 +349,26 @@ check(
 );
 check('measure: measuredAt — время прогона', visibility?.measuredAt === fixedNow.toISOString());
 check('measure: cached=false у свежей пробы', visibility?.cached === false);
-check('measure: модель ответов записана', (visibility?.model ?? '').length > 0);
-check('measure: модель генерации записана', visibility?.queryModel === (visibility?.model ?? ''));
+check(
+  'measure: по умолчанию отвечает поисковая модель',
+  visibility?.model === 'perplexity/sonar',
+  visibility?.model ?? '',
+);
+check(
+  'measure: AEO_PROBE_MODEL не перекрывает поисковую модель',
+  visibility?.model !== 'openai/gpt-4o-mini',
+);
+check(
+  'measure: модель генерации записана отдельно и остаётся дешёвой',
+  visibility?.queryModel === 'openai/gpt-4o-mini',
+  visibility?.queryModel ?? '',
+);
 check(
   'measure: запросы реально ушли в модель',
   probeBodies.filter((body) => !(body.messages?.[0]?.content ?? '').includes('аналитик')).length === 5,
 );
 
-// Все ответы упали: недоступность ChatGPT — это null, а не «0% видимости».
+// Все ответы упали: недоступность поисковой модели — это null, а не «0%».
 const allFailFetch = (async (_url: unknown, init?: RequestInit) => {
   const body = bodyOf(init);
   const system = body.messages?.[0]?.content ?? '';
@@ -517,7 +534,7 @@ check(
   ),
 );
 check(
-  'copy: шаг сканера про 5 запросов к ChatGPT',
+  'copy: шаг сканера про 5 запросов к AI-поиску',
   AUDIT_UI.ru.scanningSteps.some((step) => /5 реальным запросам/.test(step)) &&
     AUDIT_UI.en.scanningSteps.some((step) => /five real customer queries/i.test(step)),
 );
