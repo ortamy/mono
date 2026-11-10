@@ -23,6 +23,11 @@ const copy = leadGenCopy('ru');
 export const metadata: Metadata = buildMetadata({
   title: copy.meta.title,
   description: copy.meta.description,
+  // Превью в мессенджерах — вопрос клиента и одно действие, без цен и слова
+  // AEO: в холодном аутриче ссылка открывается как проверка «рекомендует ли
+  // ChatGPT мой бизнес», а не как обзор пакетов.
+  ogTitle: 'Узнайте, рекомендует ли ChatGPT ваш бизнес',
+  ogDescription: 'Бесплатная проверка видимости сайта в нейросетях за 10 секунд',
   path: '/ai-search',
   languages: { ru: '/ai-search', en: '/en/ai-search', 'x-default': '/ai-search' },
 });

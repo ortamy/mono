@@ -3,8 +3,8 @@ import Script from 'next/script';
 import { headers } from 'next/headers';
 import '@/components/ui/tokens.css';
 import './globals.css';
-import { assetUrl, siteUrl } from '@/lib/site';
-import { OG_ALT, OG_IMAGE, SITE_DESCRIPTION_DEFAULT, SITE_TITLE_DEFAULT } from '@/lib/meta';
+import { canonicalPageUrl, siteUrl } from '@/lib/site';
+import { OG_ALT, ogImageUrl, SITE_DESCRIPTION_DEFAULT, SITE_TITLE_DEFAULT } from '@/lib/meta';
 
 
 import { METRIKA_ID, metrikaEnabled } from '@/lib/metrika';
@@ -39,13 +39,19 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'ru_RU',
     siteName: 'mono.',
-    images: [{ url: assetUrl(OG_IMAGE), width: 1200, height: 630, alt: OG_ALT }],
+    // Заголовок, описание и адрес заданы явно: без них og:title/og:url
+    // наследовались от <title> и canonical, и превью в Telegram/WhatsApp
+    // собиралось из того, что случится в шаблоне, а не из позиционирования.
+    title: SITE_TITLE_DEFAULT,
+    description: SITE_DESCRIPTION_DEFAULT,
+    url: canonicalPageUrl('/'),
+    images: [{ url: ogImageUrl(), width: 1200, height: 630, alt: OG_ALT }],
   },
   twitter: {
     card: 'summary_large_image',
     title: SITE_TITLE_DEFAULT,
     description: SITE_DESCRIPTION_DEFAULT,
-    images: [assetUrl(OG_IMAGE)],
+    images: [ogImageUrl()],
   },
   // Поля icons здесь нет намеренно: иконку задают файлы app/icon.png (вкладка и
   // закладки), app/apple-icon.png (домашний экран iOS) и app/favicon.ico (старые

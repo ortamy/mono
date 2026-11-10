@@ -21,6 +21,9 @@ const copy = leadGenCopy('en');
 export const metadata: Metadata = buildMetadata({
   title: copy.meta.title,
   description: copy.meta.description,
+  // Same social framing as /ai-search: the prospect's question, then one action.
+  ogTitle: 'Find out if ChatGPT recommends your business',
+  ogDescription: 'A free 10-second check of your site visibility in AI search',
   path: '/en/ai-search',
   languages: { ru: '/ai-search', en: '/en/ai-search', 'x-default': '/ai-search' },
 });

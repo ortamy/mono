@@ -31,6 +31,11 @@ export const metadata: Metadata = buildMetadata({
   title: 'AI agent marketplace — hire a team for your business',
   description:
     'The scanner finds the problem, the agent fixes it: an AI agent marketplace for audit, sales and support. Agent OS from $29/mo, agents from $49/mo, launched 24/7.',
+  // Social preview sells the marketplace itself, not the Agent OS price: a short
+  // brand title and one clear choice. Mirrors the RU home card.
+  ogTitle: 'AI Agent Marketplace | mono.',
+  ogDescription:
+    'Hire a team of AI agents for your business. Or check for free whether ChatGPT recommends your site or your competitors.',
   path: '/en',
   languages: { ru: '/', en: '/en', 'x-default': '/' },
 });

@@ -30,6 +30,8 @@ const siteJson = JSON.parse(read('../data/site.json')) as { meta: { site_url: st
 const envExample = read('../.env.example');
 const redirectsSrc = read('../lib/agents-redirects.mjs');
 const webFormSrc = read('../components/web/web-form.tsx');
+const homeSrc = read('../app/page.tsx');
+const aiSearchSrc = read('../app/ai-search/page.tsx');
 
 check(
   'default host in site.ts is Render',
@@ -68,9 +70,60 @@ check('enterprise is the high offer', high === 'от $4,000', String(high));
 
 check('JSON-LD uses AGENT_PRICE_RANGE', layoutSrc.includes('AGENT_PRICE_RANGE'));
 check('JSON-LD no longer hardcodes 15000/150000', !layoutSrc.includes("lowPrice: '15000'") && !layoutSrc.includes("highPrice: '150000'"));
-check('OG image uses AGENT_PRICE_RANGE', ogSrc.includes('AGENT_PRICE_RANGE'));
-check('OG image dropped old diagnostic 15 000', !ogSrc.includes('Диагностика 15 000'));
-check('OG image dropped old pilot 60 000', !ogSrc.includes('пилот 60 000'));
+// OG-карточка — тёмная карточка маркетплейса, а не белый лист с ценами
+// пакетов: превью в Telegram/WhatsApp продаёт каталог агентов и проверку
+// видимости в ChatGPT, а не «Пилот от 50 000 ₽».
+check(
+  'OG image sells the agent catalog',
+  ogSrc.includes('Каталог') && ogSrc.includes('AI-агентов'),
+);
+check(
+  'OG image subtitle offers a specialist or a ChatGPT visibility check',
+  ogSrc.includes('Наймите специалиста или проверьте видимость в ChatGPT'),
+);
+check('OG image keeps the mono. wordmark', ogSrc.includes('mono.'));
+check(
+  'OG image has the neon accent',
+  ogSrc.includes('#8B5CF6') && ogSrc.includes('#22D3EE'),
+);
+check(
+  'OG image is a dark card',
+  ogSrc.includes("const BG = '#0A0A0A'") && ogSrc.includes('background: BG'),
+);
+check('OG image is 1200x630', ogSrc.includes('width: 1200, height: 630'));
+check(
+  'OG image no longer prices the studio packages',
+  !ogSrc.includes('AGENT_PRICE_RANGE') &&
+    !ogSrc.includes('Пилот') &&
+    !ogSrc.includes('50 000') &&
+    !ogSrc.includes('Диагностика 15 000') &&
+    !ogSrc.includes('пилот 60 000'),
+);
+
+// Кэш мессенджеров: адрес картинки содержит версию, иначе Telegram продолжает
+// показывать старое превью по прежнему URL после редизайна.
+check(
+  'OG image URL is versioned to bust social caches',
+  metaSrc.includes('OG_IMAGE_VERSION') &&
+    metaSrc.includes('v=${OG_IMAGE_VERSION}') &&
+    metaSrc.includes('const image = ogImageUrl()'),
+);
+check(
+  'root layout declares og:title, og:description and og:url',
+  layoutSrc.includes('title: SITE_TITLE_DEFAULT') &&
+    layoutSrc.includes('url: canonicalPageUrl') &&
+    layoutSrc.includes('ogImageUrl()'),
+);
+check(
+  'home social preview sells the marketplace',
+  homeSrc.includes("ogTitle: 'Маркетплейс AI-агентов | mono.'") &&
+    homeSrc.includes('Наймите команду AI-агентов для бизнеса'),
+);
+check(
+  'ai-search social preview asks the ChatGPT question',
+  aiSearchSrc.includes("ogTitle: 'Узнайте, рекомендует ли ChatGPT ваш бизнес'") &&
+    aiSearchSrc.includes("ogDescription: 'Бесплатная проверка видимости сайта в нейросетях за 10 секунд'"),
+);
 
 check('contact page renders ContactForm', contactPageSrc.includes('ContactForm'));
 check('contact page has metadata', contactPageSrc.includes('buildMetadata'));

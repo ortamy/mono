@@ -1,5 +1,5 @@
 import { CANONICAL_HOST } from '@/lib/site';
-import { SITE_DESCRIPTION_DEFAULT } from '@/lib/meta';
+import { ogImageUrl, SITE_DESCRIPTION_DEFAULT } from '@/lib/meta';
 import { EMAIL, TELEGRAM, WHATSAPP } from '@/lib/header-nav';
 import { leadGenCopy, type LeadGenLang } from '@/data/lead-gen';
 
@@ -66,9 +66,13 @@ export function OrganizationJsonLd() {
       {
         '@type': 'ProfessionalService',
         '@id': localBusinessId,
-        name: 'mono. — продуктовый дизайн и AI-автоматизация',
+        // Позиционирование — маркетплейс AI-агентов, а не веб-студия: та же
+        // формулировка, что в og:title главной. Старое «продуктовый дизайн и
+        // AI-автоматизация» оставалось в структурированных данных после
+        // переупаковки сайта и расходилось с превью и видимым оффером.
+        name: 'mono. — маркетплейс AI-агентов',
         url: `${CANONICAL_HOST}/`,
-        image: `${CANONICAL_HOST}/api/og/`,
+        image: ogImageUrl(),
         telephone: PHONE,
         priceRange: '$49-$100000',
         address: {

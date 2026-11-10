@@ -10,12 +10,40 @@ import { canonicalPageUrl, assetUrl } from '@/lib/site';
 // картинку в /og.png и подставляет сюда NEXT_PUBLIC_OG_IMAGE.
 export const OG_IMAGE = process.env.NEXT_PUBLIC_OG_IMAGE || '/api/og/';
 
+/**
+ * Версия OG-карточки — часть URL картинки (`?v=2`).
+ *
+ * Telegram, WhatsApp и Slack кэшируют превью по точному URL и после редизайна
+ * карточки продолжали показывать старую белую картинку с ценами: тот же адрес
+ * `/api/og/` отдавал уже новый PNG, но мессенджер в сеть за ним не ходил.
+ * Меняйте это число при каждом изменении карточки в app/api/og/route.tsx —
+ * `?v=N` делает URL новым, и превью перезапрашивается само, без ручных
+ * `?v=` в отправляемых ссылках.
+ */
+export const OG_IMAGE_VERSION = '2';
+
+/** Абсолютный URL OG-картинки со сбросом кэша соцсетей: /api/og/?v=2. */
+export function ogImageUrl(): string {
+  const base = assetUrl(OG_IMAGE);
+  return `${base}${base.includes('?') ? '&' : '?'}v=${OG_IMAGE_VERSION}`;
+}
+
 /** Подпись OG-картинки: одна на весь сайт, для соцсетей и скринридеров. */
-export const OG_ALT = 'mono. — AI-агенты для e-commerce и SaaS: RAG, поддержка, продажи, контент';
+export const OG_ALT =
+  'mono. — маркетплейс AI-агентов: наймите специалиста или проверьте видимость сайта в ChatGPT';
 
 export interface PageMeta {
   title: string;
   description: string;
+  /**
+   * og:title и twitter:title, если для превью нужна другая формулировка, чем
+   * в <title>. Так на главной: в тайтле живёт SEO-фраза «наймите команду», а в
+   * карточке мессенджера — короткий брендовый заголовок с «| mono.».
+   * Не задано — берётся title.
+   */
+  ogTitle?: string;
+  /** og:description и twitter:description. Не задано — берётся description. */
+  ogDescription?: string;
   /** Путь страницы с ведущим слэшем, например '/web'. Используется для canonical и og:url. */
   path?: string;
   /** hreflang: ключ языка → путь (например { ru: '/ai-agents', en: '/en/ai-agents' }). */
@@ -45,9 +73,19 @@ function ogLocaleFor(path: string): string {
  * Canonical всегда указывает на CANONICAL_HOST (Render или свой домен), даже
  * если сборка идёт на другом хосте: зеркало не должно конкурировать в индексе.
  */
-export function buildMetadata({ title, description, path = '/', languages, robots }: PageMeta): Metadata {
+export function buildMetadata({
+  title,
+  description,
+  path = '/',
+  languages,
+  robots,
+  ogTitle,
+  ogDescription,
+}: PageMeta): Metadata {
   const url = canonicalPageUrl(path);
-  const image = assetUrl(OG_IMAGE);
+  const image = ogImageUrl();
+  const socialTitle = ogTitle ?? title;
+  const socialDescription = ogDescription ?? description;
   const languageMap = languages
     ? Object.fromEntries(Object.entries(languages).map(([lang, langPath]) => [lang, canonicalPageUrl(langPath)]))
     : undefined;
@@ -57,8 +95,8 @@ export function buildMetadata({ title, description, path = '/', languages, robot
     ...(robots ? { robots } : {}),
     alternates: { canonical: url, ...(languageMap ? { languages: languageMap } : {}) },
     openGraph: {
-      title,
-      description,
+      title: socialTitle,
+      description: socialDescription,
       type: 'website',
       url,
       siteName: 'mono.',
@@ -67,8 +105,8 @@ export function buildMetadata({ title, description, path = '/', languages, robot
     },
     twitter: {
       card: 'summary_large_image',
-      title,
-      description,
+      title: socialTitle,
+      description: socialDescription,
       images: [image],
     },
   };
@@ -76,9 +114,13 @@ export function buildMetadata({ title, description, path = '/', languages, robot
 
 /**
  * Значения по умолчанию для страниц, которые не задают свои (app/about и т.д.).
- * Описание отражает текущее позиционирование — продуктовый дизайн и
- * ИИ-автоматизация для e-commerce и SaaS, а не только магазины «под ключ».
+ *
+ * Позиционирование — маркетплейс AI-агентов, а не веб-студия. Заголовок уже
+ * содержит «| mono.», потому что это финальная строка (шаблон `%s | mono.` в
+ * корневом layout применяется только к title дочерних страниц, og:title — нет).
+ * Этот же заголовок уходит в og:title корневого layout, поэтому он же и есть
+ * подпись превью сайта в Telegram и WhatsApp.
  */
-export const SITE_TITLE_DEFAULT = 'mono. — продуктовый дизайн и ИИ-автоматизация';
+export const SITE_TITLE_DEFAULT = 'Маркетплейс AI-агентов | mono.';
 export const SITE_DESCRIPTION_DEFAULT =
-  'Проектирую интерфейсы, которые приносят прибыль, и автоматизирую рутину с помощью ИИ. E-commerce, SaaS, маркетплейсы.';
+  'Наймите команду AI-агентов для бизнеса. Или проверьте бесплатно, рекомендует ли ChatGPT ваш сайт или конкурентов.';
