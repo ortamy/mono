@@ -52,6 +52,7 @@ import AuditExportActions from '@/components/lead-gen/audit-export-actions';
 import AuditExportCard from '@/components/lead-gen/audit-export-card';
 import AuditReport from '@/components/lead-gen/audit-report';
 import AuditTechReport from '@/components/lead-gen/audit-tech-report';
+import AuditVisibility from '@/components/lead-gen/audit-visibility';
 import {
   AEO_AUDIT_PROOF,
   AUDIT_BAND_META,
@@ -325,6 +326,21 @@ export default function AuditResultModal({
   const siteDomain = result ? shortDomain(result.url.final || url) : '';
   /** Сводка для live-региона и шапки технической вкладки. */
   const techTotals = result ? auditTechTotals(result.checks) : null;
+  /**
+   * Доля голоса в AI: пять реальных запросов и число упоминаний домена.
+   * `null` — пробу не запускали; тогда блок честно говорит «не измерена», а не
+   * «0%». Процент дублируем из API, но если его нет — считаем от `asked`, как
+   * в контракте, чтобы live-регион и карточка не разошлись.
+   */
+  const voice = result?.visibility ?? null;
+  const voiceAsked = voice ? Math.max(0, Math.round(voice.asked)) : 0;
+  const voiceMentioned = voice
+    ? Math.min(voiceAsked, Math.max(0, Math.round(voice.mentioned)))
+    : 0;
+  const voicePercent =
+    voice && voiceAsked > 0
+      ? (voice.percent ?? Math.round((voiceMentioned / voiceAsked) * 100))
+      : 0;
 
   /**
    * Одна постоянная live-регион: монтируется пустой вместе с модалкой, поэтому
@@ -345,7 +361,11 @@ export default function AuditResultModal({
           : result && !readable
             ? copy.unreadableTitle
             : result && readable
-              ? `${score} ${copy.scoreSuffix}. ${visibility.headline[lang]}`
+              ? `${score} ${copy.scoreSuffix}. ${visibility.headline[lang]}${
+                  voice && voiceAsked > 0
+                    ? `. ${copy.visibility.summary(voiceMentioned, voiceAsked, voicePercent)}`
+                    : ''
+                }`
               : '';
 
   function resetFlows() {
@@ -629,10 +649,18 @@ export default function AuditResultModal({
                   </p>
                 </div>
 
-                {/* 4. Правая колонка: резюме для руководителя, три главные
-                    проблемы и экспорт отчёта. Резюме стоит первым — владелец
-                    читает вывод, а не список технических находок. */}
+                {/* 4. Правая колонка: доля голоса в AI, резюме для
+                    руководителя, три главные проблемы и экспорт отчёта.
+                    Доля голоса стоит первой: это измеренный факт о том, что
+                    ChatGPT отвечает про этот бизнес, — до оценки рубрики.
+                    Резюме — вывод владельца, боли — список находок. */}
                 <div className="flex min-h-0 min-w-0 flex-col md:border-l md:border-agentos-line md:pl-6">
+                  {/* Проба видимости: `visibility == null` — честное «не
+                      измерена», компонент сам решает, что показать. */}
+                  <div className="mb-4">
+                    <AuditVisibility lang={lang} visibility={result.visibility} />
+                  </div>
+
                   <div className="mb-4 rounded-control border border-agentos-line border-l-2 border-l-agentos-ink bg-agentos-soft px-3.5 py-3">
                     <p className="text-eyebrow uppercase text-agentos-subtle">{execCopy.title}</p>
                     <p className="mt-1.5 text-small text-agentos-ink">{execText}</p>

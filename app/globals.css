@@ -509,6 +509,14 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
     border: 1px solid #000 !important;
   }
 
+  /* 4a. Прогресс-бар доли голоса (`audit-visibility.tsx`) — не график, а
+        тонкая шкала: общее правило печати гасит её заливку, поэтому возвращаем
+        чёрную полосу. Трек остаётся с чёрной рамкой; без этого в PDF был бы
+        пустой прямоугольник при честных цифрах рядом. */
+  #printable-audit-report .audit-visibility-bar {
+    background: #000 !important;
+  }
+
   /* 5. Промо-блоки и скрытый документ для PNG на бумагу не идут: PDF — это
         отчёт, а не модалка с оффером. `no-export` — тот же маркер, который
         html2canvas исключает через `ignoreElements`. */
@@ -654,6 +662,57 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
   margin: 10px 0 0;
   font-size: 18px;
   font-weight: 600;
+}
+
+/* ===== PNG: доля голоса в AI =====
+   Пять реальных запросов к ChatGPT и статус каждого. Компактнее списка болей:
+   это факт-подпись к оценке, а не второй продающий блок. Палитра та же
+   фиксированная светлая, что у всей карточки: зелёный — домен назван, красный —
+   модель ответила без упоминания, серый — ответа не было. */
+.audit-export-share-summary {
+  margin: 8px 0 0;
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.audit-export-share-list {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audit-export-share-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.audit-export-share-query {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.audit-export-share-status {
+  flex: none;
+  color: #737373;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.audit-export-share-status.is-mentioned {
+  color: #15803d;
+}
+
+.audit-export-share-status.is-missed {
+  color: #b91c1c;
 }
 
 .audit-export-section {

@@ -39,6 +39,7 @@ import {
   isAuditTechPass,
 } from '@/lib/audit-tech';
 import { formatReportDate, shortDomain } from '@/lib/audit-report-format';
+import { cn } from '@/lib/utils';
 
 export interface AuditExportCardProps {
   lang: AuditLang;
@@ -60,6 +61,23 @@ export default function AuditExportCard({ lang, url, result, ref }: AuditExportC
     return { id: issue.id, pain: meta.pain[lang], why: meta.why[lang] };
   });
   const verdict = AUDIT_BAND_META[result.band ?? auditVisibilityBand(score)].headline[lang];
+
+  /**
+   * Доля голоса в AI для PNG. Секцию рисуем только когда проба реально была:
+   * пустой блок «не измерена» в пересылаемой картинке — шум, а не аргумент.
+   * Числа не выдумываем: `asked`/`mentioned`/`percent` приходят из API.
+   */
+  const visibilityCopy = copy.visibility;
+  const voice = result.visibility;
+  const voiceAsked = voice ? Math.max(0, Math.round(voice.asked)) : 0;
+  const voiceAnswered = voice ? Math.min(voiceAsked, Math.max(0, Math.round(voice.answered))) : 0;
+  const voiceMentioned = voice ? Math.min(voiceAnswered, Math.max(0, Math.round(voice.mentioned))) : 0;
+  const voicePercent =
+    voice && voiceAsked > 0
+      ? (voice.percent ?? Math.round((voiceMentioned / voiceAsked) * 100))
+      : 0;
+  const showVoice = Boolean(voice) && voiceAsked > 0;
+  const voiceDate = voice ? formatReportDate(voice.measuredAt, lang) : '';
 
   const techCopy = AUDIT_TECH_UI[lang];
   const techGroups = groupAuditChecks(result.checks, result.categories);
@@ -96,6 +114,48 @@ export default function AuditExportCard({ lang, url, result, ref }: AuditExportC
         <span className="audit-export-score-suffix">/100</span>
       </p>
       <p className="audit-export-verdict">{verdict}</p>
+
+      {/* Доля голоса в AI: пять реальных запросов и статус каждого. Классы
+          `audit-export-*` — фиксированная светлая палитра из globals.css:
+          токены темы внутри карточки не работают. Строка `tech-meta` — та же
+          моно-подпись, что у технического раздела, чтобы не плодить стили. */}
+      {showVoice && voice ? (
+        <>
+          <p className="audit-export-section">{visibilityCopy.title}</p>
+          <p className="audit-export-share-summary">
+            {visibilityCopy.summary(voiceMentioned, voiceAsked, voicePercent)}
+          </p>
+          <p className="audit-export-tech-meta">
+            {voice.cached ? visibilityCopy.cached(voiceDate) : visibilityCopy.measured(voiceDate)}
+          </p>
+          <ul className="audit-export-share-list">
+            {voice.queries.map((item, index) => {
+              const mentioned = item.mentioned === true;
+              const noAnswer = item.mentioned === null;
+              const label = mentioned
+                ? visibilityCopy.mentioned
+                : noAnswer
+                  ? visibilityCopy.noAnswer
+                  : visibilityCopy.notMentioned;
+
+              return (
+                <li key={`${index}-${item.query}`} className="audit-export-share-row">
+                  <p className="audit-export-share-query">{item.query}</p>
+                  <span
+                    className={cn(
+                      'audit-export-share-status',
+                      mentioned && 'is-mentioned',
+                      !mentioned && !noAnswer && 'is-missed',
+                    )}
+                  >
+                    {label}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ) : null}
 
       <p className="audit-export-section">{copy.issuesTitle}</p>
       <ol className="audit-export-list">

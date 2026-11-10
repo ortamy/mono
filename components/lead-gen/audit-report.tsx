@@ -30,6 +30,7 @@ import type { JSX } from 'react';
 import { ArrowLeft, Printer } from 'lucide-react';
 
 import AuditTechReport from '@/components/lead-gen/audit-tech-report';
+import AuditVisibility from '@/components/lead-gen/audit-visibility';
 import {
   AUDIT_BAND_META,
   AUDIT_CHECK_META,
@@ -206,6 +207,15 @@ export default function AuditReport({
               <span>100</span>
             </div>
           </section>
+
+          {/* 2a. Доля голоса в AI: пять реальных запросов и то, в скольких
+              ответах ChatGPT назвал домен клиента. Стоит сразу после графика,
+              до проблем: сначала измеренный факт, потом «что этому мешает».
+              Заголовок, статусы и подпись даты — из `copy.visibility`; при
+              `visibility == null` блок честно говорит «не измерена», без 0%. */}
+          <div className="mt-5">
+            <AuditVisibility lang={lang} visibility={result.visibility} variant="report" />
+          </div>
 
           {/* 3. Бизнес-проблемы: боль на языке денег, без технических деталей. */}
           {problems.length > 0 ? (

@@ -12,23 +12,44 @@
 
 import { fetchSiteSnapshot, normalizeAuditUrl } from '@/lib/site-facts/fetch';
 import { parseSiteFacts } from '@/lib/site-facts/parse';
+import type { SiteFacts } from '@/lib/site-facts/types';
 
 import { scoreFacts } from './rubric';
 import type { AuditResponse } from './types';
 
-export async function runAeoAudit(rawUrl: string): Promise<AuditResponse> {
+/**
+ * Снимок + оценка для серверных потребителей, которым нужны `SiteFacts`.
+ *
+ * Публичному сканеру факты нужны для генерации поисковых запросов (title,
+ * description, H1, язык). Возвращать их в HTTP-ответ нельзя: это сырой разбор
+ * чужой страницы, а клиенту нужен только балл. Поэтому две функции: `runAeoScan`
+ * — внутренняя, `runAeoAudit` — публичный контракт без лишнего.
+ */
+export interface AeoScanResult {
+  response: AuditResponse;
+  facts: SiteFacts;
+}
+
+export async function runAeoScan(rawUrl: string): Promise<AeoScanResult> {
   const normalized = normalizeAuditUrl(rawUrl);
   const snapshot = await fetchSiteSnapshot(normalized);
   const facts = parseSiteFacts(snapshot);
   const result = scoreFacts(facts);
 
   return {
-    ok: true,
-    ...result,
-    checkedAt: new Date().toISOString(),
-    url: {
-      requested: snapshot.requestedUrl,
-      final: snapshot.origin,
+    facts,
+    response: {
+      ok: true,
+      ...result,
+      checkedAt: new Date().toISOString(),
+      url: {
+        requested: snapshot.requestedUrl,
+        final: snapshot.origin,
+      },
     },
   };
+}
+
+export async function runAeoAudit(rawUrl: string): Promise<AuditResponse> {
+  return (await runAeoScan(rawUrl)).response;
 }

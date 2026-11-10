@@ -573,6 +573,48 @@ export interface AuditExportCopy {
   fileNote: string;
 }
 
+/**
+ * Блок «Доля голоса в AI» в результате аудита.
+ *
+ * Смысл блока: ChatGPT получил пять реальных поисковых запросов клиента и
+ * ответил на них; `mentioned` — в скольких ответах назван домен клиента.
+ * Цифры приходят из `AuditResponse.visibility` и нигде не выдумываются. Если
+ * проба не запускалась (`visibility == null`), `emptyTitle`/`emptyHint` честно
+ * говорят «не измерена»: 0% здесь означал бы «вас не упомянули», а это другое
+ * утверждение.
+ *
+ * Подписи дат и шаблоны — функции, а не строки с `{date}`: у `measured` и
+ * `cached` разные формулировки, и подстановка даты в одном месте не даёт
+ * разъехаться модалке, PDF и PNG.
+ */
+export interface AuditVisibilityCopy {
+  /** Заголовок блока: «Ваша доля голоса в AI». */
+  title: string;
+  /** Одна фраза о том, что именно измеряли. */
+  subtitle: string;
+  /** Крупная строка результата: «2 из 5 запросов (40%)». */
+  summary: (mentioned: number, asked: number, percent: number) => string;
+  /** Метка списка заданных запросов. */
+  queriesLabel: string;
+  /** Счётчик заданных запросов: «5 запросов» / «5 queries». */
+  askedLabel: (asked: number) => string;
+  /** Статус запроса, в ответе на который домен назван. */
+  mentioned: string;
+  /** Модель ответила, но домена в ответе нет. */
+  notMentioned: string;
+  /** Ответа не было: ошибка или таймаут провайдера, не «ноль упоминаний». */
+  noAnswer: string;
+  /** Подпись замера без кэша: «ChatGPT · 10.11.2026». */
+  measured: (date: string) => string;
+  /** Подпись замера из кэша прошлого скана. */
+  cached: (date: string) => string;
+  /** Ответили не на все запросы: объясняем, что остальные не считались. */
+  partial: (answered: number, asked: number) => string;
+  /** Пустое состояние: проба не запускалась. */
+  emptyTitle: string;
+  emptyHint: string;
+}
+
 export interface AuditUiCopy {
   title: string;
   badge: string;
@@ -608,6 +650,8 @@ export interface AuditUiCopy {
   cachedNote: string;
   /** Экспорт в PNG и «Поделиться» из-под оценки. */
   export: AuditExportCopy;
+  /** Доля голоса в AI: пять запросов к ChatGPT и упоминания домена. */
+  visibility: AuditVisibilityCopy;
 }
 
 /** Экспортируемый отчёт: только график, бизнес-проблемы и оффер. */
@@ -685,12 +729,13 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
       'Читаю страницу',
       'Проверяю, понимает ли AI услуги и цены',
       'Ищу, что мешает попасть в ответ',
+      'Спрашиваю ChatGPT по 5 реальным запросам',
       'Считаю оценку',
     ],
     modalTitle: 'Ваш результат',
     modalDescription: 'Что нейросети думают о вашем бизнесе и кто забирает ваших клиентов.',
     closeAria: 'Закрыть',
-    loadingNote: 'Обычно это занимает 2–3 секунды.',
+    loadingNote: 'Обычно это занимает до 20 секунд.',
     resultTitle: 'AI-видимость',
     scoreSuffix: 'из 100',
     categoriesTitle: 'Что мы проверили',
@@ -720,6 +765,23 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
       failed: 'Не получилось. Попробуйте ещё раз.',
       fileNote: 'Файл содержит бизнес-отчёт и технический чек-лист со всеми 24 проверками.',
     },
+    visibility: {
+      title: 'Ваша доля голоса в AI',
+      subtitle: 'ChatGPT ответил на 5 запросов, по которым ищут услугу вашего сайта',
+      summary: (mentioned, asked, percent) => `${mentioned} из ${asked} запросов (${percent}%)`,
+      queriesLabel: 'Что спрашивали',
+      askedLabel: (asked) => `${asked} запросов`,
+      mentioned: 'Упомянут',
+      notMentioned: 'Не упомянут',
+      noAnswer: 'Нет ответа',
+      measured: (date) => `ChatGPT · ${date}`,
+      cached: (date) => `Замер ${date} · из кэша`,
+      partial: (answered, asked) =>
+        `Ответили ${answered} из ${asked} запросов — остальные не считались`,
+      emptyTitle: 'Доля голоса в AI не измерена',
+      emptyHint:
+        'ChatGPT не ответил на запросы. Оценка выше построена по техническим проверкам сайта.',
+    },
   },
   en: {
     title: 'Free AI visibility check',
@@ -734,12 +796,13 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
       'Reading the page',
       'Checking whether AI understands your services and prices',
       'Finding what blocks you from the answer',
+      'Asking ChatGPT five real customer queries',
       'Calculating the score',
     ],
     modalTitle: 'AI Visibility Score',
     modalDescription: 'What AI thinks of your business and who is taking your customers.',
     closeAria: 'Close',
-    loadingNote: 'Usually takes 2–3 seconds.',
+    loadingNote: 'Usually takes up to 20 seconds.',
     resultTitle: 'AI visibility',
     scoreSuffix: 'out of 100',
     categoriesTitle: 'What we checked',
@@ -768,6 +831,23 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
       shared: 'Shared.',
       failed: 'Something went wrong. Try again.',
       fileNote: 'The file includes the business report and the full 24-check technical checklist.',
+    },
+    visibility: {
+      title: 'Your AI share of voice',
+      subtitle: 'ChatGPT answered 5 queries people use to find a service like yours',
+      summary: (mentioned, asked, percent) => `${mentioned} of ${asked} queries (${percent}%)`,
+      queriesLabel: 'What we asked',
+      askedLabel: (asked) => `${asked} queries`,
+      mentioned: 'Mentioned',
+      notMentioned: 'Not mentioned',
+      noAnswer: 'No answer',
+      measured: (date) => `ChatGPT · ${date}`,
+      cached: (date) => `Measured ${date} · from cache`,
+      partial: (answered, asked) =>
+        `Answered ${answered} of ${asked} queries — the rest were not counted`,
+      emptyTitle: 'AI share of voice not measured',
+      emptyHint:
+        'ChatGPT did not answer the queries. The score above is based on technical site checks.',
     },
   },
 };

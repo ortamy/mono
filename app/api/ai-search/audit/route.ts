@@ -1,12 +1,16 @@
 /**
- * Публичный бесплатный AEO-аудит: URL → детерминированная оценка 0–100.
+ * Публичный бесплатный AEO-аудит: URL → детерминированная оценка 0–100 и,
+ * когда фича включена, проба видимости в ChatGPT (Share of Voice).
  *
  * Роут анонимный, поэтому периметр важнее удобства:
  *   • URL проходит `assertFetchableUrl` (DNS + приватные адреса) на каждом хопе
  *     редиректа — это делает `lib/site-facts/fetch`;
  *   • лимит на IP в двух окнах (5 / 10 мин и 40 / сутки) через общий лимитер;
  *   • кэш по origin 10 минут — повторный запрос не ходит в чужую сеть;
- *   • LLM не вызывается: скор и формулировки собирает код.
+ *   • скор рубрики и формулировки собирает код; LLM вызывается только для
+ *     пробы видимости, только для прочитанной страницы и только при наличии
+ *     `OPENROUTER_API_KEY`. Ошибка пробы не делает скан неудачным: балл рубрики
+ *     от неё не зависит.
  *
  * Ошибки: 400 — битый URL/JSON; 429 — лимит с Retry-After; 502 — сайт не
  * прочитан; 503 — фича выключена. «Сайт не прочитан» при этом остаётся 200 с
@@ -17,14 +21,23 @@ import { NextResponse } from 'next/server';
 import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 
-import { runAeoAudit } from '@/lib/aeo-audit/run';
+import { runAeoScan } from '@/lib/aeo-audit/run';
 import type { AuditResponse } from '@/lib/aeo-audit/types';
+import {
+  readVisibilityCache,
+  visibilityCacheKey,
+  writeVisibilityCache,
+} from '@/lib/ai-visibility/cache';
+import { hostOf } from '@/lib/ai-visibility/mention';
+import { measureVisibility, visibilityEnabled } from '@/lib/ai-visibility/probe';
 import { IntegrationUrlError } from '@/lib/integrations/url';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { normalizeAuditUrl } from '@/lib/site-facts/fetch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+/** Пять ответов LLM параллельно не всегда укладываются в дефолтные 10–15 с. */
+export const maxDuration = 60;
 
 const requestSchema = z.object({
   url: z.string().trim().min(3, 'Укажите адрес сайта').max(500, 'Адрес слишком длинный'),
@@ -66,10 +79,16 @@ function cacheGet(key: string): AuditResponse | null {
     cache.delete(key);
     return null;
   }
-  return {
+  const response: AuditResponse = {
     ...entry.response,
     meta: { ...entry.response.meta, cached: true },
   };
+  // Кэш аудита — тоже кэш: если проба пришла из него, UI не должен выдавать её
+  // за свежую. Флаг `cached` относится к LLM-вызову, а не к HTTP-скану.
+  if (response.visibility) {
+    response.visibility = { ...response.visibility, cached: true };
+  }
+  return response;
 }
 
 function cacheSet(key: string, response: AuditResponse): void {
@@ -141,13 +160,63 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   try {
-    const response = await runAeoAudit(normalized);
+    const scan = await runAeoScan(normalized);
+    let payload: AuditResponse = scan.response;
+    const { facts } = scan;
+
+    /**
+     * Пробу видимости запускаем только когда:
+     *   • сайт прочитан (`readable`) — иначе нет title/description/H1, из которых
+     *     берутся ниша и город; запросы будут мусором, а токены сгорят зря;
+     *   • это не калибровка — скрипт гоняет 10–20 сайтов подряд, и LLM в нём
+     *     сделал бы оценку невоспроизводимой и дорогой. Калибровка меряет рубрику;
+     *   • фича включена и есть ключ.
+     *
+     * Кэш пробы — по origin+контенту, а не только по origin: запросы строятся из
+     * title/description/H1, и после правок на сайте пробу нужно снять заново.
+     * Это отдельный, более долгий кэш (часы), чем 10-минутный кэш аудита.
+     */
+    if (scan.response.readable && !calibration && visibilityEnabled()) {
+      const visibilityKey = visibilityCacheKey(facts.origin, {
+        title: facts.title,
+        description: facts.description,
+        h1: facts.h1,
+      });
+
+      let visibility = readVisibilityCache(visibilityKey);
+      if (!visibility) {
+        try {
+          visibility = await measureVisibility({
+            siteHost: hostOf(facts.origin),
+            origin: facts.origin,
+            title: facts.title,
+            description: facts.description,
+            h1: facts.h1,
+            headings: facts.headings.map((heading) => heading.text),
+            lang: facts.lang,
+          });
+        } catch (error) {
+          // Проба — украшение отчёта, а не его основа: её падение не должно
+          // превращать успешный скан в 500. Логируем и отдаём ответ без неё.
+          console.warn(
+            '[ai-search/audit] visibility probe failed:',
+            error instanceof Error ? error.message : String(error),
+          );
+          visibility = null;
+        }
+        if (visibility) writeVisibilityCache(visibilityKey, visibility);
+      }
+
+      // Нет пробы — нет поля (или null): UI обязан показать пустое состояние.
+      // Писать 0% вместо «не измеряли» значит утверждать то, чего мы не знаем.
+      if (visibility) payload = { ...scan.response, visibility };
+    }
 
     // Кэшируем и «не прочитан»: иначе один мёртвый домен будет стоить 8 секунд
     // на каждый запрос. Оценки в таком ответе нет, так что это безопасно.
     // Калибровка всегда бьёт живую сеть и не портит кэш.
-    if (!calibration) cacheSet(cacheKey, response);
-    return json(response);
+    if (!calibration) cacheSet(cacheKey, payload);
+    return json(payload);
   } catch (error) {
     if (error instanceof IntegrationUrlError) {
       return json({ ok: false, error: error.message }, 400);
