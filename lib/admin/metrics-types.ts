@@ -1,5 +1,7 @@
 import type { AccountPlan } from '@/lib/accounts/types';
 
+import type { AnalyticsCharts } from './analytics-types';
+
 /**
  * Модель внутренних метрик админки.
  *
@@ -249,18 +251,31 @@ export interface AdminMetrics {
     leads: DailyMetricPoint[];
   };
   funnel: FunnelStep[];
+  /**
+   * Разрез по тарифам. После миграции 105 проданных тарифов `start/growth/
+   * enterprise` нет: единственный SKU — `os-base`, поэтому вся платная масса
+   * (и весь MRR) живёт в слоте `start`, а `growth`/`enterprise` нулевые.
+   * Поле сохранено, чтобы не ломать контракт панелей.
+   */
   plans: PlanMetric[];
   /**
-   * Фактически полученное по книге платежей за окно.
+   * Фактически полученное по книге заказов (`orders`) за окно.
    *
    * Отдельно от MRR, потому что это разные величины: MRR — сколько платят в
-   * месяц по тарифам, а здесь — сколько денег реально пришло, по валютам.
-   * Сложить USD и GEL в одно число нельзя, поэтому массив, а не скаляр.
+   * месяц по живым подпискам, а здесь — сколько денег реально пришло (включая
+   * разовые покупки агентов и связок). Сложить USD и GEL в одно число нельзя,
+   * поэтому массив, а не скаляр; сейчас валюта одна — USD.
    */
   revenue: {
     payments: number;
     byCurrency: { currency: string; amount: number }[];
   };
+  /**
+   * Три глубоких графика нижней части вкладки: деньги по агентам, спрос по
+   * нишам, маржа AI. Считаются из `orders`/`agent_runs`/`aeo_reports`, а не из
+   * удалённых `payments` (миграция 105).
+   */
+  analytics: AnalyticsCharts;
   widget: WidgetMetricSummary;
   /** Трафик сайта: свой счётчик (миграция 059), без внешних сервисов. */
   site: SiteMetricSummary;

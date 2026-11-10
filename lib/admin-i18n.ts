@@ -20,6 +20,8 @@
  * «2 accounts»), и подстановка вида `{n}` её не решает.
  */
 
+import type { NicheId } from '@/lib/analytics/niches';
+
 import { ADMIN_OPS_EN, ADMIN_OPS_RU, type AdminOpsMessages } from './admin-i18n-ops';
 // Developer Mode живёт отдельным словарём: экран связный, а файл уже большой.
 import { DEV_MODE_EN, DEV_MODE_RU, type DevModeMessages } from './admin-dev-mode-i18n';
@@ -825,6 +827,7 @@ export interface AdminMessages {
     deepRevenueModeRuns: string;
     deepRevenueEmpty: string;
     deepRevenueEmptyHint: string;
+    deepRevenueOnlySubscription: string;
     deepRevenueSubscription: string;
     deepRevenueNoSubscription: string;
     deepRevenueRestRevenue: (count: string, money: string) => string;
@@ -835,13 +838,15 @@ export interface AdminMessages {
     deepRevenueAria: (summary: string) => string;
     deepDemandTitle: string;
     deepDemandSubtitle: string;
+    deepNiche: Record<NicheId, string>;
     deepDemandScans: (count: string) => string;
+    deepDemandScansShort: string;
     deepDemandSites: (count: string) => string;
-    deepDemandUnknown: string;
     deepDemandRest: (count: string) => string;
     deepDemandSparse: (count: string) => string;
     deepDemandEmpty: string;
     deepDemandEmptyHint: string;
+    deepDemandUnavailable: string;
     deepDemandHeuristic: (version: number) => string;
     deepDemandAria: (summary: string) => string;
     deepMarginTitle: string;
@@ -2998,6 +3003,70 @@ const ru: AdminMessages = {
     siteTableNoteCode: 'site_analytics',
     siteTableNoteAfter:
       ' ещё не создана — счётчик просмотров не пишет. Выполните миграцию 059.',
+    deepEyebrow: 'Деньги и спрос',
+    deepHeading: 'Куда идут деньги и что сканирует рынок',
+    deepSubtitle: (days) => `Период ${days} дней · USD · Тбилиси`,
+    deepLegacyNote:
+      'Графики считаются по книге заказов; верхние KPI — по живым подпискам. Это разные величины.',
+    deepRevenueTitle: 'Деньги по агентам',
+    deepRevenueSubtitle: 'Оплачено за период',
+    deepRevenueModeRevenue: 'Выручка',
+    deepRevenueModeRuns: 'Запуски',
+    deepRevenueEmpty: 'Продаж пока нет',
+    deepRevenueEmptyHint: 'Показаны запуски: карточка станет денежной после первого оплаченного заказа.',
+    deepRevenueOnlySubscription:
+      'Продан только доступ Agent OS — агентов пока не покупали. Подписка учтена отдельно.',
+    deepRevenueSubscription: 'Подписка Agent OS',
+    deepRevenueNoSubscription: 'Подписка не продавалась',
+    deepRevenueRestRevenue: (count, money) => `Остальные (${count}) · ${money}`,
+    deepRevenueRestRuns: (count, runs) => `Остальные (${count}) · ${runs} запусков`,
+    deepRevenueRunsDetail: (runs, success) => `${runs} запусков · успешных ${success}`,
+    deepRevenueLeader: 'лидер',
+    deepRevenueUnavailable: 'Книга заказов недоступна — примените миграцию 106.',
+    deepRevenueAria: (summary) => `Деньги по агентам: ${summary}.`,
+    deepDemandTitle: 'Спрос по нишам',
+    deepDemandSubtitle: 'Сканирования AEO за период',
+    deepNiche: {
+      dental: 'Клиники',
+      medical: 'Медицина',
+      ecommerce: 'E-commerce',
+      hotel: 'Отели',
+      legal: 'Юр. услуги',
+      realestate: 'Недвижимость',
+      education: 'Образование',
+      agency: 'Агентства',
+      saas: 'SaaS',
+      other: 'Прочее',
+      unknown: 'Не определено',
+    },
+    deepDemandScans: (count) => `сканов: ${count}`,
+    deepDemandScansShort: 'сканов',
+    deepDemandSites: (count) => `сайтов: ${count}`,
+    deepDemandRest: (count) => `ещё ниш: ${count}`,
+    deepDemandSparse: (count) => `Мало данных: ${count} сканов`,
+    deepDemandEmpty: 'Сканов AEO пока нет',
+    deepDemandEmptyHint: 'Запустите AEO-агента — распределение появится после первых сканирований.',
+    deepDemandUnavailable: 'Сканы AEO недоступны — примените миграцию 101.',
+    deepDemandHeuristic: (version) =>
+      `Ниша определена по домену — эвристика v${version}. «Не определено» не выброшено.`,
+    deepDemandAria: (summary) => `Спрос по нишам: ${summary}.`,
+    deepMarginTitle: 'Маржа AI',
+    deepMarginSubtitle: 'Расход на токены против выручки',
+    deepMarginRevenue: 'Выручка',
+    deepMarginCost: 'Расход',
+    deepMarginValue: 'Маржа',
+    deepMarginPositive: (percent) => `Маржа +${percent}`,
+    deepMarginNegative: (percent) => `Убыток ${percent}`,
+    deepMarginCoverage: (priced, total) => `Покрытие телеметрии ${priced} из ${total}`,
+    deepMarginCoverageWarn: (missing) =>
+      `Расход — это минимум: у ${missing} прогонов нет цены. Виджет, аутрич и краулер не пишут стоимость вовсе.`,
+    deepMarginEmpty: 'Нет ни выручки, ни расхода за период',
+    deepMarginNoRevenue: (money) => `Расход без выручки: −${money}`,
+    deepMarginWhere: 'Где в минусе',
+    deepMarginNone: 'Убыточных товаров нет',
+    deepMarginUnattributed: (money) => `Не атрибутировано: ${money} расхода`,
+    deepMarginAria: (summary) => `Маржа AI: ${summary}.`,
+    deepMarginUnavailable: 'Нет данных о заказах и прогонах — график не построен.',
   },
   clients: {
     heading: 'Клиенты',
@@ -5306,6 +5375,70 @@ const en: AdminMessages = {
     siteTableNoteCode: 'site_analytics',
     siteTableNoteAfter:
       ' table does not exist yet — page views are not recorded. Run migration 059.',
+    deepEyebrow: 'Money and demand',
+    deepHeading: 'Where the money goes and what the market scans',
+    deepSubtitle: (days) => `${days}-day window · USD · Tbilisi`,
+    deepLegacyNote:
+      'The charts read the orders book; the top KPIs read live subscriptions. They are different quantities.',
+    deepRevenueTitle: 'Revenue by agent',
+    deepRevenueSubtitle: 'Paid in the period',
+    deepRevenueModeRevenue: 'Revenue',
+    deepRevenueModeRuns: 'Runs',
+    deepRevenueEmpty: 'No sales yet',
+    deepRevenueEmptyHint: 'Showing runs: the card turns into money after the first paid order.',
+    deepRevenueOnlySubscription:
+      'Only Agent OS access was sold — no agents yet. The subscription is counted separately.',
+    deepRevenueSubscription: 'Agent OS subscription',
+    deepRevenueNoSubscription: 'No subscription sold',
+    deepRevenueRestRevenue: (count, money) => `Others (${count}) · ${money}`,
+    deepRevenueRestRuns: (count, runs) => `Others (${count}) · ${runs} runs`,
+    deepRevenueRunsDetail: (runs, success) => `${runs} runs · ${success} successful`,
+    deepRevenueLeader: 'leader',
+    deepRevenueUnavailable: 'The orders book is unavailable — run migration 106.',
+    deepRevenueAria: (summary) => `Revenue by agent: ${summary}.`,
+    deepDemandTitle: 'Demand by niche',
+    deepDemandSubtitle: 'AEO scans in the period',
+    deepNiche: {
+      dental: 'Dental clinics',
+      medical: 'Medical',
+      ecommerce: 'E-commerce',
+      hotel: 'Hotels',
+      legal: 'Legal',
+      realestate: 'Real estate',
+      education: 'Education',
+      agency: 'Agencies',
+      saas: 'SaaS',
+      other: 'Other',
+      unknown: 'Undefined',
+    },
+    deepDemandScans: (count) => `scans: ${count}`,
+    deepDemandScansShort: 'scans',
+    deepDemandSites: (count) => `sites: ${count}`,
+    deepDemandRest: (count) => `more niches: ${count}`,
+    deepDemandSparse: (count) => `Not enough data: ${count} scans`,
+    deepDemandEmpty: 'No AEO scans yet',
+    deepDemandEmptyHint: 'Run the AEO agent — the split appears after the first scans.',
+    deepDemandUnavailable: 'AEO scans are unavailable — run migration 101.',
+    deepDemandHeuristic: (version) =>
+      `Niche is inferred from the domain — heuristic v${version}. “Undefined” is kept, not dropped.`,
+    deepDemandAria: (summary) => `Demand by niche: ${summary}.`,
+    deepMarginTitle: 'AI margin',
+    deepMarginSubtitle: 'Token spend against revenue',
+    deepMarginRevenue: 'Revenue',
+    deepMarginCost: 'Spend',
+    deepMarginValue: 'Margin',
+    deepMarginPositive: (percent) => `Margin +${percent}`,
+    deepMarginNegative: (percent) => `Loss ${percent}`,
+    deepMarginCoverage: (priced, total) => `Telemetry coverage ${priced} of ${total}`,
+    deepMarginCoverageWarn: (missing) =>
+      `Spend is a minimum: ${missing} runs are unpriced. The widget, outreach and crawler never write cost at all.`,
+    deepMarginEmpty: 'No revenue and no spend in the period',
+    deepMarginNoRevenue: (money) => `Spend without revenue: −${money}`,
+    deepMarginWhere: 'Where we lose money',
+    deepMarginNone: 'No unprofitable products',
+    deepMarginUnattributed: (money) => `Unattributed: ${money} of spend`,
+    deepMarginAria: (summary) => `AI margin: ${summary}.`,
+    deepMarginUnavailable: 'No orders or runs — the chart cannot be built.',
   },
   clients: {
     heading: 'Clients',

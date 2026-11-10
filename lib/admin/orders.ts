@@ -33,8 +33,11 @@ const MAX_ORDERS = 1000;
 /**
  * «Деньги получены»: `paid` — оплачен, `granted`/`fulfilled` — доступ уже
  * выдан/заказ закрыт. `refunded` в выручку не входит: деньги вернулись.
+ *
+ * Экспортируется, потому что тем же предикатом пользуются графики аналитики
+ * (`lib/admin/analytics.ts`): две копии списка статусов разошлись бы молча.
  */
-const PAID_STATUSES: readonly MarketplaceOrderStatus[] = ['paid', 'granted', 'fulfilled'];
+export const PAID_STATUSES: readonly MarketplaceOrderStatus[] = ['paid', 'granted', 'fulfilled'];
 
 /** Ещё не деньги: заявка или выставленный счёт. */
 const OPEN_STATUSES: readonly MarketplaceOrderStatus[] = ['requested', 'pending_payment'];

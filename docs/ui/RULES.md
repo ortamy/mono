@@ -259,6 +259,11 @@ git grep -n "className={'[^']*' *+" -- app components
   на `Loader2` из `lucide-react` при следующей правке;
 - SVG внутри мокапов портфолио и демо (`components/design/**`,
   `components/agents/**`, `app/demo/**`) — это контент макета, а не UI-иконка.
+- графики админки (`components/admin/charts/**`,
+  `components/admin/agents/aeo/**`): `<svg>` рисует линии, дуги и сетку, потому
+  что chart-библиотек в проекте нет. Это данные, а не иконка; цвет — только из
+  токенов (`var(--agentos-*)`, `var(--chart-*)`), текст — снаружи SVG, чтобы
+  кегль не сжимался вместе с `viewBox`.
 
 ```tsx
 import { ArrowRight, Menu } from 'lucide-react';

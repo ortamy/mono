@@ -3,14 +3,24 @@ import { isDemoCabinetAccount } from '@/lib/accounts/demo';
 import type { AccountPlan } from '@/lib/accounts/types';
 import { isDemoLead } from '@/lib/leads/demo';
 import { listLeads } from '@/lib/leads/server';
-import { planPhaseOf } from '@/lib/accounts/lifecycle';
-import { listPayments } from './payments';
 import { listParserFindings } from '@/lib/parser-findings';
 import { PILOT_CLIENTS } from '@/lib/pilot-clients';
 import { storageMode } from '@/lib/store/supabase';
 import { widgetStats } from '@/lib/widget-metrics';
 import { listWaitingSessions } from '@/lib/widget-sessions';
 import { listWidgetEventsSince } from '@/lib/widget-events';
+import { MAX_VIEW_ROWS, listSiteViewsSince } from '@/lib/site-analytics';
+import {
+  buildAnalyticsCharts,
+  buildSubscriptionMetrics,
+  emptyAnalyticsCharts,
+  loadAnalyticsOrders,
+  loadAnalyticsProducts,
+  loadAnalyticsRuns,
+  loadAnalyticsScans,
+  loadAnalyticsSubscriptions,
+  loadOsBasePriceUsd,
+} from './analytics';
 import { listAdminActions, type AdminActionRecord } from './audit';
 import { computeHealthScore } from './health';
 import { PAID_CLIENTS_TARGET } from './health-config';
@@ -27,8 +37,9 @@ import type {
   SiteSource,
   SiteViewRow,
 } from './metrics-types';
-import { ADMIN_PAID_PLANS, ADMIN_PLAN_ORDER } from './types';
-import { MAX_VIEW_ROWS, listSiteViewsSince } from '@/lib/site-analytics';
+import { PAID_STATUSES } from './orders';
+import { DAY_MS, dateKeyOf, inRange, lastDateKeys, paidMomentOf } from './time';
+import { ADMIN_PLAN_ORDER } from './types';
 
 /**
  * Агрегация внутренних метрик админки.
@@ -42,46 +53,16 @@ import { MAX_VIEW_ROWS, listSiteViewsSince } from '@/lib/site-analytics';
  * «файл», а не притворяется базой.
  */
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const RANGE_DAYS = 30;
 const CURRENCY = 'USD';
-const TIME_ZONE = 'Asia/Tbilisi';
 
-const PLAN_PRICES: Record<AccountPlan, number> = {
-  free: 0,
-  start: ADMIN_PAID_PLANS.find((plan) => plan.id === 'start')?.amount ?? 49,
-  growth: ADMIN_PAID_PLANS.find((plan) => plan.id === 'growth')?.amount ?? 99,
-  enterprise: ADMIN_PAID_PLANS.find((plan) => plan.id === 'enterprise')?.amount ?? 199,
-};
-
-function tbilisiDateKey(date: Date): string {
-  if (Number.isNaN(date.getTime())) return '';
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(date);
-  const pick = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
-  return `${pick('year')}-${pick('month')}-${pick('day')}`;
-}
-
-function dateKeyOf(value: string): string {
-  return tbilisiDateKey(new Date(value));
-}
-
-function lastDateKeys(now: Date, count: number): string[] {
-  const keys: string[] = [];
-  for (let index = count - 1; index >= 0; index -= 1) {
-    keys.push(tbilisiDateKey(new Date(now.getTime() - index * DAY_MS)));
-  }
-  return keys;
-}
-
-function inRange(value: string, fromMs: number, toMs: number): boolean {
-  const ms = Date.parse(value);
-  return Number.isFinite(ms) && ms >= fromMs && ms < toMs;
-}
+/**
+ * Слоты легаси-тарифов: `os-base` — единственный продаваемый SKU (107), поэтому
+ * все платные подписки живут в слоте `start`. Остальные слоты остаются нулевыми,
+ * чтобы контракт `PlanMetric[]` не менялся, а UI не показывал несуществующие
+ * тарифы как «есть, но 0».
+ */
+const OS_BASE_PLAN_SLOT: AccountPlan = 'start';
 
 function deltaPct(current: number, previous: number): number | null {
   if (!Number.isFinite(current) || !Number.isFinite(previous) || previous <= 0) return null;
@@ -96,10 +77,6 @@ function percent(part: number, total: number): number {
 /** Конверсия не может быть больше 100%: в файловом fallback счётчики накопительные. */
 function conversionPercent(part: number, total: number): number {
   return Math.min(100, percent(part, total));
-}
-
-function isAccountPlan(value: unknown): value is AccountPlan {
-  return value === 'free' || value === 'start' || value === 'growth' || value === 'enterprise';
 }
 
 function numberField(details: Record<string, unknown> | null, key: string): number {
@@ -140,63 +117,19 @@ function firstSeenDialogs(
   return Array.from(seen.values()).map((createdAt) => ({ createdAt }));
 }
 
-function planPrice(plan: AccountPlan): number {
-  return PLAN_PRICES[plan] ?? 0;
-}
-
-function currentMonthStartMs(now: Date): number {
-  const key = tbilisiDateKey(now);
-  const [year, month] = key.split('-');
-  return new Date(`${year}-${month}-01T00:00:00+04:00`).getTime();
-}
-
-/** План клиента на дату `atMs` по журналу plan_activated; иначе — текущий. */
-function planAt(
-  account: { id: string; plan: AccountPlan },
-  planActions: readonly AdminActionRecord[],
-  atMs: number,
-): AccountPlan {
-  let plan = account.plan;
-
-  for (const action of planActions) {
-    if (action.entityId !== account.id) continue;
-    const actionMs = Date.parse(action.createdAt);
-    if (!Number.isFinite(actionMs) || actionMs > atMs) continue;
-    const next = action.details?.to;
-    if (isAccountPlan(next)) plan = next;
-  }
-
-  return plan;
-}
-
-function snapshotAt(
-  accounts: readonly { id: string; plan: AccountPlan; createdAt: string }[],
-  planActions: readonly AdminActionRecord[],
-  atMs: number,
-): { mrr: number; paid: number } {
-  let mrr = 0;
-  let paid = 0;
-
-  for (const account of accounts) {
-    const createdMs = Date.parse(account.createdAt);
-    if (!Number.isFinite(createdMs) || createdMs > atMs) continue;
-
-    const plan = planAt(account, planActions, atMs);
-    if (plan === 'free') continue;
-    paid += 1;
-    mrr += planPrice(plan);
-  }
-
-  return { mrr, paid };
-}
-
+/**
+ * Воронка до оплаты. Шаг «Оплата» считается по заказам (`orders`), а не по
+ * `accounts.plan`: после миграции 105 этой колонки нет, и любой расчёт по ней
+ * давал бы ноль на живых данных.
+ */
 function buildFunnel(
-  accounts: readonly { plan: AccountPlan; knowledgeLoaded: boolean; dialogsUsed: number }[],
+  accounts: readonly { knowledgeLoaded: boolean; dialogsUsed: number }[],
+  paidClients: number,
 ): FunnelStep[] {
   const registered = accounts.length;
   const knowledge = accounts.filter((account) => account.knowledgeLoaded).length;
   const firstDialog = accounts.filter((account) => account.dialogsUsed > 0).length;
-  const paid = accounts.filter((account) => account.plan !== 'free').length;
+  const paid = Math.min(paidClients, registered);
 
   const raw = [
     { id: 'registered' as const, label: 'Регистрация', count: registered },
@@ -218,10 +151,24 @@ function buildFunnel(
   });
 }
 
-function buildPlans(accounts: readonly { plan: AccountPlan }[]): PlanMetric[] {
+/**
+ * Разрез по тарифам. Единственный продаваемый SKU — `os-base` ($29), поэтому вся
+ * платная масса живёт в слоте `start`: раскладывать её по несуществующим
+ * тарифам $49/$99/$199 было бы выдумкой. Слот `free` — все остальные аккаунты.
+ */
+function buildPlans(
+  accountCount: number,
+  paidClients: number,
+  mrrUsd: number,
+): PlanMetric[] {
   return ADMIN_PLAN_ORDER.map((plan) => {
-    const count = accounts.filter((account) => account.plan === plan).length;
-    return { plan, count, mrr: count * planPrice(plan) };
+    if (plan === 'free') {
+      return { plan, count: Math.max(0, accountCount - paidClients), mrr: 0 };
+    }
+    if (plan === OS_BASE_PLAN_SLOT) {
+      return { plan, count: paidClients, mrr: Math.round(mrrUsd * 100) / 100 };
+    }
+    return { plan, count: 0, mrr: 0 };
   });
 }
 
@@ -451,28 +398,53 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
   const nowMs = now.getTime();
   const fromMs = nowMs - RANGE_DAYS * DAY_MS;
   const previousFromMs = fromMs - RANGE_DAYS * DAY_MS;
-  const monthStartMs = currentMonthStartMs(now);
   const dateKeys = lastDateKeys(now, RANGE_DAYS);
+  const windowIso = new Date(previousFromMs).toISOString();
 
-  const [mode, accounts, logs, leads, findings, actions, widgetEvents, payments, siteViews] = await Promise.all([
+  /**
+   * Девять независимых чтений. `safeLoad` превращает отказ одного источника в
+   * warning и пустой срез, а не в 500: админка должна открываться даже когда
+   * книга заказов или скан-таблица недоступны.
+   *
+   * Заказы читаются без фильтра по окну намеренно: `paid_at` может быть NULL, а
+   * заказ — создан давно и оплачен в окне. Окно режется в TypeScript, а не в
+   * PostgREST (`paidMomentOf`).
+   */
+  const [
+    mode,
+    accounts,
+    logs,
+    leads,
+    findings,
+    actions,
+    widgetEvents,
+    siteViews,
+    analyticsOrders,
+    analyticsRuns,
+    analyticsScans,
+    analyticsProducts,
+    analyticsSubscriptions,
+    osBasePriceUsd,
+  ] = await Promise.all([
     safeLoad('режим хранилища', storageMode(), 'file' as const, warnings),
     safeLoad('клиенты', listAccountsForAdmin(), [], warnings),
-    safeLoad('журнал диалогов', listAccountLogsForAnalytics(new Date(previousFromMs).toISOString()), [], warnings),
+    safeLoad('журнал диалогов', listAccountLogsForAnalytics(windowIso), [], warnings),
     safeLoad('заявки', listLeads(10_000), [], warnings),
     safeLoad('находки парсера', listParserFindings(), [], warnings),
     safeLoad('журнал действий', listAdminActions(5000), [], warnings),
-    safeLoad('события виджета', listWidgetEventsSince(new Date(previousFromMs).toISOString()), null, warnings),
-    // Ошибка чтения книги не роняет дашборд: блок выручки просто будет пустым,
-    // а в warnings попадёт причина.
-    safeLoad(
-      'книга платежей',
-      listPayments({ limit: 1000 }).then((result) => result.payments),
-      [],
-      warnings,
-    ),
+    safeLoad('события виджета', listWidgetEventsSince(windowIso), null, warnings),
     // Просмотры своего счётчика: окно в 60 дней, потому что из него же считается
     // дельта к предыдущим 30. `null` — таблицы нет (миграция 059 не выполнена).
-    safeLoad('просмотры сайта', listSiteViewsSince(new Date(previousFromMs).toISOString()), null, warnings),
+    safeLoad('просмотры сайта', listSiteViewsSince(windowIso), null, warnings),
+    // Книга заказов — единственный источник денег после миграции 105.
+    safeLoad('книга заказов', loadAnalyticsOrders(), null, warnings),
+    safeLoad('прогоны агентов', loadAnalyticsRuns(new Date(fromMs).toISOString()), null, warnings),
+    safeLoad('сканы AEO', loadAnalyticsScans(new Date(fromMs).toISOString()), null, warnings),
+    safeLoad('каталог товаров', loadAnalyticsProducts(), null, warnings),
+    // Подписки: MRR и «платные клиенты» считаются здесь, а не из удалённых
+    // колонок `accounts.plan*` (105:66-71).
+    safeLoad('подписки Agent OS', loadAnalyticsSubscriptions(), null, warnings),
+    safeLoad('цена Agent OS', loadOsBasePriceUsd(), null, warnings),
   ]);
 
   /**
@@ -494,9 +466,6 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
   const measuredLogs = logs.filter((row) => !demoAccountIds.has(row.clientId));
   const measuredLeads = leads.filter((lead) => !isDemoLead(lead));
   const excludedDemoLeads = leads.length - measuredLeads.length;
-  const measuredPayments = payments.filter(
-    (payment) => !payment.accountId || !demoAccountIds.has(payment.accountId),
-  );
 
   let waitingNow = 0;
   try {
@@ -507,19 +476,53 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
     );
   }
 
-  const planActions = actions.filter((action) => action.action === 'plan_activated');
+  /**
+   * Деньги: MRR, платные клиенты и просрочка — из `subscriptions`, а не из
+   * `accounts`. Это исправление P1 из BIGBANG_INTEGRITY_AUDIT: после 105 колонок
+   * `plan*` нет, и старый расчёт давал честные нули на любых данных.
+   */
+  const subscriptions = buildSubscriptionMetrics({
+    now,
+    orders: analyticsOrders,
+    subscriptions: analyticsSubscriptions,
+    osBasePriceUsd,
+    demoAccountIds,
+  });
 
-  // MRR считаем только по действующим подпискам. Раньше сюда попадали все
-  // платные аккаунты без разбора срока: клиент, оплативший один месяц, приносил
-  // «выручку» в дашборде навсегда, и метрика могла только расти. Просроченные
-  // видны отдельно в блоке внимания и в статусах клиентов.
-  const billableAccounts = measuredAccounts.filter(
-    (account) => planPhaseOf({ plan: account.plan, expiresAt: account.paidUntil }) !== 'expired',
-  );
-  const currentMrr = billableAccounts.reduce((total, account) => total + planPrice(account.plan), 0);
-  const previous = snapshotAt(measuredAccounts, planActions, monthStartMs);
-  const paidClients = measuredAccounts.filter((account) => account.plan !== 'free').length;
-  const freeClients = measuredAccounts.length - paidClients;
+  /**
+   * Три графика. Сборка не может упасть на пустых данных: она умеет `empty` и
+   * `unavailable`. try/catch — последняя страховка, чтобы баг в одном графике не
+   * снял с экрана всю аналитику.
+   */
+  let analytics: AdminMetrics['analytics'];
+  try {
+    analytics = buildAnalyticsCharts({
+      now,
+      windowDays: RANGE_DAYS,
+      orders: analyticsOrders,
+      runs: analyticsRuns,
+      scans: analyticsScans,
+      products: analyticsProducts,
+      demoAccountIds,
+    });
+  } catch (error) {
+    warnings.push(
+      `графики: ${error instanceof Error ? error.message : 'ошибка сборки'}`,
+    );
+    analytics = emptyAnalyticsCharts(now, RANGE_DAYS);
+  }
+
+  if (analyticsOrders === null) {
+    warnings.push('Книга заказов недоступна: деньги в верхних KPI и графиках не считаются.');
+  }
+  if (analyticsSubscriptions === null) {
+    warnings.push('Подписки Agent OS недоступны: MRR и платные клиенты не посчитаны.');
+  }
+
+  const currentMrr = subscriptions.mrrUsd;
+  const previous = { mrr: subscriptions.previousMrrUsd, paid: subscriptions.paidClients };
+  const paidClients = subscriptions.paidClients;
+  const freeClients = Math.max(0, measuredAccounts.length - paidClients);
 
   const registrationsInRange = measuredAccounts.filter((account) =>
     inRange(account.createdAt, fromMs, nowMs),
@@ -544,28 +547,30 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
       .map((row) => row.clientId),
   ).size;
 
-  // Выручка по книге: только платежи с датой оплаты внутри окна. Валюта
-  // сохраняется как есть — USD и GEL не складываются.
-  const revenueRows = measuredPayments.filter((payment) => inRange(payment.paidAt, fromMs, nowMs));
+  /**
+   * Выручка по книге заказов: только оплаченные (`PAID_STATUSES`) и только те,
+   * чей момент оплаты попал в окно. Валюта сохраняется как есть — USD и GEL не
+   * складываются, даже если GEL когда-нибудь вернётся (сейчас CHECK = USD).
+   */
+  const revenueRows = (analyticsOrders ?? []).filter(
+    (order) =>
+      (PAID_STATUSES as readonly string[]).includes(order.status) &&
+      (!order.accountId || !demoAccountIds.has(order.accountId)) &&
+      inRange(paidMomentOf(order), fromMs, nowMs),
+  );
   const revenueByCurrency = new Map<string, number>();
-  for (const payment of revenueRows) {
-    const currency = payment.currency || 'USD';
-    revenueByCurrency.set(currency, (revenueByCurrency.get(currency) ?? 0) + payment.amount);
+  for (const order of revenueRows) {
+    const currency = order.currency || 'USD';
+    revenueByCurrency.set(currency, (revenueByCurrency.get(currency) ?? 0) + order.amountUsd);
   }
-  // Сверка: MRR — что должны платить в месяц по тарифам, выручка — что реально
-  // пришло. Аддоны интеллекта (`mindful` / `super-smart`) и покупки агентов
-  // (`agent`) — разовые: они попадают в книгу выручки, но не в MRR, поэтому для
-  // сверки берём только подписки, иначе каждая покупка выглядела бы как
-  // «забытая активация».
+  // Сверка: MRR — что должны платить в месяц, а `usdSubscriptionRevenueInRange` —
+  // что реально пришло по подпискам. Покупки агентов и связок сюда не входят:
+  // это разовые деньги, и сверять с ними MRR значило бы искать несуществующий
+  // разрыв.
   const usdSubscriptionRevenueInRange = revenueRows
-    .filter(
-      (payment) =>
-        payment.plan !== 'mindful' &&
-        payment.plan !== 'super-smart' &&
-        payment.plan !== 'agent',
-    )
-    .filter((payment) => (payment.currency || 'USD') === 'USD')
-    .reduce((total, payment) => total + payment.amount, 0);
+    .filter((order) => order.kind === 'subscription')
+    .filter((order) => (order.currency || 'USD') === 'USD')
+    .reduce((total, order) => total + order.amountUsd, 0);
   if (currentMrr > 0 && usdSubscriptionRevenueInRange > 0) {
     const divergencePct = Math.abs(currentMrr - usdSubscriptionRevenueInRange) / currentMrr;
     if (divergencePct > 0.1) {
@@ -663,21 +668,14 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
 
   /**
    * «Пульс продукта»: считаем из уже собранных срезов, без дополнительных
-   * запросов. `billablePaidClients` берём из `plans` (он построен по действующим
-   * аккаунтам), а не из `paidClients`: последний исторически включает
-   * просроченных и нужен старому KPI без изменения семантики.
+   * запросов. `billablePaidClients` — живые платные периоды из `subscriptions`;
+   * `expired`/`expiring` оттуда же. Раньше это считалось по `accounts.plan`,
+   * которых больше нет (105), и продукт всегда выглядел «здоровым по нулям».
    */
-  const plans = buildPlans(billableAccounts);
-  const billablePaidClients = plans.reduce(
-    (total, plan) => (plan.plan === 'free' ? total : total + plan.count),
-    0,
-  );
-  const expiredAccounts = measuredAccounts.filter(
-    (account) => planPhaseOf({ plan: account.plan, expiresAt: account.paidUntil }) === 'expired',
-  ).length;
-  const expiringAccounts = measuredAccounts.filter(
-    (account) => planPhaseOf({ plan: account.plan, expiresAt: account.paidUntil }) === 'expiring',
-  ).length;
+  const plans = buildPlans(measuredAccounts.length, paidClients, currentMrr);
+  const billablePaidClients = subscriptions.paidClients;
+  const expiredAccounts = subscriptions.expiredClients;
+  const expiringAccounts = subscriptions.expiringClients;
   const totalAccounts = measuredAccounts.length;
   const health = computeHealthScore({
     mrr: currentMrr,
@@ -742,7 +740,7 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
       dialogs: bucketSeries(dialogsInRange, dateKeys),
       leads: bucketSeries(leadsInRange, dateKeys),
     },
-    funnel: buildFunnel(measuredAccounts),
+    funnel: buildFunnel(measuredAccounts, subscriptions.everPaidClients),
     plans,
     /** Сколько демо/тестовых заявок не попало в цифры (для честной подписи в UI). */
     excludedDemoLeads,
@@ -752,6 +750,7 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
         .map(([currency, amount]) => ({ currency, amount: Math.round(amount * 100) / 100 }))
         .sort((left, right) => right.amount - left.amount),
     },
+    analytics,
     widget,
     site,
     parser,

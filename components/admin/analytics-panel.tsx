@@ -19,6 +19,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { ThinkingOrb } from './ThinkingOrb';
+import { DeepAnalyticsSection } from './charts/deep-analytics-section';
 
 import type { AdminMetrics, SiteDevice, SiteMetricSummary } from '@/lib/admin/metrics-types';
 import { localeTag, type Language } from '@/lib/i18n';
@@ -157,6 +158,13 @@ function AnalyticsSkeleton() {
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <div className="h-[260px] animate-pulse rounded-agentos border border-agentos-line bg-agentos-card" />
         <div className="h-[260px] animate-pulse rounded-agentos border border-agentos-line bg-agentos-card" />
+      </div>
+      {/* Скелетон секции «Деньги и спрос»: высота та же, что у карточек, чтобы
+          при загрузке страница не прыгала. */}
+      <div className="mt-8 grid gap-4 lg:grid-cols-12">
+        <div className="h-[300px] animate-pulse rounded-agentos border border-agentos-line bg-agentos-card lg:col-span-7" />
+        <div className="h-[300px] animate-pulse rounded-agentos border border-agentos-line bg-agentos-card lg:col-span-5" />
+        <div className="h-[280px] animate-pulse rounded-agentos border border-agentos-line bg-agentos-card lg:col-span-12" />
       </div>
     </div>
   );
@@ -565,6 +573,10 @@ function AnalyticsContent({ metrics }: { metrics: AdminMetrics }) {
           )}
         </Card>
       </div>
+
+      {/* Деньги и спрос: три графика внизу страницы. Отдельная секция, потому что
+          это другой вопрос, чем «сколько мы зарабатываем вообще» в KPI выше. */}
+      {metrics.analytics ? <DeepAnalyticsSection analytics={metrics.analytics} /> : null}
 
       {metrics.warnings.length > 0 && (
         <Card className="mt-4 px-5 py-4 sm:px-6">
