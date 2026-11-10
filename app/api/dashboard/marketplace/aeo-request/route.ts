@@ -83,6 +83,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Требуется вход в кабинет' }, { status: 401 });
   }
 
+  // Блокировка аккаунта закрывает и заявки: иначе заблокированный клиент
+  // продолжал бы создавать работу студии.
+  if (account.blocked) {
+    return NextResponse.json(
+      { ok: false, error: 'Аккаунт заблокирован администратором', code: 'blocked' },
+      { status: 403 },
+    );
+  }
+
   const limit = await checkRateLimit(`aeo-request:${account.id}`, RATE_LIMIT);
   if (limit.limited) {
     return NextResponse.json(

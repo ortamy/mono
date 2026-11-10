@@ -97,7 +97,7 @@ export default function AeoRequestDialog({
     setError('');
 
     try {
-      const response = await fetch('/api/dashboard/marketplace/aeo-request', {
+      const response = await fetch('/api/dashboard/marketplace/aeo-request/', {
         method: 'POST',
         headers: { 'content-type': 'application/json', accept: 'application/json' },
         body: JSON.stringify({

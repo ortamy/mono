@@ -70,7 +70,7 @@ export default function AgentHistoryPage() {
     async function load() {
       setStatus('loading');
       try {
-        const response = await fetch('/api/dashboard/agent-runs?limit=20', {
+        const response = await fetch('/api/dashboard/agent-runs/?limit=20', {
           signal: controller.signal,
           headers: { accept: 'application/json' },
         });
