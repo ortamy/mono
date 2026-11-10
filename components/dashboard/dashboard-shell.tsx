@@ -8,6 +8,7 @@ import {
   BookOpen,
   Cable,
   FolderKanban,
+  History,
   LayoutDashboard,
   LifeBuoy,
   MessageSquare,
@@ -835,6 +836,15 @@ function DesktopSidebar({
       </nav>
 
       <div className="shrink-0 border-t border-agentos-line p-3">
+        {/* История прогонов — отдельный маршрут, а не вкладка сегмента: она
+            нужна любому клиенту Marketplace, независимо от тарифа кабинета. */}
+        <Link
+          href="/dashboard/history"
+          className="flex items-center gap-2.5 rounded-control px-3 py-2 text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+        >
+          <History size={15} strokeWidth={1.7} aria-hidden="true" />
+          {t.nav.history}
+        </Link>
         <a
           href={SUPPORT_URL}
           target="_blank"
@@ -896,6 +906,14 @@ function MobileNav({
             полосе — рядом с монограммой аккаунта. Тема и имитация тарифа — в
             шапке ниже: там же, где они на десктопе, без второго экземпляра. */}
         <div className="flex items-center gap-2">
+          <Link
+            href="/dashboard/history"
+            aria-label={t.nav.history}
+            title={t.nav.history}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-control text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+          >
+            <History size={16} strokeWidth={1.7} aria-hidden="true" />
+          </Link>
           <LanguageToggle label={t.nav.languageLabel} />
           <span
             className="flex h-8 w-8 items-center justify-center rounded-control bg-agentos-ink text-[11px] font-semibold text-white"

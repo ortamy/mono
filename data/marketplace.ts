@@ -83,7 +83,7 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
           runsPerMonth: 5,
           safetyRunsPerDay: 20,
           maxPagesPerRun: 1,
-          artifacts: [],
+          artifacts: ["jsonld"],
           modes: ["contract"],
           maxOutputTokens: 1600,
         },
@@ -150,7 +150,11 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
     agentId: null,
     agentSlug: 'client-aeo-auditor',
     kind: 'agent',
-    deliveryMode: 'self-serve',
+    /*
+     * Assisted: клиент покупает аудит, оставляет бриф (сайт + конкуренты), а
+     * прогон и PDF делает студия в админке. Кнопки self-serve у товара нет.
+     */
+    deliveryMode: 'assisted',
     category: 'marketing',
     status: 'live',
     featured: true,
@@ -269,7 +273,8 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
     kind: 'agent',
     deliveryMode: 'self-serve',
     category: 'marketing',
-    status: 'live',
+    // Скрыт перед запуском: рантайм — внутренний агент студии, не продукт.
+    status: 'draft',
     featured: false,
     sortOrder: 30,
     icon: 'chart-column',
@@ -386,7 +391,8 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
     kind: 'agent',
     deliveryMode: 'self-serve',
     category: 'ops',
-    status: 'live',
+    // Скрыт перед запуском: задача в БД — аудит архитектуры студии.
+    status: 'draft',
     featured: false,
     sortOrder: 40,
     icon: 'shield',
@@ -503,7 +509,8 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
     kind: 'agent',
     deliveryMode: 'self-serve',
     category: 'support',
-    status: 'live',
+    // Скрыт перед запуском: lifecycle-ветка, а не аудит поддержки.
+    status: 'draft',
     featured: true,
     sortOrder: 50,
     icon: 'life-buoy',
@@ -620,7 +627,8 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
     kind: 'agent',
     deliveryMode: 'self-serve',
     category: 'hr',
-    status: 'live',
+    // Скрыт перед запуском: у роли нет инструментов поиска компаний.
+    status: 'draft',
     featured: false,
     sortOrder: 60,
     icon: 'users',
@@ -737,7 +745,8 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
     kind: 'agent',
     deliveryMode: 'self-serve',
     category: 'marketing',
-    status: 'live',
+    // Скрыт перед запуском: роль пишет пост для mono., а не контент клиента.
+    status: 'draft',
     featured: false,
     sortOrder: 70,
     icon: 'megaphone',
@@ -854,7 +863,8 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
     kind: 'agent',
     deliveryMode: 'self-serve',
     category: 'analytics',
-    status: 'live',
+    // Скрыт перед запуском: у роли нет ни промпта, ни задачи.
+    status: 'draft',
     featured: false,
     sortOrder: 80,
     icon: 'globe',
@@ -971,7 +981,8 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
     kind: 'agent',
     deliveryMode: 'self-serve',
     category: 'sales',
-    status: 'live',
+    // Скрыт перед запуском: читает глобальные лиды студии, не клиента.
+    status: 'draft',
     featured: false,
     sortOrder: 90,
     icon: 'trending-up',
@@ -1101,7 +1112,8 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
     kind: 'agent',
     deliveryMode: 'self-serve',
     category: 'ops',
-    status: 'live',
+    // Скрыт до появления формы брифа в кабинете.
+    status: 'draft',
     featured: false,
     sortOrder: 100,
     icon: 'chart-column',

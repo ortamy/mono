@@ -32,6 +32,8 @@ export interface AxRunCopy {
   failed: string;
   gateUpgrade: string;
   success: string;
+  /** Заголовок блока с текстом отчёта после успешного прогона. */
+  reportLabel: string;
   artifactsReady: (count: number) => string;
   artifactsDropped: (count: number) => string;
   artifactsNone: string;
@@ -84,9 +86,10 @@ const RU: AxRunCopy = {
   failed: 'Запуск не удался',
   gateUpgrade: 'Повысить тариф',
   success: 'Готово',
+  reportLabel: 'Отчёт',
   artifactsReady: (count) => `Файлов в пакете: ${count}`,
   artifactsDropped: (count) => `Недоступно на тарифе: ${count}`,
-  artifactsNone: 'Тариф не включает файлы — отчёт с контрактом остался доступен.',
+  artifactsNone: 'Тариф не включает файлы.',
   openPackage: 'Открыть пакет',
   packageTitle: 'Пакет агента',
   packageLead: 'Черновики файлов для сайта: JSON-LD, llms.txt и манифест возможностей.',
@@ -149,9 +152,10 @@ const EN: AxRunCopy = {
   failed: 'The run failed',
   gateUpgrade: 'Upgrade plan',
   success: 'Done',
+  reportLabel: 'Report',
   artifactsReady: (count) => `Files in the package: ${count}`,
   artifactsDropped: (count) => `Not included in the plan: ${count}`,
-  artifactsNone: 'Your plan does not include files — the contract report is still available.',
+  artifactsNone: 'Your plan does not include files.',
   openPackage: 'Open package',
   packageTitle: 'Agent package',
   packageLead: 'File drafts for your site: JSON-LD, llms.txt and the capability manifest.',

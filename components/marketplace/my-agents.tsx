@@ -2,16 +2,19 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Check, Files, Play } from 'lucide-react';
+import { ArrowLeft, Check, Files, History, Play, Send } from 'lucide-react';
 
+import AeoRequestDialog from '@/components/marketplace/aeo-request-dialog';
 import AxPackageDialog from '@/components/marketplace/ax-package-dialog';
 import AxRunDialog from '@/components/marketplace/ax-run-dialog';
 import { axCopy } from '@/components/marketplace/ax-copy';
+import { useDashboardSession } from '@/components/dashboard/dashboard-session';
 import ProductIcon from '@/components/marketplace/product-icon';
 import { marketplaceCopy, type MarketplaceCopy, type MarketplaceLang } from '@/components/marketplace/copy';
 import { useLanguage } from '@/components/i18n/language-provider';
 import type { EntitlementDto, EntitlementsResponse } from '@/lib/marketplace/api-types';
 import { daysLeft, formatDate, usageRatio } from '@/lib/marketplace/catalog-ui';
+import { TELEGRAM } from '@/lib/header-nav';
 import { cn } from '@/lib/utils';
 
 /**
@@ -32,6 +35,8 @@ export default function MyAgentsPage() {
   const { lang } = useLanguage();
   const locale: MarketplaceLang = lang === 'en' ? 'en' : 'ru';
   const copy = marketplaceCopy(locale);
+  // Домен аккаунта — самый вероятный сайт аудита; подставляем в бриф AEO.
+  const session = useDashboardSession();
 
   const [agents, setAgents] = useState<EntitlementDto[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -40,6 +45,8 @@ export default function MyAgentsPage() {
   const [runAgent, setRunAgent] = useState<EntitlementDto | null>(null);
   /** Открытый пакет: null — модалки нет. */
   const [packageAgent, setPackageAgent] = useState<EntitlementDto | null>(null);
+  /** Открытый бриф assisted-товара (AEO): null — модалки нет. */
+  const [requestAgent, setRequestAgent] = useState<EntitlementDto | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -78,13 +85,22 @@ export default function MyAgentsPage() {
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
       <div className="mx-auto w-full max-w-[1100px] px-5 py-10 sm:px-8 sm:py-14">
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center gap-1.5 text-small text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
-        >
-          <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
-          {copy.myAgents.back}
-        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-1.5 text-small text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+          >
+            <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
+            {copy.myAgents.back}
+          </Link>
+          <Link
+            href="/dashboard/history"
+            className="inline-flex items-center gap-1.5 text-small text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+          >
+            <History size={14} strokeWidth={1.8} aria-hidden="true" />
+            {copy.myAgents.history}
+          </Link>
+        </div>
 
         <header className="mt-6">
           <h1 className="text-h2 text-agentos-ink">{copy.myAgents.title}</h1>
@@ -139,6 +155,7 @@ export default function MyAgentsPage() {
                   locale={locale}
                   onRun={setRunAgent}
                   onOpenPackage={setPackageAgent}
+                  onRequest={setRequestAgent}
                 />
               ))}
             </ul>
@@ -174,6 +191,19 @@ export default function MyAgentsPage() {
           }}
         />
       ) : null}
+
+      {/* AEO — assisted: клиент оставляет бриф, прогон и PDF делает студия. */}
+      {requestAgent ? (
+        <AeoRequestDialog
+          agent={requestAgent}
+          lang={locale}
+          open
+          defaultUrl={session?.account?.domain ?? ''}
+          onOpenChange={(next) => {
+            if (!next) setRequestAgent(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -191,12 +221,14 @@ function AgentCard({
   locale,
   onRun,
   onOpenPackage,
+  onRequest,
 }: {
   agent: EntitlementDto;
   copy: MarketplaceCopy;
   locale: MarketplaceLang;
   onRun: (agent: EntitlementDto) => void;
   onOpenPackage: (agent: EntitlementDto) => void;
+  onRequest: (agent: EntitlementDto) => void;
 }) {
   const text = agent.product.copy[locale] ?? agent.product.copy.ru;
   const ax = axCopy(locale);
@@ -205,6 +237,17 @@ function AgentCard({
   const ratio = agent.usage ? usageRatio(agent.usage.usedRuns, agent.usage.limitRuns) : null;
   const expired = !agent.usable;
   const status = expired ? 'expired' : statusKey(agent.status);
+  /*
+   * AEO переведён в assisted: self-serve запуска нет. `deliveryMode` приходит
+   * из API, а fallback по slug оставляет поведение правильным на старом ответе.
+   */
+  const isAeo = agent.product.slug === 'aeo-auditor';
+  const isAssisted = agent.product.deliveryMode === 'assisted' || isAeo;
+  /** У связки/подписки нет собственного runtime — кнопки запуска быть не должно. */
+  const isPackaging =
+    agent.product.kind === 'bundle' || agent.product.kind === 'subscription';
+  /** Пакет файлов есть только у AX-дизайнера: остальным он показывал бы пустоту. */
+  const showPackage = !isAssisted && !isPackaging && agent.product.slug === 'ax-designer';
 
   // «Использовано 2 из 5» показываем, только если сервер прислал расход И
   // у тарифа есть числовой лимит. Иначе печатаем сам лимит.
@@ -286,23 +329,50 @@ function AgentCard({
         </span>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onOpenPackage(agent)}
-            className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-bg px-3.5 text-ui font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
-          >
-            <Files size={14} strokeWidth={1.8} aria-hidden="true" />
-            {ax.package}
-          </button>
-          <button
-            type="button"
-            onClick={() => onRun(agent)}
-            disabled={expired}
-            className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-4 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Play size={14} strokeWidth={1.8} aria-hidden="true" />
-            {ax.run}
-          </button>
+          {showPackage ? (
+            <button
+              type="button"
+              onClick={() => onOpenPackage(agent)}
+              className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-bg px-3.5 text-ui font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+            >
+              <Files size={14} strokeWidth={1.8} aria-hidden="true" />
+              {ax.package}
+            </button>
+          ) : null}
+
+          {isPackaging ? null : isAssisted ? (
+            isAeo ? (
+              <button
+                type="button"
+                onClick={() => onRequest(agent)}
+                disabled={expired}
+                className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-4 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Send size={14} strokeWidth={1.8} aria-hidden="true" />
+                {copy.myAgents.request}
+              </button>
+            ) : (
+              <a
+                href={TELEGRAM}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-4 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+              >
+                <Send size={14} strokeWidth={1.8} aria-hidden="true" />
+                {copy.myAgents.request}
+              </a>
+            )
+          ) : (
+            <button
+              type="button"
+              onClick={() => onRun(agent)}
+              disabled={expired}
+              className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-4 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Play size={14} strokeWidth={1.8} aria-hidden="true" />
+              {ax.run}
+            </button>
+          )}
         </div>
       </div>
     </li>

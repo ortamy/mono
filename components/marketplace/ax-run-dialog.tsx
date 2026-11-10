@@ -124,7 +124,7 @@ export default function AxRunDialog({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[var(--mono-scrim)] backdrop-blur-[2px]" />
         <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-[560px] -translate-x-1/2 -translate-y-1/2 focus:outline-none">
-          <GlassPanel className="overflow-hidden rounded-agentos bg-agentos-card">
+          <GlassPanel className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-agentos bg-agentos-card">
             <header className="flex items-start justify-between gap-4 border-b border-agentos-line/60 px-5 py-4">
               <div className="min-w-0">
                 <p className="text-eyebrow font-medium uppercase text-agentos-subtle">
@@ -165,6 +165,22 @@ export default function AxRunDialog({
                     </li>
                   ) : null}
                 </ul>
+
+                {/*
+                 * Главный результат прогона — текст отчёта. До этого он жил
+                 * только в ответе API и в `agent_runs`, поэтому клиент платил
+                 * за прогон и не видел ничего. Показываем как есть: Markdown
+                 * читается и в <pre>, а отдельный рендерер — следующий шаг.
+                 */}
+                {result.run?.outputText?.trim() ? (
+                  <div className="mt-4">
+                    <p className="text-meta font-medium text-agentos-muted">{copy.reportLabel}</p>
+                    <pre className="mt-1.5 max-h-[40vh] overflow-auto whitespace-pre-wrap rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 font-agentos text-small leading-[1.6] text-agentos-graphite">
+                      {result.run.outputText}
+                    </pre>
+                  </div>
+                ) : null}
+
                 <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
                   <button
                     type="button"

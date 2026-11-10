@@ -669,7 +669,7 @@ try {
 
   /* --------------------------- гейтинг по тарифу -------------------------- */
 
-  check('standard cannot produce jsonld', !canProduceArtifact('standard', 'jsonld'));
+  check('standard can produce jsonld', canProduceArtifact('standard', 'jsonld'));
   check('standard cannot produce llms.txt', !canProduceArtifact('standard', 'llms_txt'));
   check('mindful can produce llms.txt', canProduceArtifact('mindful', 'llms_txt'));
   check('mindful cannot produce jsonld', !canProduceArtifact('mindful', 'jsonld'));
@@ -690,8 +690,10 @@ try {
 
   const standardGated = gateArtifactsByTier(extracted.artifacts, 'standard');
   check(
-    'standard gets no artifacts and three reasons',
-    standardGated.allowed.length === 0 && standardGated.dropped.length === 3,
+    'standard gets jsonld and two reasons',
+    standardGated.allowed.length === 1 &&
+      standardGated.allowed[0]?.kind === 'jsonld' &&
+      standardGated.dropped.length === 2,
   );
   const mindfulGated = gateArtifactsByTier(extracted.artifacts, 'mindful');
   check(
@@ -715,7 +717,7 @@ try {
       runsPerMonth: 5,
       safetyRunsPerDay: 20,
       maxPagesPerRun: 1,
-      artifacts: [],
+      artifacts: ['jsonld'],
       modes: ['contract'],
       maxOutputTokens: 1600,
     }),

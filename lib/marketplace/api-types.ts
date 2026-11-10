@@ -141,6 +141,14 @@ export interface EntitlementDto {
     copy: Record<'ru' | 'en', CatalogProductCopyDto>;
     version: string;
     status: string;
+    /*
+     * Как товар доводится до клиента. `assisted` — запуска из кабинета нет:
+     * клиент оставляет бриф, прогон делает студия. Опционально ради старых
+     * ответов API: отсутствие поля означает self-serve.
+     */
+    deliveryMode?: 'self-serve' | 'assisted';
+    /** `bundle` — упаковка; собственного runtime у строки нет. */
+    kind?: 'agent' | 'bundle' | 'service' | 'subscription';
   };
   tier: EntitlementTierDto;
   status: string;

@@ -351,6 +351,10 @@ export interface MarketplaceMyAgentsCopy {
   emptyText: string;
   emptyCta: string;
   launch: string;
+  /** Ссылка на историю прогонов. */
+  history: string;
+  /** Кнопка assisted-товара: бриф вместо self-serve запуска. */
+  request: string;
   expired: string;
   expiresOn: (date: string) => string;
   forever: string;
@@ -647,6 +651,8 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       emptyText: 'Выберите агента в магазине — после подключения он появится здесь.',
       emptyCta: 'Открыть магазин',
       launch: 'Запустить',
+      history: 'История',
+      request: 'Оставить заявку',
       expired: 'Доступ истёк',
       expiresOn: (date) => `До ${date}`,
       forever: 'Бессрочный доступ',
@@ -1003,6 +1009,8 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       emptyText: 'Pick an agent in the marketplace — it will appear here after it is connected.',
       emptyCta: 'Open marketplace',
       launch: 'Launch',
+      history: 'History',
+      request: 'Request audit',
       expired: 'Access expired',
       expiresOn: (date) => `Until ${date}`,
       forever: 'Perpetual access',

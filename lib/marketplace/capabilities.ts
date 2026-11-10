@@ -19,7 +19,13 @@ export type MarketplaceCapability =
   | 'priority-queue';
 
 export const TIER_CAPABILITIES: Readonly<Record<MarketplaceTier, readonly MarketplaceCapability[]>> = {
-  standard: ['dom-snapshot'],
+  /*
+   * Standard отдаёт один машиночитаемый файл — JSON-LD. Решение владельца
+   * перед запуском: без файлов у AX-дизайнера не остаётся осязаемого
+   * результата, а отчёт до появления отдельного экрана истории был невидим.
+   * llms.txt и capability-манифест остаются за Mindful/Super Smart.
+   */
+  standard: ['dom-snapshot', 'jsonld'],
   mindful: ['dom-snapshot', 'semantic-fixes', 'llms-txt', 'acceptance-mode'],
   'super-smart': [
     'dom-snapshot',

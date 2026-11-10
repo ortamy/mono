@@ -416,8 +416,8 @@ try {
   const mindfulEntitlement = entitlementForTier('mindful');
 
   check(
-    'seed standard cannot produce jsonld',
-    !canProduceArtifact('standard', 'jsonld') &&
+    'seed standard produces jsonld but not llms.txt',
+    canProduceArtifact('standard', 'jsonld') &&
       !canProduceArtifact('standard', 'llms_txt') &&
       !canUseAgentMode('standard', 'acceptance'),
   );

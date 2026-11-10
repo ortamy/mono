@@ -60,6 +60,8 @@ export interface DashboardMessages {
     'my-clients': string;
     payouts: string;
     setupWizard: string;
+    /** Ссылка на историю прогонов агентов Marketplace. */
+    history: string;
     support: string;
     backToSite: string;
     cabinet: string;
@@ -860,6 +862,7 @@ const ru: DashboardMessages = {
     'my-clients': 'Мои клиенты',
     payouts: 'Выплаты',
     setupWizard: 'Мастер настройки',
+    history: 'История прогонов',
     support: 'Поддержка',
     backToSite: 'На сайт',
     cabinet: 'Кабинет',
@@ -1805,6 +1808,7 @@ const en: DashboardMessages = {
     'my-clients': 'My clients',
     payouts: 'Payouts',
     setupWizard: 'Setup wizard',
+    history: 'Run history',
     support: 'Support',
     backToSite: 'Back to site',
     cabinet: 'Dashboard',

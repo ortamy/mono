@@ -70,6 +70,8 @@ export async function GET(request: NextRequest) {
         copy: product.copy,
         version: product.version,
         status: product.status,
+        deliveryMode: product.deliveryMode,
+        kind: product.kind,
       },
       tier: {
         tier: tier.tier,

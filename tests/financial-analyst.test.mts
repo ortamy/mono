@@ -453,9 +453,9 @@ try {
   check('file seed has the marketplace card', product !== undefined);
   if (product) {
     check(
-      'card is live, ops, not featured, after sales-outreach',
+      'card is draft until the brief form, ops, not featured, after sales-outreach',
       product.category === 'ops' &&
-        product.status === 'live' &&
+        product.status === 'draft' &&
         product.featured === false &&
         product.sortOrder === 100 &&
         product.agentSlug === 'ai-financial-analyst',
