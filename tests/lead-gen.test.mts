@@ -28,7 +28,7 @@ import {
 } from '../data/ai-audit.ts';
 import { CHECKOUT_UI } from '../data/checkout.ts';
 import { DEV_PAGES } from '../lib/dev-pages.ts';
-import { navGroups } from '../lib/header-nav.ts';
+import { barNav, ctaFor } from '../lib/header-nav.ts';
 import { switchLocalePath } from '../lib/locale.ts';
 import { sectionMeta } from '../lib/sections.ts';
 
@@ -915,15 +915,15 @@ check(
 
 /* ------------------------------- навигация ------------------------------- */
 
-const ruGroups = navGroups('ru');
-const enGroups = navGroups('en');
+const navRu = barNav('ru');
+const navEn = barNav('en');
+const navHrefs = (items: ReturnType<typeof barNav>) =>
+  items.flatMap((item) => item.links ?? []).map((link) => link.href);
 check(
-  'RU menu labels the AEO landing AI-поиск, without a badge',
-  ruGroups[0].links.some((link) => link.label === 'AI-поиск' && link.href === '/ai-search' && !link.badge),
-);
-check(
-  'EN menu labels the AEO landing AI Search, without a badge',
-  enGroups[0].links.some((link) => link.label === 'AI Search' && link.href === '/en/ai-search' && !link.badge),
+  'AI Search is the header action, not a dropdown row',
+  !navHrefs(navRu).includes('/ai-search') &&
+    !navHrefs(navEn).includes('/en/ai-search') &&
+    ctaFor('/ai-search', 'ru').href === '/ai-search',
 );
 const footerSrc = read('components/site-footer.tsx');
 check(

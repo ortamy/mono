@@ -175,6 +175,10 @@ const EN_BASE_ROUTES = [
   // /en/under-construction/. Детальные страницы /agents/[slug] переведены
   // целиком (app/en/agents/[slug]), их покрывает отдельная ветка ниже.
   '/agents/',
+  // /industries — индекс отраслевых решений, вход из пункта «Все отрасли».
+  // Пара app/industries ↔ app/en/industries, поэтому EN-переключатель остаётся
+  // на той же странице, а не уводит на /en/under-construction/.
+  '/industries/',
   // /for-small-business — единый хаб решений (сайт с AI-консьержем, Agent OS,
   // Enterprise). Пара app/for-small-business ↔ app/en/for-small-business, поэтому EN-переключатель
   // остаётся на той же странице. Прежний /system больше не отдельный лендинг:

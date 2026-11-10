@@ -9,7 +9,7 @@
 //  - шапка на /ai-audience ведёт в бесплатный старт /register.
 import { existsSync, readFileSync } from 'node:fs';
 import { AI_AUDIENCE, aiAudienceCopy } from '../data/ai-audience.ts';
-import { ctaFor, navGroups, sectionLinks, topLinks } from '../lib/header-nav.ts';
+import { barNav, ctaFor } from '../lib/header-nav.ts';
 import { switchLocalePath } from '../lib/locale.ts';
 import { sectionMeta } from '../lib/sections.ts';
 
@@ -195,101 +195,46 @@ check(
 
 /* ------------------------------- навигация -------------------------------- */
 
-const ruGroups = navGroups('ru');
-const enGroups = navGroups('en');
-const ruLinks = ruGroups.flatMap((group) => group.links);
-const enLinks = enGroups.flatMap((group) => group.links);
+// 2026-11-10: ИИ-аудит снят с глобального меню. AI Audience — продукт с
+// бесплатным тарифом, но шапка его больше не продаёт: она ведёт в каталог и
+// в проверку сайта, а вход в аудит остался в подвале и на самой странице.
+const navRu = barNav('ru');
+const navEn = barNav('en');
+const navHrefs = (items: ReturnType<typeof barNav>) =>
+  items.flatMap((item) => item.links ?? []).map((link) => link.href);
 
-// Пивот 2026-11-05: «ИИ-аудит» — лид-магнит малого бизнеса. До него продукт
-// AI Audience открывал все три размерные колонки; теперь средний и крупный
-// сегменты входят через «ИИ-консалтинг» и ведут на свои хабы, поэтому аудит
-// остаётся первой строкой только в SMB.
 check(
-  'RU menu labels the AI Audience product «ИИ-аудит» in the SMB column',
-  ruGroups[0].links.some((link) => link.label === 'ИИ-аудит' && link.href === '/ai-audience') &&
-    !ruGroups[1].links.some((link) => link.href === '/ai-audience') &&
-    !ruGroups[2].links.some((link) => link.href === '/ai-audience'),
+  'AI Audience is out of the global header menu',
+  !navHrefs(navRu).includes('/ai-audience') && !navHrefs(navEn).includes('/en/ai-audience'),
 );
 check(
-  'EN menu labels the AI Audience product "AI Audit" in the SMB column',
-  enGroups[0].links.some((link) => link.label === 'AI Audit' && link.href === '/en/ai-audience') &&
-    !enGroups[1].links.some((link) => link.href === '/en/ai-audience') &&
-    !enGroups[2].links.some((link) => link.href === '/en/ai-audience'),
-);
-// Средний и крупный сегменты открываются консалтингом и ведут на свой хаб:
-// аудит там больше не лид-магнит, а платный продукт AI Audience.
-check(
-  'mid-market and enterprise menus open with consulting, not audit',
-  ruGroups[1].links[0].label === 'ИИ-консалтинг' &&
-    ruGroups[1].links[0].href === '/for-mid-market' &&
-    ruGroups[2].links[0].label === 'ИИ-консалтинг' &&
-    ruGroups[2].links[0].href === '/for-enterprise' &&
-    enGroups[1].links[0].label === 'AI Consulting' &&
-    enGroups[1].links[0].href === '/en/for-mid-market' &&
-    enGroups[2].links[0].label === 'AI Consulting' &&
-    enGroups[2].links[0].href === '/en/for-enterprise',
-);
-check(
-  'AI Audience is not a Company-column product',
-  !ruGroups[3].links.some((link) => link.href === '/ai-audience') &&
-    !enGroups[3].links.some((link) => link.href === '/en/ai-audience'),
-);
-check(
-  'AI Audience carries no status badge',
-  ruGroups
-    .flatMap((group) => group.links)
-    .filter((link) => link.href === '/ai-audience')
-    .every((link) => !link.badge) &&
-    enGroups
-      .flatMap((group) => group.links)
-      .filter((link) => link.href === '/en/ai-audience')
-      .every((link) => !link.badge),
+  'AI Audience stays a live, linked page',
+  exists('app/ai-audience/page.tsx') &&
+    read('components/site-footer.tsx').includes("href: '/ai-audience'"),
 );
 check(
   'the work tracks are out of both menus',
-  !ruLinks.some((link) => ['/audit', '/design', '/web'].includes(link.href)) &&
-    !enLinks.some((link) => link.href === '/en/web'),
+  !navHrefs(navRu).some((href) => ['/audit', '/design', '/web'].includes(href)) &&
+    !navHrefs(navEn).includes('/en/web'),
 );
 check(
   'work pages are still live',
   ['app/audit/page.tsx', 'app/design/page.tsx', 'app/web/page.tsx'].every(exists),
 );
-check(
-  'top fallback links include AI Audience',
-  topLinks('ru').some((link) => link.href === '/ai-audience') &&
-    topLinks('en').some((link) => link.href === '/en/ai-audience'),
-);
 
 /* ---------------------------------- CTA ------------------------------------ */
 
+// Кнопка шапки одна на весь сайт: бесплатный сканер /ai-search. Бесплатный
+// старт AI Audience остаётся на самой странице, а не в хроме.
 const ruCta = ctaFor('/ai-audience', 'ru');
 const enCta = ctaFor('/en/ai-audience', 'en');
 check(
-  'RU header CTA starts the free tier',
-  ruCta.label === 'Попробовать бесплатно' && ruCta.href === '/register' && !ruCta.external,
+  'RU header CTA opens the site checker',
+  ruCta.label === 'Проверить сайт' && ruCta.href === '/ai-search',
 );
 check(
-  'EN header CTA starts the free tier',
-  enCta.label === 'Start free' && enCta.href === '/register' && !enCta.external,
-);
-
-/* ------------------------------- section links ---------------------------- */
-
-check(
-  'section links point to the real blocks',
-  sectionLinks('/ai-audience', 'ru').map((link) => link.href).join() ===
-    '#features,#how,#pricing,#faq',
-  sectionLinks('/ai-audience', 'ru').map((link) => link.href).join(),
-);
-check(
-  'EN section links are English',
-  sectionLinks('/en/ai-audience', 'en').map((link) => link.label).join() ===
-    'Capabilities,How it works,Pricing,FAQ',
-  sectionLinks('/en/ai-audience', 'en').map((link) => link.label).join(),
-);
-check(
-  'copy lookup returns the requested language',
-  aiAudienceCopy('ru') === ru && aiAudienceCopy('en') === en,
+  'EN header CTA opens the site checker',
+  enCta.label === 'Check site' && enCta.href === '/en/ai-search',
 );
 
 console.log(`\n${pass} passed, ${fail} failed`);

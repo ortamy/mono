@@ -114,6 +114,11 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // логотипе пропадал бы раздел. Тон светлый, как у остальных витрин.
   ['/en/agents', { label: 'agents', tone: 'light' }],
   ['/agents', { label: 'agents', tone: 'light' }],
+  // /industries — индекс отраслевых лендингов, вход из пункта «Все отрасли».
+  // Пара RU ↔ EN подписана одинаково, иначе на /en/industries в логотипе
+  // пропадал бы раздел. Тон светлый, как у остальных витрин.
+  ['/en/industries', { label: 'industries', tone: 'light' }],
+  ['/industries', { label: 'industries', tone: 'light' }],
   // Сегментные хабы. 2026-11-05 единый /solutions разделён по размеру бизнеса:
   // у каждого сегмента свой хаб, и он же — вход в свою колонку меню.
   // /for-small-business — сайт с AI-консьержем и лестница уровней (бывший

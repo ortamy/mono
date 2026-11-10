@@ -10,7 +10,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { marketplaceCopy } from '../components/marketplace/copy.ts';
 import { positioningRedirects } from '../lib/agents-redirects.mjs';
-import { barNav, navGroups } from '../lib/header-nav.ts';
+import { barNav } from '../lib/header-nav.ts';
 import { sectionMeta } from '../lib/sections.ts';
 import { switchLocalePath } from '../lib/locale.ts';
 
@@ -174,17 +174,10 @@ check(
 
 /* ---------------------------- навигация и SEO ----------------------------- */
 
-const groupsRu = navGroups('ru');
-const groupsEn = navGroups('en');
-check(
-  'header keeps the catalog in the SMB column without a status badge',
-  groupsRu[0].links.some((link) => link.href === '/agents' && !link.badge) &&
-    groupsEn[0].links.some((link) => link.href === '/en/agents' && !link.badge),
-);
 check(
   'header adds the catalog as the first lean bar item',
-  barNav('ru').some((item) => item.id === 'store' && item.href === '/agents') &&
-    barNav('en').some((item) => item.id === 'store' && item.href === '/en/agents') &&
+  barNav('ru').some((item) => item.id === 'catalog' && item.href === '/agents') &&
+    barNav('en').some((item) => item.id === 'catalog' && item.href === '/en/agents') &&
     read('components/site-header.tsx').includes('barNav'),
 );
 check(

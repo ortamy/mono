@@ -11,7 +11,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { ARGUS_COPY, argusCopy } from '../components/argus/copy.ts';
 import { DEV_PAGES } from '../lib/dev-pages.ts';
-import { navGroups } from '../lib/header-nav.ts';
+import { barNav } from '../lib/header-nav.ts';
 import { switchLocalePath } from '../lib/locale.ts';
 import { sectionMeta } from '../lib/sections.ts';
 
@@ -207,19 +207,17 @@ check(
     switchLocalePath('/en/enterprise/argus/', 'ru') === '/enterprise/argus/',
 );
 
-const ruEnterprise = navGroups('ru')[2].links.find(
-  (link) => link.href === '/enterprise/argus',
-);
-const enEnterprise = navGroups('en')[2].links.find(
-  (link) => link.href === '/en/enterprise/argus',
-);
-check('RU menu links A.R.G.U.S.', ruEnterprise?.label === 'A.R.G.U.S.');
-check('EN menu links A.R.G.U.S.', enEnterprise?.label === 'A.R.G.U.S.');
+// 2026-11-10: A.R.G.U.S. снят с глобального меню вместе с услугами студии.
+// Страница остаётся живой и индексируемой — на неё ведут enterprise-лендинг и
+// подвал, — но в шапке её больше нет.
+const navHrefs = [...barNav('ru'), ...barNav('en')]
+  .flatMap((item) => [item.href, ...(item.links ?? []).map((link) => link.href)])
+  .filter((href): href is string => Boolean(href));
 check(
-  'menu marks the new offer as Beta, not Coming soon',
-  ruEnterprise?.badge === 'Бета' && enEnterprise?.badge === 'Beta',
-  `${ruEnterprise?.badge} / ${enEnterprise?.badge}`,
+  'A.R.G.U.S. is out of the global header menu',
+  !navHrefs.includes('/enterprise/argus') && !navHrefs.includes('/en/enterprise/argus'),
 );
+check('the A.R.G.U.S. page stays live', exists('app/enterprise/argus/page.tsx'));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

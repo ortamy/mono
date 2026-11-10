@@ -9,11 +9,15 @@
  *  - фон всегда #000, в обеих темах страницы (`--hdr-*` — постоянный хром);
  *  - ни стекла, ни градиентов, ни серых полос: только чёрный, белый и
  *    волосяная граница #262626;
- *  - в баре четыре пункта — Магазин · Agent OS · Отрасли · Компания; полный
- *    набор ссылок по размеру бизнеса живёт в мега-меню (бургер);
- *  - единственная акцентная кнопка — белая с чёрным текстом; на hover у неё
- *    появляется белое кольцо с чёрным отступом (свечение без градиента);
+ *  - в баре четыре пункта — Каталог агентов · Agent OS · Решения · Компания;
+ *    «Решения» и «Компания» раскрываются компактными списками, огромных
+ *    колонок по размеру бизнеса больше нет;
+ *  - единственная акцентная кнопка — «Проверить сайт» → /ai-search, белая с
+ *    чёрным текстом; на hover у неё появляется белое кольцо с чёрным отступом;
  *  - логотип и все иконки белые, вторичный текст — `--hdr-muted` (#a1a1aa).
+ *    Роли muted/ink берутся из `--hdr-*`, а не из `agentos.*`: хром всегда
+ *    чёрный, и `text-agentos-ink` в светлой теме сделал бы пункты меню
+ *    невидимыми на чёрном фоне (docs/ui/RULES.md §3.7).
  *
  * Ключевые правила:
  *  - логотип всегда ведёт на «/» — главную студию (на /en/* — на /en/);
@@ -22,8 +26,8 @@
  *  - одна кнопка-действие на весь сайт (lib/header-nav.ts → ctaFor); на
  *    мобильных она остаётся в шапке, но с короткой подписью (shortLabel):
  *    полная фраза до 768px переносится на две строки;
- *  - одно меню — полноэкранный диалог (components/site-menu.tsx) и
- *    единственная полная навигация; в баре только четыре коротких пункта;
+ *  - мобильное меню — полноэкранный диалог (components/site-menu.tsx) с теми
+ *    же четырьмя пунктами; на десктопе бургер не нужен;
  *  - если пользователь авторизован, вместо CTA рисуется профиль с меню
  *    (components/header-user-menu.tsx), а состояние приходит с сервера через
  *    `user` (components/site-header-server.tsx). Поэтому в первом HTML уже
@@ -47,7 +51,6 @@ import {
   barNav,
   ctaFor,
   headerCopy,
-  navGroups,
   type BarNavId,
   type BarNavItem,
   type HeaderCta,
@@ -68,15 +71,15 @@ export interface SiteHeaderProps {
 
 /** Кнопки и ссылки шапки — один размер на все страницы. */
 const control =
-  'inline-flex h-10 items-center justify-center rounded-[8px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hdr-bg)]';
+  'inline-flex h-10 items-center justify-center rounded-control transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hdr-bg)]';
 
-/** Пункт лаконичного бара: текстом, без рамок и «тегов». */
+/** Пункт бара: текстом, без рамок и «тегов». */
 const barLink =
-  'inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-control px-2.5 text-[13px] font-medium text-[var(--hdr-muted)] transition-colors hover:bg-[var(--hdr-soft)] hover:text-[var(--hdr-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hdr-bg)]';
+  'inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-control px-2.5 text-ui font-medium text-[var(--hdr-muted)] transition-colors hover:bg-[var(--hdr-soft)] hover:text-[var(--hdr-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hdr-bg)]';
 
 /** Строка выпадающего списка бара. */
 const barMenuItem =
-  'flex items-center justify-between gap-4 rounded-control px-3 py-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-inset';
+  'flex items-center justify-between gap-4 rounded-control px-3 py-2 text-ui font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-inset';
 
 /**
  * Подпись CTA: до 768px — короткая, с md — полная.
@@ -147,7 +150,12 @@ function BarNav({
     };
   }, [openId]);
 
-  const isActive = (href: string) => current === linkPath(href);
+  // Активен и сам раздел, и вложенная страница: «Каталог агентов» остаётся
+  // подсвеченным на /agents/<slug>, «Решения» — на отраслевом лендинге.
+  const isActive = (href: string) => {
+    const path = linkPath(href);
+    return current === path || (path !== '/' && current.startsWith(`${path}/`));
+  };
   const isGroupActive = (links: HeaderLink[]) => links.some((link) => isActive(link.href));
 
   return (
@@ -205,7 +213,7 @@ function BarNav({
             {open ? (
               <div
                 id={`header-bar-${item.id}`}
-                className="absolute left-0 top-[calc(100%+8px)] z-[60] w-max min-w-[200px] overflow-hidden rounded-agentos border border-[var(--hdr-line)] bg-[var(--hdr-bg)] p-1.5 shadow-[0_18px_48px_rgba(0,0,0,0.55)]"
+                className="absolute left-0 top-full z-[60] mt-4 w-max min-w-[200px] overflow-hidden rounded-agentos border border-[var(--hdr-line)] bg-[var(--hdr-bg)] p-1.5 shadow-[0_18px_48px_rgba(0,0,0,0.55)]"
               >
                 <ul className="flex flex-col gap-0.5">
                   {item.links.map((link) => {
@@ -224,11 +232,6 @@ function BarNav({
                           )}
                         >
                           <span className="truncate">{link.label}</span>
-                          {link.badge ? (
-                            <span className="whitespace-nowrap text-[10px] uppercase tracking-[0.08em] text-[var(--hdr-muted)]">
-                              {link.badge}
-                            </span>
-                          ) : null}
                         </Link>
                       </li>
                     );
@@ -325,7 +328,6 @@ export default function SiteHeader({ user: initialUser = null }: SiteHeaderProps
   const lang = langFromPathname(pathname);
   const meta = sectionMeta(pathname);
   const copy = headerCopy(lang);
-  const groups = navGroups(lang);
   const cta = ctaFor(pathname, lang);
   const barItems = barNav(lang);
   /**
@@ -367,7 +369,7 @@ export default function SiteHeader({ user: initialUser = null }: SiteHeaderProps
 
         <div className="flex items-center gap-2">
           {/* Десктопные ссылки живут в BarNav выше. Здесь — только хром:
-              язык, тема, действие и бургер для полного меню. */}
+              язык, тема, действие и бургер для мобильного меню. */}
 
           <LocaleSwitch label={copy.lang} className="mr-1 hidden lg:inline-flex" />
 
@@ -377,31 +379,19 @@ export default function SiteHeader({ user: initialUser = null }: SiteHeaderProps
 
           {user ? (
             // Авторизованному не продаём бесплатный старт: главное действие —
-            // профиль. CTA исчезает вместе с кнопками входа.
+            // профиль. CTA исчезает вместе с кнопкой.
             <HeaderUserMenu
               user={user}
               copy={copy}
               onSignOut={handleSignOut}
               signingOut={signingOut}
             />
-          ) : cta.external ? (
-            <a
-              href={cta.href}
-              target="_blank"
-              rel="noreferrer"
-              className={cn(
-                control,
-                'whitespace-nowrap bg-[var(--hdr-accent-bg)] px-3 text-[14px] font-medium text-[var(--hdr-accent-ink)] transition-[color,background-color,box-shadow] duration-200 hover:bg-[var(--hdr-accent-hover)] hover:ring-2 hover:ring-[var(--hdr-ring)] hover:ring-offset-2 hover:ring-offset-[var(--hdr-bg)] md:px-4',
-              )}
-            >
-              <CtaLabel cta={cta} />
-            </a>
           ) : (
             <Link
               href={cta.href}
               className={cn(
                 control,
-                'whitespace-nowrap bg-[var(--hdr-accent-bg)] px-3 text-[14px] font-medium text-[var(--hdr-accent-ink)] transition-[color,background-color,box-shadow] duration-200 hover:bg-[var(--hdr-accent-hover)] hover:ring-2 hover:ring-[var(--hdr-ring)] hover:ring-offset-2 hover:ring-offset-[var(--hdr-bg)] md:px-4',
+                'whitespace-nowrap bg-[var(--hdr-accent-bg)] px-3 text-ui font-medium text-[var(--hdr-accent-ink)] transition-[color,background-color,box-shadow] duration-200 hover:bg-[var(--hdr-accent-hover)] hover:ring-2 hover:ring-[var(--hdr-ring)] hover:ring-offset-2 hover:ring-offset-[var(--hdr-bg)] md:px-4',
               )}
             >
               <CtaLabel cta={cta} />
@@ -417,7 +407,7 @@ export default function SiteHeader({ user: initialUser = null }: SiteHeaderProps
             aria-label={copy.openMenu}
             className={cn(
               control,
-              'w-10 border border-[var(--hdr-line)] text-[var(--hdr-ink)] hover:border-[var(--hdr-muted)] hover:bg-[var(--hdr-soft)]',
+              'w-10 border border-[var(--hdr-line)] text-[var(--hdr-ink)] hover:border-[var(--hdr-muted)] hover:bg-[var(--hdr-soft)] lg:hidden',
             )}
           >
             <Menu size={18} strokeWidth={1.5} aria-hidden="true" />
@@ -428,9 +418,7 @@ export default function SiteHeader({ user: initialUser = null }: SiteHeaderProps
       <SiteMenu
         open={open}
         onClose={closeMenu}
-        groups={groups}
         copy={copy}
-        cta={cta}
         pathname={pathname}
         section={meta.label}
         user={user}

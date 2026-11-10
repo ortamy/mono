@@ -30,6 +30,10 @@ const EN_PAGES = [
   // the home page to its own e-commerce route (RU /agents). Hreflang pair,
   // shared chrome and sitemap entry are checked below.
   'app/en/agents/page.tsx',
+  // /en/industries — EN twin of the /industries index behind the header's
+  // "All industries" item. The three commercial industry landings are still
+  // RU-only, so the cards link to them (narrow exception, as in the header).
+  'app/en/industries/page.tsx',
   'app/en/concierge/page.tsx',
   'app/en/pricing/page.tsx',
   'app/en/contact/page.tsx',
@@ -287,6 +291,7 @@ for (const [ruPath, enPath] of [
   ['/', '/en'],
   // Каталог агентов — отдельная пара RU ↔ EN, как и остальные страницы.
   ['/agents', '/en/agents'],
+  ['/industries', '/en/industries'],
   ['/concierge', '/en/concierge'],
   ['/pricing', '/en/pricing'],
   ['/about', '/en/about'],

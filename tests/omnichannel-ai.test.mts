@@ -13,7 +13,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { OMNICHANNEL_COPY, omnichannelCopy } from '../components/mid-market/omnichannel-copy.ts';
 import { DEV_PAGES } from '../lib/dev-pages.ts';
-import { navGroups } from '../lib/header-nav.ts';
+import { barNav } from '../lib/header-nav.ts';
 import { sectionMeta } from '../lib/sections.ts';
 
 let pass = 0;
@@ -242,21 +242,14 @@ check(
     sitemapSrc.includes("en: '/en/omnichannel-ai'"),
 );
 
-const ruGroups = navGroups('ru');
-const enGroups = navGroups('en');
+// 2026-11-10: «Омниканальный ИИ» снят с глобального меню. Лендинг остаётся
+// живым и индексируемым, но шапка больше не продаёт услуги студии.
+const navHrefs = [...barNav('ru'), ...barNav('en')]
+  .flatMap((item) => item.links ?? [])
+  .map((link) => link.href);
 check(
-  'RU menu keeps the label and shows the new Beta status',
-  ruGroups[1].links.some(
-    (link) => link.href === '/omnichannel-ai' && link.label === 'Омниканальный ИИ' && link.badge === 'Бета',
-  ),
-  String(ruGroups[1].links.find((link) => link.href === '/omnichannel-ai')?.badge),
-);
-check(
-  'EN menu keeps the label and shows the new Beta status',
-  enGroups[1].links.some(
-    (link) => link.href === '/en/omnichannel-ai' && link.label === 'Omnichannel AI' && link.badge === 'Beta',
-  ),
-  String(enGroups[1].links.find((link) => link.href === '/en/omnichannel-ai')?.badge),
+  'Omnichannel AI is out of the global header menu',
+  !navHrefs.includes('/omnichannel-ai') && !navHrefs.includes('/en/omnichannel-ai'),
 );
 check(
   'the page keeps its own section in the logo',

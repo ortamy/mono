@@ -124,7 +124,7 @@ check(
 );
 check(
   'header renders the profile instead of the CTA for signed-in users',
-  headerSrc.includes('<HeaderUserMenu') && headerSrc.includes(') : cta.external ? ('),
+  headerSrc.includes('<HeaderUserMenu') && headerSrc.includes('{user ? (') && headerSrc.includes('<CtaLabel cta={cta} />'),
 );
 check(
   'header can upgrade legacy localStorage sessions',

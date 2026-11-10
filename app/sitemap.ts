@@ -72,6 +72,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // RU ↔ EN объявляет друг друга через hreflang, как и остальные пары.
     // Старого `/marketplace` в карте нет: он 301-редиректит на `/agents/`.
     { ru: '/agents', en: '/en/agents', changeFrequency: 'weekly', priority: 0.9 },
+    // /industries — индекс отраслевых решений. Появился с новой шапкой
+    // 2026-11-10 вместо снятого /solutions: пункт «Все отрасли» должен вести
+    // на индексируемую страницу, а не на редирект-заглушку.
+    { ru: '/industries', en: '/en/industries', changeFrequency: 'monthly', priority: 0.7 },
     { ru: '/concierge', en: '/en/concierge', changeFrequency: 'weekly', priority: 0.9 },
     { ru: '/pricing', en: '/en/pricing', changeFrequency: 'monthly', priority: 0.5 },
     { ru: '/ai-agents', en: '/en/ai-agents', changeFrequency: 'monthly', priority: 0.7 },

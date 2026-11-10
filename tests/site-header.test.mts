@@ -9,7 +9,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { DEV_PAGES } from '../lib/dev-pages.ts';
 import { sectionMeta, normalizePath, SECTION_ROUTES } from '../lib/sections.ts';
-import { barNav, ctaFor, navGroups, sectionLinks, topLinks } from '../lib/header-nav.ts';
+import { barNav, ctaFor } from '../lib/header-nav.ts';
 import { segmentCopy } from '../components/segment-hub/copy.ts';
 
 let pass = 0;
@@ -135,189 +135,137 @@ check(
 
 /* ---------------------------------- меню --------------------------------- */
 
-const ru = navGroups('ru');
-const en = navGroups('en');
-check('menu has four groups', ru.length === 4, String(ru.length));
-// 21 = 7+4+4+6. 2026-11-01: колонки по размеру бизнеса плюс «Компания».
-// 2026-11-05 (пивот): средний и крупный сегменты открываются «ИИ-консалтингом»
-// на свой хаб, поэтому строки «Все решения» в этих двух колонках больше нет —
-// первую строку занимает та же страница. SMB сохраняет «ИИ-аудит» (лид-магнит)
-// и «Все решения» → /for-small-business.
-check('menu covers 21 sections', ru.flatMap((g) => g.links).length === 21);
+// 2026-11-10: шапка — четыре пункта и одна кнопка. Деление по размеру бизнеса
+// снято, легаси-услуги студии (ИИ-консалтинг, A.R.G.U.S., Голосовой AI,
+// Омниканальный ИИ, Движок выручки) убраны из глобального меню.
+const navRu = barNav('ru');
+const navEn = barNav('en');
+type NavItem = (typeof navRu)[number];
+const navLinks = (items: NavItem[]) => items.flatMap((item) => item.links ?? []);
+const navHrefs = (items: NavItem[]) => navLinks(items).map((link) => link.href);
+const navAllHrefs = (items: NavItem[]) =>
+  items
+    .flatMap((item) => [item.href, ...(item.links ?? []).map((link) => link.href)])
+    .filter((href): href is string => Boolean(href));
+
 check(
-  'columns are ordered by business size',
-  ru.map((g) => g.title).join('|') === 'Малый бизнес|Средний бизнес|Крупный бизнес|Компания',
-  ru.map((g) => g.title).join('|'),
-);
-// SMB продаёт готовое: AI Audience, консьерж, голосовой AI, AI-поиск (AEO) и
-// агенты. Бейджи — статус страницы: «Бета» у голосового AI (продукт работает,
-// но ещё незрелый), магазин открыт и идёт без бейджа. AI Search бейджа не имеет:
-// /ai-search — настоящий индексируемый лендинг, а не заглушка. «ИИ-аудит»
-// открывает только SMB: с 2026-11-05 это лид-магнит малого бизнеса, а средний
-// и крупный входят через «ИИ-консалтинг».
-check(
-  'small business column leads with AI Audience then the four SMB products and the agent store',
-  ru[0].links.map((l) => l.href).join() ===
-    '/ai-audience,/concierge,/voice,/ai-search,/ai-agents,/agents,/for-small-business',
-  ru[0].links.map((l) => l.href).join(),
+  'header nav has exactly four items',
+  navRu.length === 4 && navEn.length === 4,
+  String(navRu.length),
 );
 check(
-  'mid-market column opens with AI consulting, then Agent OS and the two products',
-  ru[1].links.map((l) => l.href).join() ===
-    '/for-mid-market,/agent-os,/omnichannel-ai,/revenue-engine',
-  ru[1].links.map((l) => l.href).join(),
-);
-// 2026-11-03: Agent OS переехал в «Средний бизнес» — так меню совпадает с
-// офферной лестницей (data/offers.ts). 2026-11-09 подпись в меню приведена к
-// имени продукта «Agent OS» (как в лаконичном баре), а бейдж размера бизнеса
-// убран из шапки. Бывший пункт «Агентная система» снят, а не переименован на
-// месте: его адрес ушёл в 301, поэтому проверяем и подпись, и href.
-check(
-  'mid-market labels Agent OS, not the retired Agentic System',
-  ru[1].links.some((l) => l.label === 'Agent OS' && l.href === '/agent-os') &&
-    !ru[1].links.some((l) => l.label === 'Агентная система'),
+  'header nav is catalog, Agent OS, solutions and company',
+  navRu.map((item) => item.id).join('|') === 'catalog|agentOs|solutions|company' &&
+    navEn.map((item) => item.id).join('|') === 'catalog|agentOs|solutions|company',
+  navRu.map((item) => item.id).join('|'),
 );
 check(
-  'enterprise column opens with AI consulting then Enterprise OS and custom architecture',
-  ru[2].links.map((l) => l.href).join() ===
-    '/for-enterprise,/enterprise-os,/enterprise,/enterprise/argus',
-  ru[2].links.map((l) => l.href).join(),
-);
-// Agent OS больше не дублируется в двух колонках: крупный сегмент продаёт
-// Enterprise OS, средний — Agent OS.
-check(
-  'enterprise labels Enterprise OS and does not duplicate Agent OS',
-  ru[2].links.some((l) => l.label === 'Корпоративная ОС' && l.href === '/enterprise-os') &&
-    !ru[2].links.some((l) => l.href === '/agent-os'),
-);
-// Статус — единственный смысл бейджа; отсутствие бейджа значит «готово».
-// Матрица фиксирует его по строкам, чтобы «Скоро» случайно не переехало на
-// живой оффер, а «Бета» — на готовый. «ИИ-консалтинг» статуса не имеет: это
-// вход в хаб, а не продукт со стадией (см. lib/header-nav.ts, правило 5).
-const rowStatus = (link: { badge?: string }) => link.badge ?? 'ready';
-check(
-  'SMB statuses: Beta on voice, store ready, AI Search ready',
-  ru[0].links.map(rowStatus).join('|') === 'ready|ready|Бета|ready|ready|ready|ready',
-  ru[0].links.map(rowStatus).join('|'),
+  'catalog opens the agent marketplace in both locales',
+  navRu[0].label === 'Каталог агентов' &&
+    navRu[0].href === '/agents' &&
+    navEn[0].label === 'Agent catalog' &&
+    navEn[0].href === '/en/agents',
 );
 check(
-  'mid-market statuses: consulting ready, three products Beta',
-  ru[1].links.map(rowStatus).join('|') === 'ready|Бета|Бета|Бета',
-  ru[1].links.map(rowStatus).join('|'),
+  'Agent OS is a direct link to pricing, not the legacy product page',
+  navRu[1].label === 'Agent OS' &&
+    navRu[1].href === '/pricing' &&
+    !navRu[1].links &&
+    navEn[1].label === 'Agent OS' &&
+    navEn[1].href === '/en/pricing' &&
+    !navEn[1].links,
 );
 check(
-  'enterprise statuses: consulting ready, Beta on all three enterprise products',
-  ru[2].links.map(rowStatus).join('|') === 'ready|Бета|Бета|Бета',
-  ru[2].links.map(rowStatus).join('|'),
-);
-check('company rows carry no product status', ru[3].links.every((l) => !l.badge));
-check(
-  'menu no longer uses size badges',
-  !ru.flatMap((g) => g.links).some((l) => ['SMB', 'MID', 'ENT'].includes(l.badge ?? '')),
+  'solutions is a compact four-link industry menu',
+  navHrefs([navRu[2]]).join() === '/for-dental,/for-hotels,/for-legal,/industries' &&
+    navHrefs([navEn[2]]).join() === '/for-dental,/for-hotels,/for-legal,/en/industries',
+  navHrefs([navRu[2]]).join(),
 );
 check(
-  'menu labels the AEO landing AI Search',
-  ru[0].links.some((l) => l.label === 'AI-поиск' && l.href === '/ai-search' && !l.badge),
+  'company is a compact five-link menu',
+  navHrefs([navRu[3]]).join() === '/about,/cases,/blog,/partners,/contact' &&
+    navHrefs([navEn[3]]).join() === '/en/about,/en/cases,/en/blog,/en/partners,/en/contact',
+  navHrefs([navRu[3]]).join(),
 );
-// 2026-11-01: блок «Работы» снят с меню. Сами страницы остаются живыми и в
-// sitemap — это осознанное решение, а не удаление разделов.
+// Легаси: ни одной колонки по размеру бизнеса и ни одной услуги студии.
+const LEGACY_LABELS = [
+  'Малый бизнес',
+  'Средний бизнес',
+  'Крупный бизнес',
+  'Small business',
+  'Mid-market',
+  'Enterprise',
+];
+const LEGACY_HREFS = [
+  '/ai-audience',
+  '/en/ai-audience',
+  '/concierge',
+  '/en/concierge',
+  '/voice',
+  '/en/voice',
+  '/ai-search',
+  '/en/ai-search',
+  '/ai-agents',
+  '/ai-agents/clinics-hotels',
+  '/agent-os',
+  '/en/agent-os',
+  '/enterprise',
+  '/en/enterprise',
+  '/enterprise-os',
+  '/enterprise/argus',
+  '/for-mid-market',
+  '/en/for-mid-market',
+  '/for-enterprise',
+  '/en/for-enterprise',
+  '/for-small-business',
+  '/en/for-small-business',
+  '/omnichannel-ai',
+  '/revenue-engine',
+  '/demo',
+];
 check(
-  'menu no longer links the work tracks',
-  !ru.flatMap((g) => g.links).some((l) => ['/audit', '/design', '/web'].includes(l.href)),
-);
-check(
-  'work pages stay live outside the menu',
-  ['app/audit/page.tsx', 'app/design/page.tsx', 'app/web/page.tsx'].every(exists),
-);
-check(
-  'AI Audience is a SMB-column product only',
-  ru[0].links.some((l) => l.href === '/ai-audience') &&
-    !ru[1].links.some((l) => l.href === '/ai-audience') &&
-    !ru[2].links.some((l) => l.href === '/ai-audience') &&
-    !ru[3].links.some((l) => l.href === '/ai-audience'),
-);
-// Порядок внутри колонки — часть контракта: сегмент открывается своим входным
-// предложением, чтобы правка не вернула прежнюю строку на первое место.
-// 2026-11-05: SMB — «ИИ-аудит» (лид-магнит), средний и крупный — «ИИ-консалтинг»
-// на свой хаб. Проверяем позицию, а не только наличие.
-check(
-  'each business-size column leads with its entry offer',
-  ru[0].links[0].href === '/ai-audience' &&
-    en[0].links[0].href === '/en/ai-audience' &&
-    ru[1].links[0].href === '/for-mid-market' &&
-    en[1].links[0].href === '/en/for-mid-market' &&
-    ru[2].links[0].href === '/for-enterprise' &&
-    en[2].links[0].href === '/en/for-enterprise',
-  [ru[0], ru[1], ru[2]].map((group) => group.links[0].href).join(' '),
-);
-// Пивот 2026-11-05: «ИИ-аудит» больше не открывает средний и крупный сегменты.
-check(
-  'audit stays the SMB lead magnet, consulting opens mid-market and enterprise',
-  ru[0].links[0].label === 'ИИ-аудит' &&
-    ru[1].links[0].label === 'ИИ-консалтинг' &&
-    ru[2].links[0].label === 'ИИ-консалтинг' &&
-    en[0].links[0].label === 'AI Audit' &&
-    en[1].links[0].label === 'AI Consulting' &&
-    en[2].links[0].label === 'AI Consulting',
-);
-// Правило UI (§1): подпись действия — не больше двух слов. Строки меню — не
-// кнопки, но пивот меняет именно подписи, поэтому лимит держим и здесь.
-check(
-  'every RU menu label is at most two words',
-  ru.flatMap((g) => g.links).every((l) => l.label.split(/\s+/).length <= 2),
-  ru.flatMap((g) => g.links).filter((l) => l.label.split(/\s+/).length > 2).map((l) => l.label).join(' '),
+  'header drops the business-size columns',
+  navRu.every((item) => !LEGACY_LABELS.includes(item.label)) &&
+    navEn.every((item) => !LEGACY_LABELS.includes(item.label)),
 );
 check(
-  'every EN menu label is at most two words',
-  en.flatMap((g) => g.links).every((l) => l.label.split(/\s+/).length <= 2),
-  en.flatMap((g) => g.links).filter((l) => l.label.split(/\s+/).length > 2).map((l) => l.label).join(' '),
-);
-check('menu keeps blog in the company column', ru[3].links.some((l) => l.label === 'Блог' && l.href === '/blog'));
-check(
-  'company column keeps the studio links',
-  ['/about', '/cases', '/blog', '/contact', '/partners', '/privacy'].every((href) =>
-    ru[3].links.some((l) => l.href === href),
-  ),
-);
-// Место «Партнёрам» в колонке — контракт, а не вкусовщина: после «Контактов»
-// (сначала связь) и до «Политики» (юридический документ замыкает список).
-check(
-  'RU company column places the partner programme between contact and privacy',
-  ru[3].links.map((l) => l.href).join() === '/about,/cases,/blog,/contact,/partners,/privacy',
-  ru[3].links.map((l) => l.href).join(),
+  'header drops the legacy studio services',
+  [...navAllHrefs(navRu), ...navAllHrefs(navEn)].every((href) => !LEGACY_HREFS.includes(href)),
+  [...navAllHrefs(navRu), ...navAllHrefs(navEn)].filter((href) => LEGACY_HREFS.includes(href)).join(' '),
 );
 check(
-  'menu has no removed directions',
-  !ru.flatMap((g) => g.links).some((l) => ['/mono', '/brand', '/stack', '/e-commerce'].includes(l.href)),
-);
-check('every menu href is a site path', ru.every((g) => g.links.every((l) => l.href.startsWith('/'))));
-check('inline slot shows seven commercial links', topLinks('ru').length === 7);
-check(
-  'inline slot includes the agentic landing',
-  topLinks('ru').some((l) => l.href === '/ai-agents/clinics-hotels'),
+  'header keeps audit and AI search out of the dropdowns',
+  !navHrefs(navRu).includes('/ai-audience') &&
+    !navHrefs(navEn).includes('/en/ai-audience') &&
+    !navHrefs(navRu).includes('/ai-search') &&
+    !navHrefs(navEn).includes('/en/ai-search'),
 );
 check(
-  'inline slot includes pricing and cases',
-  topLinks('ru').some((l) => l.href === '/pricing') && topLinks('ru').some((l) => l.href === '/cases'),
+  'every nav label is at most two words',
+  [...navRu, ...navEn].every((item) => item.label.split(/\s+/).length <= 2) &&
+    [...navLinks(navRu), ...navLinks(navEn)].every((link) => link.label.split(/\s+/).length <= 2),
+  [...navRu, ...navEn]
+    .filter((item) => item.label.split(/\s+/).length > 2)
+    .map((item) => item.label)
+    .join(' '),
 );
 check(
-  'inline slot includes AI Audience',
-  topLinks('ru').some((l) => l.href === '/ai-audience'),
+  'every nav href is a site path',
+  navAllHrefs(navRu).every((href) => href.startsWith('/')),
+);
+check(
+  'solutions never point back at the business-size hub',
+  navHrefs(navRu).includes('/industries') && !navHrefs(navRu).includes('/for-small-business'),
 );
 
 /* ---------------------- лаконичный бар (Vercel Dark) ---------------------- */
 
-// 2026-11-09: бар перестал быть набором «тегов» (ОС Агентов + СРЕДНИЙ БИЗНЕС)
-// и стал четырьмя текстовыми пунктами. Полный набор ссылок по размеру бизнеса
-// остаётся в мега-меню, поэтому проверяем и то, что бар не разросся.
 const headerSrc = read('components/site-header.tsx');
-const barRu = barNav('ru');
-const barEn = barNav('en');
 check(
   'bar has exactly four lean items',
-  barRu.map((item) => item.id).join('|') === 'store|agentOs|industries|company' &&
-    barEn.map((item) => item.id).join('|') === 'store|agentOs|industries|company',
-  barRu.map((item) => item.id).join('|'),
+  navRu.map((item) => item.id).join('|') === 'catalog|agentOs|solutions|company' &&
+    navEn.map((item) => item.id).join('|') === 'catalog|agentOs|solutions|company',
+  navRu.map((item) => item.id).join('|'),
 );
 check(
   'bar drops the old product tabs and the size badge',
@@ -327,208 +275,91 @@ check(
     !headerSrc.includes('СРЕДНИЙ БИЗНЕС'),
 );
 check(
-  'bar labels Agent OS as the product, without a badge',
-  barRu[1].label === 'Agent OS' && barRu[1].href === '/agent-os' && !barRu[1].links,
+  'header renders the four items from barNav and never from navGroups',
+  headerSrc.includes('barNav') && headerSrc.includes('<BarNav') && !headerSrc.includes('navGroups'),
 );
 check(
   'bar store opens the catalogue page in both locales',
-  barRu[0].href === '/agents' && barEn[0].href === '/en/agents',
+  navRu[0].href === '/agents' && navEn[0].href === '/en/agents',
 );
-// Магазин больше не ведёт на главную с якорем #catalog, поэтому активное
-// состояние пункта бара считается по обычному совпадению маршрута: особая
-// ветка «store активен на /» вернула бы подсветку главной вместо каталога.
 check(
   'bar store active state follows its href, not the home page',
   !headerSrc.includes("current === '/' || current === '/en'"),
 );
 check(
   'bar industries and company keep their real links',
-  barRu[2].links?.length === 5 &&
-    barRu[3].links?.length === 6 &&
-    barEn[2].links?.length === 5 &&
-    barEn[3].links?.length === 6,
+  navRu[2].links?.length === 4 &&
+    navRu[3].links?.length === 5 &&
+    navEn[2].links?.length === 4 &&
+    navEn[3].links?.length === 5,
+);
+check(
+  'desktop bar is the only navigation on lg; burger stays mobile-only',
+  headerSrc.includes('lg:flex') && headerSrc.includes('lg:hidden'),
 );
 
-/* ------------------------- английское меню и CTA -------------------------- */
+/* ------------------------------ английское меню --------------------------- */
 
-const enLinks = en.flatMap((g) => g.links);
-check('en menu has four groups', en.length === 4, String(en.length));
-// 21 = 7+4+4+6: EN-зеркало колонок. «Small business» держит английские
-// продуктовые страницы (включая AI Search, AI Audience и Agent Marketplace),
-// «Company» — шесть строк, как и в RU: партнёрская программа стоит между
-// Contact и Privacy. Блок Work в «Company» отсутствует. В средней и крупной
-// колонках строки "All solutions" больше нет: их открывает "AI Consulting".
-check('en menu covers 21 sections', enLinks.length === 21, String(enLinks.length));
+const enLinks = navLinks(navEn);
+check('EN nav has four items', navEn.length === 4, String(navEn.length));
 check(
-  'EN columns mirror the RU business sizes',
-  en.map((g) => g.title).join('|') === 'Small business|Mid-market|Enterprise|Company',
-  en.map((g) => g.title).join('|'),
+  'EN nav mirrors the RU structure',
+  navEn.map((item) => item.id).join('|') === navRu.map((item) => item.id).join('|'),
+);
+check('EN catalog opens /en/agents', navEn[0].href === '/en/agents');
+check('EN Agent OS opens /en/pricing', navEn[1].href === '/en/pricing');
+check(
+  'EN solutions keep the industry landings and the all-industries index',
+  navHrefs([navEn[2]]).join() === '/for-dental,/for-hotels,/for-legal,/en/industries',
+  navHrefs([navEn[2]]).join(),
 );
 check(
-  'EN small business column leads with AI Audience then the four SMB products and the agent store',
-  en[0].links.map((l) => l.href).join() ===
-    '/en/ai-audience,/en/concierge,/en/voice,/en/ai-search,/en/ai-agents,/en/agents,/en/for-small-business',
-  en[0].links.map((l) => l.href).join(),
+  'EN company mirrors the RU order',
+  navHrefs([navEn[3]]).join() === '/en/about,/en/cases,/en/blog,/en/partners,/en/contact',
+  navHrefs([navEn[3]]).join(),
+);
+// Исключение ровно одно: у трёх отраслевых лендингов нет EN-копий, и EN-подписи
+// ведут на те же русские страницы. Всё остальное — только /en/*.
+const EN_INDUSTRY_EXCEPTION = /^\/(for-dental|for-hotels|for-legal)$/;
+check(
+  'every EN nav href is English content (industry landings excepted)',
+  enLinks.every((link) => link.href.startsWith('/en/') || EN_INDUSTRY_EXCEPTION.test(link.href)),
+  enLinks.map((link) => link.href).join(' '),
 );
 check(
-  'EN mid-market column opens with AI consulting, then Agent OS and the two products',
-  en[1].links.map((l) => l.href).join() ===
-    '/en/for-mid-market,/en/agent-os,/en/omnichannel-ai,/en/revenue-engine',
-  en[1].links.map((l) => l.href).join(),
-);
-check(
-  'EN enterprise column opens with AI consulting then Enterprise OS and custom architecture',
-  en[2].links.map((l) => l.href).join() ===
-    '/en/for-enterprise,/en/enterprise-os,/en/enterprise,/en/enterprise/argus',
-  en[2].links.map((l) => l.href).join(),
-);
-check(
-  'EN columns sell Agent OS and Enterprise OS by name',
-  en[1].links.some((l) => l.label === 'Agent OS' && l.href === '/en/agent-os') &&
-    en[2].links.some((l) => l.label === 'Enterprise OS' && l.href === '/en/enterprise-os') &&
-    !en[2].links.some((l) => l.href === '/en/agent-os'),
-);
-check(
-  'EN SMB statuses: Beta on voice, store ready, AI Search ready',
-  en[0].links.map(rowStatus).join('|') === 'ready|ready|Beta|ready|ready|ready|ready',
-  en[0].links.map(rowStatus).join('|'),
-);
-check(
-  'EN mid-market statuses: consulting ready, three products Beta',
-  en[1].links.map(rowStatus).join('|') === 'ready|Beta|Beta|Beta',
-  en[1].links.map(rowStatus).join('|'),
-);
-check(
-  'EN enterprise statuses: consulting ready, Beta on all three enterprise products',
-  en[2].links.map(rowStatus).join('|') === 'ready|Beta|Beta|Beta',
-  en[2].links.map(rowStatus).join('|'),
-);
-check(
-  'EN menu no longer links the work track',
-  !enLinks.some((l) => l.href === '/en/web'),
-);
-check('EN company rows carry no product status', en[3].links.every((l) => !l.badge));
-// EN-зеркало RU-порядка: «Partners» между Contact и Privacy, чтобы колонка
-// читалась одинаково в обеих локалях, а не как перевод на месте.
-check(
-  'EN company column places the partner programme between contact and privacy',
-  en[3].links.map((l) => l.href).join() ===
-    '/en/about,/en/cases,/en/blog,/en/contact,/en/partners,/en/privacy',
-  en[3].links.map((l) => l.href).join(),
-);
-check(
-  'EN menu labels the AEO landing AI Search',
-  en[0].links.some((l) => l.label === 'AI Search' && l.href === '/en/ai-search' && !l.badge),
-);
-// Главное правило английской шапки: ни одной ссылки на русскую страницу.
-// Раньше EN-меню вело на /concierge, /ai-agents, /stack, /design, /product — и
-// клиент с запада попадал в русский текст. /ai-agents/clinics-hotels и /enterprise — тоже
-// пары RU/EN, поэтому EN-меню держит только префикс /en/.
-//
-// Исключение ровно одно и узкое: /demo/*. Демо-сайты (content/demos) пока
-// только русские, английских двойников нет, а подвал уже ведёт на них с
-// переведёнными ярлыками — это та же оговорка, только колонка «Industries»
-// теперь живёт в подвале. Это allowlist, а не ослабление правила: любой
-// другой русский путь по-прежнему падает здесь.
-const EN_DEMO_EXCEPTION = /^\/demo\//;
-check(
-  'every EN menu href is English content (demo pages excepted)',
-  enLinks.every((l) => l.href.startsWith('/en/') || EN_DEMO_EXCEPTION.test(l.href)),
-  enLinks.map((l) => l.href).join(' '),
-);
-check(
-  'EN menu inline slot is EN too',
-  topLinks('en').length === 7 && topLinks('en').every((l) => l.href.startsWith('/en/')),
-);
-check(
-  'EN menu links the EN product pages',
-  ['/en/concierge', '/en/ai-agents', '/en/voice', '/en/enterprise', '/en/enterprise-os', '/en/agent-os', '/en/ai-audience', '/en/agents'].every(
-    (href) => enLinks.some((l) => l.href === href),
+  'EN nav has no RU-only routes',
+  !enLinks.some((link) =>
+    ['/agents', '/pricing', '/about', '/cases', '/blog', '/partners', '/contact', '/industries'].includes(link.href),
   ),
 );
+check('EN nav has no Home', !enLinks.some((link) => link.label === 'Home'));
 check(
-  'EN menu links the EN studio pages',
-  ['/en/about', '/en/contact', '/en/partners', '/en/privacy'].every((href) =>
-    enLinks.some((l) => l.href === href),
-  ),
-);
-check('EN menu has no Home', !enLinks.some((l) => l.label === 'Home' && l.href === '/en/'));
-check(
-  'EN menu keeps blog in the company column',
-  en[3].links.some((l) => l.label === 'Blog' && l.href === '/en/blog'),
-);
-check(
-  'EN menu points cases at the EN cases page',
-  enLinks.some((l) => l.href === '/en/cases'),
-);
-check(
-  'EN menu has no RU-only routes',
-  !enLinks.some((l) =>
-    [
-      '/stack',
-      '/design',
-      '/product',
-      '/audit',
-      '/web',
-      '/ai-audience',
-      '/blog',
-      '/concierge',
-      '/ai-agents',
-      '/pricing',
-      '/ai-agents/clinics-hotels',
-      '/for-small-business',
-      // Сегментные хабы консалтинга — тоже пары RU/EN: EN-меню держит
-      // только /en/for-mid-market и /en/for-enterprise.
-      '/for-mid-market',
-      '/for-enterprise',
-    ].includes(l.href),
-  ),
-);
-check(
-  'EN menu has no removed directions',
-  !enLinks.some((l) => ['/en/mono', '/en/brand', '/mono', '/brand'].includes(l.href)),
+  'EN nav keeps the blog in company',
+  navEn[3].links?.some((link) => link.href === '/en/blog') === true,
 );
 
 /* ---------------------- ссылки меню открывают страницы -------------------- */
 
 // Регрессия, которую сторожит этот блок: пункт есть в меню, а файла нет — и
-// клиент получает 404. Раньше такая рассинхронизация ловилась только глазами.
-// Демо-страницы живут в динамическом app/demo/[niche] плюс JSON в content/demos,
-// поэтому для них проверяется контент, а не файл маршрута.
-const DEMO_LINK = /^\/demo\/([a-z0-9][a-z0-9-]*)\/?$/i;
-const menuHrefs = [...new Set([...ru, ...en].flatMap((g) => g.links).map((l) => l.href))];
-const unresolved = menuHrefs.filter((href) => {
-  const demo = href.match(DEMO_LINK);
-  if (demo) return !(exists(`app/demo/${demo[1]}/page.tsx`) || exists(`content/demos/${demo[1]}.json`));
-  return !exists(pageFileFor(href));
-});
+// клиент получает 404. «Все отрасли» тоже обязан открывать страницу.
+const menuHrefs = [...new Set([...navAllHrefs(navRu), ...navAllHrefs(navEn)])];
+const unresolved = menuHrefs.filter((href) => !exists(pageFileFor(href)));
 check('every menu href opens a page', unresolved.length === 0, unresolved.join(' '));
 
 /* --------------------- реестр заглушек (lib/dev-pages) -------------------- */
 
 // 2026-11-04: последняя заглушка, «Омниканальный ИИ», получила настоящий
-// лендинг /omnichannel-ai, поэтому реестр опустел. Пока в нём нет
-// записей, проверяем само «пусто» и то, что меню больше не обещает «Скоро»:
-// бейдж — единственная подсказка, что пункт ведёт на плашку, и он не должен
-// пережить страницу. Шаблон и реестр остаются на случай следующего продукта
-// без лендинга; CTA шаблона проверяется ниже отдельным блоком.
+// лендинг /omnichannel-ai, поэтому реестр опустел. 2026-11-10 из шапки ушли
+// сами продукты студии: проверяем, что реестр пуст, а живые лендинги остаются
+// в карте сайта и не возвращаются в меню.
 const devHrefs = DEV_PAGES.flatMap((page) => [page.ru.path, page.en.path]);
 const sitemapSrc = read('app/sitemap.ts');
 check('the in-development registry is empty', DEV_PAGES.length === 0, String(DEV_PAGES.length));
-check(
-  'no menu badge promises a page that does not exist',
-  !ru.flatMap((group) => group.links).some((link) => link.badge === 'Скоро') &&
-    !en.flatMap((group) => group.links).some((link) => link.badge === 'Coming soon'),
-);
-// Обратная сторона пустого реестра: живой лендинг обязан быть в карте сайта,
-// иначе он существует только для тех, кто уже знает адрес.
 for (const path of ['/omnichannel-ai', '/en/omnichannel-ai']) {
-  check(`${path} is in the sitemap`, sitemapSrc.includes(`'${path}'`));
+  check(path + ' is in the sitemap', sitemapSrc.includes("'" + path + "'"));
 }
 // 2026-11-03: «Агентная система» вышла из реестра — продукт стал Agent OS
 // (/agent-os), а старый адрес отдаёт 301 (lib/agents-redirects.mjs).
-// Файл при этом не удалён: на статическом экспорте redirects() не собирается,
-// и без meta-refresh заглушки GitHub Pages отдавал бы 404. Проверяем ровно это.
 const RETIRED_PLACEHOLDERS: Array<[string, string]> = [
   ['app/mid-market/agentic-system/page.tsx', '/agent-os/'],
   ['app/en/mid-market/agentic-system/page.tsx', '/en/agent-os/'],
@@ -540,26 +371,19 @@ check(
 for (const [file, target] of RETIRED_PLACEHOLDERS) {
   const src = read(file);
   check(
-    `${file} is a meta-refresh redirect stub`,
-    src.includes('httpEquiv="refresh"') && src.includes(`content="0;url=${target}"`),
+    file + ' is a meta-refresh redirect stub',
+    src.includes('httpEquiv="refresh"') && src.includes('content="0;url=' + target + '"'),
   );
   check(
-    `${file} stays noindex`,
+    file + ' stays noindex',
     src.includes('index: false') && src.includes('follow: false'),
   );
 }
-// CTA заглушки обязан вести в форму, а не в Telegram шапки: на странице без
-// лендинга нужна заявка с контекстом «какой продукт интересует».
 const inDevSrc = read('components/in-development.tsx');
 check(
   'in-development template points its CTA at contact',
   inDevSrc.includes("'/contact'") && inDevSrc.includes("'/en/contact'"),
 );
-// /ai-search больше не заглушка: это индексируемый AEO-лендинг, поэтому записи в
-// DEV_PAGES нет (реестр — только noindex-плашки), а в меню нет бейджа. Текст
-// лендинга обязан держать новый оффер и цену пакетов, иначе страница врёт о
-// продукте. Точные строки проверяет tests/lead-gen.test.mts, здесь — контракт
-// меню и реестра.
 check(
   'AI Search is out of the in-development registry',
   !DEV_PAGES.some((page) => (page.id as string) === 'lead-gen') &&
@@ -567,9 +391,8 @@ check(
     !devHrefs.includes('/en/ai-search'),
 );
 check(
-  'AI Search carries no status badge in both menus',
-  ru[0].links.some((l) => l.href === '/ai-search' && l.label === 'AI-поиск' && !l.badge) &&
-    en[0].links.some((l) => l.href === '/en/ai-search' && l.label === 'AI Search' && !l.badge),
+  'AI Search is the header action, not a nav row',
+  ctaFor('/', 'ru').href === '/ai-search' && !navHrefs(navRu).includes('/ai-search'),
 );
 const leadGenCopySrc = read('data/lead-gen.ts');
 check(
@@ -584,24 +407,19 @@ check(
 
 /* ------------------- размер бизнеса = офферная лестница ------------------- */
 
-// Меню и офферную лестницу (data/offers.ts) больше нельзя сверять построчно:
-// Agent OS по решению заказчика стоит в колонке «Крупный бизнес», а в прайсе
-// пока остаётся средним уровнем за $5,000. Расхождение осознанное — лестницу
-// чиним отдельно, вместе с позиционированием, поэтому тест держит только то,
-// что не должно вернуться случайно.
-// /system — редирект-заглушка на /for-small-business/: SMB не должен попадать туда
-// кликом из меню, иначе «не знаю, какой продукт мой» лечится редиректом.
+// Меню больше не строится по размеру бизнеса: осталась одна проверка на
+// старый SMB-хаб, чтобы он не вернулся в шапку.
 check(
   'SMB never points at the /system stub',
-  !ru.flatMap((g) => g.links).some((l) => l.href === '/system' || l.href.startsWith('/system/')),
+  !navAllHrefs(navRu).some((href) => href === '/system' || href.startsWith('/system/')),
 );
 
 /* -------------------------------- CTA-ссылки ------------------------------ */
 
-// Dedicated support account: every inquiry CTA in the header opens Telegram in a
-// new tab, while the product landing keeps its free-trial signup.
-const SUPPORT_TELEGRAM = 'https://t.me/mono_supporty';
-const INQUIRY_PAGES = [
+// С 2026-11-10 кнопка шапки одна на весь сайт: «Проверить сайт» → /ai-search.
+// Она не зависит от маршрута: на продуктовых страницах больше нет отдельного
+// «Попробовать бесплатно» в шапке — бесплатный старт живёт на самих страницах.
+const CTA_PAGES = [
   '/',
   '/blog',
   '/demo',
@@ -613,109 +431,22 @@ const INQUIRY_PAGES = [
   '/contact',
   '/voice',
   '/design',
+  '/pricing',
+  '/agents',
+  '/for-dental',
+  '/industries',
 ];
-for (const path of INQUIRY_PAGES) {
+for (const path of CTA_PAGES) {
   const cta = ctaFor(path, 'ru');
   check(
-    `CTA on ${path} opens Telegram support`,
-    cta.href === SUPPORT_TELEGRAM && cta.external === true && cta.label === 'Обсудить проект',
-    `${cta.href} external=${cta.external}`,
+    'CTA on ' + path + ' opens the site checker',
+    cta.href === '/ai-search' && cta.label === 'Проверить сайт' && cta.shortLabel === 'Проверить',
+    cta.href + ' ' + cta.label,
   );
 }
-check('CTA on /en/voice opens Telegram support', ctaFor('/en/voice', 'en').href === SUPPORT_TELEGRAM);
-check('CTA on /en/voice keeps the project label', ctaFor('/en/voice', 'en').label === 'Discuss project');
-check('CTA on /en/ai-agents opens Telegram support', ctaFor('/en/ai-agents/', 'en').href === SUPPORT_TELEGRAM);
-check('CTA on the EN home opens Telegram support', ctaFor('/en/', 'en').href === SUPPORT_TELEGRAM);
-check(
-  'EN CTA opens Telegram in a new tab',
-  ['/en/', '/en/ai-agents/', '/en/blog/', '/en/web', '/en/about', '/en/contact', '/en/pricing'].every(
-    (path) => ctaFor(path, 'en').external === true,
-  ),
-);
-// Продуктовый лендинг продаёт подписку, а не заявку студии: его CTA — тот же
-// вход, что и hero-кнопка «Попробовать бесплатно».
-check('CTA on /concierge starts the free trial', ctaFor('/concierge', 'ru').href === '/register');
-check('CTA label on /concierge is the product one', ctaFor('/concierge/', 'ru').label === 'Попробовать бесплатно');
-check(
-  'EN CTA on /en/concierge starts the free trial',
-  ctaFor('/en/concierge', 'en').label === 'Start free' && ctaFor('/en/concierge', 'en').href === '/register',
-);
-// AI Audience — второй продуктовый лендинг с бесплатным стартом SMB.
-check(
-  'CTA on /ai-audience starts free',
-  ctaFor('/ai-audience', 'ru').href === '/register' &&
-    ctaFor('/ai-audience', 'ru').label === 'Попробовать бесплатно',
-);
-check(
-  'EN CTA on /en/ai-audience starts free',
-  ctaFor('/en/ai-audience', 'en').href === '/register' &&
-    ctaFor('/en/ai-audience', 'en').label === 'Start free',
-);
-check('ka CTA opens Telegram support', ctaFor('/ka/ai-agents/', 'ka').href === SUPPORT_TELEGRAM);
-
-/* ---------------------- якоря разделов существуют ------------------------- */
-
-/**
- * Где искать id у якорей раздела. Файлов может быть несколько: на /ai-agents
- * блок тарифов живёт в отдельном компоненте.
- */
-const ANCHOR_HOSTS: Record<string, string[]> = {
-  'ai-agents': ['app/ai-agents/page.tsx', 'components/agents/agent-packages-section.tsx'],
-  design: ['app/design/page.tsx'],
-  audit: ['app/audit/page.tsx'],
-  concierge: ['app/concierge/page.tsx'],
-  // AI Audience рендерит секции из общего компонента, а не из page.tsx.
-  'ai-audience': ['components/ai-audience/landing.tsx'],
-};
-for (const [section, files] of Object.entries(ANCHOR_HOSTS)) {
-  const sources = files.map(read).join('\n');
-  const links = sectionLinks(`/${section}`, 'ru').filter((l) => l.href.startsWith('#'));
-  const missing = links.filter((l) => !sources.includes(`id="${l.href.slice(1)}"`));
-  check(
-    `anchor links of /${section} exist on the page`,
-    links.length > 0 && missing.length === 0,
-    missing.map((l) => l.href).join(' '),
-  );
-}
-
-check(
-  '/stack uses real sections, not agents anchors',
-  sectionLinks('/stack', 'ru').every((l) => !l.href.startsWith('#')) &&
-    sectionLinks('/stack', 'ru').length === 7,
-);
-
-/* ------------------------ контекстные ссылки EN-страниц -------------------- */
-
-// /en/concierge — двойник /concierge: те же три якоря, что и на русском
-// лендинге, но с английскими подписями. Если бы ветка не распознавала /en/…,
-// в шапке оказались бы ссылки меню на чужие разделы.
-check(
-  'EN concierge keeps its own how/pricing/audit anchors',
-  sectionLinks('/en/concierge', 'en').map((l) => l.href).join() === '#how,#pricing,#audit',
-  sectionLinks('/en/concierge', 'en').map((l) => l.href).join(),
-);
-check(
-  'EN concierge anchors are labelled in English',
-  sectionLinks('/en/concierge', 'en').map((l) => l.label).join() === 'How it works,Pricing,Site audit',
-  sectionLinks('/en/concierge', 'en').map((l) => l.label).join(),
-);
-check(
-  'RU concierge stays Russian',
-  sectionLinks('/concierge', 'ru').map((l) => l.label).join() === 'Как это работает,Тарифы,Аудит сайта',
-  sectionLinks('/concierge', 'ru').map((l) => l.label).join(),
-);
-// /en/pricing — витрина тарифов без якорей: общий EN-набор ссылок.
-check(
-  'EN pricing falls back to the EN menu links',
-  sectionLinks('/en/pricing', 'en').length === 7 &&
-    sectionLinks('/en/pricing', 'en').every((l) => l.href.startsWith('/en/')),
-  sectionLinks('/en/pricing', 'en').map((l) => l.href).join(),
-);
-check(
-  'EN agents case anchors live on the EN agents home',
-  sectionLinks('/en/ai-agents/work/foo/', 'en').every((l) => l.href.startsWith('/en/ai-agents/')),
-  sectionLinks('/en/ai-agents/work/foo/', 'en').map((l) => l.href).join(),
-);
+check('EN CTA opens the EN site checker', ctaFor('/en/', 'en').href === '/en/ai-search');
+check('EN CTA label is English', ctaFor('/en/agents', 'en').label === 'Check site');
+check('ka CTA uses the RU site checker', ctaFor('/ka/ai-agents/', 'ka').href === '/ai-search');
 
 /* --------------------- логотип ведёт на главную своего языка --------------- */
 
@@ -738,23 +469,24 @@ check(
 // и то же — сокращается текст, а не смысл и не ссылка.
 const CTA_SAMPLES: Array<[string, 'ru' | 'en' | 'ka']> = [
   ['/', 'ru'],
-  ['/concierge', 'ru'],
-  ['/ai-agents/', 'ru'],
+  ['/agents', 'ru'],
+  ['/pricing', 'ru'],
   ['/en/', 'en'],
-  ['/en/concierge', 'en'],
+  ['/en/agents', 'en'],
   ['/ka/ai-agents/', 'ka'],
-];check(
+];
+check(
   'every CTA has a short mobile label',
   CTA_SAMPLES.every(([path, lang]) => {
     const { label, shortLabel } = ctaFor(path, lang);
     return shortLabel.length > 0 && shortLabel !== label && [...shortLabel].length <= 9;
   }),
-  CTA_SAMPLES.map(([path, lang]) => `${path}:${ctaFor(path, lang).shortLabel}`).join(' '),
+  CTA_SAMPLES.map(([path, lang]) => path + ':' + ctaFor(path, lang).shortLabel).join(' '),
 );
 check(
-  'product CTA on mobile keeps the hero promise',
-  ctaFor('/concierge', 'ru').shortLabel === 'Начать' &&
-    ctaFor('/en/concierge', 'en').shortLabel === 'Start',
+  'site-check CTA keeps its short mobile label',
+  ctaFor('/concierge', 'ru').shortLabel === 'Проверить' &&
+    ctaFor('/en/concierge', 'en').shortLabel === 'Check',
 );
 // Без whitespace-nowrap короткая подпись всё ещё может переноситься на узких
 // экранах, а без пары md-hidden/md-inline на мобилке останется полная фраза.
@@ -799,10 +531,15 @@ check(
 // `text-[9px]`: дизайн-рефакторинг перевёл бейдж на токен, поэтому проверяем
 // масштаб, а не конкретный литерал.
 check(
-  'menu renders status badges as quiet chips',
-  menuSrc.includes('bg-[var(--hdr-soft)]') &&
-    (menuSrc.includes('text-meta uppercase') || menuSrc.includes('text-[9px] uppercase')) &&
-    menuSrc.includes('whitespace-nowrap'),
+  'menu is a compact list, not the old four-column megamenu',
+  !menuSrc.includes('lg:grid-cols-4') &&
+    !menuSrc.includes('linkBlocks') &&
+    !menuSrc.includes('industryLinks') &&
+    menuSrc.includes('barNav'),
+);
+check(
+  'menu rows carry no product status badges',
+  !menuSrc.includes('link.badge'),
 );
 // Подвал теперь языко-зависимый: с EN-страницы логотип ведёт на /en/, а не на
 // русскую главную, иначе переход по логотипу выглядел бы как потеря языка.
@@ -858,8 +595,7 @@ check(
 // обычная ссылка в «Маркетплейсе» (подвал статусы не печатает).
 check(
   'menu links the agent store without a status badge',
-  ru[0].links.some((l) => l.href === '/agents' && !l.badge) &&
-    en[0].links.some((l) => l.href === '/en/agents' && !l.badge),
+  navRu[0].href === '/agents' && navEn[0].href === '/en/agents',
 );
 check(
   'footer puts Marketplace in the marketplace column',

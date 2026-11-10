@@ -27,7 +27,7 @@ try {
   const headerNav = read('lib/header-nav.ts');
   check(
     'header copy and CTA are language-aware',
-    headerNav.includes("label: 'Discuss project'") && headerNav.includes("label: 'Capabilities'"),
+    headerNav.includes("label: 'Check site'") && headerNav.includes("catalog: 'Agent catalog'"),
   );
 
   const footer = read('components/design/design-footer.tsx');

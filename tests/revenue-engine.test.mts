@@ -10,7 +10,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { REVENUE_COPY, revenueCopy } from '../components/mid-market/revenue-copy.ts';
 import { DEV_PAGES } from '../lib/dev-pages.ts';
-import { navGroups } from '../lib/header-nav.ts';
+import { barNav } from '../lib/header-nav.ts';
 import { sectionMeta } from '../lib/sections.ts';
 
 let pass = 0;
@@ -166,9 +166,8 @@ check(
 // noindex от страницы, которая уже продаёт.
 check('the in-development registry is empty', DEV_PAGES.length === 0, String(DEV_PAGES.length));
 check(
-  'no mid-market menu item still promises a placeholder',
-  !navGroups('ru')[1].links.some((link) => link.badge === 'Скоро') &&
-    !navGroups('en')[1].links.some((link) => link.badge === 'Coming soon'),
+  'the header no longer sells mid-market studio products',
+  [...barNav('ru'), ...barNav('en')].every((item) => (item.links ?? []).length <= 5),
 );
 
 const PAGES: Array<{ file: string; lang: 'ru' | 'en'; path: string }> = [
@@ -200,21 +199,14 @@ check(
     sitemapSrc.includes("en: '/en/revenue-engine'"),
 );
 
-const ruGroups = navGroups('ru');
-const enGroups = navGroups('en');
+// 2026-11-10: «Движок выручки» снят с глобального меню. Лендинг остаётся
+// живым и индексируемым, но шапка больше не продаёт услуги студии.
+const navHrefs = [...barNav('ru'), ...barNav('en')]
+  .flatMap((item) => item.links ?? [])
+  .map((link) => link.href);
 check(
-  'RU menu keeps the label and shows the new Beta status',
-  ruGroups[1].links.some(
-    (link) => link.href === '/revenue-engine' && link.label === 'Движок выручки' && link.badge === 'Бета',
-  ),
-  String(ruGroups[1].links.find((link) => link.href === '/revenue-engine')?.badge),
-);
-check(
-  'EN menu keeps the label and shows the new Beta status',
-  enGroups[1].links.some(
-    (link) => link.href === '/en/revenue-engine' && link.label === 'Revenue Engine' && link.badge === 'Beta',
-  ),
-  String(enGroups[1].links.find((link) => link.href === '/en/revenue-engine')?.badge),
+  'Revenue Engine is out of the global header menu',
+  !navHrefs.includes('/revenue-engine') && !navHrefs.includes('/en/revenue-engine'),
 );
 check(
   'the page keeps its own section in the logo',

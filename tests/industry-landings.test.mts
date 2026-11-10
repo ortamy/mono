@@ -13,7 +13,7 @@ import { join } from 'node:path';
 
 import { INDUSTRY_OFFERS, industryOffer, type IndustryFaqItem } from '../data/industry-offers.ts';
 import { demoUpsellHref, DEMO_UPSELL_FALLBACK } from '../lib/demo-upsell.ts';
-import { industryLinks, navGroups } from '../lib/header-nav.ts';
+import { industryLinks } from '../lib/header-nav.ts';
 import { sectionMeta } from '../lib/sections.ts';
 
 let pass = 0;
@@ -121,29 +121,32 @@ for (const expected of Object.values(EXPECTED)) {
 
 /* --------------------------- 3. навигация --------------------------------- */
 
-// Header: полоса «Отрасли» — отдельный экспорт, потому что колонки меню
-// остаются по размеру бизнеса (четыре группы — контракт tests/site-header).
-check('menu still has four business-size groups', navGroups('ru').length === 4, String(navGroups('ru').length));
+// Header: «Решения» — компактный список трёх коммерческих отраслей плюс вход
+// в индекс /industries. Демо-сайты и Agentic AI сняты с меню 2026-11-10:
+// песочница и кампанийный лендинг больше не конкурируют с офферами.
 const industriesRu = industryLinks('ru');
 const industriesEn = industryLinks('en');
 check(
-  'header industries lead to the commercial landings',
+  'header industries lead to the commercial landings and the index',
   industriesRu.map((link) => link.href).join(',') ===
-    '/for-dental,/for-hotels,/for-legal,/ai-agents/clinics-hotels,/demo',
+    '/for-dental,/for-hotels,/for-legal,/industries',
   industriesRu.map((link) => link.href).join(','),
 );
 check(
-  'header industries keep a separate demo link',
-  industriesRu.some((link) => link.label === 'Демо-сайты' && link.href === '/demo'),
+  'header industries no longer link the demo hub or the agentic campaign',
+  !industriesRu.some((link) => link.href === '/demo' || link.href === '/ai-agents/clinics-hotels'),
 );
 check(
-  'header industries have EN labels on the same landings',
-  industriesEn.length === 5 && industriesEn[0].href === '/for-dental' && industriesEn[4].href === '/demo',
+  'header industries have EN labels and the EN index',
+  industriesEn.length === 4 &&
+    industriesEn[0].href === '/for-dental' &&
+    industriesEn[3].href === '/en/industries',
+  industriesEn.map((link) => link.href).join(','),
 );
 check(
-  'site menu renders the industries strip',
-  read('components/site-menu.tsx').includes('industryLinks') &&
-    read('components/site-menu.tsx').includes('copy.industries'),
+  'site menu renders the same industry links from barNav',
+  read('components/site-menu.tsx').includes('barNav') &&
+    read('components/site-menu.tsx').includes('item.links'),
 );
 
 // Footer: колонка «Решения» — коммерческие лендинги без демо. Демо живёт в

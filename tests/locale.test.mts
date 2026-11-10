@@ -148,6 +148,10 @@ try {
     ['/agents/', '/en/agents/'],
     ['/agents', '/en/agents/'],
     ['/agents/ax-designer/', '/en/agents/ax-designer/'],
+    // /industries — индекс отраслевых решений, вход из пункта «Все отрасли».
+    // Пара app/industries ↔ app/en/industries, поэтому переключатель остаётся
+    // на той же странице, а не уводит на заглушку.
+    ['/industries/', '/en/industries/'],
     // Хаб решений заменил пару /system ↔ /en/system: переключатель с /for-small-business/
     // ведёт на английский хаб, а не на заглушку.
     ['/for-small-business/', '/en/for-small-business/'],
