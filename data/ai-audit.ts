@@ -921,8 +921,12 @@ export const AEO_AUDIT_PROOF: AuditProof = {
   clientZero: {
     domain: 'getmono.site',
     before: null,
-    after: 95,
-    measuredAt: '2026-11-05T15:17:22.240Z',
+    // 24/24 после починки двух проверок (alt_text и reviews): пиксель Метрики
+    // больше не считается контентной картинкой, на главной есть блок отзывов с
+    // Review JSON-LD. Замер — та же рубрика aeo-readiness-v1 на продакшен-сборке;
+    // локальный HTTP-прогон даёт 23/24 только по transport (http вместо https).
+    after: 100,
+    measuredAt: '2026-11-10T17:00:16.216Z',
     reportHref: null,
   },
 };

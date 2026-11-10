@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 
 import AutomationLevels from '@/components/home/automation-levels';
 import HowItWorks from '@/components/home/how-it-works';
+import Reviews from '@/components/home/reviews';
 import RoleScenarios from '@/components/home/role-scenarios';
 import AgentSearch from '@/components/marketplace/agent-search';
 import FeaturedAgents from '@/components/marketplace/featured-agents';
@@ -21,7 +22,7 @@ import { toCatalogProductDto } from '@/lib/marketplace/dto';
  *
  * Композиция первого экрана: позиционирование → огромный поиск по агентам →
  * три факта. Ниже — полка «Топовые агенты», три шага запуска, уровни
- * автоматизации, слово основателя и FAQ. Старые студийные блоки (услуги,
+ * автоматизации, отзывы, слово основателя и FAQ. Старые студийные блоки (услуги,
  * отраслевые сценарии, разбор консьержа) с главной убраны: они продавали
  * студию, а не каталог. AEO-сканер тоже живёт только на /ai-search — в hero
  * маркетплейса ему не место.
@@ -184,6 +185,12 @@ export default async function HomePage() {
         {/* УРОВНИ АВТОМАТИЗАЦИИ — Agent OS, агенты и Enterprise в одной
             таблице. Цены — текущий прайс витрины, а не студийная лестница. */}
         <AutomationLevels lang="ru" />
+
+        {/* ОТЗЫВЫ — социальное доказательство перед словом основателя: три
+            истории «нашли провал → исправили разметку → получили цитирование».
+            Тот же массив уходит в Review JSON-LD, поэтому видимый блок и
+            разметка не разъезжаются (проверка AEO `reviews`). */}
+        <Reviews lang="ru" />
 
         {/* СЛОВО ОСНОВАТЕЛЯ — лицо и личная ответственность перед FAQ. */}
         <FounderBlock />

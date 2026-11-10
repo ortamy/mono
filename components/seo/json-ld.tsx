@@ -118,6 +118,60 @@ export function FaqJsonLd({ items, id = 'mono-faq-jsonld' }: { items: readonly F
 }
 
 /**
+ * Отзыв в разметке: ровно те данные, что человек видит в карточке блока
+ * «Отзывы» на главной. `quote` — видимый текст, `rating` — оценка карточки.
+ */
+export interface ReviewJsonLdItem {
+  quote: string;
+  name: string;
+  role: string;
+  rating: number;
+}
+
+/**
+ * Review-разметка блока «Отзывы».
+ *
+ * Отзывы привязаны к `Organization` по `@id` — тому же узлу, который рендерит
+ * layout, поэтому schema не создаёт вторую организацию, а дополняет её
+ * (в RDF узлы с одинаковым `@id` склеиваются). AggregateRating намеренно не
+ * ставим: Google не показывает rich results для отзывов организации о себе, а
+ * средний балл, посчитанный по трём отзывам, читается как накрученный рейтинг.
+ * Текст, автор и оценка приходят из массива, который рендерит карточки, — схема
+ * не может разойтись с видимым блоком.
+ */
+export function ReviewsJsonLd({
+  items,
+  id = 'mono-reviews-jsonld',
+}: {
+  items: readonly ReviewJsonLdItem[];
+  id?: string;
+}) {
+  if (items.length === 0) return null;
+
+  return renderJsonLd(id, {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    '@id': organizationId,
+    name: 'mono.',
+    review: items.map((item) => ({
+      '@type': 'Review',
+      author: {
+        '@type': 'Person',
+        name: item.name,
+        jobTitle: item.role,
+      },
+      reviewBody: item.quote,
+      reviewRating: {
+        '@type': 'Rating',
+        ratingValue: item.rating,
+        bestRating: 5,
+        worstRating: 1,
+      },
+    })),
+  });
+}
+
+/**
  * Service + OfferCatalog для /ai-search.
  *
  * Цены и ссылки берутся из того же словаря, что рендерит тарифную карточку:

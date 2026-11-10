@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 
 import AutomationLevels from '@/components/home/automation-levels';
 import HowItWorks from '@/components/home/how-it-works';
+import Reviews from '@/components/home/reviews';
 import RoleScenarios from '@/components/home/role-scenarios';
 import AgentSearch from '@/components/marketplace/agent-search';
 import FeaturedAgents from '@/components/marketplace/featured-agents';
@@ -19,7 +20,7 @@ import { toCatalogProductDto } from '@/lib/marketplace/dto';
  * /en — the English twin of the marketplace home.
  *
  * Structure and data are identical to app/page.tsx: hero search, top agents,
- * how it works, levels, founder, FAQ. Every visible string is English; shared
+ * how it works, levels, reviews, founder, FAQ. Every visible string is English; shared
  * components pick their labels from `marketplaceCopy('en')`, so the English
  * page cannot fall back to Russian copy.
  *
@@ -167,6 +168,11 @@ export default async function EnHomePage() {
         <HowItWorks lang="en" />
 
         <AutomationLevels lang="en" />
+
+        {/* REVIEWS — social proof before the founder note. The same items are
+            serialised into Review JSON-LD, so the visible cards and the schema
+            cannot drift (the AEO `reviews` check reads both). */}
+        <Reviews lang="en" />
 
         <FounderBlock lang="en" />
 

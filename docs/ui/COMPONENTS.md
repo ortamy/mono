@@ -650,6 +650,7 @@ Demo →», «Развернуть Agent OS →» и «Записаться на
 |---|---|
 | `automation-levels.tsx` | «Уровни автоматизации»: Agent OS `$29/мес`, агенты `от $49/мес`, Enterprise `Индивидуально`. Обе локали в одном словаре `COPY`; CTA — короткие кнопки (`Подключить`, `В каталог`, `Обсудить`), текст прижат к нижнему краю (`mt-auto`). Хватает `lg:grid-cols-3`: ниже карточки идут друг под другом. |
 | `how-it-works.tsx` | «Как это работает»: три шага из `marketplaceCopy(lang).steps` полосой `grid gap-px bg-agentos-line` — волосяные линии вместо карточек и иконок. |
+| `reviews.tsx` | «Отзывы клиентов» между тарифами и словом основателя: три карточки-цитаты по ролям (основатель SEO-агентства, маркетолог, владелец клиники). Обе локали в `COPY`; тот же массив уходит в `ReviewsJsonLd` (Schema.org `Review`), поэтому видимый текст и разметка не расходятся, а проверка AEO `reviews` видит блок без JS. Звёзды — только обводкой (RULES §5), кнопок нет. Тексты — демонстрационные до сбора реальных отзывов с согласием авторов. |
 | `role-scenarios.tsx` | **client.** «Сценарии по ролям» под hero: `tablist` на три роли — «Для маркетологов», «Для SEO», «Для основателей» (EN: For marketers / For SEO / For founders). В панели — 1–2 предложения о боли роли и путь «находка → правка». Словарь `COPY` держит RU и EN рядом; roving `tabIndex` и стрелки/Home/End — как в admin-панелях; рендерится только активная панель. |
 
 Раскладка уровней — таблица в волосяных линиях (`grid gap-px` + ячейки
@@ -660,11 +661,13 @@ Demo →», «Развернуть Agent OS →» и «Записаться на
 ```tsx
 import AutomationLevels from '@/components/home/automation-levels';
 import HowItWorks from '@/components/home/how-it-works';
+import Reviews from '@/components/home/reviews';
 import RoleScenarios from '@/components/home/role-scenarios';
 
 <RoleScenarios lang="ru" />
 <HowItWorks lang="ru" />
 <AutomationLevels lang="ru" />
+<Reviews lang="ru" />
 ```
 
 ### 3.10 InDevelopment — `components/in-development.tsx`
@@ -1466,6 +1469,14 @@ RULES §1) на `/agents`.
 карточек. `components/home/automation-levels.tsx` — таблица из трёх уровней:
 Agent OS `$29/мес`, агенты `от $49/мес`, Enterprise `Индивидуально`; цены —
 текущий прайс витрины, а не студийная лестница из `data/offers.ts`.
+
+**Отзывы.** `components/home/reviews.tsx` — три карточки-цитаты между уровнями
+и словом основателя. Тот же массив уходит в `ReviewsJsonLd`
+(`components/seo/json-ld.tsx`): Schema.org `Review` привязан к `Organization`
+по `@id`, поэтому узел не дублируется. `AggregateRating` намеренно нет —
+средний балл по трём отзывам выдавал бы себя за рейтинг всей компании.
+Проверка AEO `reviews` ищет либо видимый текст «Отзывы», либо тип
+`Review`/`AggregateRating` в JSON-LD — здесь срабатывают оба сигнала.
 
 **Ловушка.** `app/globals.css` содержит legacy-правило `h1 span { color:
 var(--mono-muted) }`. Обе строки H1 — `span`, поэтому цвет задан классом на
