@@ -927,9 +927,11 @@ check(
 );
 const footerSrc = read('components/site-footer.tsx');
 check(
-  'footer uses the same AI Search labels',
-  footerSrc.includes("label: 'AI-поиск', href: '/ai-search'") &&
-    footerSrc.includes("label: 'AI Search', href: '/en/ai-search'"),
+  'AI Search stays a live, indexed page but leaves the footer',
+  exists('app/ai-search/page.tsx') &&
+    read('app/sitemap.ts').includes("ru: '/ai-search'") &&
+    !footerSrc.includes("href: '/ai-search'") &&
+    !footerSrc.includes("href: '/en/ai-search'"),
 );
 
 /* ------------------------------ DEV_PAGES -------------------------------- */

@@ -197,7 +197,9 @@ check(
 
 // 2026-11-10: ИИ-аудит снят с глобального меню. AI Audience — продукт с
 // бесплатным тарифом, но шапка его больше не продаёт: она ведёт в каталог и
-// в проверку сайта, а вход в аудит остался в подвале и на самой странице.
+// в проверку сайта. Подвал с 2026-11-10 зеркалит шапку (три колонки), поэтому
+// продукт держится живым индексируемой страницей и прямыми ссылками, а не
+// строкой в футере.
 const navRu = barNav('ru');
 const navEn = barNav('en');
 const navHrefs = (items: ReturnType<typeof barNav>) =>
@@ -208,9 +210,8 @@ check(
   !navHrefs(navRu).includes('/ai-audience') && !navHrefs(navEn).includes('/en/ai-audience'),
 );
 check(
-  'AI Audience stays a live, linked page',
-  exists('app/ai-audience/page.tsx') &&
-    read('components/site-footer.tsx').includes("href: '/ai-audience'"),
+  'AI Audience stays a live, indexed page',
+  exists('app/ai-audience/page.tsx') && read('app/sitemap.ts').includes("ru: '/ai-audience'"),
 );
 check(
   'the work tracks are out of both menus',
