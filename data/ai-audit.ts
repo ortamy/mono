@@ -1031,3 +1031,60 @@ export function auditProofLine(lang: AuditLang): string {
     ? `Проверено ${total} сайтов${date ? ` на ${date}` : ''}; прочитано ${sites}. Средний балл ${averageScore}/100. Методика открыта.`
     : `${total} sites checked${date ? ` on ${date}` : ''}; ${sites} readable. Average score ${averageScore}/100. Open methodology.`;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Сканер в карточке товара                                                   */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Тексты сканера, встроенного в карточку `/agents/aeo-auditor`.
+ *
+ * Отдельный словарь, а не поле в `AUDIT_UI`: `AUDIT_UI` — копия бесплатного
+ * сканера на лендинге, и `tests/lead-gen.test.mts` держит её состав (ключа
+ * `offer` в ней быть не должно). Здесь только то, чего на лендинге нет:
+ * подпись блока, «чек» после закрытия модалки и оффер товара.
+ *
+ * Цена приходит из DTO тарифа (`priceUsd`, `termDays`), а не из строки:
+ * карточка и модалка обязаны показывать одну пару «$49 / 30 дней».
+ */
+export interface AuditCardCopy {
+  eyebrow: string;
+  /** Строка под полем в покое: что человек получит за ~10 секунд. */
+  lead: string;
+  /** Метка «Проверено» у чека. */
+  receiptLabel: string;
+  /** «Правок: 3» — число без склонения, чтобы не врать при 0/1/5. */
+  issues: (count: number) => string;
+  reopen: string;
+  retry: string;
+  /** Оффер в подвале модалки: заголовок и кнопка. */
+  offerHeadline: string;
+  offerCta: string;
+  /** Строка под кнопкой: цена тарифа и требование Agent OS. */
+  offerNote: (price: string, days: number) => string;
+}
+
+export const AUDIT_CARD_UI: Record<AuditLang, AuditCardCopy> = {
+  ru: {
+    eyebrow: 'Бесплатная проверка сайта',
+    lead: 'Оценка 0–100 и три правки. Цитирований не обещаем.',
+    receiptLabel: 'Проверено',
+    issues: (count) => `Правок: ${count}`,
+    reopen: 'Открыть отчёт',
+    retry: 'Другой сайт',
+    offerHeadline: 'Агент закроет эти правки за вас',
+    offerCta: 'Купить',
+    offerNote: (price, days) => `${price} / ${days} дней · работает в Agent OS`,
+  },
+  en: {
+    eyebrow: 'Free site check',
+    lead: 'A score out of 100 and three fixes. No citation promises.',
+    receiptLabel: 'Checked',
+    issues: (count) => `Fixes: ${count}`,
+    reopen: 'Open report',
+    retry: 'Another site',
+    offerHeadline: 'The agent will fix these for you',
+    offerCta: 'Buy',
+    offerNote: (price, days) => `${price} / ${days} days · runs inside Agent OS`,
+  },
+};

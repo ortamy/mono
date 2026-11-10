@@ -119,6 +119,50 @@ const BUY_AGENT_HREF: Record<AuditLang, string> = {
   en: '/en/agents/aeo-auditor/',
 };
 
+/**
+ * Оффер в подвале результата.
+ *
+ * `link` — поведение лендинга: единственное действие ведёт на страницу агента.
+ * `action` — поведение карточки товара: там та же ссылка вела бы сама на себя,
+ * поэтому действие открывает checkout этого SKU, не покидая страницу. Модалка
+ * остаётся одной: различается только подвал, а не отчёт.
+ */
+export type AuditOfferLink = {
+  kind: 'link';
+  label: string;
+  href: string;
+  headline: string;
+  note: string;
+};
+
+export type AuditOfferAction = {
+  kind: 'action';
+  label: string;
+  headline: string;
+  note: string;
+  onClick: () => void;
+};
+
+export type AuditOffer = AuditOfferLink | AuditOfferAction;
+
+/** Подвал лендинга: та же пара «разговор + ссылка», что была захардкожена. */
+const DEFAULT_OFFER: Record<AuditLang, AuditOfferLink> = {
+  ru: {
+    kind: 'link',
+    label: BUY_AGENT_LABEL.ru,
+    href: BUY_AGENT_HREF.ru,
+    headline: 'Верните клиентов из ChatGPT',
+    note: 'AI-агент работает в Agent OS — $49/мес после подписки.',
+  },
+  en: {
+    kind: 'link',
+    label: BUY_AGENT_LABEL.en,
+    href: BUY_AGENT_HREF.en,
+    headline: 'Win your customers back from ChatGPT',
+    note: 'The AI agent runs in Agent OS — $49/mo after you subscribe.',
+  },
+};
+
 interface AuditResultModalProps {
   lang: AuditLang;
   open: boolean;
@@ -132,6 +176,12 @@ interface AuditResultModalProps {
   onOpenChange: (open: boolean) => void;
   /** Повторный запрос тем же URL, модалка остаётся открытой. */
   onRetry: () => void;
+  /**
+   * Чем закрывается результат. По умолчанию — ссылка на страницу AEO-агента
+   * (лендинг). Карточка товара передаёт действие: «Купить» открывает checkout
+   * этого SKU, а не уводит на ту же страницу.
+   */
+  offer?: AuditOffer;
 }
 
 /**
@@ -246,8 +296,11 @@ export default function AuditResultModal({
   errorText,
   onOpenChange,
   onRetry,
+  offer,
 }: AuditResultModalProps) {
   const copy = AUDIT_UI[lang];
+  /** Подвал: по умолчанию ссылка на агента, в карточке — действие «Купить». */
+  const activeOffer = offer ?? DEFAULT_OFFER[lang];
 
   /**
    * Шаги одной модалки. `view` живёт здесь, а не в виджете: шаг — это
@@ -713,20 +766,24 @@ export default function AuditResultModal({
               снимет узел целиком. */}
           {view !== 'report' && status === 'result' && readable ? (
             <footer className="no-export shrink-0 border-t border-agentos-line bg-agentos-card px-5 py-4 sm:px-6">
-              <p className="text-ui font-semibold text-agentos-ink">
-                {lang === 'ru' ? 'Верните клиентов из ChatGPT' : 'Win your customers back from ChatGPT'}
-              </p>
-              <Link
-                href={BUY_AGENT_HREF[lang]}
-                className={cn(PRIMARY_CTA, 'no-export mt-3')}
-              >
-                {BUY_AGENT_LABEL[lang]}
-              </Link>
-              <p className="mt-2 text-center text-meta text-agentos-subtle">
-                {lang === 'ru'
-                  ? 'AI-агент работает в Agent OS — $49/мес после подписки.'
-                  : 'The AI agent runs in Agent OS — $49/mo after you subscribe.'}
-              </p>
+              <p className="text-ui font-semibold text-agentos-ink">{activeOffer.headline}</p>
+              {activeOffer.kind === 'link' ? (
+                <Link
+                  href={activeOffer.href}
+                  className={cn(PRIMARY_CTA, 'no-export mt-3')}
+                >
+                  {activeOffer.label}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={activeOffer.onClick}
+                  className={cn(PRIMARY_CTA, 'no-export mt-3')}
+                >
+                  {activeOffer.label}
+                </button>
+              )}
+              <p className="mt-2 text-center text-meta text-agentos-subtle">{activeOffer.note}</p>
             </footer>
           ) : null}
         </Dialog.Content>

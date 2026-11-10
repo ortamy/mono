@@ -571,7 +571,7 @@ export function MarketplaceCheckoutModal({
                     </p>
                   ) : null}
 
-                  {authRequired ? <AuthPrompt copy={copy} /> : null}
+                  {authRequired ? <AuthPrompt copy={copy} next={returnTo} /> : null}
                 </div>
               </div>
             ) : null}
@@ -607,7 +607,7 @@ export function MarketplaceCheckoutModal({
                   </button>
                 </div>
 
-                {authRequired ? <AuthPrompt copy={copy} /> : null}
+                {authRequired ? <AuthPrompt copy={copy} next={returnTo} /> : null}
               </div>
             ) : null}
 
@@ -642,7 +642,13 @@ export function MarketplaceCheckoutModal({
   );
 }
 
-function AuthPrompt({ copy }: { copy: MarketplaceCopy }) {
+/**
+ * Гость на шаге оплаты: сервер ответил 401. Ведём на вход с возвратом на
+ * текущую страницу (`pathname + search`), а не на общий `/marketplace/`:
+ * клиент пришёл из карточки товара (или из сканера в её hero), и после
+ * авторизации обязан вернуться туда же, иначе покупка теряется.
+ */
+function AuthPrompt({ copy, next }: { copy: MarketplaceCopy; next: string }) {
   return (
     <div className="space-y-2 rounded-agentos border border-agentos-line bg-agentos-bg p-3">
       <p className="flex items-start gap-2 text-small text-agentos-ink">
@@ -650,7 +656,7 @@ function AuthPrompt({ copy }: { copy: MarketplaceCopy }) {
         {copy.checkout.authTitle}
       </p>
       <Link
-        href="/login?next=/marketplace/"
+        href={`/login?next=${encodeURIComponent(next)}`}
         className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
       >
         {copy.checkout.loginCta}

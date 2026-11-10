@@ -5,6 +5,7 @@ import { BetaBadge } from '@/components/marketplace/beta-badge';
 import { StubBadge } from '@/components/marketplace/stub-badge';
 import { marketplaceCopy, type MarketplaceLang } from '@/components/marketplace/copy';
 import ProductIcon from '@/components/marketplace/product-icon';
+import { CardScan } from '@/components/storefront/card-scan';
 import { PurchasePanel } from '@/components/storefront/purchase-panel';
 import type { CatalogProductDto } from '@/lib/marketplace/api-types';
 import { formatUsd, orderedTiers, tierHasPrice } from '@/lib/marketplace/catalog-ui';
@@ -50,6 +51,15 @@ export function ProductPage({
    * место, где это известно; дальше флаг едет в PurchasePanel → модалку.
    */
   const methods = { crypto: blockbeeConfigured(), bank: true };
+  /**
+   * Сканер сайта — только там, где он продаёт сам товар.
+   *
+   * `ProductPage` общий для агентов, связок и обеих локалей, поэтому включать
+   * блок «для всех» нельзя: у AX-дизайнера или связки скан не связан с покупкой.
+   * Гейт по slug, а не по категории: список расширяется осознанно, как в
+   * `components/marketplace/my-agents.tsx`.
+   */
+  const scanEnabled = product.slug === 'aeo-auditor' && !dto.isStub;
 
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
@@ -134,6 +144,10 @@ export function ProductPage({
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10">
           <div className="order-2 space-y-10 lg:order-1">
+            {/* Сканер — первым блоком колонки: он доказывает пользу до цены,
+                но не отбирает роль главного CTA у «Купить» в правой панели. */}
+            {scanEnabled ? <CardScan product={dto} lang={lang} methods={methods} /> : null}
+
             {/* Зачем / что решает */}
             <section aria-labelledby="about-title">
               <h2 id="about-title" className="text-h3 text-agentos-ink">

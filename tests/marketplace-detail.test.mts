@@ -128,7 +128,14 @@ check('pricing renders the OS purchase card', pricingContent.includes('<OsPurcha
 check('EN pricing renders the OS purchase card', read('app/en/pricing/page.tsx').includes('<AgentOsPricing lang="en" />'));
 check('pricing page renders the shared content', read('app/pricing/page.tsx').includes('<AgentOsPricing lang="ru" />'));
 check('OS card reads next', osCard.includes("searchParams.get('next')"));
-check('OS card rejects open redirects', osCard.includes("raw.startsWith('//')"));
+const safeNextSrc = read('lib/safe-next.ts');
+check(
+  'OS card rejects open redirects through the shared rule',
+  osCard.includes("from '@/lib/safe-next'") &&
+    osCard.includes("safeNext(searchParams.get('next'))") &&
+    safeNextSrc.includes("raw.startsWith('//')") &&
+    safeNextSrc.includes("raw.startsWith('/')"),
+);
 check('OS card redirects after payment', osCard.includes('onCompleted={() => router.push(next)}'));
 
 const card = read('components/marketplace/product-card.tsx');

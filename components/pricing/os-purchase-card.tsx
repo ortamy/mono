@@ -15,6 +15,7 @@ import type {
   CheckoutMethodsDto,
 } from '@/lib/marketplace/api-types';
 import { formatUsd, lowestPrice } from '@/lib/marketplace/catalog-ui';
+import { safeNext } from '@/lib/safe-next';
 
 /**
  * Agent OS на /pricing.
@@ -23,13 +24,9 @@ import { formatUsd, lowestPrice } from '@/lib/marketplace/catalog-ui';
  * страниц ведёт сюда за $29. Этот блок — единственная самостоятельная покупка:
  * цена из каталога (`os-base`), checkout-модалка и возврат ровно на `next`.
  *
- * `next` принимаем только как локальный путь (`/agents/...`). Иначе открытый
- * redirect: `//evil.example` или `https://…` увели бы клиента после оплаты.
+ * Само правило возврата живёт в `lib/safe-next.ts`: один и тот же `next`
+ * принимают эта карточка, форма входа и checkout.
  */
-function safeNext(raw: string | null): string {
-  if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return '/dashboard';
-  return raw;
-}
 
 export function OsPurchaseCard() {
   const router = useRouter();

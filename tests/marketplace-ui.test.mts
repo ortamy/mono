@@ -544,8 +544,11 @@ check(
     modal.includes('genericError'),
 );
 check(
-  'checkout offers a login link when the session is missing',
-  modal.includes('/login?next=/marketplace/') && modal.includes('loginCta'),
+  'checkout offers a login link that returns to the current page',
+  modal.includes('/login?next=${encodeURIComponent(next)}') &&
+    modal.includes('loginCta') &&
+    modal.includes('next={returnTo}') &&
+    !modal.includes('/login?next=/marketplace/'),
 );
 check(
   'checkout renders every tier through one component',

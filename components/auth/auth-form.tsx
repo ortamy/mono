@@ -8,6 +8,7 @@ import { Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { signIn, signInDemo, signUp } from '@/lib/accounts/browser';
+import { safeNext } from '@/lib/safe-next';
 
 /**
  * Форма регистрации и входа.
@@ -15,14 +16,24 @@ import { signIn, signInDemo, signUp } from '@/lib/accounts/browser';
  * Одна на два экрана: различается только набором полей и текстами, поэтому
  * логика отправки, ошибок и редиректа живёт в одном месте и не расходится.
  *
- * После успеха сразу ведём в /dashboard: там онбординг, который и есть
- * продолжение регистрации (название компании → база знаний → скрипт).
+ * После успеха ведём туда, откуда человека прислали (`?next=`), и только без
+ * параметра — в `/dashboard`, где онбординг как продолжение регистрации.
+ * `next` читается из `window.location` в обработчике, а не через `useSearchParams`
+ * и не в эффекте: страницы входа статические (хук потребовал бы Suspense-границы
+ * и CSR всего экрана), а `setState` в эффекте — лишний каскадный рендер
+ * (`react-hooks/set-state-in-effect`). Тот же приём — в `ref-capture.tsx`.
  */
 
 type Mode = 'register' | 'login';
 
 interface AuthFormProps {
   mode: Mode;
+}
+
+/** `next` из адреса: только локальный путь, иначе пустая строка. */
+function nextFromLocation(): string {
+  if (typeof window === 'undefined') return '';
+  return safeNext(new URLSearchParams(window.location.search).get('next'), '');
 }
 
 export function AuthForm({ mode }: AuthFormProps) {
@@ -36,6 +47,18 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   const isRegister = mode === 'register';
 
+  /**
+   * Переход между входом и регистрацией не должен терять `next`. Ссылка
+   * остаётся обычной (в HTML — чистый путь, без рассинхрона гидратации), а
+   * параметр добавляется в момент клика, когда адрес уже можно прочитать.
+   */
+  function handleSwitch(event: React.MouseEvent<HTMLAnchorElement>, path: '/login' | '/register') {
+    const next = nextFromLocation();
+    if (!next) return;
+    event.preventDefault();
+    router.push(`${path}?next=${encodeURIComponent(next)}`);
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
@@ -48,7 +71,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         await signIn(email, password);
       }
       // replace, а не push: возвращаться на форму входа из кабинета не нужно.
-      router.replace('/dashboard');
+      router.replace(nextFromLocation() || '/dashboard');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Не удалось выполнить запрос');
       setPending(false);
@@ -66,7 +89,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
     try {
       await signInDemo();
-      router.replace('/dashboard');
+      router.replace(nextFromLocation() || '/dashboard');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Не удалось открыть демо-кабинет');
       setDemoPending(false);
@@ -128,14 +151,22 @@ export function AuthForm({ mode }: AuthFormProps) {
         {isRegister ? (
           <>
             Уже есть аккаунт?{' '}
-            <Link href="/login" className="font-medium text-agentos-ink underline underline-offset-4">
+            <Link
+              href="/login"
+              onClick={(event) => handleSwitch(event, '/login')}
+              className="font-medium text-agentos-ink underline underline-offset-4"
+            >
               Войти
             </Link>
           </>
         ) : (
           <>
             Нет аккаунта?{' '}
-            <Link href="/register" className="font-medium text-agentos-ink underline underline-offset-4">
+            <Link
+              href="/register"
+              onClick={(event) => handleSwitch(event, '/register')}
+              className="font-medium text-agentos-ink underline underline-offset-4"
+            >
               Зарегистрироваться
             </Link>
           </>

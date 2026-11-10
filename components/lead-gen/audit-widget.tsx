@@ -1,20 +1,27 @@
 'use client';
 
 /**
- * Hero-виджет бесплатного AEO-аудита.
+ * Сканер AEO-аудита: командная строка (input + «Проверить сайт») и модалка
+ * результата.
  *
- * Парадигма выдачи результата — модалка, а не карточка под полем. На странице
- * остаётся только командная строка (`input` + «Проверить сайт»), потому что в
- * hero единственное действие первого экрана — ввести URL. Как только человек
- * нажал кнопку, открывается центрированная модалка (`audit-result-modal.tsx`):
- * оверлей затемняет фон, скролл блокируется, внутри — сканер, затем оценка,
- * три проблемы, категории и жёсткий оффер с ценой и сроком.
+ * Парадигма выдачи — модалка, а не карточка под полем. На странице остаётся
+ * только командная строка, потому что первое действие — ввести URL. Как только
+ * человек нажал кнопку, открывается центрированная модалка
+ * (`audit-result-modal.tsx`): оверлей, сканер, затем оценка, три проблемы,
+ * категории и оффер с ценой.
  *
  * Здесь живёт транспорт и состояние, а не разметка результата:
  *   • submit → `POST /api/ai-search/audit/` (контракт не менялся);
  *   • минимальное время сканирования (2.4 s) — чтобы ответ из кэша не мигал;
  *   • закрытие модалки (Esc, оверлей, крестик) сбрасывает виджет в idle и
  *     очищает поле, чтобы можно было проверить другой сайт.
+ *
+ * Два режима:
+ *   • `variant="landing"` — hero главной и `/ai-search`: единственное действие
+ *     экрана, ink-кнопка, сброс на закрытии, оффер — ссылка на агента;
+ *   • `variant="embedded"` — карточка товара (`/agents/aeo-auditor`): вторичная
+ *     кнопка (главный CTA экрана там «Купить»), `persistOnClose` оставляет
+ *     результат «чеком» под полем, а `offer` продаёт именно этот товар.
  *
  * Данные приходят только из API; локального «демо-скора» здесь нет. Скоринг
  * считает сервер (`lib/aeo-audit`), поэтому подменить его в браузере нельзя.
@@ -24,10 +31,17 @@ import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { ArrowRight } from 'lucide-react';
 
-import { AUDIT_UI, type AuditLang } from '@/data/ai-audit';
+import {
+  AUDIT_BAND_META,
+  AUDIT_CARD_UI,
+  AUDIT_UI,
+  auditVisibilityBand,
+  type AuditLang,
+} from '@/data/ai-audit';
 import type { AuditResponse } from '@/lib/aeo-audit/types';
+import { shortDomain } from '@/lib/audit-report-format';
 import { cn } from '@/lib/utils';
-import type { AuditUiStatus } from '@/components/lead-gen/audit-result-modal';
+import type { AuditOffer, AuditUiStatus } from '@/components/lead-gen/audit-result-modal';
 
 /**
  * Модалка результата тянет за собой отчёт, экспорт PNG/PDF, апселл конкурента
@@ -55,6 +69,20 @@ const MIN_SCAN_MS = 2400;
 const PRIMARY_CTA =
   'inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control bg-agentos-ink px-4 text-sm font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card';
 
+/**
+ * Кнопка отправки в карточке товара. Вторичная намеренно: единственный
+ * ink-CTA первого экрана карточки — «Купить», и сканер не должен с ним
+ * спорить за роль главного действия.
+ */
+const SECONDARY_CTA =
+  'inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-bg px-4 text-sm font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card';
+
+/** Действия чека — тихие ссылки, а не кнопки: primary на карточке занят. */
+const RECEIPT_ACTION =
+  'text-small text-agentos-ink underline underline-offset-4 transition-colors hover:text-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card';
+const RECEIPT_MUTED =
+  'text-small text-agentos-muted underline underline-offset-4 transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card';
+
 /** Ждём `ms` или сигнал отмены — что наступит раньше. */
 function waitFor(ms: number, signal: AbortSignal) {
   return new Promise<void>((resolve) => {
@@ -78,8 +106,97 @@ function waitFor(ms: number, signal: AbortSignal) {
   });
 }
 
-export default function AuditWidget({ lang }: { lang: AuditLang }) {
+/**
+ * «Чек» — то, что остаётся на карточке после закрытия модалки.
+ *
+ * Это не второй отчёт: ни категорий, ни списка проблем, ни PDF. Три факта
+ * (домен, балл, вердикт) и два действия: открыть тот же результат без нового
+ * запроса или начать с другим сайтом. Без чека закрытая модалка уносила бы с
+ * собой всё доказательство, и мост «демо → покупка» рвался бы.
+ */
+function ScanReceipt({
+  lang,
+  result,
+  onReopen,
+  onReset,
+}: {
+  lang: AuditLang;
+  result: AuditResponse;
+  onReopen: () => void;
+  onReset: () => void;
+}) {
+  const copy = AUDIT_CARD_UI[lang];
+  const score = result.score ?? 0;
+  const band = result.band ?? auditVisibilityBand(score);
+  const domain = shortDomain(result.url.final || result.url.requested);
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-agentos-line pt-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="min-w-0 truncate font-mono text-caption text-agentos-muted">{domain}</p>
+        <p className="shrink-0 text-eyebrow uppercase text-agentos-subtle">{copy.receiptLabel}</p>
+      </div>
+
+      <div className="flex items-baseline gap-3">
+        <p className="shrink-0 text-h3 tabular-nums text-agentos-ink">
+          {score}
+          <span className="text-ui font-normal text-agentos-subtle">/100</span>
+        </p>
+        <p className="line-clamp-2 min-w-0 text-small text-agentos-muted">
+          {AUDIT_BAND_META[band].headline[lang]}
+        </p>
+      </div>
+
+      <p className="text-meta text-agentos-subtle">{copy.issues(result.topIssues.length)}</p>
+
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <button type="button" onClick={onReopen} className={RECEIPT_ACTION}>
+          {copy.reopen}
+        </button>
+        <button type="button" onClick={onReset} className={RECEIPT_MUTED}>
+          {copy.retry}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+interface AuditWidgetProps {
+  lang: AuditLang;
+  /** `landing` — hero лендинга, `embedded` — карточка товара. */
+  variant?: 'landing' | 'embedded';
+  /**
+   * id поля ввода. Параметр, а не константа: виджет может встретиться на одной
+   * странице дважды (например, сканер в hero и в статье), и дубли id ломают
+   * `<label for>` и переход по якорю.
+   */
+  inputId?: string;
+  /**
+   * Оставлять результат после закрытия модалки («чек»). На лендинге выключено:
+   * там сброс — единственный способ проверить другой сайт.
+   */
+  persistOnClose?: boolean;
+  /** Результат пришёл от API: чек, аналитика, внешние счётчики. */
+  onResult?: (result: AuditResponse) => void;
+  /**
+   * Оффер в подвале модалки. Без него модалка продаёт AEO-агента ссылкой на
+   * `/agents/aeo-auditor/` (поведение лендинга). В карточке товара ссылка вела
+   * бы сама на себя, поэтому там передаётся действие «Купить».
+   */
+  offer?: AuditOffer;
+}
+
+export default function AuditWidget({
+  lang,
+  variant = 'landing',
+  inputId = 'aeo-audit-url',
+  persistOnClose = false,
+  onResult,
+  offer,
+}: AuditWidgetProps) {
   const copy = AUDIT_UI[lang];
+  const card = AUDIT_CARD_UI[lang];
+  const embedded = variant === 'embedded';
   const [status, setStatus] = useState<AuditUiStatus>('idle');
   const [open, setOpen] = useState(false);
   /**
@@ -152,6 +269,7 @@ export default function AuditWidget({ lang }: { lang: AuditLang }) {
 
       setResult(data);
       setStatus('result');
+      onResult?.(data);
     } catch {
       if (controller.signal.aborted) return;
 
@@ -180,12 +298,26 @@ export default function AuditWidget({ lang }: { lang: AuditLang }) {
     setHint('');
   }
 
+  /**
+   * В карточке товара закрытие — не сброс: результат превращается в «чек» под
+   * полем, и «Открыть отчёт» возвращает тот же аудит без второго запроса.
+   * На лендинге поведение прежнее: закрыл — начал заново.
+   */
   function handleOpenChange(next: boolean) {
     if (next) {
       setOpen(true);
       setEverOpened(true);
       return;
     }
+
+    if (persistOnClose) {
+      abortRef.current?.abort();
+      abortRef.current = null;
+      setHint('');
+      setOpen(false);
+      return;
+    }
+
     reset();
   }
 
@@ -214,17 +346,39 @@ export default function AuditWidget({ lang }: { lang: AuditLang }) {
     void runAudit(url);
   }
 
+  /**
+   * Оффер-действие сначала закрывает отчёт, и только потом уводит в checkout:
+   * два Radix Dialog одновременно ломают фокус-трап (это уже ловили в
+   * `checkout-modal.tsx`). Чек при этом остаётся на карточке — контекст не
+   * теряется.
+   */
+  const modalOffer: AuditOffer | undefined =
+    offer && offer.kind === 'action'
+      ? {
+          ...offer,
+          onClick: () => {
+            handleOpenChange(false);
+            offer.onClick();
+          },
+        }
+      : offer;
+
+  const receipt = embedded && persistOnClose && result?.readable === true && !open ? result : null;
+
   return (
     <>
       <form onSubmit={handleSubmit} noValidate className="w-full">
         <h2 className="sr-only">{copy.title}</h2>
-        <label htmlFor="aeo-audit-url" className="sr-only">
+        {embedded ? (
+          <p className="mb-2 text-eyebrow uppercase text-agentos-subtle">{card.eyebrow}</p>
+        ) : null}
+        <label htmlFor={inputId} className="sr-only">
           {copy.urlLabel}
         </label>
 
         <div className="flex flex-col gap-2 rounded-agentos border border-agentos-line bg-agentos-card p-2 transition-colors focus-within:border-[var(--mono-line-strong)] sm:flex-row sm:items-center">
           <input
-            id="aeo-audit-url"
+            id={inputId}
             name="url"
             type="text"
             inputMode="url"
@@ -233,27 +387,54 @@ export default function AuditWidget({ lang }: { lang: AuditLang }) {
             onChange={handleUrlChange}
             placeholder={copy.placeholder}
             aria-invalid={hint ? true : undefined}
-            aria-describedby={hint ? 'aeo-audit-error' : undefined}
+            aria-describedby={hint ? `${inputId}-error` : undefined}
             className="h-12 w-full min-w-0 rounded-control bg-transparent px-4 text-body-lg text-agentos-ink placeholder:text-agentos-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card sm:flex-1"
           />
-          <button type="submit" className={cn(PRIMARY_CTA, 'h-12 w-full shrink-0 px-6 text-ui sm:w-auto')}>
+          <button
+            type="submit"
+            className={cn(embedded ? SECONDARY_CTA : PRIMARY_CTA, 'h-12 w-full shrink-0 px-6 text-ui sm:w-auto')}
+          >
             {copy.submit}
             <ArrowRight size={16} strokeWidth={1.7} aria-hidden="true" />
           </button>
         </div>
 
-        {hint ? (
-          <p
-            id="aeo-audit-error"
-            role="alert"
-            className="mt-3 text-center text-caption text-agentos-muted"
-          >
-            {hint}
-          </p>
-        ) : null}
+        {/* Зона под полем: в покое — подсказки, после скана — чек. Высота
+            зарезервирована, чтобы появление чека не дёргало вёрстку. */}
+        <div className={cn('mt-3', embedded && 'min-h-24')}>
+          {receipt ? (
+            <ScanReceipt
+              lang={lang}
+              result={receipt}
+              onReopen={() => handleOpenChange(true)}
+              onReset={reset}
+            />
+          ) : (
+            <>
+              {hint ? (
+                <p
+                  id={`${inputId}-error`}
+                  role="alert"
+                  className={cn('text-caption text-agentos-muted', embedded ? 'text-left' : 'text-center')}
+                >
+                  {hint}
+                </p>
+              ) : null}
 
-        <p className="mt-3 text-center text-caption text-agentos-subtle">{copy.urlHint}</p>
-        <p className="mt-1 text-center text-meta text-agentos-subtle">{copy.disclaimer}</p>
+              {embedded ? (
+                <>
+                  <p className="text-caption text-agentos-muted">{card.lead}</p>
+                  <p className="mt-1 text-meta text-agentos-subtle">{copy.disclaimer}</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-center text-caption text-agentos-subtle">{copy.urlHint}</p>
+                  <p className="mt-1 text-center text-meta text-agentos-subtle">{copy.disclaimer}</p>
+                </>
+              )}
+            </>
+          )}
+        </div>
       </form>
 
       {everOpened ? (
@@ -267,6 +448,7 @@ export default function AuditWidget({ lang }: { lang: AuditLang }) {
           url={url}
           result={result}
           errorText={errorText}
+          offer={modalOffer}
           onOpenChange={handleOpenChange}
           onRetry={handleRetry}
         />
