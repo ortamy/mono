@@ -7,6 +7,7 @@ import EnContactForm from '@/components/en/en-contact-form';
 import { buildMetadata } from '@/lib/meta';
 import { loadDataJSON } from '@/lib/content';
 import type { SiteConfig } from '@/lib/data-types';
+import { EMAIL } from '@/lib/header-nav';
 
 /**
  * /en/contact — английская страница контактов с работающей формой.
@@ -21,7 +22,7 @@ import type { SiteConfig } from '@/lib/data-types';
 export const metadata: Metadata = buildMetadata({
   title: 'Contact',
   description:
-    'Tell me about the task — I reply within one business day. Use the form, Telegram or WhatsApp.',
+    'Tell me about the task — I reply within one business day. Use the form, Telegram, WhatsApp or email.',
   path: '/en/contact',
   languages: { ru: '/contact', en: '/en/contact', 'x-default': '/contact' },
 });
@@ -46,7 +47,7 @@ export default function EnContactPage() {
                 Tell me <span className="text-agentos-muted">about the task.</span>
               </h1>
               <p className="mt-4 max-w-[420px] text-[15px] leading-[1.55] text-agentos-muted">
-                I reply within one business day. Form, Telegram or WhatsApp — whatever is easier.
+                I reply within one business day. Form, Telegram, WhatsApp or email — whatever is easier.
               </p>
 
               <div className="mt-7 flex flex-col gap-2.5">
@@ -71,6 +72,19 @@ export default function EnContactPage() {
                   className="group inline-flex h-11 items-center justify-between gap-4 rounded-control border border-agentos-line bg-agentos-card px-4 text-[14px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
                 >
                   WhatsApp {site.contacts.phone ?? phoneFallback}
+                  <ArrowUpRight
+                    size={15}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                    className="text-agentos-faint transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  />
+                </a>
+                <a
+                  href={`mailto:${EMAIL}`}
+                  aria-label="Send an email"
+                  className="group inline-flex h-11 items-center justify-between gap-4 rounded-control border border-agentos-line bg-agentos-card px-4 text-[14px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+                >
+                  Email {EMAIL}
                   <ArrowUpRight
                     size={15}
                     strokeWidth={1.5}

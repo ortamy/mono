@@ -1,6 +1,6 @@
 import { ArrowRight, Send } from 'lucide-react';
 import { DESIGN_CASES } from '@/data/design-cases';
-import { TELEGRAM } from '@/lib/header-nav';
+import { EMAIL, TELEGRAM } from '@/lib/header-nav';
 import CaseCard from '@/components/design/case-card';
 import ClientLogos from '@/components/design/client-logos';
 import DesignContactForm from '@/components/design/design-contact-form';
@@ -209,8 +209,8 @@ export default function DesignPage() {
                 <a href="https://t.me/mono_supporty" target="_blank" rel="noreferrer" className="d-btn d-btn-ghost w-full sm:w-auto">
                   <Send size={15} strokeWidth={1.5} aria-hidden /> @mono_supporty
                 </a>
-                <a href="mailto:monoai_support@proton.me" className="text-[14px] d-muted transition-colors hover:text-[var(--d-ink)]">
-                  monoai_support@proton.me
+                <a href={`mailto:${EMAIL}`} className="text-[14px] d-muted transition-colors hover:text-[var(--d-ink)]">
+                  {EMAIL}
                 </a>
               </div>
             </div>

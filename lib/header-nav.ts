@@ -90,7 +90,14 @@ export interface NavGroup {
 }
 
 export const TELEGRAM = 'https://t.me/mono_supporty';
-export const EMAIL = 'monoai_support@proton.me';
+// Общий адрес студии: подвал, мобильное меню, JSON-LD и юридические страницы.
+// Адрес-заглушка на внешнем сервисе снят 2026-11-10 — домен теперь свой, и
+// Reply-To транзакционных писем (EMAIL_REPLY_TO) ведёт сюда же, поэтому второй
+// адрес в общем контуре заводить нельзя.
+export const EMAIL = 'hello@getmono.site';
+// Партнёрский контур — отдельный адрес: вопросы агентств и выплат не должны
+// попадать в общий инбокс и смешиваться с поддержкой клиентов.
+export const PARTNER_EMAIL = 'partner@getmono.site';
 // WhatsApp — второй канал связи для клиентов без Telegram (номер тот же, что в
 // data/site.json). Экспортируется рядом с TELEGRAM/EMAIL, чтобы подвал и формы
 // не собирали контакт из разных мест.

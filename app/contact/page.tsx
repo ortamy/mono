@@ -7,10 +7,11 @@ import ContactForm from '@/components/shop/contact-form';
 import { buildMetadata } from '@/lib/meta';
 import { loadDataJSON } from '@/lib/content';
 import type { SiteConfig } from '@/lib/data-types';
+import { EMAIL } from '@/lib/header-nav';
 
 export const metadata: Metadata = buildMetadata({
   title: 'Контакты',
-  description: 'Расскажите о задаче — отвечу в течение рабочего дня. Форма, Telegram или WhatsApp.',
+  description: 'Расскажите о задаче — отвечу в течение рабочего дня. Форма, Telegram, WhatsApp или почта.',
   path: '/contact',
   languages: { ru: '/contact', en: '/en/contact', 'x-default': '/contact' },
 });
@@ -60,6 +61,19 @@ export default function ContactPage() {
                   className="group inline-flex h-11 items-center justify-between gap-4 rounded-control border border-agentos-line bg-agentos-card px-4 text-[14px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
                 >
                   WhatsApp {site.contacts.phone ?? phoneFallback}
+                  <ArrowUpRight
+                    size={15}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                    className="text-agentos-faint transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  />
+                </a>
+                <a
+                  href={`mailto:${EMAIL}`}
+                  aria-label="Написать на почту"
+                  className="group inline-flex h-11 items-center justify-between gap-4 rounded-control border border-agentos-line bg-agentos-card px-4 text-[14px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+                >
+                  Почта {EMAIL}
                   <ArrowUpRight
                     size={15}
                     strokeWidth={1.5}

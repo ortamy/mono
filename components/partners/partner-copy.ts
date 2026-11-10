@@ -10,6 +10,7 @@ import {
   type PartnerCategory,
   type PartnerOffer,
 } from '@/lib/partners/offers';
+import { PARTNER_EMAIL } from '@/lib/header-nav';
 
 /**
  * Копирайт партнёрской программы маркетплейса для двух языков.
@@ -187,6 +188,7 @@ export interface PartnerCopy {
     items: { q: string; a: string }[];
     contactText: string;
     contactLink: string;
+    contactEmail: string;
   };
 }
 
@@ -389,6 +391,7 @@ export const PARTNER_COPY: Record<PartnerLang, PartnerCopy> = {
       ],
       contactText: 'Остались вопросы по условиям или выплатам?',
       contactLink: 'Написать в Telegram',
+      contactEmail: PARTNER_EMAIL,
     },
   },
   en: {
@@ -583,6 +586,7 @@ export const PARTNER_COPY: Record<PartnerLang, PartnerCopy> = {
       ],
       contactText: 'Still have questions about the terms or payouts?',
       contactLink: 'Message on Telegram',
+      contactEmail: PARTNER_EMAIL,
     },
   },
 };

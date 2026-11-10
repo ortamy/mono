@@ -45,7 +45,7 @@
 | `/design` | `/audit`, навигация | **OK** — страница существует, но без мета-тегов (см. выше). |
 | `/agents` | навигация | **OK** — страница существует, но без мета-тегов (см. выше). |
 | `https://t.me/mono_supporty` | много файлов | Внешняя, не проверяется. |
-| `mailto:monoai_support@proton.me` | много файлов | Внешняя, не проверяется. |
+| `mailto:hello@getmono.site` | много файлов | Внешняя, не проверяется. Партнёрский контур — `mailto:partner@getmono.site`. Старый `monoai_support@proton.me` снят 2026-11-10, регресс-гейт — в `tests/marketplace.test.mts`. |
 
 ### 3. Нюансы sitemap
 

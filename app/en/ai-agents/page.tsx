@@ -6,6 +6,7 @@ import AgentContactForm from '@/components/agents/agent-contact-form';
 import AgentPackagesSection from '@/components/agents/agent-packages-section';
 import AgentRoiCalculator from '@/components/agents/agent-roi-calculator';
 import { loadDataJSON } from '@/lib/content';
+import { EMAIL } from '@/lib/header-nav';
 import type { SiteConfig } from '@/lib/data-types';
 
 const siteEn = loadDataJSON<SiteConfig>('site.json');
@@ -135,8 +136,8 @@ export default function EnAgentsPage() {
                 <a href={siteEn.contacts.whatsapp ?? 'https://wa.me/995501442150'} target="_blank" rel="noreferrer" className="d-btn d-btn-ghost flex h-14 min-h-[56px] w-full items-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
                   <MessageCircle size={16} strokeWidth={1.5} aria-hidden /> WhatsApp
                 </a>
-                <a href="mailto:monoai_support@proton.me" className="d-btn d-btn-ghost flex h-14 min-h-[56px] w-full items-center justify-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
-                  <Mail size={16} strokeWidth={1.5} aria-hidden /> monoai_support@proton.me
+                <a href={`mailto:${EMAIL}`} className="d-btn d-btn-ghost flex h-14 min-h-[56px] w-full items-center justify-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
+                  <Mail size={16} strokeWidth={1.5} aria-hidden /> {EMAIL}
                 </a>
               </div>
             </div>

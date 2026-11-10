@@ -387,6 +387,13 @@ export default function PartnerLanding({ lang }: { lang: PartnerLang }) {
               {copy.faq.contactLink}
               <ArrowUpRight size={13} strokeWidth={1.7} aria-hidden="true" />
             </a>
+            <a
+              href={`mailto:${copy.faq.contactEmail}`}
+              className="inline-flex items-center gap-1 text-[13px] font-medium text-agentos-ink underline underline-offset-4"
+            >
+              {copy.faq.contactEmail}
+              <ArrowUpRight size={13} strokeWidth={1.7} aria-hidden="true" />
+            </a>
           </div>
         </div>
       </section>

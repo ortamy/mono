@@ -17,6 +17,7 @@ import { ThinkingOrb } from '../admin/ThinkingOrb';
 
 import { CopyButton } from '@/components/dashboard/copy-button';
 import { Card, Eyebrow } from '@/components/dashboard/ui';
+import { PARTNER_EMAIL } from '@/lib/header-nav';
 import { fetchPartnerDashboard, logoutPartnerAccount } from '@/lib/partners/client';
 import {
   commissionRateForProduct,
@@ -411,6 +412,13 @@ export default function PartnerDashboard() {
           className="font-medium text-agentos-muted underline underline-offset-4 transition-colors hover:text-agentos-ink"
         >
           Telegram @mono_supporty
+        </a>
+        {' или почта '}
+        <a
+          href={`mailto:${PARTNER_EMAIL}`}
+          className="font-medium text-agentos-muted underline underline-offset-4 transition-colors hover:text-agentos-ink"
+        >
+          {PARTNER_EMAIL}
         </a>
         .
       </p>

@@ -7,7 +7,7 @@
 //  - в шапке пункт стоит в SMB-колонке с бейджем «Лист ожидания»;
 //  - заявка пишется в отдельную таблицу, а не в landing_leads/newsletter;
 //  - подписи кнопок не длиннее двух слов (словарь скрипт check:buttons не видит).
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { marketplaceCopy } from '../components/marketplace/copy.ts';
 import { positioningRedirects } from '../lib/agents-redirects.mjs';
 import { barNav, navGroups } from '../lib/header-nav.ts';
@@ -23,6 +23,35 @@ const check = (name: string, ok: boolean, extra = '') => {
 
 const read = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
 const exists = (rel: string) => existsSync(new URL(`../${rel}`, import.meta.url));
+
+/**
+ * Файлы рантайма, где ещё встречается легаси-домен почты.
+ *
+ * Гейт существует потому, что адрес живёт не только в JSX: он лежит текстом в
+ * JSON юридических страниц, в `llms.txt` и в константе `EMAIL`. Одна замена в
+ * подвале оставила бы его в остальных местах — ровно так он и дожил до 2026-11-10.
+ * `tests/` и `docs/` намеренно не сканируются: в первом лежит сам этот гейт, во
+ * втором — исторические заметки.
+ */
+function legacyEmailFiles(roots: string[]): string[] {
+  const hits: string[] = [];
+  const walk = (rel: string): void => {
+    const dir = new URL(`../${rel}`, import.meta.url);
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const child = `${rel}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+        walk(child);
+      } else if (/\.(?:ts|tsx|json|txt|md|mdx)$/.test(entry.name)) {
+        if (readFileSync(new URL(`../${child}`, import.meta.url), 'utf8').includes('proton.me')) {
+          hits.push(child);
+        }
+      }
+    }
+  };
+  for (const root of roots) if (exists(root)) walk(root);
+  return hits;
+}
 
 /* ------------------------------- страницы -------------------------------- */
 
@@ -261,9 +290,34 @@ check(
   'llms.txt links the catalog and contacts on the canonical host',
   llms.includes('https://getmono.site/agents/') &&
     llms.includes('https://t.me/mono_supporty') &&
-    llms.includes('monoai_support@proton.me'),
+    llms.includes('hello@getmono.site') &&
+    llms.includes('partner@getmono.site'),
 );
 check('llms.txt does not advertise the old Render host', !llms.includes('onrender.com'));
+
+/* ---------------------------- контакты студии ---------------------------- */
+
+// 2026-11-10: корпоративная почта переехала на свой домен. Общий адрес —
+// hello@ (подвал, меню, JSON-LD, юридика), партнёрский — partner@ (/partners,
+// кабинет). Адрес-заглушка на proton.me не работал, но жил в девяти файлах,
+// включая JSON юридических страниц, — поэтому «найти и забыть» тут не работает.
+check(
+  'public contact addresses live on the studio domain',
+  read('lib/header-nav.ts').includes("export const EMAIL = 'hello@getmono.site'") &&
+    read('lib/header-nav.ts').includes("export const PARTNER_EMAIL = 'partner@getmono.site'"),
+);
+check(
+  'footer, menu and JSON-LD read the shared constant instead of a literal',
+  read('components/site-footer.tsx').includes('mailto:${EMAIL}') &&
+    read('components/site-menu.tsx').includes('mailto:${EMAIL}') &&
+    read('components/seo/json-ld.tsx').includes('email: EMAIL'),
+);
+const legacyEmailHits = legacyEmailFiles(['app', 'components', 'data', 'content', 'public', 'lib']);
+check(
+  'no legacy proton.me mailbox is left in shipped sources',
+  legacyEmailHits.length === 0,
+  legacyEmailHits.join(', '),
+);
 
 const robots = read('app/robots.ts');
 for (const bot of ['GPTBot', 'ChatGPT-User', 'PerplexityBot', 'ClaudeBot']) {

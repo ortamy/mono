@@ -9,6 +9,7 @@ import EnContactForm from '@/components/en/en-contact-form';
 import { FaqJsonLd } from '@/components/seo/json-ld';
 import { buildMetadata } from '@/lib/meta';
 import { loadJSON } from '@/lib/content';
+import { EMAIL } from '@/lib/header-nav';
 
 /**
  * /en/web — английская витрина веб-разработки.
@@ -312,11 +313,11 @@ export default function EnWebPage() {
                   Telegram
                 </a>
                 <a
-                  href="mailto:monoai_support@proton.me"
+                  href={`mailto:${EMAIL}`}
                   className="inline-flex h-11 items-center justify-center gap-2 rounded-control border border-agentos-line bg-agentos-card px-5 text-[14px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
                 >
                   <MessageSquare size={15} strokeWidth={1.5} aria-hidden="true" />
-                  monoai_support@proton.me
+                  {EMAIL}
                 </a>
               </div>
 

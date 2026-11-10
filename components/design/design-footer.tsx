@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Logo from '@/components/logo';
 import type { AgentsLang } from '@/lib/locale';
 import { agentsHomePath } from '@/lib/locale';
+import { EMAIL } from '@/lib/header-nav';
 import type { DesignChromeVariant } from './design-shell';
 
 const DESIGN_COLUMNS = [
@@ -19,7 +20,7 @@ const DESIGN_COLUMNS = [
     title: 'Связь',
     links: [
       { label: 'Telegram @mono_supporty', href: 'https://t.me/mono_supporty', external: true },
-      { label: 'monoai_support@proton.me', href: 'mailto:monoai_support@proton.me', external: true },
+      { label: EMAIL, href: `mailto:${EMAIL}`, external: false },
     ],
   },
 ];
@@ -42,7 +43,7 @@ function agentsColumns(lang: AgentsLang) {
         title: 'Contact',
         links: [
           { label: 'Telegram @mono_supporty', href: 'https://t.me/mono_supporty', external: true },
-          { label: 'monoai_support@proton.me', href: 'mailto:monoai_support@proton.me', external: true },
+          { label: EMAIL, href: `mailto:${EMAIL}`, external: false },
         ],
       },
     ];
@@ -63,7 +64,7 @@ function agentsColumns(lang: AgentsLang) {
       title: 'Связь',
       links: [
         { label: 'Telegram @mono_supporty', href: 'https://t.me/mono_supporty', external: true },
-        { label: 'monoai_support@proton.me', href: 'mailto:monoai_support@proton.me', external: true },
+        { label: EMAIL, href: `mailto:${EMAIL}`, external: false },
       ],
     },
   ];
