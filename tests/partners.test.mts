@@ -83,6 +83,7 @@ const landingSource = read('components/partners/partner-landing.tsx');
 const calculatorSource = read('components/partners/commission-calculator.tsx');
 const ruPage = read('app/partners/page.tsx');
 const enPage = read('app/en/partners/page.tsx');
+const pricingSource = read('components/pricing/agent-os-pricing.tsx');
 
 /* --------------------------- 1. Универсальность --------------------------- */
 
@@ -358,6 +359,22 @@ check(
   'landing passes the locale to the client components',
   landingSource.includes('<CommissionCalculator lang={lang} />') &&
     landingSource.includes('<PartnerRegisterForm lang={lang} />'),
+);
+
+/* ------------------- 6a. Партнёрский блок на /pricing -------------------- */
+
+check(
+  'pricing sells the partner programme under the Agent OS card',
+  pricingSource.includes('partner-program-title') &&
+    pricingSource.includes('Зарабатывайте на AEO') &&
+    pricingSource.includes('20%') &&
+    pricingSource.indexOf('<OsPurchaseCard />') < pricingSource.indexOf('partner-program-title'),
+);
+check(
+  'pricing partner CTA points at the RU and EN partner landings',
+  pricingSource.includes("partnerHref: '/partners'") &&
+    pricingSource.includes("partnerHref: '/en/partners'") &&
+    pricingSource.includes('partnerCta'),
 );
 
 /* ------------------------- 7. Токены и темы (RULES) ----------------------- */

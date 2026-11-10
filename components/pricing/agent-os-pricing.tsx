@@ -53,6 +53,12 @@ const COPY = {
     enterpriseTitle: 'Нужно внедрение под ключ?',
     enterpriseText: 'Интеграция с CRM, кастомные агенты и SLA — отдельный проект. Напишите, обсудим состав и смету.',
     enterpriseCta: 'Обсудить',
+    partnerEyebrow: 'Партнёрам',
+    partnerTitle: 'Зарабатывайте на AEO',
+    partnerText:
+      'Продавайте отчёты своим клиентам под своим брендом. Партнёрская программа: 20% с каждой продажи.',
+    partnerCta: 'Стать партнёром',
+    partnerHref: '/partners',
     catalogHref: '/agents',
     contactUrl: 'https://t.me/mono_supporty',
   },
@@ -92,6 +98,12 @@ const COPY = {
     enterpriseTitle: 'Need a turnkey implementation?',
     enterpriseText: 'CRM integration, custom agents and an SLA are a separate project. Write to us to scope it.',
     enterpriseCta: 'Discuss',
+    partnerEyebrow: 'For agencies',
+    partnerTitle: 'Earn on AEO',
+    partnerText:
+      'Sell reports to your clients under your own brand. Partner programme: 20% of every sale.',
+    partnerCta: 'Join partners',
+    partnerHref: '/en/partners',
     catalogHref: '/en/agents',
     contactUrl: 'https://t.me/mono_supporty',
   },
@@ -117,6 +129,30 @@ export function AgentOsPricing({ lang }: { lang: MarketplaceLang }) {
       >
         <OsPurchaseCard />
       </Suspense>
+
+      {/* Партнёрский блок — сразу под тарифом: агентство видит, как продавать
+          отчёты под своим брендом, до того как уйдёт в каталог агентов. */}
+      <section
+        aria-labelledby="partner-program-title"
+        className="mt-6 rounded-agentos border border-agentos-line bg-agentos-soft px-5 py-6 sm:px-7"
+      >
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-eyebrow uppercase text-agentos-subtle">{copy.partnerEyebrow}</p>
+            <h2 id="partner-program-title" className="mt-2 text-h3 text-agentos-ink">
+              {copy.partnerTitle}
+            </h2>
+            <p className="mt-2 max-w-[620px] text-small text-agentos-muted">{copy.partnerText}</p>
+          </div>
+          <Link
+            href={copy.partnerHref}
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-control bg-agentos-ink px-5 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-soft"
+          >
+            {copy.partnerCta}
+            <ArrowRight size={16} strokeWidth={1.8} aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
 
       <section aria-labelledby="included-title" className="mt-14">
         <h2 id="included-title" className="text-h3 text-agentos-ink">
