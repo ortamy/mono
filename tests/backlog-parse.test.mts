@@ -32,7 +32,7 @@ try {
 
   check('source exists', markdown.length > 1000);
   check('source has the H1 header', markdown.startsWith('# Бэклог'));
-  check('source date is parsed', result.meta.updatedAt === '2026-11-07', String(result.meta.updatedAt));
+  check('source date is parsed', result.meta.updatedAt === '2026-11-10', String(result.meta.updatedAt));
   check('no extraction warnings', result.meta.warnings.length === 0, result.meta.warnings.join(' | '));
   check('item count matches the index', result.items.length === BACKLOG_ITEMS.length);
   check('ids are unique', new Set(result.items.map((item) => item.id)).size === result.items.length);
@@ -81,7 +81,7 @@ try {
   check(
     'counts are computed',
     JSON.stringify(result.meta.counts) ===
-      JSON.stringify({ done: 2, in_progress: 1, todo: 8, icebox: 5 }),
+      JSON.stringify({ done: 2, in_progress: 1, todo: 18, icebox: 5 }),
     JSON.stringify(result.meta.counts),
   );
   check('Voice launch is done', byId.get('voice-ai-launch')?.status === 'done');
@@ -92,6 +92,18 @@ try {
   check('Marketplace is present', Boolean(byId.get('agent-marketplace')));
   check('HR Hunter Phase 2 is present', Boolean(byId.get('hr-hunter')));
   check('Client analytics Phase 3 is present', Boolean(byId.get('dashboard-analytics')));
+  check(
+    'competitor analysis is a planned feature',
+    byId.get('multi-competitor-analysis')?.status === 'todo' &&
+      byId.get('multi-competitor-analysis')?.type === 'feature',
+  );
+  check('citation sources are a planned feature', byId.get('citation-sources')?.status === 'todo');
+  check('fix templates are a planned feature', byId.get('fix-templates')?.status === 'todo');
+  check(
+    'industry landing redesign is a planned feature',
+    byId.get('industry-landing-redesign')?.status === 'todo',
+  );
+  check('white-label reports are a planned feature', byId.get('white-label-reports')?.status === 'todo');
 
   /* --------------------------------- ссылки -------------------------------- */
 

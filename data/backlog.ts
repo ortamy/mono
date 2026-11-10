@@ -12,7 +12,7 @@ import type { BacklogItemMeta, BacklogStatus, BacklogTag } from '../lib/backlog/
  */
 
 export const BACKLOG_SOURCE = 'docs/01-product/BACKLOG.md';
-export const BACKLOG_UPDATED_AT = '2026-11-07';
+export const BACKLOG_UPDATED_AT = '2026-11-10';
 
 /** Порядок групп в списке: сначала то, что требует внимания. */
 export const BACKLOG_STATUS_ORDER: BacklogStatus[] = ['in_progress', 'todo', 'done', 'icebox'];
@@ -208,5 +208,115 @@ export const BACKLOG_ITEMS: BacklogItemMeta[] = [
     tags: ['dashboard'],
     priority: 'P2',
     source: { doc: BACKLOG_SOURCE, h2: 'Клиентская аналитика — Phase 3' },
+  },
+  {
+    id: 'interactive-home-demo',
+    title: 'Интерактивная демка на главной',
+    summary:
+      'Переключаемые сценарии на первом экране: посетитель видит, как агент находит проблему и делает работу шаг за шагом.',
+    status: 'todo',
+    type: 'feature',
+    tags: ['frontend', 'marketplace'],
+    priority: 'P1',
+    source: { doc: BACKLOG_SOURCE, h2: 'Интерактивная демка на главной' },
+  },
+  {
+    id: 'hitl-approvals',
+    title: 'Human-in-the-loop — согласование перед публикацией',
+    summary:
+      'Агент готовит правку или черновик, человек одобряет его до публикации; очередь согласования и журнал решений.',
+    status: 'todo',
+    type: 'feature',
+    tags: ['agents', 'dashboard'],
+    priority: 'P1',
+    source: { doc: BACKLOG_SOURCE, h2: 'Human-in-the-loop — согласование перед публикацией' },
+  },
+  {
+    id: 'multichannel-content',
+    title: 'Мультиканальность — один материал, разные форматы',
+    summary:
+      'Из одного текста агент собирает посты для Telegram и LinkedIn и письмо для email: разная длина и тон, одни факты.',
+    status: 'todo',
+    type: 'feature',
+    tags: ['content', 'agents'],
+    priority: 'P2',
+    source: { doc: BACKLOG_SOURCE, h2: 'Мультиканальность — один материал, разные форматы' },
+  },
+  {
+    id: 'stale-data-audit',
+    title: 'Аудит устаревших данных',
+    summary:
+      'Поиск противоречий на сайте клиента: старая цена в блоге против прайса, устаревшие сроки, контакты и условия.',
+    status: 'todo',
+    type: 'feature',
+    tags: ['aeo', 'agents'],
+    priority: 'P2',
+    source: { doc: BACKLOG_SOURCE, h2: 'Аудит устаревших данных' },
+  },
+  {
+    id: 'material-bundle',
+    title: 'Сборка комплекта материалов',
+    summary:
+      'Из одного брифа агент собирает лендинг, письмо и FAQ, связанные по фактам, структуре и тону.',
+    status: 'todo',
+    type: 'feature',
+    tags: ['content', 'agents', 'marketplace'],
+    priority: 'P2',
+    source: { doc: BACKLOG_SOURCE, h2: 'Сборка комплекта материалов' },
+  },
+  {
+    id: 'multi-competitor-analysis',
+    title: 'Мульти-конкурентный анализ — 3–5 конкурентов',
+    summary:
+      'Сравнивать сайт не с одним конкурентом, а с 3–5: общий балл, сильные стороны и разрыв по каждой оси.',
+    status: 'todo',
+    type: 'feature',
+    tags: ['aeo', 'agents'],
+    priority: 'P1',
+    source: { doc: BACKLOG_SOURCE, h2: 'Мульти-конкурентный анализ — 3–5 конкурентов' },
+  },
+  {
+    id: 'citation-sources',
+    title: 'Разбор источников цитирования',
+    summary:
+      'Показывать конкретные URL, которые нейросеть использовала в ответе: кто цитируется и почему.',
+    status: 'todo',
+    type: 'feature',
+    tags: ['aeo', 'agents'],
+    priority: 'P1',
+    source: { doc: BACKLOG_SOURCE, h2: 'Разбор источников цитирования' },
+  },
+  {
+    id: 'fix-templates',
+    title: 'Готовые HTML/JSON-LD шаблоны правок',
+    summary:
+      'Готовые HTML и JSON-LD фрагменты под каждую найденную ошибку: клиент копирует код и вставляет на сайт.',
+    status: 'todo',
+    type: 'feature',
+    tags: ['aeo', 'frontend'],
+    priority: 'P2',
+    source: { doc: BACKLOG_SOURCE, h2: 'Готовые HTML/JSON-LD шаблоны правок' },
+  },
+  {
+    id: 'industry-landing-redesign',
+    title: 'Редизайн отраслевых лендингов',
+    summary:
+      'Переписать /for-dental и /for-hotels под новые AEO-агенты: другой оффер, сценарии и доказательства.',
+    status: 'todo',
+    type: 'feature',
+    tags: ['frontend', 'content'],
+    priority: 'P2',
+    source: { doc: BACKLOG_SOURCE, h2: 'Редизайн отраслевых лендингов' },
+  },
+  {
+    id: 'white-label-reports',
+    title: 'White-label отчёты для партнёров',
+    summary:
+      'Отчёты партнёров без логотипа mono.: свой бренд, домен и контакты в PDF и на странице результата.',
+    status: 'todo',
+    type: 'feature',
+    tags: ['marketplace', 'billing'],
+    priority: 'P2',
+    source: { doc: BACKLOG_SOURCE, h2: 'White-label отчёты для партнёров' },
   },
 ];
