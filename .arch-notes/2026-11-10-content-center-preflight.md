@@ -10,6 +10,16 @@
 
 ---
 
+## Статус применения (2026-11-10)
+
+- Миграция `116_content_center.sql` применена в Supabase.
+- Импорт `scripts/import-content-center.mts --apply`: 23 MDX-статьи, `README.md` пропущен; в `content_items` 39 строк (27 `published`, 12 `scheduled`) — 23 из MDX плюс backfill существующих `blog_posts`.
+- `GET /api/admin/content` отвечает `source: "db"`, баннер про неприменённую миграцию исчез.
+- `/admin/content` проверен на 1440 px и 390 px, обе темы; горизонтального скролла нет.
+- Скриншоты: `screenshots/content-center-desktop.png`, `content-center-dark.png`, `content-center-mobile.png`, `content-center-drawer.png`.
+
+---
+
 ## 0. Решение в одном экране
 
 | Вопрос | Решение |
