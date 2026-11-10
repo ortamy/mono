@@ -12,8 +12,6 @@ import type { Lang } from '@/lib/locale';
 interface FooterLink {
   label: string;
   href: string;
-  /** Внешняя ссылка (например, Telegram): target=_blank + rel. */
-  external?: boolean;
 }
 
 interface FooterColumn {
@@ -22,34 +20,28 @@ interface FooterColumn {
 }
 
 /**
- * Четыре навигационные колонки подвала.
+ * Четыре навигационные колонки подвала — зеркало шапки.
  *
- * 2026-11-07: подвал пересобран вокруг экосистемы, а не вокруг инвентаризации
- * продуктов. Колонки:
+ * 2026-11-10: подвал пересобран вместе с шапкой. Сайт продаёт один Маркетплейс
+ * AI-агентов, поэтому деления клиентов по размеру бизнеса и услуг студии
+ * (A.R.G.U.S., «Разработка агентов», ИИ-консалтинг, Омниканальный ИИ) в нём
+ * больше нет. Колонки:
  *
- *  1. «Маркетплейс» — готовые продукты: каталог агентов и четыре лендинга,
- *     которые продаются как продукты (консьерж, голос, AI-поиск, AI Audience).
- *     «Все агенты» — единственный вход в каталог; бейджи в подвале не печатаются.
- *  2. «Решения» — сегментные хабы и отраслевые лендинги: малый/средний/крупный
- *     бизнес плюс стоматологии, отели и юрфирмы. Это коммерческие входы, а не
- *     копия меню: размерные хабы остаются первыми строками меню, а подвал даёт
- *     второй сквозной путь.
- *  3. «Платформа» — оркестраторы и развёртывание: Agent OS, Enterprise OS,
- *     Custom Architecture, разработка агентов и A.R.G.U.S.
- *  4. «Компания» — о студии, кейсы, блог, партнёрская программа, цены и контакт.
+ *  1. «Маркетплейс» — каталог и готовые агентские продукты, которые продаются
+ *     как агенты (консьерж, AI-поиск, AI Audience).
+ *  2. «Решения» — три коммерческих отраслевых лендинга.
+ *  3. «Платформа» — Agent OS, Enterprise OS, Custom Architecture и тарифы.
+ *  4. «Компания» — о студии, сценарии использования, блог, партнёрская
+ *     программа и контакт.
  *
- * Юридические документы вынесены в нижнюю панель: это утилита, а не раздел
- * навигации. Раньше под них была отдельная колонка «Ресурсы», из-за чего
- * приходилось жать четыре колонки в 1100 px.
- *
- * Agentic AI в подвале больше нет: 2026-11-07 он переехал в полосу «Отрасли»
- * меню (`lib/header-nav.ts`), иначе после чистки подвала страница осталась бы
- * без сквозного входа.
+ * Порядок и адреса совпадают с шапкой (`lib/header-nav.ts`): клиент не должен
+ * встречать в подвале ссылку, которой нет в меню. Юридические документы и статус
+ * остаются в нижней панели — это утилита, а не раздел навигации.
  *
  * EN-подвал собирается из своих колонок, а не переводом меню на месте: в нём не
- * может быть ссылки на русскую страницу. Исключение — отраслевые лендинги и
- * демо: английских копий у них пока нет, поэтому ярлыки переведены, а адреса
- * остаются русскими (та же оговорка, что и в меню).
+ * может быть ссылки на русскую страницу. Исключение — отраслевые лендинги:
+ * английских копий у них пока нет, поэтому ярлыки переведены, а адреса остаются
+ * русскими (та же оговорка, что и в меню).
  *
  * Статус систем в колонки не дублируется: он живёт в нижней панели ссылкой на
  * `/api/health` — как у Supabase и как просил заказчик.
@@ -61,7 +53,6 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       links: [
         { label: 'Все агенты', href: '/agents' },
         { label: 'AI Консьерж', href: '/concierge' },
-        { label: 'Голосовой AI', href: '/voice' },
         { label: 'AI-поиск', href: '/ai-search' },
         { label: 'AI Audience', href: '/ai-audience' },
       ],
@@ -69,12 +60,9 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
     {
       title: 'Решения',
       links: [
-        { label: 'Малый бизнес', href: '/for-small-business' },
-        { label: 'Средний бизнес', href: '/for-mid-market' },
-        { label: 'Крупный бизнес', href: '/for-enterprise' },
-        { label: 'Стоматологии', href: '/for-dental' },
-        { label: 'Отели', href: '/for-hotels' },
-        { label: 'Юрфирмы', href: '/for-legal' },
+        { label: 'Для стоматологий', href: '/for-dental' },
+        { label: 'Для отелей', href: '/for-hotels' },
+        { label: 'Для юристов', href: '/for-legal' },
       ],
     },
     {
@@ -83,19 +71,17 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'Agent OS', href: '/agent-os' },
         { label: 'Enterprise OS', href: '/enterprise-os' },
         { label: 'Custom Architecture', href: '/enterprise' },
-        { label: 'Разработка агентов', href: '/ai-agents' },
-        { label: 'A.R.G.U.S.', href: '/enterprise/argus' },
+        { label: 'Тарифы', href: '/pricing' },
       ],
     },
     {
       title: 'Компания',
       links: [
         { label: 'Обо мне', href: '/about' },
-        { label: 'Кейсы', href: '/cases' },
+        { label: 'Сценарии', href: '/cases' },
         { label: 'Блог', href: '/blog' },
         { label: 'Партнёрам', href: '/partners' },
-        { label: 'Цены', href: '/pricing' },
-        { label: 'Контакты', href: TELEGRAM, external: true },
+        { label: 'Контакты', href: '/contact' },
       ],
     },
   ],
@@ -105,7 +91,6 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       links: [
         { label: 'All agents', href: '/en/agents' },
         { label: 'AI concierge', href: '/en/concierge' },
-        { label: 'Voice AI', href: '/en/voice' },
         { label: 'AI Search', href: '/en/ai-search' },
         { label: 'AI Audience', href: '/en/ai-audience' },
       ],
@@ -116,12 +101,9 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       // commercial pages — same narrow exception as in the menu.
       title: 'Solutions',
       links: [
-        { label: 'Small business', href: '/en/for-small-business' },
-        { label: 'Mid-market', href: '/en/for-mid-market' },
-        { label: 'Enterprise', href: '/en/for-enterprise' },
-        { label: 'For dental clinics', href: '/for-dental' },
-        { label: 'For hotels', href: '/for-hotels' },
-        { label: 'For law firms', href: '/for-legal' },
+        { label: 'Dental clinics', href: '/for-dental' },
+        { label: 'Hotels', href: '/for-hotels' },
+        { label: 'Law firms', href: '/for-legal' },
       ],
     },
     {
@@ -130,19 +112,17 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'Agent OS', href: '/en/agent-os' },
         { label: 'Enterprise OS', href: '/en/enterprise-os' },
         { label: 'Custom Architecture', href: '/en/enterprise' },
-        { label: 'Agent development', href: '/en/ai-agents' },
-        { label: 'A.R.G.U.S.', href: '/en/enterprise/argus' },
+        { label: 'Pricing', href: '/en/pricing' },
       ],
     },
     {
       title: 'Company',
       links: [
         { label: 'About', href: '/en/about' },
-        { label: 'Cases', href: '/en/cases' },
+        { label: 'Scenarios', href: '/en/cases' },
         { label: 'Blog', href: '/en/blog' },
-        { label: 'Partner program', href: '/en/partners' },
-        { label: 'Pricing', href: '/en/pricing' },
-        { label: 'Contact', href: TELEGRAM, external: true },
+        { label: 'Partners', href: '/en/partners' },
+        { label: 'Contact', href: '/en/contact' },
       ],
     },
   ],
@@ -313,20 +293,9 @@ export default function SiteFooter({ lang = 'ru' }: SiteFooterProps) {
                   <ul className="flex flex-col gap-2.5">
                     {column.links.map((link) => (
                       <li key={link.href}>
-                        {link.external ? (
-                          <a
-                            href={link.href}
-                            target="_blank"
-                            rel="noreferrer"
-                            className={LINK_CLASS}
-                          >
-                            {link.label}
-                          </a>
-                        ) : (
-                          <Link href={link.href} className={LINK_CLASS}>
-                            {link.label}
-                          </Link>
-                        )}
+                        <Link href={link.href} className={LINK_CLASS}>
+                          {link.label}
+                        </Link>
                       </li>
                     ))}
                   </ul>
