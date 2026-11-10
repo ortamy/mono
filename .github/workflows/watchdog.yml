@@ -12,6 +12,8 @@ name: watchdog
 # Секреты репозитория (те же, что у night-shift.yml):
 #   SITE_URL     — https://mono-79im.onrender.com (без завершающего слэша)
 #   CRON_SECRET  — то же значение, что в env на Render
+# Для шага «алерт упал сам» дополнительно нужны TELEGRAM_BOT_TOKEN и
+# TELEGRAM_CHAT_ID: если их нет, шаг честно пропускается.
 #
 # Ручной запуск: Actions → watchdog → Run workflow. Повторный запуск в тот же
 # день ничего не отправит: роут помнит отправку в журнале аудита.
@@ -43,3 +45,22 @@ jobs:
             -H "x-cron-secret: ${CRON_SECRET}" \
             -H "content-type: application/json" \
             --data '{}'
+
+      # Dead-man's switch: если сам Watchdog не смог отправить дайджест,
+      # тишина в Telegram не должна означать «всё хорошо». Пишем напрямую
+      # в тот же чат — минуя упавший роут.
+      - name: Alert the chat if the watchdog itself failed
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not set — skip"
+            exit 0
+          fi
+          curl -sS --max-time 20 -X POST \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            -H "content-type: application/json" \
+            --data "{\"chat_id\":\"${TELEGRAM_CHAT_ID}\",\"text\":\"🐕 Watchdog: суточный алерт не доставлен. Смотрите GitHub Actions → watchdog.\"}" \
+            || true

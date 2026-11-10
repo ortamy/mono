@@ -1,24 +1,37 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 
-import { buildWatchdogStatus, markWatchdogSent, watchdogAlreadySentToday } from '@/lib/admin/watchdog';
-import { sendTelegram } from '@/lib/telegram';
+import {
+  buildIncidentMessage,
+  buildWatchdogReplyMarkup,
+  buildWatchdogStatus,
+  listWatchdogIncidentMarks,
+  markWatchdogIncident,
+  markWatchdogSent,
+  shouldSendIncident,
+  watchdogAlreadySentToday,
+} from '@/lib/admin/watchdog';
+import { sendTelegram, type TelegramResult } from '@/lib/telegram';
 import { tbilisiDateKey } from '@/lib/widget-metrics';
 
 /**
- * POST /api/cron/watchdog — ежедневный алерт «система жива» в Telegram.
+ * POST /api/cron/watchdog — алерты Watchdog в Telegram.
  *
- * Вызывается внешним cron (GitHub Actions, `.github/workflows/watchdog.yml`)
- * с заголовком `x-cron-secret`. Секрет обязателен: без него роут ответил бы
- * 503 (fail-closed), иначе любой желающий смог бы дёргать чат админа.
+ * Два режима, потому что у них разная цена опоздания:
+ *   • `digest` (по умолчанию) — ежедневная сводка в 09:00 по Тбилиси, один
+ *     раз в сутки и с идемпотентностью по дате. Спокойный день тоже
+ *     сообщается: тишина не должна означать «алерт сломался».
+ *   • `incidents` — тик каждые 15 минут: только новые или ухудшившиеся красные
+ *     события (провайдер без баланса, агент без результата). Повтор одного
+ *     инцидента — не чаще `WATCHDOG_INCIDENT_REPEAT_HOURS` (4 ч).
  *
- * Алерт уходит напрямую (`sendTelegram`), а не черновиком в Action Queue:
- * очередь — это HITL-канал «человек одобряет сообщение наружу», а сообщение о
- * простое системы некому одобрять. Факт отправки пишется в аудит действием
- * `watchdog_alert`, и он же закрывает день от повторной отправки.
+ * Вызывается внешним cron (GitHub Actions) с заголовком `x-cron-secret`.
+ * Секрет обязателен: без него роут ответил бы 503 (fail-closed), иначе любой
+ * желающий мог бы дёргать чат админа.
  *
- * Тело запроса: `{ "force": true }` игнорирует дневную идемпотентность (ручной
- * прогон из Actions после правки порогов). Пустое тело — обычный режим.
+ * Критические сообщения дублируются в `TELEGRAM_FOUNDER_CHAT_ID`, если он
+ * задан и отличается от основного чата: алерт о деньгах не должен зависеть
+ * от того, прочитал ли его дежурный.
  */
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -28,6 +41,29 @@ function safeEqual(left: string, right: string): boolean {
   const a = createHash('sha256').update(left, 'utf8').digest();
   const b = createHash('sha256').update(right, 'utf8').digest();
   return timingSafeEqual(a, b);
+}
+
+/**
+ * Отправить в основной чат и, для критического, продублировать основателю.
+ *
+ * Ошибка основателя не валит запуск: сообщение уже доставлено дежурному,
+ * а второй чат — усилитель, не канал истины.
+ */
+async function deliver(
+  text: string,
+  replyMarkup: Record<string, unknown> | undefined,
+  options: { founder: boolean },
+): Promise<TelegramResult> {
+  const primary = await sendTelegram(text, undefined, replyMarkup ? { replyMarkup } : {});
+  if (!primary.ok) return primary;
+
+  const founderChat = process.env.TELEGRAM_FOUNDER_CHAT_ID?.trim();
+  const adminChat = process.env.TELEGRAM_CHAT_ID?.trim();
+  if (options.founder && founderChat && founderChat !== adminChat) {
+    const copy = await sendTelegram(text, founderChat, replyMarkup ? { replyMarkup } : {});
+    if (!copy.ok) console.warn('[cron/watchdog] founder telegram failed:', copy.error);
+  }
+  return primary;
 }
 
 export async function POST(request: NextRequest) {
@@ -46,18 +82,61 @@ export async function POST(request: NextRequest) {
 
   // Тело необязательно: `curl --data '{}'` из workflow и ручной вызов без тела
   // должны вести себя одинаково.
-  const body = (await request.json().catch(() => null)) as { force?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as {
+    force?: unknown;
+    mode?: unknown;
+  } | null;
   const force = body?.force === true;
+  const mode = body?.mode === 'incidents' ? 'incidents' : 'digest';
   const now = new Date();
   const dateKey = tbilisiDateKey(now);
 
   try {
+    if (mode === 'incidents') {
+      const watchdog = await buildWatchdogStatus(now);
+      if (watchdog.incidents.length === 0) {
+        return NextResponse.json({ ok: true, mode, skipped: 'no-incidents', date: dateKey });
+      }
+
+      const marks = await listWatchdogIncidentMarks();
+      const due = watchdog.incidents.filter((incident) =>
+        shouldSendIncident(incident, marks.get(incident.key), now),
+      );
+      if (due.length === 0) {
+        return NextResponse.json({ ok: true, mode, skipped: 'already-alerted', date: dateKey });
+      }
+
+      const sentKeys: string[] = [];
+      for (const incident of due) {
+        const text = buildIncidentMessage(incident, now, watchdog.adminUrl);
+        const markup = buildWatchdogReplyMarkup(watchdog.providers, watchdog.adminUrl);
+        const sent = await deliver(text, markup, { founder: incident.severity === 'red' });
+        if (!sent.ok) {
+          // Не помечаем инцидент: следующий тик попробует снова.
+          console.warn('[cron/watchdog] incident telegram failed:', sent.error);
+          return NextResponse.json(
+            { ok: false, error: sent.error ?? 'telegram failed', date: dateKey, sent: sentKeys },
+            { status: 502 },
+          );
+        }
+        await markWatchdogIncident(incident, dateKey, now);
+        sentKeys.push(incident.key);
+      }
+
+      return NextResponse.json({ ok: true, mode, date: dateKey, sent: sentKeys });
+    }
+
     if (!force && (await watchdogAlreadySentToday(dateKey))) {
       return NextResponse.json({ ok: true, skipped: 'already-sent', date: dateKey });
     }
 
     const watchdog = await buildWatchdogStatus(now);
-    const sent = await sendTelegram(watchdog.message);
+    // Кнопки — только для упавших провайдеров: «пополнить» у здорового
+    // провайдера было бы шумом, а не действием.
+    const replyMarkup = buildWatchdogReplyMarkup(watchdog.providers, watchdog.adminUrl);
+    const sent = await deliver(watchdog.message, replyMarkup, {
+      founder: watchdog.status === 'red',
+    });
 
     if (!sent.ok) {
       // День не помечаем: следующий запуск попробует отправить снова. Иначе
@@ -73,9 +152,15 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       ok: true,
+      mode,
       date: dateKey,
       status: watchdog.status,
       items: watchdog.items.map((item) => ({ id: item.id, severity: item.severity })),
+      providers: watchdog.providers
+        .filter((provider) => provider.configured)
+        .map((provider) => ({ id: provider.provider, state: provider.state })),
+      downtime: watchdog.downtime.filter((entry) => entry.state !== 'ok').length,
+      incidents: watchdog.incidents.length,
       warnings: watchdog.warnings,
       messageId: sent.messageId ?? null,
     });

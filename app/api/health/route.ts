@@ -25,12 +25,27 @@ export async function GET() {
     ),
   };
 
+  /**
+   * Провайдеры LLM: «настроен», а не «здоров».
+   *
+   * Живость модели здесь не проверяется — это стоило бы денег на каждом
+   * пинге. Здоровье смотрит Watchdog через журнал отказов.
+   */
+  const llm = {
+    openrouter: Boolean(process.env.OPENROUTER_API_KEY),
+    deepseek: Boolean(process.env.DEEPSEEK_API_KEY),
+    openai: Boolean(process.env.OPENAI_API_KEY),
+    local: Boolean(process.env.LOCAL_LLM_BASE_URL && process.env.LOCAL_LLM_MODEL),
+    vibecode: Boolean(process.env.VIBECODE_API_KEY),
+  };
+
   return NextResponse.json(
     {
       ok: true,
       service: 'mono',
       uptime: Math.round(process.uptime()),
       checks,
+      llm,
       ts: new Date().toISOString(),
     },
     { headers: { 'cache-control': 'no-store' } },

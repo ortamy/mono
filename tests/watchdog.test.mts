@@ -25,12 +25,14 @@ delete process.env.SUPABASE_SERVICE_KEY;
 
 const watchdog = await import('../lib/admin/watchdog.ts');
 const croFetcher = await import('../lib/cro/fetcher.ts');
+const providerHealth = await import('../lib/admin/watchdog-providers.ts');
+const downtimeModule = await import('../lib/admin/watchdog-downtime.ts');
 
 const read = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
 
 const items = () => [...watchdog.WATCHDOG_CHECK_IDS];
 
-/** Spокойные сутки: все три источника пустые. */
+/** Спокойные сутки: все источники пустые. */
 function facts(overrides: Partial<import('../lib/admin/watchdog.ts').WatchdogInput> = {}) {
   return {
     now: new Date('2026-11-01T05:00:00.000Z'),
@@ -40,6 +42,8 @@ function facts(overrides: Partial<import('../lib/admin/watchdog.ts').WatchdogInp
     hunter: null,
     errors: [],
     errorCount: 0,
+    providers: [],
+    agentsDowntime: [],
     warnings: [],
     adminUrl: 'https://getmono.site/admin/',
     ...overrides,
@@ -65,7 +69,7 @@ try {
 
   const clean = watchdog.deriveWatchdogStatus(facts());
   check('a clean day is ok', clean.status === 'ok', clean.status);
-  check('there are exactly three checks', clean.items.length === 3);
+  check('there are exactly five checks', clean.items.length === 5);
   check(
     'the checks are reported in a fixed order',
     clean.items.map((item) => item.id).join(',') === items().join(','),
@@ -76,6 +80,8 @@ try {
   );
   check('a clean day still sends a heartbeat', clean.message.includes('Всё спокойно'), clean.message);
   check('the heartbeat links to the admin', clean.message.includes('https://getmono.site/admin/'));
+  check('the status carries the admin url', clean.adminUrl === 'https://getmono.site/admin/');
+  check('a clean day has no incidents', clean.incidents.length === 0);
   check(
     'the header is Tbilisi time, not UTC',
     clean.message.includes('01.11.2026') && clean.message.includes('09:00'),
@@ -207,6 +213,37 @@ try {
     oneError.items[2]?.evidence,
   );
 
+  const codedError = watchdog.deriveWatchdogStatus(
+    facts({
+      errors: [
+        {
+          source: 'OpenRouter',
+          message: 'insufficient credits',
+          kind: 'credits',
+          status: 402,
+          at: '2026-11-01T03:00:00.000Z',
+        },
+      ],
+      errorCount: 1,
+    }),
+  );
+  check(
+    'the http status is visible in the evidence',
+    codedError.items[2]?.evidence.includes('[402]'),
+    codedError.items[2]?.evidence,
+  );
+  const kindOnlyError = watchdog.deriveWatchdogStatus(
+    facts({
+      errors: [{ source: 'DeepSeek', message: 'slow down', kind: 'rate_limit', at: '2026-11-01T03:00:00.000Z' }],
+      errorCount: 1,
+    }),
+  );
+  check(
+    'the failure class is visible when there is no status',
+    kindOnlyError.items[2]?.evidence.includes('(rate_limit)'),
+    kindOnlyError.items[2]?.evidence,
+  );
+
   const manyErrors = watchdog.deriveWatchdogStatus(
     facts({
       errors: [{ source: 'LLM', message: 'x', at: '2026-11-01T03:00:00.000Z' }],
@@ -218,6 +255,136 @@ try {
     'the error count, not just the sample, is reported',
     manyErrors.items[2]?.title.includes('5 ошибок'),
     manyErrors.items[2]?.title,
+  );
+
+  /* --------------------------- providers and downtime --------------------- */
+
+  const now = facts().now;
+  const providerFacts = (
+    overrides: Partial<import('../lib/admin/watchdog-providers.ts').ProviderFacts> = {},
+  ): import('../lib/admin/watchdog-providers.ts').ProviderFacts => ({
+    provider: 'openrouter',
+    configured: true,
+    lastOkAt: null,
+    lastErrorAt: null,
+    lastKind: null,
+    consecutiveFailures: 0,
+    errors24h: 0,
+    ...overrides,
+  });
+
+  const downProvider = providerHealth.deriveProviderHealth(
+    [
+      providerFacts({
+        lastErrorAt: '2026-11-01T03:00:00.000Z',
+        lastKind: 'credits',
+        consecutiveFailures: 2,
+        errors24h: 2,
+      }),
+    ],
+    now,
+  )[0];
+  check('credits without a later success is down', downProvider.state === 'down', downProvider.state);
+  check('the billing url is exposed', typeof downProvider.billingUrl === 'string', String(downProvider.billingUrl));
+
+  const downStatus = watchdog.deriveWatchdogStatus(facts({ providers: [downProvider] }));
+  check('a downed provider is critical', downStatus.status === 'red', downStatus.status);
+  check(
+    'the alert names the provider and the reason',
+    downStatus.message.includes('OpenRouter: нет баланса (402)'),
+    downStatus.message,
+  );
+  check('the alert carries the action hint', downStatus.message.includes('Пополните баланс'));
+  check(
+    'an incident is derived for a downed provider',
+    downStatus.incidents.some((incident) => incident.key === 'llm:openrouter' && incident.severity === 'red'),
+  );
+
+  const markup = watchdog.buildWatchdogReplyMarkup([downProvider], 'https://getmono.site/admin/');
+  check(
+    'the billing button is built for a downed provider',
+    Boolean(markup) && JSON.stringify(markup).includes('openrouter.ai'),
+    JSON.stringify(markup),
+  );
+  check('no buttons when everything is fine', watchdog.buildWatchdogReplyMarkup([], 'https://x/') === undefined);
+
+  const okProvider = providerHealth.deriveProviderHealth(
+    [providerFacts({ lastOkAt: '2026-11-01T04:00:00.000Z' })],
+    now,
+  )[0];
+  check('a recent success is ok', okProvider.state === 'ok', okProvider.state);
+
+  const recovered = providerHealth.deriveProviderHealth(
+    [
+      providerFacts({
+        lastErrorAt: '2026-10-30T03:00:00.000Z',
+        lastKind: 'credits',
+        lastOkAt: '2026-11-01T04:00:00.000Z',
+      }),
+    ],
+    now,
+  )[0];
+  check('a success after an old error is ok', recovered.state === 'ok', recovered.state);
+
+  const unconfigured = providerHealth.deriveProviderHealth(
+    [providerFacts({ provider: 'vibecode', configured: false })],
+    now,
+  )[0];
+  check('an unconfigured provider is not an alert', unconfigured.state === 'unconfigured');
+  check(
+    'an unconfigured provider cannot break the status',
+    watchdog.deriveWatchdogStatus(facts({ providers: [unconfigured] })).status === 'ok',
+  );
+
+  const staleAgent = downtimeModule.deriveAgentDowntime(
+    [
+      {
+        slug: 'revenue-scout',
+        name: 'Revenue Scout',
+        lastSuccessAt: '2026-10-31T03:00:00.000Z',
+        failedSinceSuccess: 1,
+        lastError: 'OpenRouter 402: credits',
+      },
+    ],
+    now,
+  )[0];
+  check('26 hours without a result is critical', staleAgent.state === 'red', staleAgent.state);
+  check('the downtime carries the error class', staleAgent.lastKind === 'credits', String(staleAgent.lastKind));
+
+  const freshAgent = downtimeModule.deriveAgentDowntime(
+    [
+      {
+        slug: 'cro',
+        name: 'CRO',
+        lastSuccessAt: '2026-11-01T04:00:00.000Z',
+        failedSinceSuccess: 0,
+        lastError: null,
+      },
+    ],
+    now,
+  )[0];
+  check('a fresh result is ok', freshAgent.state === 'ok', freshAgent.state);
+
+  const threeFails = downtimeModule.deriveAgentDowntime(
+    [
+      {
+        slug: 'hunter',
+        name: 'Hunter',
+        lastSuccessAt: null,
+        failedSinceSuccess: 3,
+        lastError: 'timeout',
+      },
+    ],
+    now,
+  )[0];
+  check('three failures without a success are critical', threeFails.state === 'red', threeFails.state);
+
+  const downtimeStatus = watchdog.deriveWatchdogStatus(facts({ agentsDowntime: [staleAgent] }));
+  check('agent downtime makes the day critical', downtimeStatus.status === 'red', downtimeStatus.status);
+  check(
+    'the alert names the idle agent',
+    downtimeStatus.message.includes('Revenue Scout') && downtimeStatus.message.includes('Простой агентов'),
+    downtimeStatus.message,
   );
 
   /* ---------------------------- worst status ------------------------------ */
@@ -234,7 +401,7 @@ try {
     mixed.message.includes('Задачи') && mixed.message.includes('Очередь') && !mixed.message.includes('Ошибки'),
     mixed.message,
   );
-  check('the message names how many checks are clean', mixed.message.includes('✅ Чисто: 1 из 3'));
+  check('the message names how many checks are clean', mixed.message.includes('✅ Чисто: 3 из 5'));
 
   /* ------------------------------ escaping -------------------------------- */
 
@@ -276,7 +443,27 @@ try {
   const cronRoute = read('app/api/cron/watchdog/route.ts');
   check('the cron route is fail-closed without CRON_SECRET', cronRoute.includes('process.env.CRON_SECRET') && cronRoute.includes('503'));
   check('the cron route checks the secret header', cronRoute.includes("x-cron-secret") && cronRoute.includes('timingSafeEqual'));
-  check('the cron route sends the message itself', cronRoute.includes('sendTelegram(watchdog.message)'));
+  check(
+    'the cron route sends the message itself',
+    cronRoute.includes('deliver(watchdog.message') && cronRoute.includes('sendTelegram('),
+  );
+  check(
+    'the cron route supports the incident mode',
+    cronRoute.includes("mode === 'incidents'") && cronRoute.includes('shouldSendIncident'),
+  );
+  check(
+    'the cron route duplicates critical alerts to the founder',
+    cronRoute.includes('TELEGRAM_FOUNDER_CHAT_ID'),
+  );
+  check(
+    'the incident workflow runs every fifteen minutes',
+    read('.github/workflows/watchdog-incidents.yml').includes("cron: '*/15 * * * *'"),
+  );
+  check(
+    'a failed digest alerts the chat directly',
+    read('.github/workflows/watchdog.yml').includes('if: failure()') &&
+      read('.github/workflows/watchdog.yml').includes('TELEGRAM_BOT_TOKEN'),
+  );
   check('the cron route is idempotent per day', cronRoute.includes('watchdogAlreadySentToday'));
   check(
     'a failed Telegram call does not mark the day as sent',

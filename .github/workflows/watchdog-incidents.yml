@@ -1,0 +1,42 @@
+name: watchdog-incidents
+
+# Тик инцидентов: каждые 15 минут спрашиваем Watchdog, не появилось ли
+# критическое событие, о котором нельзя ждать до утреннего дайджеста.
+#   • провайдер без баланса/ключа (402/401) — агенты работают на резерве;
+#   • агент без результата дольше порога — работа стоит.
+#
+# Роут сам решает, что отправлять: он хранит отметки в `admin_actions`
+# (`watchdog_incident`), поэтому один и тот же инцидент не приходит чаще, чем
+# раз в WATCHDOG_INCIDENT_REPEAT_HOURS (4 ч), а ухудшение warn → red приходит
+# сразу. Когда инцидентов нет, роут отвечает `skipped` и ничего не пишет.
+#
+# Тот же CRON_SECRET, что у watchdog.yml и night-shift.yml.
+# Ручной запуск: Actions → watchdog-incidents → Run workflow.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  incidents:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send only new or worsened incidents
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "SITE_URL or CRON_SECRET is not set — skip"
+            exit 0
+          fi
+          # --fail-with-body: 5xx означает «тик не сработал», это должно быть
+          # видно в Actions. 2xx с `skipped` — нормальный тихий ответ.
+          curl -sS --fail-with-body --max-time 90 -X POST "${SITE_URL%/}/api/cron/watchdog/" \
+            -H "x-cron-secret: ${CRON_SECRET}" \
+            -H "content-type: application/json" \
+            --data '{"mode":"incidents"}'

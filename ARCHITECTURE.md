@@ -435,8 +435,13 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
   ранжируют только то, что блокирует выручку сегодня (деньги, работа, ждущая человека, провал
   пайплайна, дрейф затрат). Каждый блокер несёт точный админский путь; «улучшайте маркетинг» запрещено.
 - **Watchdog** (`lib/admin/watchdog.ts`, `/api/admin/watchdog`, `cron/watchdog`, `watchdog.yml`):
-  проверки `overdue-tasks`, `stale-queue`, `critical-errors` + молчание Hunter; шлёт алерт в Telegram
-  один раз в день (`markWatchdogSent`), статус рисуется баннером.
+  проверки `overdue-tasks`, `stale-queue`, `critical-errors`, `llm-providers` (журнал `llm_error` +
+  успешные прогоны, `watchdog-providers.ts`) и `agent-downtime` (`watchdog-downtime.ts`); суточный
+  дайджест в Telegram (`markWatchdogSent`) плюс тик инцидентов каждые 15 минут
+  (`watchdog-incidents.yml`, `watchdog_incident`, повтор не чаще 4 часов). Алерт несёт провайдера,
+  HTTP-статус, подсказку и inline-кнопки на кабинет пополнения (только `url`: обработчика
+  `callback_query` у админского бота нет); красное дублируется в `TELEGRAM_FOUNDER_CHAT_ID`.
+  Статус и здоровье провайдеров рисует строка «Сейчас» на вкладке «Уведомления».
 - **Уведомления** (`lib/admin/notifications.ts`, `/api/admin/notifications`): единая лента из лидов,
   платежей, HITL, задач, ошибок агентов, миграций; типы и важности — закрытые списки, «прочитано»
   хранится на клиенте (`use-notification-seen.ts`).
@@ -674,7 +679,7 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
 - **CI:** `ci.yml` — typecheck → `npm test` → build на push/PR в `main`, Node 22, с dummy-env. Линт в
   гейт не включён осознанно (ложные `rules-of-hooks`). Остальные workflow — внешний cron вместо
   планировщика Render: `night-shift` (*/15), `payments-reconcile` (*/15), `keep-alive` (*/10 + дневная
-  сводка метрик), `watchdog` (05:00), `security` (недельный скан), `seo-agent` (1-го числа),
+  сводка метрик), `watchdog` (05:00) + `watchdog-incidents` (*/15), `security` (недельный скан), `seo-agent` (1-го числа),
   `education` (на push), `analytics-retention` (03:17).
 - **Тесты:** `tests/*.test.mts` — 92 файла на `node`+`tsx` (без jest/vitest), плюс 2 e2e Playwright.
   `npm test` последовательно запускает **82** из них; остальные — `test:*`-скрипты (`test:cs`,
@@ -742,7 +747,7 @@ TXT-запись добавить нельзя.
 | Аккаунты | `accounts`, `account_sessions`, `account_chat_logs` | `accounts`: `email unique`, `clinic_name`, `domain`, `api_key unique`, `plan check(free/start/growth/enterprise)`, `knowledge`, `widget_enabled`, `widget jsonb`, `onboarding jsonb`, `password_hash/salt`, `webhook_url`, `ics_url` (014), `plan_started_at`/`plan_expires_at` + `blocked`/`blocked_reason`/`blocked_at` (018), `role user\|admin` (022), `dashboard_tier smb\|mid\|enterprise` (054), `intelligence_level` (069), `intelligence_expires_at` (071). `account_sessions` — `token`, `account_id`, `created_at`; TTL 30 дней проверяется в коде. `account_chat_logs.id` — text (демо-id детерминированы) + `dialog_id` |
 | Платежи | `payments`, `payment_intents`, `intelligence_purchases` | `payments.note` — unique partial index = ключ идемпотентности; `plan` теперь включает `mindful`/`super-smart` (072); `provider/provider_payment_id/value_forwarded`; `payment_intents` — выданные адреса, `token unique`, `status open/paid/expired/underpaid`, **не выручка**; `intelligence_purchases` — журнал аддона с unique `note` |
 | Партнёрка | `partners`, `partner_sessions`, `partner_clicks`, `referrals`, `commissions` | `referrals.account_id` unique (один клиент = один партнёр); `commissions` + `payment_id`, `product`, `rate`, `currency`, `source_amount/source_currency` (064), unique по `payment_id`; сессия партнёра — cookie на 30 дней |
-| Аналитика | `widget_events`, `admin_actions`, `site_analytics` | `widget_events.event_type check(open/message/booking)`, `client_id` nullable (у пилотов нет строки в `accounts`); `admin_actions` — действия админа **и** системные события (`llm_request`, `llm_error`, `hitl_escalation`, `parser_scan`, `payments_dunning`, `plan_activated`, `watchdog_alert`); `site_analytics` — 6 колонок без PII, источник/устройство с CHECK |
+| Аналитика | `widget_events`, `admin_actions`, `site_analytics` | `widget_events.event_type check(open/message/booking)`, `client_id` nullable (у пилотов нет строки в `accounts`); `admin_actions` — действия админа **и** системные события (`llm_request`, `llm_error`, `hitl_escalation`, `parser_scan`, `payments_dunning`, `plan_activated`, `watchdog_alert`, `watchdog_incident`); `site_analytics` — 6 колонок без PII, источник/устройство с CHECK |
 | Агенты и задачи | `agents`, `tasks`, `task_runs`, `agent_runs`, `agent_lessons`, `orchestrator_sessions`, `action_queue` | `tasks.type` — 6 значений, `schedule manual/nightly/weekly`; `result_md` усечён до 200 000 символов; `agent_runs` — история отчётов; `agent_lessons` — обратная связь по ролям; `orchestrator_sessions` — план/прогноз/статус (`awaiting_approval` …); `action_queue` — `action_type`, `status pending/approved/rejected`, `payload jsonb`, `error`; циклический FK `last_run_id` не объявлен намеренно |
 | Клиенты/проекты | `projects`, `retainers` | трекинг работ и ретейнеров (034); `action_queue.account_id` nullable — часть действий адресована ретейнеру без строки в `accounts` |
 | Аутрич | `outreach_prospects` | `status CHECK`, `locale CHECK`, `dedupeKey` unique, индексы по статусу и `prospect_id` в очереди |

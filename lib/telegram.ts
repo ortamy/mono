@@ -94,6 +94,9 @@ export async function sendTelegram(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
+      // Без таймаута зависший Telegram держал бы cron до лимита функции
+      // (60 с), а сообщение так и не ушло бы. 10 секунд — заведомо меньше.
+      signal: AbortSignal.timeout(10_000),
     })
     const data = (await response.json().catch(() => null)) as {
       ok?: boolean
@@ -102,7 +105,13 @@ export async function sendTelegram(
     } | null
 
     if (!response.ok || !data || data.ok !== true) {
-      return { ok: false, error: `Telegram ${response.status}` }
+      /**
+       * `description` — единственный источник причины («chat not found»,
+       * «bot was blocked»). Раньше он терялся, и алерт о простое опять
+       * выглядел как «Telegram 400».
+       */
+      const reason = typeof data?.description === 'string' ? `: ${data.description.slice(0, 200)}` : ''
+      return { ok: false, error: `Telegram ${response.status}${reason}` }
     }
 
     const messageId =

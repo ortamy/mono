@@ -319,7 +319,6 @@ try {
   const panel = read('components/admin/notifications-panel.tsx');
   const route = read('app/api/admin/notifications/route.ts');
   const client = read('lib/admin/client.ts');
-  const watchdogBanner = read('components/admin/watchdog-banner.tsx');
   const croBanner = read('components/admin/cro-banner.tsx');
 
   check(
@@ -348,9 +347,12 @@ try {
   check('the read state is a localStorage watermark', read('components/admin/use-notification-seen.ts').includes('mono.admin.notifications.seenAt'));
   check('the route is guarded by the admin cookie', route.includes('isAdminRequest'));
   check(
-    'watchdog and CRO banners link to the feed',
-    watchdogBanner.includes("onNavigate('notifications')") &&
-      croBanner.includes('onOpenNotifications'),
+    'the CRO banner links to the feed',
+    croBanner.includes('onOpenNotifications'),
+  );
+  check(
+    'the notifications tab renders provider health',
+    panel.includes('providersTitle') && panel.includes('providerStates'),
   );
   check(
     'the client exposes the fetch helper',

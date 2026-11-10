@@ -53,6 +53,7 @@ cron-workflow печатают `… is not set — skip` и завершаютс
 | `night-shift.yml` | `*/15 * * * *` | `POST /api/cron/tasks/`: задачи с `enabled`, `schedule <> manual`, `next_run_at <= now()` |
 | `keep-alive.yml` | `*/10 * * * *` и `5 7 * * *` | пинг главной (держит инстанс тёплым) и дневная сводка виджета в Telegram |
 | `watchdog.yml` | `0 5 * * *` | `POST /api/cron/watchdog/`: один алерт «система жива» в день |
+| `watchdog-incidents.yml` | `*/15 * * * *` | тот же роут с `{"mode":"incidents"}`: только новые или ухудшившиеся красные события |
 | `payments-reconcile.yml` | `*/15 * * * *` | сверка открытых криптосчетов BlockBee, активация пропущенного вебхука |
 | `analytics-retention.yml` | `17 3 * * *` | `POST /api/cron/analytics-retention/`: чистка `site_analytics` (180 дней) |
 | `security.yml` | PR, push в main, `0 6 * * 1` | статический security-скан, trufflehog, `npm audit` |
@@ -68,20 +69,30 @@ cron-workflow печатают `… is not set — skip` и завершаютс
 `watchdog.yml` в 05:00 UTC (09:00 по Тбилиси) дёргает `POST /api/cron/watchdog/`
 с `x-cron-secret` и получает одно сообщение в Telegram — даже если всё хорошо.
 Молчание должно означать «алерт сломался», а не «инцидентов нет».
+`watchdog-incidents.yml` каждые 15 минут шлёт только новые или ухудшившиеся
+красные события: баланс провайдера и простой агента нельзя ждать до утра.
 
 | Проверка | Что значит |
 |---|---|
 | `overdue-tasks` | задачи просрочены или прогон завис (`stuckRuns`) |
 | `stale-queue` | черновики в `action_queue` ждут слишком долго; сюда же — молчание Hunter |
 | `critical-errors` | критические ошибки за сутки |
+| `llm-providers` | провайдер без баланса/ключа или серия сбоев (`lib/admin/watchdog-providers.ts`) |
+| `agent-downtime` | агент не выдаёт результат дольше `WATCHDOG_AGENT_DOWNTIME_*_HOURS` |
 
 - Идемпотентность: факт отправки пишется в аудит действием `watchdog_alert`, и
   повторный запуск в тот же день ничего не отправит. Ручной прогон после правки
   порогов: тело `{"force": true}`.
+- Инциденты: отметка `watchdog_incident` в `admin_actions` хранит ключ и время,
+  поэтому повтор — не чаще четырёх часов, а ухудшение `warn → red` приходит сразу.
+- Кнопки в сообщении — только `url` (кабинет пополнения провайдера и админка):
+  обработчика `callback_query` у админского бота нет.
+- Красные алерты дублируются в `TELEGRAM_FOUNDER_CHAT_ID`, если чат задан.
 - Алерт идёт напрямую через `sendTelegram`, а не в Action Queue: очередь — канал
   «человек одобряет сообщение наружу», а простой системы одобрять некому.
 - `curl` в workflow собран с `--fail-with-body`: `5xx` красит job, иначе «алерта
-  не было» никто не заметит.
+  не было» никто не заметит. Шаг `if: failure()` пишет в чат напрямую — dead-man's
+  switch на случай, когда сломался сам роут.
 
 ## education.yml: гейт раздела
 

@@ -103,6 +103,8 @@ const WATCHDOG_TARGET: Record<WatchdogItem['id'], NotificationTab> = {
   'overdue-tasks': 'tasks',
   'stale-queue': 'actions',
   'critical-errors': 'agents',
+  'llm-providers': 'analytics',
+  'agent-downtime': 'agents',
 };
 
 const SEVERITY_RANK: Record<WatchdogItem['severity'], number> = { ok: 1, warn: 2, red: 3 };
@@ -385,6 +387,18 @@ export function NotificationsPanel({
       }, null)
     : null;
 
+  /**
+   * Провайдеры и простой — то, что раньше жило только в тексте алерта.
+   * Показываем здесь, потому что строка «Сейчас» — единственное место,
+   * где оператор видит текущее состояние, а не историю.
+   */
+  const configuredProviders = watchdog
+    ? watchdog.providers.filter((provider) => provider.configured)
+    : [];
+  const unhealthyDowntime = watchdog
+    ? watchdog.downtime.filter((entry) => entry.state !== 'ok')
+    : [];
+
   const bothStatusEmpty = !cro && !watchdog;
 
   return (
@@ -483,6 +497,62 @@ export function NotificationsPanel({
             />
           )}
         </div>
+        {watchdog && configuredProviders.length > 0 && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className="text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">
+              {t.overview.watchdog.providersTitle}
+            </span>
+            {configuredProviders.map((provider) => {
+              const state = provider.state;
+              const chip = (
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded-control border px-1.5 py-0.5 text-[10.5px]',
+                    state === 'down'
+                      ? 'border-agentos-downLine bg-agentos-downSoft text-agentos-down'
+                      : state === 'degraded'
+                        ? 'border-agentos-line bg-agentos-soft text-agentos-graphite'
+                        : 'border-agentos-upLine bg-agentos-upSoft text-agentos-upText',
+                  )}
+                >
+                  {provider.label} · {t.overview.watchdog.providerStates[state]}
+                  {state === 'down' && provider.hoursSinceOk !== null
+                    ? ` · ${provider.hoursSinceOk} ч`
+                    : ''}
+                </span>
+              );
+              return provider.billingUrl && state === 'down' ? (
+                <a
+                  key={provider.provider}
+                  href={provider.billingUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={provider.billingUrl}
+                  className="rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                >
+                  {chip}
+                </a>
+              ) : (
+                <span key={provider.provider}>{chip}</span>
+              );
+            })}
+          </div>
+        )}
+        {watchdog && unhealthyDowntime.length > 0 && (
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-agentos-muted">
+            <span className="text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">
+              {t.overview.watchdog.downtime}
+            </span>
+            {unhealthyDowntime
+              .slice(0, 3)
+              .map((entry) =>
+                entry.hoursSinceSuccess === null
+                  ? entry.name
+                  : `${entry.name} · ${entry.hoursSinceSuccess} ч`,
+              )
+              .join(' · ')}
+          </p>
+        )}
         {bothStatusEmpty && !watchdogError && !croError && (
           <p className="mt-2 inline-flex items-center gap-2 text-[11px] text-agentos-subtle">
             {croLoading || watchdogLoading ? (

@@ -2,11 +2,22 @@ import { listAdminActions, logAdminAction } from '@/lib/admin/audit';
 import * as store from '@/lib/agents/store';
 import { listActionQueue } from '@/lib/agents/tools/action-tools';
 import { CRO_STALE_DRAFT_HOURS } from '@/lib/cro/fetcher';
+import { classifyLlmFailure, type LlmFailureKind } from '@/lib/llm/failures';
 import { HUNTER_SLUG } from '@/lib/outreach/hunter';
 import { countProspectsByStatus } from '@/lib/outreach/prospects';
 import { pageUrl } from '@/lib/site';
 import { escapeHtml } from '@/lib/telegram';
 import { tbilisiDateKey } from '@/lib/widget-metrics';
+import {
+  loadProviderHealth,
+  type ProviderHealth,
+} from './watchdog-providers';
+import {
+  loadAgentDowntime,
+  WATCHDOG_AGENT_DOWNTIME_CRITICAL_HOURS,
+  WATCHDOG_AGENT_DOWNTIME_WARN_HOURS,
+  type AgentDowntimeEntry,
+} from './watchdog-downtime';
 
 /**
  * Agent Watchdog: три проверки «система жива» и одно сообщение в Telegram.
@@ -77,7 +88,13 @@ export const WATCHDOG_ALERT_ACTION = 'watchdog_alert';
 /* Типы                                                                       */
 /* -------------------------------------------------------------------------- */
 
-export const WATCHDOG_CHECK_IDS = ['overdue-tasks', 'stale-queue', 'critical-errors'] as const;
+export const WATCHDOG_CHECK_IDS = [
+  'overdue-tasks',
+  'stale-queue',
+  'critical-errors',
+  'llm-providers',
+  'agent-downtime',
+] as const;
 export type WatchdogCheckId = (typeof WATCHDOG_CHECK_IDS)[number];
 export type WatchdogSeverity = 'ok' | 'warn' | 'red';
 
@@ -86,6 +103,8 @@ export const WATCHDOG_CHECK_LABELS: Record<WatchdogCheckId, string> = {
   'overdue-tasks': 'Задачи',
   'stale-queue': 'Очередь',
   'critical-errors': 'Ошибки',
+  'llm-providers': 'Провайдеры LLM',
+  'agent-downtime': 'Простой агентов',
 };
 
 export interface WatchdogItem {
@@ -104,12 +123,46 @@ export interface WatchdogStatus {
   dateKey: string;
   checkedAt: string;
   status: WatchdogSeverity;
-  /** Всегда три пункта в фиксированном порядке — UI и Telegram рисуют их же. */
+  /** Всегда пять пунктов в фиксированном порядке — UI и Telegram рисуют их же. */
   items: WatchdogItem[];
   /** Источники, которые не прочитались. Не роняют алерт, но видны в тексте. */
   warnings: string[];
   /** Готовый текст для Telegram (HTML, уже экранирован). */
   message: string;
+  /** Ссылка в админку: нужна и сообщению, и inline-кнопкам. */
+  adminUrl: string;
+  /** Здоровье провайдеров LLM: для баннера, ленты и Telegram-кнопок. */
+  providers: ProviderHealth[];
+  /** Простой агентов: для баннера и ленты. */
+  downtime: AgentDowntimeEntry[];
+  /** Критические события, доставляемые вне суточного дайджеста. */
+  incidents: WatchdogIncident[];
+}
+
+/**
+ * Инцидент — то, о чём нельзя ждать до 09:00 следующего дня.
+ *
+ * `key` стабилен между запусками: по нему хранится отметка «уже отправляли»
+ * и решается, ухудшилось ли событие (warn → red).
+ */
+export interface WatchdogIncident {
+  key: string;
+  checkId: 'llm-providers' | 'agent-downtime';
+  severity: Extract<WatchdogSeverity, 'warn' | 'red'>;
+  title: string;
+  hint: string;
+}
+
+/** Повтор одного и того же инцидента — не чаще, чем раз в четыре часа. */
+export const WATCHDOG_INCIDENT_REPEAT_HOURS = 4;
+/** Действие журнала, которым помечаем отправленный инцидент. */
+export const WATCHDOG_INCIDENT_ACTION = 'watchdog_incident';
+
+/** Отметка последней отправки инцидента: читается из `admin_actions`. */
+export interface WatchdogIncidentMark {
+  key: string;
+  severity: Extract<WatchdogSeverity, 'warn' | 'red'>;
+  sentAt: string;
 }
 
 export interface WatchdogOverdueTask {
@@ -126,6 +179,15 @@ export interface WatchdogStuckRun {
 export interface WatchdogErrorEntry {
   source: string;
   message: string;
+  /**
+   * Класс отказа LLM, если он известен писателю события.
+   *
+   * До этого поле не существовало, и в алерте «402 — кончился баланс» и
+   * «5xx — провайдер лежит» выглядели одинаково: только свободным текстом.
+   */
+  kind?: LlmFailureKind;
+  /** HTTP-статус провайдера: в Telegram показываем `[402]`. */
+  status?: number;
   at: string;
 }
 
@@ -163,6 +225,10 @@ export interface WatchdogInput {
   errors: WatchdogErrorEntry[];
   /** Полное число ошибок за окно: может быть больше, чем в `errors`. */
   errorCount: number;
+  /** Здоровье провайдеров: пустой массив — проверка выключена (нет ключей). */
+  providers: ProviderHealth[];
+  /** Простой агентов: пустой массив — активных агентов нет. */
+  agentsDowntime: AgentDowntimeEntry[];
   warnings: string[];
   /** Ссылка в админку для подписи сообщения. */
   adminUrl: string;
@@ -205,6 +271,37 @@ function clip(value: string, limit = 160): string {
 function detailString(details: Record<string, unknown> | null, key: string): string {
   const value = details?.[key];
   return typeof value === 'string' ? value : '';
+}
+
+/** Числовое поле деталей: статус провайдера приходит только числом. */
+function detailNumber(details: Record<string, unknown> | null, key: string): number | undefined {
+  const value = details?.[key];
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+}
+
+/** Известный класс отказа из свободного текста: для упавших прогонов без деталей. */
+function failureKindOf(message: string): { kind?: LlmFailureKind; status?: number } {
+  const failure = classifyLlmFailure(message);
+  return {
+    ...(failure.kind !== 'unknown' ? { kind: failure.kind } : {}),
+    ...(typeof failure.status === 'number' ? { status: failure.status } : {}),
+  };
+}
+
+/**
+ * Строка доказательства: `отчёт «X» [402]: …` или `llm_error (rate_limit): …`.
+ *
+ * Статус важнее класса: оператор мгновенно читает «402» как «нет денег»,
+ * а `credits` требует ещё одного шага перевода.
+ */
+function errorEvidence(entry: WatchdogErrorEntry): string {
+  const tag =
+    typeof entry.status === 'number'
+      ? ` [${entry.status}]`
+      : entry.kind && entry.kind !== 'unknown'
+        ? ` (${entry.kind})`
+        : '';
+  return `${entry.source}${tag}: ${entry.message}`;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -341,13 +438,248 @@ function errorsItem(input: WatchdogInput): WatchdogItem {
     title: `${input.errorCount} ${plural(input.errorCount, 'ошибка', 'ошибки', 'ошибок')} за ${WATCHDOG_ERROR_WINDOW_HOURS} ч`,
     evidence: input.errors
       .slice(0, EVIDENCE_LIMIT)
-      .map((entry) => `${entry.source}: ${entry.message}`)
+      .map(errorEvidence)
       .join('; '),
     hint: 'Откройте «Агенты» — в журнале аудита причина каждого провала.',
   };
 }
 
-/** Дата и время в Тбилиси: у алерта один часовой пояс — тот, в котором живёт админ. */
+/** Человеческая причина падения провайдера: из класса отказа, не из текста. */
+export function providerStateLabel(provider: ProviderHealth): string {
+  if (provider.state === 'degraded') return 'сбои, но отвечает';
+  if (provider.state !== 'down') return 'неизвестно';
+  switch (provider.lastKind) {
+    case 'credits':
+      return 'нет баланса (402)';
+    case 'auth':
+      return 'ключ не принят (401/403)';
+    case 'rate_limit':
+      return 'лимит запросов (429)';
+    case 'unavailable':
+      return 'недоступен (5xx)';
+    case 'timeout':
+      return 'таймаут ответа';
+    default:
+      return 'отказ без классификации';
+  }
+}
+
+function providerEvidence(provider: ProviderHealth): string {
+  const age =
+    provider.hoursSinceOk === null
+      ? 'успехов не было'
+      : `${hoursLabel(provider.hoursSinceOk)} без успеха`;
+  const kind = provider.lastKind ? `; ${provider.lastKind}` : '';
+  return `${provider.label} — ${age}${kind}`;
+}
+
+/**
+ * Провайдеры LLM: отдельная проверка, а не строка внутри «Ошибок».
+ *
+ * Без неё красный Watchdog мог означать и очередь, и баланс, а оператор всё
+ * равно шёл читать логи. Здесь статус даёт прямой ответ «кто и почему».
+ */
+function providersItem(input: WatchdogInput): WatchdogItem {
+  const configured = input.providers.filter((provider) => provider.configured);
+  if (configured.length === 0) {
+    return {
+      id: 'llm-providers',
+      severity: 'ok',
+      title: 'LLM-провайдеры не настроены',
+      evidence: '',
+      hint: '',
+    };
+  }
+
+  const down = configured.filter((provider) => provider.state === 'down');
+  const degraded = configured.filter((provider) => provider.state === 'degraded');
+  const unknown = configured.filter((provider) => provider.state === 'unknown');
+
+  if (down.length === 0 && degraded.length === 0) {
+    return {
+      id: 'llm-providers',
+      severity: 'ok',
+      title: 'Все провайдеры отвечают',
+      evidence: unknown.length > 0 ? `Не было вызовов: ${unknown.map((p) => p.label).join(', ')}` : '',
+      hint: '',
+    };
+  }
+
+  const severity: WatchdogSeverity = down.length > 0 ? 'red' : 'warn';
+  const titles = [
+    ...down.map((provider) => `${provider.label}: ${providerStateLabel(provider)}`),
+    ...(degraded.length > 0
+      ? [
+          `${degraded.length} ${plural(degraded.length, 'провайдер сбоит', 'провайдера сбоят', 'провайдеров сбоят')}`,
+        ]
+      : []),
+  ];
+
+  const evidence = configured
+    .filter((provider) => provider.state === 'down' || provider.state === 'degraded')
+    .slice(0, EVIDENCE_LIMIT)
+    .map(providerEvidence)
+    .join('; ');
+
+  return {
+    id: 'llm-providers',
+    severity,
+    title: titles.join(', '),
+    evidence,
+    hint:
+      severity === 'red'
+        ? 'Пополните баланс упавшего провайдера (кнопка в Telegram) или смените ключ; агенты идут на резерве.'
+        : 'Проверьте лимиты и статус провайдера: успехи есть, но сбои повторяются.',
+  };
+}
+
+/** Простой агентов: «работа стоит N часов», а не «была ошибка». */
+function downtimeItem(input: WatchdogInput): WatchdogItem {
+  const unhealthy = input.agentsDowntime.filter((entry) => entry.state !== 'ok');
+  if (unhealthy.length === 0) {
+    return {
+      id: 'agent-downtime',
+      severity: 'ok',
+      title: 'Простоя агентов нет',
+      evidence: '',
+      hint: '',
+    };
+  }
+
+  const red = unhealthy.filter((entry) => entry.state === 'red');
+  const severity: WatchdogSeverity = red.length > 0 ? 'red' : 'warn';
+  const title =
+    red.length > 0
+      ? `${red.length} ${plural(red.length, 'агент', 'агента', 'агентов')} без результата дольше ${WATCHDOG_AGENT_DOWNTIME_CRITICAL_HOURS} ч`
+      : `${unhealthy.length} ${plural(unhealthy.length, 'агент', 'агента', 'агентов')} без результата дольше ${WATCHDOG_AGENT_DOWNTIME_WARN_HOURS} ч`;
+
+  const evidence = unhealthy
+    .slice(0, EVIDENCE_LIMIT)
+    .map((entry) => {
+      const age =
+        entry.hoursSinceSuccess === null
+          ? 'успехов не было'
+          : `${hoursLabel(entry.hoursSinceSuccess)} без успеха`;
+      const failures = entry.failedSinceSuccess > 0 ? `; провалов подряд: ${entry.failedSinceSuccess}` : '';
+      return `${entry.name} — ${age}${failures}`;
+    })
+    .join('; ');
+
+  return {
+    id: 'agent-downtime',
+    severity,
+    title,
+    evidence,
+    hint: 'Откройте «Агенты», проверьте провайдера и перезапустите агента; если падений нет — проверьте расписание.',
+  };
+}
+
+/**
+ * Инциденты для немедленной доставки.
+ *
+ * Только `red`: провайдер без баланса/ключа и агент, который не выдал
+ * результат. `degraded` (серия 429 при живых успехах) доживает до утреннего
+ * дайджеста — иначе транзиентный лимит будил бы оператора каждые несколько
+ * часов, а через неделю такие алерты перестают читать.
+ */
+export function deriveIncidents(
+  providers: readonly ProviderHealth[],
+  downtime: readonly AgentDowntimeEntry[],
+): WatchdogIncident[] {
+  const incidents: WatchdogIncident[] = [];
+  for (const provider of providers) {
+    if (provider.state !== 'down') continue;
+    incidents.push({
+      key: `llm:${provider.provider}`,
+      checkId: 'llm-providers',
+      severity: 'red',
+      title: `${provider.label}: ${providerStateLabel(provider)}`,
+      hint: 'Пополните баланс или смените ключ провайдера.',
+    });
+  }
+
+  for (const entry of downtime) {
+    if (entry.state !== 'red') continue;
+    incidents.push({
+      key: `agent:${entry.slug}`,
+      checkId: 'agent-downtime',
+      severity: 'red',
+      title:
+        entry.hoursSinceSuccess === null
+          ? `${entry.name}: успехов не было, провалов подряд ${entry.failedSinceSuccess}`
+          : `${entry.name}: ${hoursLabel(entry.hoursSinceSuccess)} без результата`,
+      hint: 'Откройте «Агенты» и перезапустите агента после проверки провайдера.',
+    });
+  }
+
+  return incidents;
+}
+
+/** Отправлять ли инцидент: новый, ухудшившийся или прошло окно повтора. */
+export function shouldSendIncident(
+  incident: WatchdogIncident,
+  previous: WatchdogIncidentMark | undefined,
+  now: Date,
+): boolean {
+  if (!previous) return true;
+  if (previous.severity === 'warn' && incident.severity === 'red') return true;
+  const sentMs = Date.parse(previous.sentAt);
+  if (!Number.isFinite(sentMs)) return true;
+  return now.getTime() - sentMs >= WATCHDOG_INCIDENT_REPEAT_HOURS * 3_600_000;
+}
+
+/**
+ * Кнопки быстрого перехода: только `url`.
+ *
+ * `callback_data` потребовал бы обработчика `callback_query` на админском
+ * боте, которого в проекте нет (вебхук есть только у клиентского). `url`
+ * работает сегодня и не создаёт нового канала ввода.
+ */
+export function buildWatchdogReplyMarkup(
+  providers: readonly ProviderHealth[],
+  adminUrl: string,
+): Record<string, unknown> | undefined {
+  const buttons = providers
+    .filter(
+      (provider) =>
+        provider.billingUrl &&
+        (provider.state === 'down' || provider.state === 'degraded'),
+    )
+    .slice(0, 4)
+    .map((provider) => ({
+      text: `Пополнить ${provider.label}`.slice(0, 64),
+      url: provider.billingUrl as string,
+    }));
+
+  const rows: Array<Array<{ text: string; url: string }>> = [];
+  for (let index = 0; index < buttons.length; index += 2) {
+    rows.push(buttons.slice(index, index + 2));
+  }
+  if (rows.length === 0) return undefined;
+  // Telegram отклоняет всё сообщение, если кнопка ведёт на невалидный URL:
+  // http(s) обязателен, локальный админ-URL в dev остаётся текстом.
+  if (/^https?:\/\//i.test(adminUrl)) {
+    rows.push([{ text: 'Открыть админку', url: adminUrl }]);
+  }
+  return { inline_keyboard: rows };
+}
+
+/** Сообщение об инциденте: одна проблема, действие и ссылка — без простыни. */
+export function buildIncidentMessage(
+  incident: WatchdogIncident,
+  now: Date,
+  adminUrl: string,
+): string {
+  const emoji = incident.severity === 'red' ? '🔴' : '⚠️';
+  return [
+    `🐕 <b>Watchdog</b> · ${escapeHtml(watchdogTimeLabel(now))} (Тбилиси)`,
+    '',
+    `${emoji} <b>${escapeHtml(WATCHDOG_CHECK_LABELS[incident.checkId])}</b> — ${escapeHtml(clip(incident.title))}`,
+    `→ ${escapeHtml(clip(incident.hint, 200))}`,
+    `Открыть админку: ${escapeHtml(adminUrl)}`,
+  ].join('\n');
+}
+
 export function watchdogTimeLabel(now: Date): string {
   return new Intl.DateTimeFormat('ru-RU', {
     timeZone: 'Asia/Tbilisi',
@@ -377,7 +709,7 @@ export function buildWatchdogMessage(
   ];
 
   if (status === 'ok') {
-    lines.push('✅ Всё спокойно: задачи, очередь и ошибки чистые.');
+    lines.push('✅ Всё спокойно: задачи, очередь, ошибки, провайдеры и простой чистые.');
   } else {
     for (const item of items) {
       if (item.severity === 'ok') continue;
@@ -385,10 +717,13 @@ export function buildWatchdogMessage(
         `${SEVERITY_EMOJI[item.severity]} <b>${escapeHtml(WATCHDOG_CHECK_LABELS[item.id])}</b> — ${escapeHtml(clip(item.title))}`,
       );
       if (item.evidence) lines.push(`<i>${escapeHtml(clip(item.evidence, 320))}</i>`);
+      // Подсказка раньше жила только в админке: в Telegram оператор видел
+      // проблему, но не действие. Одна строка на пункт — это и есть actionable.
+      if (item.hint) lines.push(`→ ${escapeHtml(clip(item.hint, 200))}`);
     }
 
     // Зелёные пункты называем одной строкой: админу важно знать, что проверено,
-    // но не нужно три строки «всё хорошо» под тремя строками проблем.
+    // но не нужно пять строк «всё хорошо» под строками проблем.
     const passed = items.filter((item) => item.severity === 'ok').length;
     if (passed > 0) lines.push(`✅ Чисто: ${passed} из ${items.length}.`);
   }
@@ -402,18 +737,30 @@ export function buildWatchdogMessage(
   return lines.join('\n');
 }
 
-/** Три проверки → статус. Чистая функция: тест не читает ни базы, ни сети. */
+/** Пять проверок → статус. Чистая функция: тест не читает ни базы, ни сети. */
 export function deriveWatchdogStatus(input: WatchdogInput): WatchdogStatus {
-  const items: WatchdogItem[] = [tasksItem(input), queueItem(input), errorsItem(input)];
+  const items: WatchdogItem[] = [
+    tasksItem(input),
+    queueItem(input),
+    errorsItem(input),
+    providersItem(input),
+    downtimeItem(input),
+  ];
   const status = worstOf(items.map((item) => item.severity));
+  const warnings = input.warnings.slice(0, 3);
+  const incidents = deriveIncidents(input.providers, input.agentsDowntime);
 
   return {
     dateKey: tbilisiDateKey(input.now),
     checkedAt: input.now.toISOString(),
     status,
     items,
-    warnings: input.warnings.slice(0, 3),
-    message: buildWatchdogMessage(input, status, items, input.warnings.slice(0, 3)),
+    warnings,
+    message: buildWatchdogMessage(input, status, items, warnings),
+    adminUrl: input.adminUrl,
+    providers: input.providers,
+    downtime: input.agentsDowntime,
+    incidents,
   };
 }
 
@@ -567,9 +914,13 @@ export async function buildWatchdogStatus(now = new Date()): Promise<WatchdogSta
   for (const run of runs) {
     if (run.status !== 'failed' && run.status !== 'timeout') continue;
     if (!inWindow(run.createdAt)) continue;
+    const message = run.error || run.summary || (run.status === 'timeout' ? 'таймаут' : 'провал');
     errors.push({
       source: `задача «${run.taskName || run.taskId}»`,
-      message: run.error || run.summary || (run.status === 'timeout' ? 'таймаут' : 'провал'),
+      message,
+      // У `task_runs` нет структурированных деталей: класс восстанавливаем из
+      // текста, чтобы «задача «X» [402]» не превращалась в безымянный провал.
+      ...failureKindOf(message),
       at: run.createdAt,
     });
   }
@@ -577,27 +928,54 @@ export async function buildWatchdogStatus(now = new Date()): Promise<WatchdogSta
     if (run.status !== 'failed' && run.status !== 'timeout') continue;
     if (!inWindow(run.createdAt)) continue;
     const agentName = agents.find((agent) => agent.id === run.agentId)?.name || 'агент';
+    const message = run.error || (run.status === 'timeout' ? 'таймаут' : 'провал');
     errors.push({
       source: `отчёт «${agentName}»`,
-      message: run.error || (run.status === 'timeout' ? 'таймаут' : 'провал'),
+      message,
+      ...failureKindOf(message),
       at: run.createdAt,
     });
   }
   for (const action of audit) {
     if (!(ERROR_ACTIONS as readonly string[]).includes(action.action)) continue;
     if (!inWindow(action.createdAt)) continue;
+    const message =
+      detailString(action.details, 'message') ||
+      detailString(action.details, 'error') ||
+      detailString(action.details, 'reason') ||
+      action.action;
+    const kind = detailString(action.details, 'kind');
     errors.push({
       source: detailString(action.details, 'provider') || action.action,
       // Провал исполнения действия уже назван своим кодом; текст берём из деталей.
-      message:
-        detailString(action.details, 'message') ||
-        detailString(action.details, 'error') ||
-        detailString(action.details, 'reason') ||
-        action.action,
+      message,
+      ...(kind ? { kind: kind as LlmFailureKind } : {}),
+      ...(detailNumber(action.details, 'status') !== undefined
+        ? { status: detailNumber(action.details, 'status') }
+        : {}),
       at: action.createdAt,
     });
   }
   errors.sort((left, right) => right.at.localeCompare(left.at));
+
+  // --- Провайдеры LLM и простой агентов ------------------------------------
+  let providerHealth: ProviderHealth[] = [];
+  try {
+    const health = await loadProviderHealth(now);
+    providerHealth = health.providers;
+    warnings.push(...health.warnings);
+  } catch (error) {
+    warnings.push(warnText('Провайдеры LLM не проверены', error));
+  }
+
+  let downtime: AgentDowntimeEntry[] = [];
+  try {
+    const result = await loadAgentDowntime(now);
+    downtime = result.entries;
+    warnings.push(...result.warnings);
+  } catch (error) {
+    warnings.push(warnText('Простой агентов не проверен', error));
+  }
 
   return deriveWatchdogStatus({
     now,
@@ -607,6 +985,8 @@ export async function buildWatchdogStatus(now = new Date()): Promise<WatchdogSta
     hunter,
     errors: errors.slice(0, EVIDENCE_LIMIT),
     errorCount: errors.length,
+    providers: providerHealth,
+    agentsDowntime: downtime,
     warnings: Array.from(new Set(warnings)).slice(0, 3),
     adminUrl: pageUrl('/admin'),
   });
@@ -651,6 +1031,71 @@ export async function markWatchdogSent(status: WatchdogStatus): Promise<void> {
       status: status.status,
       items: status.items.map((item) => ({ id: item.id, severity: item.severity })),
       warnings: status.warnings,
+      // Снимок состояния: по нему видно, что именно увидел оператор, даже если
+      // провайдеры восстановились к моменту разбора.
+      providers: status.providers.map((provider) => ({
+        id: provider.provider,
+        state: provider.state,
+        kind: provider.lastKind,
+      })),
+      downtime: status.downtime
+        .filter((entry) => entry.state !== 'ok')
+        .map((entry) => ({ slug: entry.slug, state: entry.state })),
+    },
+  });
+}
+
+/**
+ * Последние отметки об отправленных инцидентах.
+ *
+ * Читаем журнал, а не файл-маркер: диск Render эфемерный. Ключ — `key`
+ * инцидента; хранится последняя отправка, чтобы повтор не чаще окна.
+ */
+export async function listWatchdogIncidentMarks(
+  limit = 500,
+): Promise<Map<string, WatchdogIncidentMark>> {
+  const marks = new Map<string, WatchdogIncidentMark>();
+  try {
+    const actions = await listAdminActions(limit);
+    for (const action of actions) {
+      if (action.action !== WATCHDOG_INCIDENT_ACTION) continue;
+      const key = action.details?.key;
+      const sentAt = action.details?.sentAt;
+      const severity = action.details?.severity;
+      if (typeof key !== 'string' || typeof sentAt !== 'string') continue;
+      if (marks.has(key)) continue;
+      marks.set(key, {
+        key,
+        severity: severity === 'red' ? 'red' : 'warn',
+        sentAt,
+      });
+    }
+  } catch (error) {
+    console.warn(
+      '[watchdog] incident marks read failed:',
+      error instanceof Error ? error.message : error,
+    );
+  }
+  return marks;
+}
+
+/** Пометить инцидент отправленным. Ошибка записи не отменяет сообщение. */
+export async function markWatchdogIncident(
+  incident: WatchdogIncident,
+  dateKey: string,
+  now = new Date(),
+): Promise<void> {
+  await logAdminAction({
+    actor: 'watchdog',
+    action: WATCHDOG_INCIDENT_ACTION,
+    entityType: 'incident',
+    entityId: incident.key,
+    details: {
+      key: incident.key,
+      checkId: incident.checkId,
+      severity: incident.severity,
+      dateKey,
+      sentAt: now.toISOString(),
     },
   });
 }

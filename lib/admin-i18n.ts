@@ -641,7 +641,22 @@ export interface AdminMessages {
       error: string;
       dataGaps: string;
       /** Подписи проверок; id приходят из lib/admin/watchdog.ts. */
-      checks: Record<'overdue-tasks' | 'stale-queue' | 'critical-errors', string>;
+      checks: Record<
+        | 'overdue-tasks'
+        | 'stale-queue'
+        | 'critical-errors'
+        | 'llm-providers'
+        | 'agent-downtime',
+        string
+      >;
+      /** Блок «Провайдеры LLM» в строке «Сейчас». */
+      providersTitle: string;
+      providerStates: Record<
+        'ok' | 'degraded' | 'down' | 'unknown' | 'unconfigured',
+        string
+      >;
+      /** Подпись строки простоя агентов. */
+      downtime: string;
     };
   };
   /** Верхний ряд KPI (общий для обзора и аналитики). */
@@ -2739,7 +2754,18 @@ const ru: AdminMessages = {
         'overdue-tasks': 'Задачи',
         'stale-queue': 'Очередь',
         'critical-errors': 'Ошибки',
+        'llm-providers': 'Провайдеры LLM',
+        'agent-downtime': 'Простой агентов',
       },
+      providersTitle: 'Провайдеры LLM',
+      providerStates: {
+        ok: 'отвечает',
+        degraded: 'сбои',
+        down: 'не отвечает',
+        unknown: 'нет вызовов',
+        unconfigured: 'не настроен',
+      },
+      downtime: 'Простой',
     },
   },
   kpi: {
@@ -5043,7 +5069,18 @@ const en: AdminMessages = {
         'overdue-tasks': 'Tasks',
         'stale-queue': 'Queue',
         'critical-errors': 'Errors',
+        'llm-providers': 'LLM providers',
+        'agent-downtime': 'Agent downtime',
       },
+      providersTitle: 'LLM providers',
+      providerStates: {
+        ok: 'responding',
+        degraded: 'failing',
+        down: 'down',
+        unknown: 'no calls',
+        unconfigured: 'not configured',
+      },
+      downtime: 'Downtime',
     },
   },
   kpi: {
