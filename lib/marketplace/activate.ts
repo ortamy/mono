@@ -2,6 +2,7 @@ import { logAdminAction, logSystemEvent } from '@/lib/admin/audit';
 import type { PaymentMethod } from '@/lib/admin/types';
 import { createCommissionForPayment } from '@/lib/partners/server';
 
+import { notifyAeoPaidOrder } from './aeo-notify';
 import { buildItemsSnapshot, bundleInstallPlan, validateBundleItems } from './bundle';
 import { getCatalogItemById } from './catalog';
 import { getInstall, listInstalls, revokeInstall, upsertInstall } from './entitlements';
@@ -392,6 +393,20 @@ async function grantAgent(
     productSlug: product.slug,
     orderId: order.id,
   });
+
+  /*
+   * Разовый AEO: студия должна узнать об оплате сразу, а не только из очереди.
+   * Только при реальной оплате (`recordPayment`), а не при комп-выдаче.
+   * Ошибка Telegram не отменяет уже выданный доступ — это побочный канал.
+   */
+  if (input.recordPayment) {
+    await notifyAeoPaidOrder(order).catch((error: unknown) => {
+      console.warn(
+        '[marketplace/activate] AEO payment notification failed:',
+        error instanceof Error ? error.message.slice(0, 200) : error,
+      );
+    });
+  }
 
   return { status: 'granted', order: updated, install, paymentId: null };
 }

@@ -89,6 +89,21 @@ export interface AeoAgentRunModalProps {
 
 type FieldErrors = Partial<Record<AeoRunField, string>>;
 
+/**
+ * Результат lookup по order_id. `found` блокирует URL, если заказ уже знает
+ * сайт: админ не должен случайно просканировать другой сайт под этим заказом.
+ */
+type OrderLookup =
+  | { status: 'idle' | 'loading' }
+  | {
+      status: 'found';
+      accountEmail: string;
+      accountName: string;
+      siteUrl: string | null;
+      orderStatus: string;
+    }
+  | { status: 'error'; message: string };
+
 export default function AeoAgentRunModal({
   isOpen,
   onClose,
@@ -99,6 +114,8 @@ export default function AeoAgentRunModal({
   const { t } = useAdminI18n();
   const copy = t.agents.aeo;
 
+  const [orderId, setOrderId] = useState('');
+  const [orderLookup, setOrderLookup] = useState<OrderLookup>({ status: 'idle' });
   const [url, setUrl] = useState(defaultValues?.url ?? '');
   const [competitorInput, setCompetitorInput] = useState('');
   const [chips, setChips] = useState<CompetitorChip[]>([]);
@@ -110,7 +127,83 @@ export default function AeoAgentRunModal({
   const site = checkUrl(url);
   const siteReady = site.reason === null;
   const blockedChip = chips.find((chip) => chip.reason !== null) ?? null;
-  const canSubmit = siteReady && blockedChip === null && !submitting;
+  const orderReady = !orderId.trim() || orderLookup.status === 'found';
+  const canSubmit = siteReady && blockedChip === null && orderReady && !submitting;
+  /** Заказ с сохранённым сайтом сильнее формы: сканируем ровно оплаченный сайт. */
+  const orderSiteLocked = orderLookup.status === 'found' && Boolean(orderLookup.siteUrl);
+
+  const ORDER_ID_RE =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  async function lookupOrder(raw: string): Promise<void> {
+    const value = raw.trim();
+    if (!value) {
+      setOrderLookup({ status: 'idle' });
+      return;
+    }
+
+    if (!ORDER_ID_RE.test(value)) {
+      setOrderLookup({ status: 'error', message: copy.orderIdNotFound });
+      return;
+    }
+
+    setOrderLookup({ status: 'loading' });
+    setErrors((previous) => ({ ...previous, orderId: '' }));
+
+    try {
+      const response = await fetch(
+        `/api/admin/marketplace/orders/${encodeURIComponent(value)}/`,
+        { cache: 'no-store', headers: { accept: 'application/json' } },
+      );
+      const payload = (await response.json().catch(() => null)) as
+        | {
+            ok?: boolean;
+            error?: string;
+            order?: {
+              id?: string;
+              skuId?: string | null;
+              status?: string;
+              siteUrl?: string | null;
+            };
+            account?: { email?: string; clinicName?: string } | null;
+          }
+        | null;
+
+      if (!response.ok || !payload?.ok || !payload.order?.id) {
+        setOrderLookup({
+          status: 'error',
+          message: payload?.error || copy.orderIdNotFound,
+        });
+        return;
+      }
+
+      if (payload.order.skuId !== 'aeo-auditor') {
+        setOrderLookup({ status: 'error', message: copy.orderIdNotAeo });
+        return;
+      }
+
+      if (!['paid', 'granted', 'fulfilled'].includes(payload.order.status ?? '')) {
+        setOrderLookup({ status: 'error', message: copy.orderIdNotPaid });
+        return;
+      }
+
+      const siteUrl = payload.order.siteUrl ?? null;
+      const accountName = payload.account?.clinicName?.trim() || payload.account?.email || '';
+
+      setOrderLookup({
+        status: 'found',
+        accountEmail: payload.account?.email ?? '',
+        accountName,
+        siteUrl,
+        orderStatus: payload.order.status ?? '',
+      });
+
+      if (siteUrl) setUrl(siteUrl);
+      if (!clientLabel.trim() && accountName) setClientLabel(accountName);
+    } catch {
+      setOrderLookup({ status: 'error', message: copy.orderIdNotFound });
+    }
+  }
 
   function reasonText(reason: AeoCompetitorSkipReason): string {
     switch (reason) {
@@ -237,6 +330,16 @@ export default function AeoAgentRunModal({
     event.preventDefault();
     if (submitting) return;
 
+    if (orderId.trim() && orderLookup.status !== 'found') {
+      setErrors({
+        orderId:
+          orderLookup.status === 'error'
+            ? orderLookup.message
+            : copy.orderIdLookupRequired,
+      });
+      return;
+    }
+
     if (!siteReady) {
       setErrors({ url: siteErrorText(site.reason ?? 'invalid_url') });
       return;
@@ -276,6 +379,7 @@ export default function AeoAgentRunModal({
             .filter((chip) => chip.reason === null)
             .map((chip) => chip.value),
           ...(clientLabel.trim() ? { clientLabel: clientLabel.trim() } : {}),
+          ...(orderId.trim() ? { orderId: orderId.trim() } : {}),
         }),
       });
 
@@ -347,6 +451,68 @@ export default function AeoAgentRunModal({
           <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
               <div>
+                <label
+                  htmlFor="aeo-run-order"
+                  className="text-caption font-medium text-agentos-muted"
+                >
+                  {copy.orderIdLabel}
+                </label>
+                <input
+                  id="aeo-run-order"
+                  value={orderId}
+                  onChange={(event) => {
+                    setOrderId(event.target.value);
+                    setOrderLookup({ status: 'idle' });
+                    setErrors((previous) => ({ ...previous, orderId: '' }));
+                  }}
+                  onBlur={() => {
+                    if (orderId.trim()) void lookupOrder(orderId);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter') return;
+                    event.preventDefault();
+                    void lookupOrder(orderId);
+                  }}
+                  placeholder={copy.orderIdPlaceholder}
+                  maxLength={64}
+                  aria-invalid={Boolean(errors.orderId)}
+                  aria-describedby={errors.orderId ? 'aeo-run-order-error' : 'aeo-run-order-hint'}
+                  className="mt-1.5 h-10 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 font-mono text-small text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
+                />
+                {errors.orderId ? (
+                  <p id="aeo-run-order-error" role="alert" className="mt-1 text-meta text-agentos-downText">
+                    {errors.orderId}
+                  </p>
+                ) : orderLookup.status === 'loading' ? (
+                  <p id="aeo-run-order-hint" className="mt-1 text-meta text-agentos-subtle">
+                    {copy.orderIdResolving}
+                  </p>
+                ) : orderLookup.status === 'found' ? (
+                  <div
+                    id="aeo-run-order-hint"
+                    className="mt-1.5 rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-meta text-agentos-muted"
+                  >
+                    <p className="text-agentos-ink">
+                      {orderLookup.accountName || copy.orderIdNoAccount}
+                    </p>
+                    <p>{orderLookup.accountEmail || copy.orderIdNoEmail}</p>
+                    <p className="mt-0.5">
+                      {copy.orderIdStatus(orderLookup.orderStatus)} ·{' '}
+                      {orderLookup.siteUrl || copy.orderIdNoSite}
+                    </p>
+                  </div>
+                ) : orderLookup.status === 'error' ? (
+                  <p id="aeo-run-order-hint" role="alert" className="mt-1 text-meta text-agentos-downText">
+                    {orderLookup.message}
+                  </p>
+                ) : (
+                  <p id="aeo-run-order-hint" className="mt-1 text-meta text-agentos-subtle">
+                    {copy.orderIdHint}
+                  </p>
+                )}
+              </div>
+
+              <div>
                 <label htmlFor="aeo-run-url" className="text-caption font-medium text-agentos-muted">
                   {copy.urlLabel}
                 </label>
@@ -367,14 +533,17 @@ export default function AeoAgentRunModal({
                   inputMode="url"
                   autoComplete="url"
                   autoFocus
+                  disabled={orderSiteLocked}
                   aria-invalid={Boolean(errors.url)}
                   aria-describedby={errors.url ? 'aeo-run-url-error' : undefined}
-                  className="mt-1.5 h-10 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-small text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
+                  className="mt-1.5 h-10 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-small text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:cursor-not-allowed disabled:opacity-60"
                 />
                 {errors.url ? (
                   <p id="aeo-run-url-error" role="alert" className="mt-1 text-meta text-agentos-downText">
                     {errors.url}
                   </p>
+                ) : orderSiteLocked ? (
+                  <p className="mt-1 text-meta text-agentos-subtle">{copy.orderIdSiteLocked}</p>
                 ) : null}
               </div>
 

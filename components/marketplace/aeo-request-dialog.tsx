@@ -1,6 +1,7 @@
 'use client';
 
 import * as Dialog from '@radix-ui/react-dialog';
+import Link from 'next/link';
 import { useId, useState, type FormEvent } from 'react';
 import { AlertTriangle, Check, Send, X } from 'lucide-react';
 import { ThinkingOrb } from '../admin/ThinkingOrb';
@@ -77,6 +78,7 @@ export default function AeoRequestDialog({
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState('');
   const [savedOnly, setSavedOnly] = useState(false);
+  const [reportId, setReportId] = useState('');
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -107,7 +109,7 @@ export default function AeoRequestDialog({
         }),
       });
       const payload = (await response.json().catch(() => null)) as
-        | { ok?: boolean; error?: string; notified?: boolean }
+        | { ok?: boolean; error?: string; notified?: boolean; reportId?: string }
         | null;
 
       if (!response.ok || !payload?.ok) {
@@ -117,6 +119,7 @@ export default function AeoRequestDialog({
       }
 
       setSavedOnly(payload.notified === false);
+      setReportId(payload.reportId ?? '');
       setPhase('done');
     } catch {
       setError(copy.errorGeneric);
@@ -162,6 +165,15 @@ export default function AeoRequestDialog({
                   <p className="mt-3 rounded-control border border-agentos-warn/40 bg-agentos-warn/5 px-3 py-2 text-small text-agentos-warn">
                     {copy.savedOnly}
                   </p>
+                ) : null}
+                {reportId ? (
+                  <Link
+                    href={`/dashboard/aeo/${reportId}`}
+                    onClick={() => onOpenChange(false)}
+                    className="mt-4 inline-flex h-9 items-center justify-center rounded-control border border-agentos-line bg-agentos-bg px-3.5 text-ui font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
+                  >
+                    {copy.openReport}
+                  </Link>
                 ) : null}
                 <div className="mt-5 flex justify-end">
                   <Dialog.Close asChild>

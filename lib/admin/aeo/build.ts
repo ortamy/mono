@@ -472,6 +472,9 @@ export function buildClientReport(input: BuildClientReportInput): AeoClientRepor
     competitors: buildBars(audit, competitors),
     impact: buildImpact(audit, benchmark, lost, assumptions, target),
     actionPlan: buildActionPlan(audit, input.facts),
+    // Полный чек-лист для клиентского PDF: 24 проверки с evidence. `techReport`
+    // содержит сырые ответы LLM и ошибки ресурсов — клиенту он не отдаётся.
+    checks: audit.checks,
   };
 }
 

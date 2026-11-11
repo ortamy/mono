@@ -23,6 +23,7 @@ export interface AeoRequestCopy {
   close: string;
   successTitle: string;
   successText: string;
+  openReport: string;
   savedOnly: string;
   errorRequired: string;
   errorUrl: string;
@@ -45,6 +46,7 @@ const RU: AeoRequestCopy = {
   close: 'Закрыть',
   successTitle: 'Заявка отправлена',
   successText: 'Мы прогоним аудит и пришлём PDF на email аккаунта.',
+  openReport: 'Открыть отчёт',
   savedOnly: 'Заявка сохранена, но уведомление менеджеру не ушло. Напишите в поддержку, если ответа нет.',
   errorRequired: 'Укажите адрес сайта.',
   errorUrl: 'Нужен публичный адрес сайта: https://example.com',
@@ -67,6 +69,7 @@ const EN: AeoRequestCopy = {
   close: 'Close',
   successTitle: 'Request sent',
   successText: 'We will run the audit and email the PDF to the account address.',
+  openReport: 'Open report',
   savedOnly: 'The request is saved, but the manager notification failed. Contact support if you do not hear back.',
   errorRequired: 'Add your website address.',
   errorUrl: 'A public website address is required: https://example.com',

@@ -13,7 +13,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 
 import { currentSnapshot, signOut } from '@/lib/accounts/browser';
 import type { AuthSnapshot } from '@/lib/accounts/browser';
@@ -23,6 +23,7 @@ import { LoadingState } from '@/components/ui/loading-state';
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { t } = useDashboardI18n();
   const [snapshot, setSnapshot] = useState<AuthSnapshot | null>(null);
   const [checking, setChecking] = useState(true);
@@ -41,7 +42,13 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         } catch {
           // ignore
         }
-        router.replace('/login?next=/dashboard');
+        /*
+         * Возврат строго на текущий экран: ссылка из письма
+         * `/dashboard/aeo/<id>` не должна после входа превращаться в обзор.
+         * Только локальный путь — открытый редирект здесь не нужен.
+         */
+        const next = `${pathname}${window.location.search}`;
+        router.replace(`/login?next=${encodeURIComponent(next)}`);
         return;
       }
 
@@ -53,7 +60,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [pathname, router]);
 
   if (checking) {
     // Один экран-заглушка: без него флоу перехода по вкладкам может стартовать

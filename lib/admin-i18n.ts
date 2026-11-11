@@ -1153,6 +1153,20 @@ export interface AdminMessages {
       competitorsPlaceholder: string;
       clientLabel: string;
       clientPlaceholder: string;
+      /** Lookup по оплаченному заказу: админ не копирует account_id руками. */
+      orderIdLabel: string;
+      orderIdPlaceholder: string;
+      orderIdHint: string;
+      orderIdResolving: string;
+      orderIdLookupRequired: string;
+      orderIdNotFound: string;
+      orderIdNotAeo: string;
+      orderIdNotPaid: string;
+      orderIdNoAccount: string;
+      orderIdNoEmail: string;
+      orderIdNoSite: string;
+      orderIdStatus: (status: string) => string;
+      orderIdSiteLocked: string;
       submit: string;
       cancel: string;
       launchFailed: string;
@@ -3373,6 +3387,19 @@ const ru: AdminMessages = {
       competitorsPlaceholder: 'a-clinic.ge, b-dental.ge',
       clientLabel: 'Название клиента',
       clientPlaceholder: 'Клиника «Смайл»',
+      orderIdLabel: 'ID заказа (необязательно)',
+      orderIdPlaceholder: 'UUID заказа из Telegram',
+      orderIdHint: 'Вставьте ID заказа — аккаунт, email и сайт подтянутся сами.',
+      orderIdResolving: 'Ищем заказ…',
+      orderIdLookupRequired: 'Проверьте заказ: нажмите Enter или выйдите из поля',
+      orderIdNotFound: 'Заказ не найден',
+      orderIdNotAeo: 'Этот заказ не на AEO-отчёт',
+      orderIdNotPaid: 'Заказ ещё не оплачен — запуск запрещён',
+      orderIdNoAccount: 'Аккаунт заказа не найден',
+      orderIdNoEmail: 'Email не указан',
+      orderIdNoSite: 'сайт не сохранён',
+      orderIdStatus: (status) => `Заказ: ${status}`,
+      orderIdSiteLocked: 'Сайт взят из заказа: под этим заказом сканируем только его.',
       submit: 'Запустить',
       cancel: 'Отмена',
       launchFailed: 'Не удалось запустить аудит',
@@ -5733,6 +5760,19 @@ const en: AdminMessages = {
       competitorsPlaceholder: 'a-clinic.ge, b-dental.ge',
       clientLabel: 'Client name',
       clientPlaceholder: 'Smile Clinic',
+      orderIdLabel: 'Order ID (optional)',
+      orderIdPlaceholder: 'Order UUID from Telegram',
+      orderIdHint: 'Paste the order ID — account, email and site are resolved automatically.',
+      orderIdResolving: 'Looking up the order…',
+      orderIdLookupRequired: 'Check the order: press Enter or leave the field',
+      orderIdNotFound: 'Order not found',
+      orderIdNotAeo: 'This order is not for an AEO report',
+      orderIdNotPaid: 'The order is not paid — launch is blocked',
+      orderIdNoAccount: 'Order account not found',
+      orderIdNoEmail: 'Email is missing',
+      orderIdNoSite: 'site is not saved',
+      orderIdStatus: (status) => `Order: ${status}`,
+      orderIdSiteLocked: 'The site comes from the order: only that site can be scanned under it.',
       submit: 'Run',
       cancel: 'Cancel',
       launchFailed: 'Could not start the audit',

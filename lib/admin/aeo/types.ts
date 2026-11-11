@@ -16,10 +16,10 @@
  *   - `AeoFinops`        — токены и стоимость (отдельной колонкой в БД тоже).
  */
 
-import type { AuditBand, AuditCheckId } from '@/lib/aeo-audit/types';
+import type { AuditBand, AuditCheckId, AuditCheckResult } from '@/lib/aeo-audit/types';
 
 /** Версия контракта JSON. Меняется вместе с формой ниже, не молча. */
-export const AEO_REPORT_VERSION = 'aeo-report-v1';
+export const AEO_REPORT_VERSION = 'aeo-report-v2';
 
 /**
  * Ключ сайта для тренда и идемпотентности: `https://www.Clinic.GE/ru` → `clinic.ge`.
@@ -245,6 +245,13 @@ export interface AeoClientReport {
   competitors: AeoCompetitorBar[];
   impact: AeoImpact;
   actionPlan: AeoActionItem[];
+  /**
+   * Все 24 проверки с evidence. Добавлено в `aeo-report-v2`: без них клиентский
+   * PDF не может показать чек-лист, а `techReport` содержит только ошибки
+   * ресурсов и сырые ответы LLM, которые клиенту отдавать нельзя.
+   * Опционально: отчёты v1 читаются и печатаются без этого блока.
+   */
+  checks?: AuditCheckResult[];
 }
 
 /**
@@ -314,9 +321,14 @@ export interface AeoHistoryPoint {
 /* -------------------------------------------------------------------------- */
 
 /** Поле формы запуска: по нему клиент рисует ошибку под конкретным инпутом. */
-export type AeoRunField = 'url' | 'competitors' | 'clientLabel';
+export type AeoRunField = 'url' | 'competitors' | 'clientLabel' | 'orderId';
 
-export const AEO_RUN_FIELDS: readonly AeoRunField[] = ['url', 'competitors', 'clientLabel'];
+export const AEO_RUN_FIELDS: readonly AeoRunField[] = [
+  'url',
+  'competitors',
+  'clientLabel',
+  'orderId',
+];
 
 /** Сколько конкурентов вообще принимаем на вход (валидными оставляем 3). */
 export const AEO_MAX_COMPETITOR_INPUTS = 10;

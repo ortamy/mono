@@ -2,9 +2,21 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 
 import { logAdminAction } from '@/lib/admin/audit';
+import {
+  AeoStorageError,
+  createAeoReport,
+  findAeoReportByOrderId,
+  listAeoReportOrderIds,
+} from '@/lib/admin/aeo/reports';
 import { accountByToken } from '@/lib/accounts/server';
 import { accountTokenFromRequest } from '@/lib/accounts/request-session';
 import { resolveEntitlementBySlug } from '@/lib/marketplace/entitlements';
+import {
+  findOrderById,
+  listMarketplaceOrders,
+  updateMarketplaceOrder,
+} from '@/lib/marketplace/orders';
+import type { MarketplaceOrder } from '@/lib/marketplace/types';
 import {
   hasPublicHostname,
   IntegrationUrlError,
@@ -15,19 +27,19 @@ import { escapeHtml, sendTelegram } from '@/lib/telegram';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
- * POST /api/dashboard/marketplace/aeo-request — бриф на AEO-аудит.
+ * POST /api/dashboard/marketplace/aeo-request — заявка на разовый AEO-отчёт.
  *
- * AEO переведён в `assisted`: клиент покупает аудит, но прогон и PDF делает
- * студия в админке. Поэтому кнопка «Запустить» в кабинете заменена этой
- * заявкой. Роут:
- *   1. проверяет сессию и купленный entitlement (чужой аккаунт не закажет
- *      аудит за наш счёт);
- *   2. валидирует публичный http(s)-адрес сайта и до трёх конкурентов;
- *   3. пишет заявку в audit log (durable backup) и отправляет её в Telegram
- *      студии.
+ * После перехода на разовую покупку это не «бриф в Telegram», а создание
+ * **pending-отчёта**, привязанного к оплаченному заказу:
+ *   1. сессия + entitlement `aeo-auditor`;
+ *   2. выбор оплаченного заказа: явный `orderId` из тела или самый старый
+ *      оплаченный AEO-заказ без отчёта (повторные покупки не теряются);
+ *   3. `order_id` уже использован → 403 «Вы уже использовали эту покупку»;
+ *   4. сайт берётся из `orders.site_url` (а не переписывается клиентом);
+ *   5. создаётся `aeo_reports` со статусом `pending`, `account_id` и `order_id`.
  *
- * Отсутствие Telegram не теряет заявку: `admin_actions` остаётся. Если не
- * удалось ни то, ни другое — 503, чтобы клиент не думал, что заявка ушла.
+ * Уникальность держит `aeo_reports_order_uidx`: второй отчёт по тому же заказу
+ * невозможен даже при гонке. Проверка в коде нужна только для человеческого 403.
  */
 
 export const runtime = 'nodejs';
@@ -35,7 +47,10 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
 const requestSchema = z.object({
-  url: z.string().trim().min(3, 'Укажите адрес сайта').max(500, 'Адрес слишком длинный'),
+  /** Необязателен: если сайт уже сохранён в заказе, клиент его не вводит. */
+  url: z.string().trim().min(3, 'Укажите адрес сайта').max(500, 'Адрес слишком длинный').optional(),
+  /** Явный заказ для повторных покупок; без него берём самый старый неиспользованный. */
+  orderId: z.string().uuid('Некорректный orderId').optional(),
   competitors: z
     .array(z.string().trim().min(1, 'Пустой адрес конкурента').max(500, 'Адрес слишком длинный'))
     .max(10, 'Слишком много конкурентов')
@@ -48,13 +63,16 @@ const RATE_LIMIT = { windowMs: 60 * 60 * 1000, max: 5 };
 
 const MAX_COMPETITORS = 3;
 
+/** Статусы заказа, при которых отчёт можно создавать. */
+const PAID_STATUSES: readonly string[] = ['paid', 'granted', 'fulfilled'];
+
 /**
- * Публичный http(s)-адрес для будущего прогона.
+ * Публичный http(s)-адрес для прогона.
  *
  * `normalizeAuditUrl` (тот же, что у `/api/aeo-agent/run`) оставляет http как
  * есть: клиника может жить без сертификата, и отказывать ей на этапе заявки
- * незачем. Приватные и односоставные хосты отсекаем здесь, чтобы в Telegram и
- * `admin_actions` не попадал мусор.
+ * незачем. Приватные и односоставные хосты отсекаем здесь, чтобы в отчёт и
+ * Telegram не попадал мусор.
  */
 function publicSite(raw: string): string {
   const normalized = normalizeAuditUrl(raw);
@@ -77,35 +95,79 @@ function originOf(url: string): string {
   }
 }
 
+function isAeoOrder(order: MarketplaceOrder): boolean {
+  return order.skuId === 'aeo-auditor';
+}
+
+function isPaidOrder(order: MarketplaceOrder): boolean {
+  return PAID_STATUSES.includes(order.status);
+}
+
+/**
+ * Самый старый оплаченный AEO-заказ аккаунта, по которому ещё нет отчёта.
+ *
+ * `listMarketplaceOrders` отдаёт новые первыми; сортируем по возрастанию,
+ * чтобы повторные покупки использовались по очереди, а не «последняя всегда».
+ */
+async function findOldestUnusedOrder(accountId: string): Promise<{
+  order: MarketplaceOrder | null;
+  hadPaidOrders: boolean;
+}> {
+  const orders = await listMarketplaceOrders({ accountId, limit: 200 });
+  const candidates = orders
+    .filter((order) => isAeoOrder(order) && isPaidOrder(order))
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+
+  if (candidates.length === 0) return { order: null, hadPaidOrders: false };
+
+  const used = new Set(await listAeoReportOrderIds(accountId));
+  return {
+    order: candidates.find((order) => !used.has(order.id)) ?? null,
+    hadPaidOrders: true,
+  };
+}
+
+function json(body: unknown, status = 200): NextResponse {
+  const response = NextResponse.json(body, { status });
+  response.headers.set('cache-control', 'no-store');
+  return response;
+}
+
+function storageStatus(error: AeoStorageError): number {
+  if (error.code === 'invalid_input') return 400;
+  if (error.code === 'unconfigured' || error.code === 'migration_required') return 503;
+  return 500;
+}
+
 export async function POST(request: NextRequest) {
   const account = await accountByToken(await accountTokenFromRequest(request));
   if (!account) {
-    return NextResponse.json({ ok: false, error: 'Требуется вход в кабинет' }, { status: 401 });
+    return json({ ok: false, error: 'Требуется вход в кабинет' }, 401);
   }
 
   // Блокировка аккаунта закрывает и заявки: иначе заблокированный клиент
   // продолжал бы создавать работу студии.
   if (account.blocked) {
-    return NextResponse.json(
+    return json(
       { ok: false, error: 'Аккаунт заблокирован администратором', code: 'blocked' },
-      { status: 403 },
+      403,
     );
   }
 
   const limit = await checkRateLimit(`aeo-request:${account.id}`, RATE_LIMIT);
   if (limit.limited) {
-    return NextResponse.json(
+    return json(
       { ok: false, error: 'Слишком много заявок подряд — попробуйте позже' },
-      { status: 429, headers: { 'Retry-After': String(limit.retryAfter) } },
+      429,
     );
   }
 
   const body = await request.json().catch(() => null);
   const parsed = requestSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
+    return json(
       { ok: false, error: parsed.error.issues[0]?.message ?? 'Проверьте заявку' },
-      { status: 400 },
+      400,
     );
   }
 
@@ -123,102 +185,268 @@ export async function POST(request: NextRequest) {
     },
   );
   if (!entitlement) {
-    return NextResponse.json(
+    return json(
       {
         ok: false,
         error: 'AEO-аудит не подключён к аккаунту. Оформите тариф в каталоге.',
         code: 'no-entitlement',
       },
-      { status: 403 },
+      403,
     );
   }
 
-  let siteUrl: string;
   try {
-    siteUrl = publicSite(parsed.data.url);
-  } catch (error) {
-    const message =
-      error instanceof IntegrationUrlError ? error.message : 'Некорректный адрес сайта';
-    return NextResponse.json({ ok: false, error: message, code: 'bad-url' }, { status: 400 });
-  }
+    /*
+     * 1. Заказ. Явный orderId проверяем на владельца/SKU/оплату; без него
+     *    выбираем самый старый оплаченный и ещё не использованный.
+     */
+    let order: MarketplaceOrder | null = null;
 
-  const siteOrigin = originOf(siteUrl);
-  const seen = new Set<string>([siteOrigin]);
-  const competitors: string[] = [];
-  const skipped: Array<{ input: string; reason: string }> = [];
-
-  for (const raw of parsed.data.competitors ?? []) {
-    try {
-      const normalized = publicSite(raw);
-      const origin = originOf(normalized);
-      if (origin === siteOrigin) {
-        skipped.push({ input: raw, reason: 'own_site' });
-        continue;
+    if (parsed.data.orderId) {
+      const found = await findOrderById(parsed.data.orderId);
+      if (!found || found.accountId !== account.id) {
+        return json(
+          { ok: false, code: 'order-not-found', error: 'Заказ не найден' },
+          404,
+        );
       }
-      if (seen.has(origin)) {
-        skipped.push({ input: raw, reason: 'duplicate' });
-        continue;
+      if (!isAeoOrder(found)) {
+        return json(
+          {
+            ok: false,
+            code: 'order-not-aeo',
+            error: 'Этот заказ не на AEO-отчёт',
+          },
+          400,
+        );
       }
-      if (competitors.length >= MAX_COMPETITORS) {
-        skipped.push({ input: raw, reason: 'limit' });
-        continue;
+      if (!isPaidOrder(found)) {
+        return json(
+          {
+            ok: false,
+            code: 'order-not-paid',
+            error: 'Заказ ещё не оплачен',
+          },
+          403,
+        );
       }
-      seen.add(origin);
-      competitors.push(normalized);
-    } catch {
-      skipped.push({ input: raw, reason: 'invalid_url' });
+      order = found;
+    } else {
+      const resolved = await findOldestUnusedOrder(account.id);
+      if (!resolved.order) {
+        return json(
+          {
+            ok: false,
+            code: resolved.hadPaidOrders ? 'order-used' : 'no-order',
+            error: resolved.hadPaidOrders
+              ? 'Вы уже использовали эту покупку'
+              : 'Нет оплаченного AEO-заказа',
+          },
+          403,
+        );
+      }
+      order = resolved.order;
     }
-  }
 
-  const note = parsed.data.note?.trim() ?? '';
-  const company = account.clinicName.trim() || account.email;
+    /*
+     * 2. Один заказ = один отчёт. Проверка до вставки — человеческий 403 с
+     *    reportId; гонку всё равно режет UNIQUE-индекс.
+     */
+    const existing = await findAeoReportByOrderId(order.id);
+    if (existing) {
+      return json(
+        {
+          ok: false,
+          code: 'order-used',
+          error: 'Вы уже использовали эту покупку',
+          reportId: existing.id,
+        },
+        403,
+      );
+    }
 
-  const lines = [
-    '🧭 <b>Заявка на AEO-аудит</b>',
-    `Аккаунт: <b>${escapeHtml(company)}</b> · ${escapeHtml(account.email)}`,
-    `Сайт: ${escapeHtml(siteUrl)}`,
-    competitors.length > 0
-      ? `Конкуренты (${competitors.length}): ${competitors.map(escapeHtml).join(', ')}`
-      : 'Конкуренты: не указаны',
-    note ? `Комментарий: ${escapeHtml(note)}` : 'Комментарий: —',
-    `ID аккаунта: <code>${escapeHtml(account.id)}</code>`,
-  ];
+    /*
+     * 3. Сайт: оплаченный заказ сильнее тела запроса. Клиент не должен
+     *    сканировать другой сайт под чужим/старым заказом.
+     */
+    const rawSite = order.siteUrl?.trim() || parsed.data.url?.trim() || '';
+    if (!rawSite) {
+      return json(
+        {
+          ok: false,
+          code: 'url-required',
+          field: 'url',
+          error: 'Укажите сайт: в заказе он не сохранён',
+        },
+        400,
+      );
+    }
 
-  const details = {
-    productSlug: 'aeo-auditor',
-    siteUrl,
-    competitors,
-    skipped,
-    note,
-    accountEmail: account.email,
-  };
+    let siteUrl: string;
+    try {
+      siteUrl = publicSite(rawSite);
+    } catch (error) {
+      const message =
+        error instanceof IntegrationUrlError ? error.message : 'Некорректный адрес сайта';
+      return json({ ok: false, code: 'bad-url', field: 'url', error: message }, 400);
+    }
 
-  const [telegram, logged] = await Promise.allSettled([
-    sendTelegram(lines.join('\n')),
-    logAdminAction({
-      actor: 'client',
-      action: 'aeo.request',
-      entityType: 'account',
-      entityId: account.id,
-      details,
-    }),
-  ]);
+    const siteOrigin = originOf(siteUrl);
+    const seen = new Set<string>([siteOrigin]);
+    const competitors: string[] = [];
+    const skipped: Array<{ input: string; reason: string }> = [];
 
-  const notified = telegram.status === 'fulfilled' && telegram.value.ok;
-  const saved = logged.status === 'fulfilled';
+    for (const raw of parsed.data.competitors ?? []) {
+      try {
+        const normalized = publicSite(raw);
+        const origin = originOf(normalized);
+        if (origin === siteOrigin) {
+          skipped.push({ input: raw, reason: 'own_site' });
+          continue;
+        }
+        if (seen.has(origin)) {
+          skipped.push({ input: raw, reason: 'duplicate' });
+          continue;
+        }
+        if (competitors.length >= MAX_COMPETITORS) {
+          skipped.push({ input: raw, reason: 'limit' });
+          continue;
+        }
+        seen.add(origin);
+        competitors.push(normalized);
+      } catch {
+        skipped.push({ input: raw, reason: 'invalid_url' });
+      }
+    }
 
-  if (!notified && !saved) {
+    /*
+     * 4. Сайт из тела мог прийти для старого заказа без site_url. Дозаписываем
+     *    его в заказ, чтобы админ и уведомление видели тот же адрес. Ошибка
+     *    записи не отменяет отчёт: site_url уже есть в самом отчёте.
+     */
+    if (!order.siteUrl) {
+      await updateMarketplaceOrder(order.id, { siteUrl }).catch((error: unknown) => {
+        console.warn(
+          '[api/dashboard/marketplace/aeo-request] order site_url update failed:',
+          error instanceof Error ? error.message.slice(0, 200) : error,
+        );
+      });
+    }
+
+    const company = account.clinicName.trim() || account.email;
+
+    /*
+     * 5. Создаём pending-отчёт. `createAeoReport` сам проверяет order_id и
+     *    дедупит по заказу; `deduped` здесь означает только гонку.
+     */
+    const created = await createAeoReport({
+      siteUrl,
+      siteOrigin,
+      clientLabel: company,
+      competitorUrls: competitors,
+      accountId: account.id,
+      orderId: order.id,
+      createdBy: 'client',
+    });
+
+    if (created.deduped) {
+      return json(
+        {
+          ok: false,
+          code: 'order-used',
+          error: 'Вы уже использовали эту покупку',
+          reportId: created.report.id,
+        },
+        403,
+      );
+    }
+
+    const reportId = created.report.id;
+
+    /*
+     * 6. Уведомление студии — best-effort. Отчёт уже создан, поэтому Telegram
+     *    или audit log не могут «потерять» заявку и не дают 503.
+     */
+    const lines = [
+      '🧭 <b>Заявка на AEO-аудит</b>',
+      `Аккаунт: <b>${escapeHtml(company)}</b> · ${escapeHtml(account.email)}`,
+      `Сайт: ${escapeHtml(siteUrl)}`,
+      competitors.length > 0
+        ? `Конкуренты (${competitors.length}): ${competitors.map(escapeHtml).join(', ')}`
+        : 'Конкуренты: не указаны',
+      `Заказ: <code>${escapeHtml(order.id)}</code>`,
+      `Отчёт: <code>${escapeHtml(reportId)}</code>`,
+      parsed.data.note ? `Комментарий: ${escapeHtml(parsed.data.note.trim())}` : 'Комментарий: —',
+    ];
+
+    const [telegram, logged] = await Promise.allSettled([
+      sendTelegram(lines.join('\n')),
+      logAdminAction({
+        actor: 'client',
+        action: 'aeo.request',
+        entityType: 'account',
+        entityId: account.id,
+        details: {
+          productSlug: 'aeo-auditor',
+          orderId: order.id,
+          reportId,
+          siteUrl,
+          competitors,
+          skipped,
+          note: parsed.data.note?.trim() ?? '',
+          accountEmail: account.email,
+        },
+      }),
+    ]);
+
+    const notified = telegram.status === 'fulfilled' && telegram.value.ok;
+    const saved = logged.status === 'fulfilled';
+    if (!notified) {
+      console.warn(
+        '[api/marketplace/aeo-request] telegram not sent:',
+        telegram.status === 'rejected' ? telegram.reason : telegram.value,
+      );
+    }
+    if (!saved) {
+      console.warn(
+        '[api/marketplace/aeo-request] audit log not saved:',
+        logged.status === 'rejected' ? logged.reason : 'unknown',
+      );
+    }
+
+    return json({
+      ok: true,
+      reportId,
+      orderId: order.id,
+      siteUrl,
+      notified,
+      skipped,
+    });
+  } catch (error) {
+    if (error instanceof AeoStorageError) {
+      console.error('[api/marketplace/aeo-request] storage:', error.message);
+      return json(
+        {
+          ok: false,
+          code:
+            error.code === 'migration_required'
+              ? 'MIGRATION_REQUIRED'
+              : error.code === 'unconfigured'
+                ? 'SUPABASE_NOT_CONFIGURED'
+                : 'STORAGE_ERROR',
+          error:
+            error.code === 'migration_required'
+              ? 'Таблица отчётов не создана — примените миграции 101 и 119'
+              : 'Хранилище отчётов недоступно',
+        },
+        storageStatus(error),
+      );
+    }
+
     console.error(
-      '[api/dashboard/marketplace/aeo-request] neither telegram nor audit log succeeded',
-      telegram.status === 'rejected' ? telegram.reason : telegram.value,
+      '[api/marketplace/aeo-request]',
+      error instanceof Error ? error.message : error,
     );
-    return NextResponse.json(
-      { ok: false, error: 'Не удалось сохранить заявку. Напишите в поддержку.' },
-      { status: 503 },
-    );
+    return json({ ok: false, error: 'Не удалось создать заявку' }, 500);
   }
-
-  const response = NextResponse.json({ ok: true, notified, skipped });
-  response.headers.set('cache-control', 'no-store');
-  return response;
 }

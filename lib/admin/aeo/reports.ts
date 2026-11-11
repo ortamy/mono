@@ -491,6 +491,27 @@ export async function getAeoReport(id: string): Promise<AeoReport | null> {
   return data ? reportFromRow(data as AeoReportRow) : null;
 }
 
+/**
+ * Клиентский доступ: отчёт только владельцу. `null` для чужого/несуществующего
+ * id — роут отвечает 404, не подтверждая существование чужой строки.
+ */
+export async function getAeoReportForAccount(
+  id: string,
+  accountId: string,
+): Promise<AeoReport | null> {
+  if (!id || !accountId) return null;
+  const client = await requireClient();
+
+  const { data, error } = await client
+    .from(TABLE)
+    .select('*')
+    .eq('id', id)
+    .eq('account_id', accountId)
+    .maybeSingle();
+  if (error) throw storageError(error);
+  return data ? reportFromRow(data as AeoReportRow) : null;
+}
+
 /** Узкая проекция для опроса статуса: без тяжёлых блоков отчёта. */
 export async function getAeoReportSummary(id: string): Promise<AeoReportSummary | null> {
   if (!id) return null;
@@ -503,6 +524,17 @@ export async function getAeoReportSummary(id: string): Promise<AeoReportSummary 
     .maybeSingle();
   if (error) throw storageError(error);
   return data ? summaryFromRow(data as AeoSummaryRow) : null;
+}
+
+/** Зафиксировать успешную отправку письма: повторный прогон не шлёт второе. */
+export async function markAeoReportNotified(id: string): Promise<void> {
+  if (!id) return;
+  const client = await requireClient();
+  const { error } = await client
+    .from(TABLE)
+    .update({ notified_at: new Date().toISOString() })
+    .eq('id', id);
+  if (error) throw storageError(error);
 }
 
 /**
@@ -520,6 +552,27 @@ export async function findAeoReportByOrderId(orderId: string): Promise<AeoReport
     .maybeSingle();
   if (error) throw storageError(error);
   return data ? reportFromRow(data as AeoReportRow) : null;
+}
+
+/**
+ * Какие заказы аккаунта уже превратились в отчёт. Нужен заявке, чтобы выбрать
+ * самый старый оплаченный и ещё не использованный заказ, не делая N запросов
+ * `findAeoReportByOrderId` по каждому.
+ */
+export async function listAeoReportOrderIds(accountId: string): Promise<string[]> {
+  if (!accountId) return [];
+  const client = await requireClient();
+
+  const { data, error } = await client
+    .from(TABLE)
+    .select('order_id')
+    .eq('account_id', accountId)
+    .not('order_id', 'is', null);
+  if (error) throw storageError(error);
+
+  return (data ?? [])
+    .map((row) => (row as { order_id: unknown }).order_id)
+    .filter((value): value is string => typeof value === 'string' && value.length > 0);
 }
 
 /** Активный прогон по сайту: единственная строка, которую держит partial unique. */

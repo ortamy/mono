@@ -33,6 +33,7 @@ import {
   type CompetitorAuditInput,
   type ProbeInput,
 } from './build';
+import { sendAeoReportReadyEmail } from './notify';
 import { probeEnabled, runVisibilityProbe } from './probe';
 import {
   AeoStorageError,
@@ -295,6 +296,15 @@ export async function runAeoAgent(reportId: string): Promise<void> {
       logWarning(`report ${id} was closed before completion`, 'no rows updated');
       return;
     }
+
+    /*
+     * Письмо — побочный канал: отчёт уже completed и доступен в кабинете.
+     * Ошибка Resend не должна переводить прогон в failed; `notified_at`
+     * обновится только при успехе, поэтому повторный прогон сможет дослать.
+     */
+    await sendAeoReportReadyEmail(completed).catch((error: unknown) => {
+      logWarning('report-ready email failed', error);
+    });
 
     console.info(
       `[admin/aeo/run] ${id} completed in ${Date.now() - runStartedAt}ms: score ${

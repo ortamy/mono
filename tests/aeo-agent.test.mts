@@ -739,8 +739,8 @@ check(
   runModal.includes('copy.competitorsRemove(chip.label)'),
 );
 check(
-  'модалка: отправка блокируется невалидным сайтом или чипом',
-  runModal.includes('const canSubmit = siteReady && blockedChip === null && !submitting') &&
+  'модалка: отправка блокируется невалидным сайтом, чипом или непроверенным заказом',
+  runModal.includes('const canSubmit = siteReady && blockedChip === null && orderReady && !submitting') &&
     runModal.includes('disabled={!canSubmit}'),
 );
 check(
@@ -961,6 +961,88 @@ check(
   reportsSrc.includes('export async function findAeoReportByOrderId') &&
     reportsSrc.includes(".eq('order_id', orderId)") &&
     reportsSrc.includes('if (input.orderId)'),
+);
+
+/* --- шаги 3–8: оплата, заявка, клиентский экран, письмо, чек-лист --- */
+
+const activateSrc = repo('lib/marketplace/activate.ts');
+check(
+  'оплата AEO уведомляет студию из grantAgent',
+  activateSrc.includes('notifyAeoPaidOrder(order)') &&
+    activateSrc.includes('if (input.recordPayment)') &&
+    repo('lib/marketplace/aeo-notify.ts').includes('sendTelegram'),
+);
+
+const runRouteSrc = repo('app/api/aeo-agent/run/route.ts');
+check(
+  'админский запуск принимает orderId и подтягивает аккаунт',
+  runRouteSrc.includes('orderId: z.string().uuid') &&
+    runRouteSrc.includes('findOrderById(parsed.data.orderId)') &&
+    runRouteSrc.includes('accountById(order.accountId)') &&
+    runRouteSrc.includes("'ORDER_NOT_AEO'") &&
+    runRouteSrc.includes("'ORDER_USED'"),
+);
+
+const requestSrc = repo('app/api/dashboard/marketplace/aeo-request/route.ts');
+check(
+  'заявка создаёт pending-отчёт по заказу',
+  requestSrc.includes('findAeoReportByOrderId(order.id)') &&
+    requestSrc.includes("'order-used'") &&
+    requestSrc.includes('accountId: account.id') &&
+    requestSrc.includes('orderId: order.id') &&
+    requestSrc.includes('createAeoReport({'),
+);
+
+check(
+  'клиентский API отчёта проверяет владельца и отдаёт 404',
+  repoHas('app/api/dashboard/aeo/[id]/route.ts') &&
+    repo('app/api/dashboard/aeo/[id]/route.ts').includes('getAeoReportForAccount(id, account.id)') &&
+    repo('app/api/dashboard/aeo/[id]/route.ts').includes("status: 404"),
+);
+
+check(
+  'клиентская страница печатает clientReport через window.print',
+  repoHas('app/dashboard/aeo/[id]/page.tsx') &&
+    repo('app/dashboard/aeo/[id]/page.tsx').includes('AeoReportPage') &&
+    repo('components/dashboard/aeo-report-page.tsx').includes('window.print()') &&
+    repo('components/dashboard/aeo-report-page.tsx').includes('AeoReportView'),
+);
+
+check(
+  'AuthGate возвращает на текущий deep link, а не в /dashboard',
+  repo('components/dashboard/auth-gate.tsx').includes('usePathname()') &&
+    repo('components/dashboard/auth-gate.tsx').includes('window.location.search') &&
+    repo('components/dashboard/auth-gate.tsx').includes('login?next='),
+);
+
+check(
+  'письмо «отчёт готов» подключено к runAeoAgent',
+  repo('lib/admin/aeo/run.ts').includes('sendAeoReportReadyEmail(completed)') &&
+    repo('lib/admin/aeo/notify.ts').includes('sendResendEmail') &&
+    repo('lib/admin/aeo/notify.ts').includes('aeo-ready/') &&
+    repo('lib/admin/aeo/notify.ts').includes('pageUrl('),
+);
+
+check(
+  '24 проверки сохраняются в clientReport',
+  repo('lib/admin/aeo/build.ts').includes('checks: audit.checks') &&
+    repo('lib/admin/aeo/types.ts').includes('checks?: AuditCheckResult[]') &&
+    repo('components/dashboard/aeo-report.tsx').includes('client.checks') &&
+    repo('components/dashboard/aeo-report.tsx').includes('AUDIT_CHECK_META'),
+);
+
+check(
+  'lookup заказа в админке отдаёт account/email/site',
+  repoHas('app/api/admin/marketplace/orders/[id]/route.ts') &&
+    repo('app/api/admin/marketplace/orders/[id]/route.ts').includes('accountById') &&
+    repo('app/api/admin/marketplace/orders/[id]/route.ts').includes('siteUrl'),
+);
+
+check(
+  'модалка запуска умеет orderId и блокирует чужой сайт',
+  repo('components/admin/agents/aeo-agent-run-modal.tsx').includes('lookupOrder') &&
+    repo('components/admin/agents/aeo-agent-run-modal.tsx').includes('/api/admin/marketplace/orders/') &&
+    repo('components/admin/agents/aeo-agent-run-modal.tsx').includes('orderSiteLocked'),
 );
 
 console.log(`\n${pass} passed, ${fail} failed`);

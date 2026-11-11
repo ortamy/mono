@@ -3,8 +3,15 @@ import { z } from 'zod';
 
 import { logAdminAction } from '@/lib/admin/audit';
 import { adminRequestLogin } from '@/lib/admin/auth';
-import { AeoStorageError, createAeoReport } from '@/lib/admin/aeo/reports';
+import {
+  AeoStorageError,
+  createAeoReport,
+  findAeoReportByOrderId,
+} from '@/lib/admin/aeo/reports';
 import { runAeoAgent } from '@/lib/admin/aeo/run';
+import { accountById } from '@/lib/accounts/server';
+import { findOrderById } from '@/lib/marketplace/orders';
+import type { MarketplaceOrder } from '@/lib/marketplace/types';
 import {
   AEO_MAX_COMPETITORS,
   AEO_MAX_COMPETITOR_INPUTS,
@@ -45,7 +52,8 @@ const RUN_RATE_LIMIT = { windowMs: 60_000, max: 6 };
 const MAX_BODY_BYTES = 4_096;
 
 const bodySchema = z.object({
-  url: z.string().trim().min(3, 'Укажите адрес сайта').max(500, 'Слишком длинный адрес'),
+  /** Необязателен, если сайт уже сохранён в заказе (`orderId`). */
+  url: z.string().trim().min(3, 'Укажите адрес сайта').max(500, 'Слишком длинный адрес').optional(),
   clientLabel: z.string().trim().max(120, 'Слишком длинное название клиента').optional(),
   competitors: z
     .array(z.string().trim().min(1, 'Укажите адрес конкурента').max(500, 'Слишком длинный адрес'))
@@ -53,7 +61,20 @@ const bodySchema = z.object({
     // четвёртом поле блокировал бы запуск из-за необязательного списка.
     .max(AEO_MAX_COMPETITOR_INPUTS, `Не больше ${AEO_MAX_COMPETITOR_INPUTS} конкурентов за раз`)
     .optional(),
+  /**
+   * Оплаченный заказ разового AEO. Если передан, аккаунт и сайт берутся из
+   * заказа, а не из формы; второй отчёт по тому же заказу не создаётся.
+   */
+  orderId: z.string().uuid('Некорректный orderId').optional(),
+}).refine((value) => Boolean(value.url || value.orderId), {
+  // Пустое тело — ошибка формы, а не «сайт не задан»: так старый контракт
+  // BAD_REQUEST для `{}` остаётся прежним, а `{ orderId }` проходит.
+  message: 'Укажите адрес сайта или orderId',
+  path: ['url'],
 });
+
+/** Статусы заказа, при которых админ может запускать отчёт. */
+const PAID_ORDER_STATUSES: readonly string[] = ['paid', 'granted', 'fulfilled'];
 
 function runFieldOf(path: readonly PropertyKey[] | undefined): AeoRunField | null {
   const first = path?.[0];
@@ -161,9 +182,90 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  /**
+   * Заказ разового AEO — источник аккаунта и сайта. Если он передан, админ не
+   * копирует UUID руками: `orders.account_id` уже знает владельца, а
+   * `orders.site_url` — оплаченный сайт. Запуск «с улицы» остаётся без заказа.
+   */
+  let linkedOrder: MarketplaceOrder | null = null;
+  let linkedAccountName = '';
+
+  if (parsed.data.orderId) {
+    const order = await findOrderById(parsed.data.orderId);
+    if (!order) {
+      return json(
+        {
+          ok: false,
+          code: 'ORDER_NOT_FOUND',
+          field: 'orderId',
+          fields: { orderId: 'Заказ не найден' },
+          error: 'Заказ не найден',
+        },
+        404,
+      );
+    }
+
+    if (order.skuId !== 'aeo-auditor') {
+      return json(
+        {
+          ok: false,
+          code: 'ORDER_NOT_AEO',
+          field: 'orderId',
+          fields: { orderId: 'Этот заказ не на AEO-отчёт' },
+          error: 'Этот заказ не на AEO-отчёт',
+        },
+        400,
+      );
+    }
+
+    if (!PAID_ORDER_STATUSES.includes(order.status)) {
+      return json(
+        {
+          ok: false,
+          code: 'ORDER_NOT_PAID',
+          field: 'orderId',
+          fields: { orderId: 'Заказ ещё не оплачен — запуск запрещён' },
+          error: 'Заказ ещё не оплачен — запуск запрещён',
+        },
+        409,
+      );
+    }
+
+    const account = await accountById(order.accountId).catch(() => null);
+    if (!account) {
+      return json(
+        {
+          ok: false,
+          code: 'ORDER_ACCOUNT_MISSING',
+          field: 'orderId',
+          fields: { orderId: 'Аккаунт заказа не найден' },
+          error: 'Аккаунт заказа не найден',
+        },
+        409,
+      );
+    }
+
+    linkedOrder = order;
+    linkedAccountName = account.clinicName.trim() || account.email;
+  }
+
+  const rawSite = linkedOrder?.siteUrl?.trim() || parsed.data.url;
+  if (!rawSite) {
+    return json(
+      {
+        ok: false,
+        code: 'BAD_URL',
+        field: 'url',
+        fields: { url: 'Укажите адрес сайта' },
+        error: 'Укажите адрес сайта',
+      },
+      400,
+    );
+  }
+
   let siteUrl: string;
   try {
-    siteUrl = normalizeAuditUrl(parsed.data.url);
+    siteUrl = normalizeAuditUrl(rawSite);
     // Синхронная политика без DNS: протокол, домен с точкой, запрет приватных
     // литералов. Сетевую проверку (DNS, SSRF) делает `fetchSiteSnapshot` в
     // момент запроса — на каждом хопе, включая редиректы.
@@ -217,20 +319,49 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    /*
+     * Один заказ = один отчёт. Если по заказу уже есть pending/running —
+     * запускаем его (pending) или отдаём reportId, чтобы модалка открыла
+     * существующий отчёт. Completed тоже отдаём: второй скан не нужен.
+     */
+    if (linkedOrder) {
+      const existing = await findAeoReportByOrderId(linkedOrder.id);
+      if (existing) {
+        if (existing.status === 'pending') scheduleRun(existing.id);
+        return json(
+          {
+            ok: false,
+            code: 'ORDER_USED',
+            error: 'Отчёт по этому заказу уже создан',
+            reportId: existing.id,
+            status: existing.status,
+            progress: existing.progress,
+          },
+          409,
+        );
+      }
+    }
+
     const { report, deduped } = await createAeoReport({
       siteUrl,
       siteOrigin,
-      clientLabel: parsed.data.clientLabel ?? '',
+      clientLabel: linkedAccountName || parsed.data.clientLabel || '',
       competitorUrls: acceptedCompetitors,
+      ...(linkedOrder
+        ? { accountId: linkedOrder.accountId, orderId: linkedOrder.id }
+        : {}),
       createdBy: actor,
     });
 
     if (deduped) {
+      if (report.status === 'pending') scheduleRun(report.id);
       return json(
         {
           ok: false,
-          code: 'RUN_IN_PROGRESS',
-          error: 'Прогон по этому сайту уже идёт',
+          code: linkedOrder ? 'ORDER_USED' : 'RUN_IN_PROGRESS',
+          error: linkedOrder
+            ? 'Отчёт по этому заказу уже создан'
+            : 'Прогон по этому сайту уже идёт',
           reportId: report.id,
           status: report.status,
           progress: report.progress,
@@ -248,6 +379,8 @@ export async function POST(request: NextRequest) {
       entityId: report.id,
       details: {
         siteOrigin,
+        orderId: linkedOrder?.id ?? null,
+        accountId: linkedOrder?.accountId ?? null,
         competitors: acceptedCompetitors.length,
         skipped: skipped.map((item) => item.reason),
       },
@@ -261,6 +394,8 @@ export async function POST(request: NextRequest) {
         progress: report.progress,
         siteUrl: report.siteUrl,
         siteOrigin: report.siteOrigin,
+        accountId: report.accountId,
+        orderId: report.orderId,
         competitorUrls: report.competitorUrls,
         /**
          * Что не попало в прогон и почему. Ответ — единственное место, где это
