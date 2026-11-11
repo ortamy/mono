@@ -11,10 +11,11 @@
  * в UI, а `docs/ui/RULES.md` оставляет только lucide. Иконка декоративная
  * (`aria-hidden`), смысл несёт заголовок: скринридер не должен читать «замок».
  *
- * Действие кнопки не дублирует футер, а переиспользует его оффер: на лендинге
- * это ссылка на карточку товара, в карточке — действие, которое закрывает
- * отчёт и открывает checkout этого SKU (`AuditOffer` из модалки). Второй
- * машины состояний покупки здесь нет.
+ * Действие кнопки не дублирует другие CTA, а получает адрес покупки от
+ * модалки: на лендинге это ссылка на карточку товара, в карточке — действие,
+ * которое закрывает отчёт и открывает checkout этого SKU (`AuditBuy` из
+ * модалки). Второй машины состояний покупки здесь нет; копия кнопки живёт в
+ * `AUDIT_PAYWALL_UI` и не дублируется в футере.
  *
  * Стили — только токены `agentos.*` и роль-рампа кеглей: пейволл живёт внутри
  * модалки и наследует её тему, поэтому своих цветов и размеров не заводит.
@@ -23,7 +24,7 @@
 import Link from 'next/link';
 import { Lock } from 'lucide-react';
 
-import type { AuditOffer } from '@/components/lead-gen/audit-result-modal';
+import type { AuditBuy } from '@/components/lead-gen/audit-result-modal';
 import { AUDIT_PAYWALL_UI, type AuditLang } from '@/data/ai-audit';
 import { cn } from '@/lib/utils';
 
@@ -33,11 +34,11 @@ const BUY_CTA =
 
 export interface AuditPaywallProps {
   lang: AuditLang;
-  /** Тот же оффер, что в футере результата: один адрес покупки на экран. */
-  offer: AuditOffer;
+  /** Адрес покупки: лендинг — карточка товара, карточка — действие checkout. */
+  buy: AuditBuy;
 }
 
-export default function AuditPaywall({ lang, offer }: AuditPaywallProps) {
+export default function AuditPaywall({ lang, buy }: AuditPaywallProps) {
   const copy = AUDIT_PAYWALL_UI[lang];
 
   return (
@@ -58,12 +59,17 @@ export default function AuditPaywall({ lang, offer }: AuditPaywallProps) {
         {copy.text}
       </p>
 
-      {offer.kind === 'link' ? (
-        <Link href={offer.href} className={cn(BUY_CTA, 'mt-4')}>
+      {buy.kind === 'link' ? (
+        <Link id="audit-paywall-cta" href={buy.href} className={cn(BUY_CTA, 'mt-4')}>
           {copy.cta}
         </Link>
       ) : (
-        <button type="button" onClick={offer.onClick} className={cn(BUY_CTA, 'mt-4')}>
+        <button
+          id="audit-paywall-cta"
+          type="button"
+          onClick={buy.onClick}
+          className={cn(BUY_CTA, 'mt-4')}
+        >
           {copy.cta}
         </button>
       )}

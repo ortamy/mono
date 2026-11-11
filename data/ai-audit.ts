@@ -977,12 +977,13 @@ export const AUDIT_TECH_UI: Record<AuditLang, AuditTechCopy> = {
 /* -------------------------------------------------------------------------- */
 
 /**
- * Цена разового AEO-отчёта — один источник для оффера модалки и пейволла.
+ * Цена разового AEO-отчёта — один источник для единственной кнопки покупки.
  *
- * Сумма уже стояла строкой в `DEFAULT_OFFER`; с пейволлом мест стало два, и
- * третий дубль рано или поздно разошёлся бы с `data/marketplace.ts`. Формально
- * цена товара живёт в тарифах каталога; здесь — её подпись для бесплатного
- * сканера, у которого DTO товара нет (лендинг не продаёт SKU напрямую).
+ * Сумма уже стояла строкой в футере модалки; после переезда CTA в пейволл
+ * мест стало два (лендинг и карточка товара), и второй дубль рано или поздно
+ * разошёлся бы с `data/marketplace.ts`. Формально цена товара живёт в тарифах
+ * каталога; здесь — её подпись для бесплатного сканера, у которого DTO товара
+ * нет (лендинг не продаёт SKU напрямую).
  */
 export const AEO_ONE_TIME_PRICE_LABEL = '$49';
 
@@ -995,9 +996,9 @@ export const AEO_ONE_TIME_PRICE_LABEL = '$49';
  * оффере футера. Иконка замка — `Lock` из lucide: эмодзи в UI запрещены.
  */
 export interface AuditPaywallCopy {
-  /** Заголовок закрытой панели. */
+  /** Заголовок панели: что человек получает, а не что закрыто. */
   title: string;
-  /** Одна фраза: что закрыто и что появится после покупки. */
+  /** Одна фраза: что внутри и где это лежит после покупки. */
   text: string;
   /** Подпись кнопки покупки — не длиннее двух слов. */
   cta: string;
@@ -1009,17 +1010,15 @@ export interface AuditPaywallCopy {
 
 export const AUDIT_PAYWALL_UI: Record<AuditLang, AuditPaywallCopy> = {
   ru: {
-    title: 'Технический отчёт закрыт',
-    text:
-      'Полный технический отчёт (24 проверки) с указанием причин и планом правок доступен после покупки.',
+    title: 'Получите полный технический план правок',
+    text: '24 проверки с указанием причин и приоритетов — в PDF-отчёте после покупки.',
     cta: 'Купить',
     priceNote: `${AEO_ONE_TIME_PRICE_LABEL} · разовый отчёт`,
     ariaLabel: 'Технический отчёт доступен после покупки',
   },
   en: {
-    title: 'Technical report is locked',
-    text:
-      'The full technical report (24 checks) with reasons and a fix plan is available after purchase.',
+    title: 'Get the full technical action plan',
+    text: '24 checks with reasons and priorities — in the PDF report after purchase.',
     cta: 'Buy',
     priceNote: `${AEO_ONE_TIME_PRICE_LABEL} · one-time report`,
     ariaLabel: 'The technical report is available after purchase',
@@ -1112,11 +1111,7 @@ export function auditProofLine(lang: AuditLang): string {
  * Отдельный словарь, а не поле в `AUDIT_UI`: `AUDIT_UI` — копия бесплатного
  * сканера на лендинге, и `tests/lead-gen.test.mts` держит её состав (ключа
  * `offer` в ней быть не должно). Здесь только то, чего на лендинге нет:
- * подпись блока, «чек» после закрытия модалки и оффер товара.
- *
- * Цена приходит из DTO тарифа (`priceUsd`), а не из строки: продукт продаётся
- * разовым отчётом, поэтому карточка и модалка показывают одну и ту же сумму
- * без срока подписки.
+ * подпись блока и «чек» после закрытия модалки.
  */
 export interface AuditCardCopy {
   eyebrow: string;
@@ -1128,14 +1123,6 @@ export interface AuditCardCopy {
   issues: (count: number) => string;
   reopen: string;
   retry: string;
-  /** Оффер в подвале модалки: заголовок и кнопка. */
-  offerHeadline: string;
-  offerCta: string;
-  /**
-   * Строка под кнопкой. Продукт продаётся разовым отчётом, а не подпиской,
-   * поэтому здесь только цена и суть — без срока и без Agent OS.
-   */
-  offerNote: (price: string) => string;
 }
 
 export const AUDIT_CARD_UI: Record<AuditLang, AuditCardCopy> = {
@@ -1146,9 +1133,6 @@ export const AUDIT_CARD_UI: Record<AuditLang, AuditCardCopy> = {
     issues: (count) => `Правок: ${count}`,
     reopen: 'Открыть отчёт',
     retry: 'Другой сайт',
-    offerHeadline: 'Агент закроет эти правки за вас',
-    offerCta: 'Купить',
-    offerNote: (price) => `${price} · разовый отчёт`,
   },
   en: {
     eyebrow: 'Free site check',
@@ -1157,8 +1141,5 @@ export const AUDIT_CARD_UI: Record<AuditLang, AuditCardCopy> = {
     issues: (count) => `Fixes: ${count}`,
     reopen: 'Open report',
     retry: 'Another site',
-    offerHeadline: 'The agent will fix these for you',
-    offerCta: 'Buy',
-    offerNote: (price) => `${price} · one-time report`,
   },
 };

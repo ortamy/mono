@@ -5,11 +5,9 @@ import { useState } from 'react';
 import AuditWidget from '@/components/lead-gen/audit-widget';
 import { MarketplaceCheckoutModal } from '@/components/marketplace/checkout-modal';
 import { marketplaceCopy, type MarketplaceLang } from '@/components/marketplace/copy';
-import { AUDIT_CARD_UI } from '@/data/ai-audit';
-import type { AuditOffer } from '@/components/lead-gen/audit-result-modal';
+import type { AuditBuy } from '@/components/lead-gen/audit-result-modal';
 import type { AuditResponse } from '@/lib/aeo-audit/types';
 import type { CatalogProductDto, CheckoutMethodsDto } from '@/lib/marketplace/api-types';
-import { formatUsd, orderedTiers, tierHasPrice } from '@/lib/marketplace/catalog-ui';
 
 /**
  * Сканер в hero карточки товара.
@@ -19,9 +17,11 @@ import { formatUsd, orderedTiers, tierHasPrice } from '@/lib/marketplace/catalog
  * продукта, а не второй маркетинговый блок.
  *
  * Почему один остров, а не два независимых: чек и checkout должны знать друг о
- * друге. Оффер в подвале модалки закрывает отчёт и открывает checkout этого
+ * друге. «Купить» в пейволле модалки закрывает отчёт и открывает checkout этого
  * SKU (две Radix-модалки одновременно ломают фокус-трап), а закрытый отчёт
- * оставляет на карточке «чек» — контекст не теряется.
+ * оставляет на карточке «чек» — контекст не теряется. Цена в пейволле — общая
+ * константа `AEO_ONE_TIME_PRICE_LABEL`: $49 у товара один, и второй источник
+ * суммы разъехался бы с оффером лендинга.
  *
  * Модалка результата живёт внутри `AuditWidget` и грузится отдельным чанком
  * (`ssr: false`), поэтому первый экран карточки не тянет 900-пиксельный отчёт.
@@ -37,7 +37,6 @@ export function CardScan({
   methods?: CheckoutMethodsDto;
 }) {
   const copy = marketplaceCopy(lang);
-  const card = AUDIT_CARD_UI[lang];
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   /**
    * Сайт успешного скана. Держим здесь, а не в модалке результата: после
@@ -71,31 +70,16 @@ export function CardScan({
     }
   }
 
-  /*
-   * Цена — из тарифа, а не из строки. AEO продаётся разовым отчётом, поэтому
-   * в подписи только сумма: срока подписки у товара нет, и Agent OS не нужен.
-   * Первый тариф с ценой — тот же, что панель покупки открывает по умолчанию
-   * (`defaultTier` в checkout-modal).
-   */
-  const priced = orderedTiers(product.tiers).find((tier) => tierHasPrice(tier)) ?? null;
-  const priceLabel = priced ? formatUsd(priced.priceUsd) : '';
-
-  const offer: AuditOffer = {
-    kind: 'action',
-    label: card.offerCta,
-    headline: card.offerHeadline,
-    note: card.offerNote(priceLabel),
-    onClick: () => setCheckoutOpen(true),
-  };
-
   return (
     <>
+      {/* Единственное действие покупки — «Купить» в пейволле: ссылка вела бы
+          сама на себя, поэтому кнопка открывает checkout этого SKU. */}
       <AuditWidget
         lang={lang}
         variant="embedded"
         persistOnClose
         inputId={`card-scan-${product.slug}`}
-        offer={offer}
+        buy={{ kind: 'action', onClick: () => setCheckoutOpen(true) }}
         onResult={handleResult}
       />
 

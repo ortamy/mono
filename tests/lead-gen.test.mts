@@ -671,6 +671,23 @@ check(
     !CYRILLIC.test(JSON.stringify(AUDIT_PAYWALL_UI.en)),
 );
 check(
+  'the paywall sells the report and the plan, not the implementation',
+  AUDIT_PAYWALL_UI.ru.title === 'Получите полный технический план правок' &&
+    /PDF/i.test(AUDIT_PAYWALL_UI.ru.text) &&
+    AUDIT_PAYWALL_UI.en.title === 'Get the full technical action plan' &&
+    !/закроет|закрыть правки|внедрен|под ключ/i.test(JSON.stringify(AUDIT_PAYWALL_UI)) &&
+    !/will fix|fix these|turnkey/i.test(JSON.stringify(AUDIT_PAYWALL_UI)),
+);
+check(
+  'the locked Share leads to the paywall CTA, and no footer CTA is left',
+  modalSrc.includes('onLockedClick={openPaywall}') &&
+    modalSrc.includes("document.getElementById('audit-paywall-cta')") &&
+    paywallSrc.includes('id="audit-paywall-cta"') &&
+    !modalSrc.includes('audit-offer-cta') &&
+    !modalSrc.includes('activeOffer') &&
+    !actionsSrc.includes('setStatus({ text: copy.export.locked'),
+);
+check(
   'the guest loses PDF/PNG/CSV but keeps a locked Share button',
   modalSrc.includes('locked={!isAdmin}') &&
     actionsSrc.includes('locked') &&
@@ -744,9 +761,10 @@ check(
     actionsSrc.includes('shareAudit'),
 );
 check(
-  'the offer never reaches the exported file',
-  modalSrc.includes('no-export') &&
-    modalSrc.includes("'no-export mt-3'") &&
+  'no offer block is left in the modal, so nothing can leak into the file',
+  !modalSrc.includes('activeOffer') &&
+    !modalSrc.includes('audit-offer-cta') &&
+    !modalSrc.includes("'no-export mt-3'") &&
     read('lib/audit-export.ts').includes('NO_EXPORT_CLASS') &&
     read('lib/audit-export.ts').includes('ignoreElements'),
 );
@@ -836,9 +854,11 @@ check(
     modalSrc.includes('copy.reset'),
 );
 check(
-  'the modal sells the AEO agent instead of opening a guest checkout',
-  modalSrc.includes('BUY_AGENT_LABEL') &&
+  'the only purchase action is the paywall CTA, and it does not open a guest checkout',
+  modalSrc.includes('DEFAULT_BUY') &&
     modalSrc.includes('/agents/aeo-auditor/') &&
+    modalSrc.includes('<AuditPaywall') &&
+    !modalSrc.includes('activeOffer') &&
     !modalSrc.includes('startCheckout') &&
     !modalSrc.includes("view === 'checkout'") &&
     !modalSrc.includes('<CheckoutStep'),

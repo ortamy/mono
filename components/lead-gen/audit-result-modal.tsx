@@ -4,10 +4,10 @@
  * Модалка результата AEO-аудита (Radix Dialog).
  *
  * Парадигма выдачи: на странице остаётся только командная строка, а результат
- * приходит в центрированную модалку поверх затемнённого фона. Это единственное
- * место, где человек одновременно видит оценку и оффер: пока он читает
- * найденные проблемы, под результатом стоит одна ссылка «Купить AEO-агента»
- * на страницу агента — платного чекаута на публичной странице нет.
+ * приходит в центрированную модалку поверх затемнённого фона. Оценка, вердикт
+ * и боли бесплатны; единственное действие покупки — кнопка «Купить» внутри
+ * пейволла технической вкладки. Платного чекаута на публичной странице нет:
+ * на лендинге кнопка ведёт на карточку товара.
  *
  * Модалка — Radix Dialog, а не самописный оверлей: фокус-трап, закрытие по
  * Escape/клику по оверлею, `aria-modal`, блокировка скролла и возврат фокуса на
@@ -16,7 +16,7 @@
  *
  * `status` живёт в `audit-widget.tsx`: запрос, минимальная длительность
  * «сканирования» и сброс при закрытии — там. Здесь только рендер трёх
- * состояний (загрузка / ошибка / результат) и оффер. Тексты — `data/ai-audit.ts`,
+ * состояний (загрузка / ошибка / результат). Тексты — `data/ai-audit.ts`,
  * числа — ответ API: локального «демо-скора» в компоненте нет.
  *
  * Стили: только токены `agentos.*` и роль-рампа кеглей (`text-h1`, `text-ui`,
@@ -38,12 +38,10 @@
  * Раскладка результата — сетка из двух колонок с `md`: слева огромная оценка,
  * вердикт, проверенный домен, категории и дисклеймер, справа — компактный
  * список болей. Техническая вкладка — одна колонка на всю ширину. Прокручивается
- * одна контентная область, футер вне её, поэтому оффер виден всегда, а
- * вложенных скроллов нет.
+ * одна контентная область, вложенных скроллов нет.
  */
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import Link from 'next/link';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
   AlertCircle,
@@ -62,7 +60,6 @@ import AuditTechReport from '@/components/lead-gen/audit-tech-report';
 import AuditVisibility from '@/components/lead-gen/audit-visibility';
 import {
   AEO_AUDIT_PROOF,
-  AEO_ONE_TIME_PRICE_LABEL,
   AUDIT_BAND_META,
   AUDIT_CATEGORY_META,
   AUDIT_CATEGORY_ORDER,
@@ -114,68 +111,30 @@ const TAB_ACTIVE = 'border-agentos-ink text-agentos-ink';
 const TAB_IDLE = 'border-transparent text-agentos-muted hover:text-agentos-ink';
 
 /**
- * Единственный оффер результата — страница агента, а не платный чекаут.
- * Подпись задана здесь, а не в `data/ai-audit.ts`: это ссылка на витрину,
- * а не часть копии бесплатного сканера.
+ * Куда ведёт единственная кнопка покупки — та, что стоит в пейволле.
  *
- * С пейволлом подпись стала денежной («Купить»): в бесплатной версии у человека
- * остаются только два действия — купить и поделиться результатом. Ведёт она
- * по-прежнему на карточку товара: гостевого checkout на публичной странице нет.
+ * Копия кнопки («Купить», цена) живёт в `AUDIT_PAYWALL_UI`: подпись одна на
+ * оба режима, и второй набор строк в модалке не нужен. Здесь только назначение:
+ * `link` — лендинг ведёт на карточку товара (гостевого checkout на публичной
+ * странице нет); `action` — карточка товара открывает checkout этого SKU, не
+ * покидая страницу.
  */
-const BUY_AGENT_LABEL: Record<AuditLang, string> = {
-  ru: 'Купить',
-  en: 'Buy',
-};
-
-const BUY_AGENT_HREF: Record<AuditLang, string> = {
-  ru: '/agents/aeo-auditor/',
-  en: '/en/agents/aeo-auditor/',
-};
-
-/**
- * Оффер в подвале результата.
- *
- * `link` — поведение лендинга: единственное действие ведёт на страницу агента.
- * `action` — поведение карточки товара: там та же ссылка вела бы сама на себя,
- * поэтому действие открывает checkout этого SKU, не покидая страницу. Модалка
- * остаётся одной: различается только подвал, а не отчёт.
- */
-export type AuditOfferLink = {
+export type AuditBuyLink = {
   kind: 'link';
-  label: string;
   href: string;
-  headline: string;
-  note: string;
 };
 
-export type AuditOfferAction = {
+export type AuditBuyAction = {
   kind: 'action';
-  label: string;
-  headline: string;
-  note: string;
   onClick: () => void;
 };
 
-export type AuditOffer = AuditOfferLink | AuditOfferAction;
+export type AuditBuy = AuditBuyLink | AuditBuyAction;
 
-/** Подвал лендинга: та же пара «разговор + ссылка», что была захардкожена. */
-const DEFAULT_OFFER: Record<AuditLang, AuditOfferLink> = {
-  ru: {
-    kind: 'link',
-    label: BUY_AGENT_LABEL.ru,
-    href: BUY_AGENT_HREF.ru,
-    headline: 'Верните клиентов из ChatGPT',
-    // AEO-аудитор — разовый отчёт: подписка Agent OS не нужна, и «$49/мес после
-    // подписки» здесь было бы условием другого продукта.
-    note: `${AEO_ONE_TIME_PRICE_LABEL} · разовый отчёт.`,
-  },
-  en: {
-    kind: 'link',
-    label: BUY_AGENT_LABEL.en,
-    href: BUY_AGENT_HREF.en,
-    headline: 'Win your customers back from ChatGPT',
-    note: `${AEO_ONE_TIME_PRICE_LABEL} · one-time report.`,
-  },
+/** Лендинг: единственное действие покупки ведёт на витрину товара. */
+const DEFAULT_BUY: Record<AuditLang, AuditBuyLink> = {
+  ru: { kind: 'link', href: '/agents/aeo-auditor/' },
+  en: { kind: 'link', href: '/en/agents/aeo-auditor/' },
 };
 
 interface AuditResultModalProps {
@@ -198,11 +157,11 @@ interface AuditResultModalProps {
   /** Повторный запрос тем же URL, модалка остаётся открытой. */
   onRetry: () => void;
   /**
-   * Чем закрывается результат. По умолчанию — ссылка на страницу AEO-агента
-   * (лендинг). Карточка товара передаёт действие: «Купить» открывает checkout
-   * этого SKU, а не уводит на ту же страницу.
+   * Куда ведёт «Купить» в пейволле. По умолчанию — карточка AEO-агента
+   * (лендинг). Карточка товара передаёт действие: кнопка открывает checkout
+   * этого SKU, не покидая страницу.
    */
-  offer?: AuditOffer;
+  buy?: AuditBuy;
 }
 
 /**
@@ -318,14 +277,17 @@ export default function AuditResultModal({
   errorText,
   onOpenChange,
   onRetry,
-  offer,
+  buy,
 }: AuditResultModalProps) {
   const copy = AUDIT_UI[lang];
   /** Платный слой: только админ видит чек-лист и файлы. */
   const isAdmin = access === 'admin';
   const paywallCopy = AUDIT_PAYWALL_UI[lang];
-  /** Подвал: по умолчанию ссылка на агента, в карточке — действие «Купить». */
-  const activeOffer = offer ?? DEFAULT_OFFER[lang];
+  /**
+   * Единственное действие покупки. Живёт в пейволле: в бесплатной версии на
+   * бизнес-вкладке CTA нет, чтобы не дублировать оффер и не обещать «правки».
+   */
+  const buyTarget = buy ?? DEFAULT_BUY[lang];
 
   /**
    * Шаги одной модалки. `view` живёт здесь, а не в виджете: шаг — это
@@ -345,6 +307,11 @@ export default function AuditResultModal({
   const bodyRef = useRef<HTMLDivElement | null>(null);
   /** Документ для html2canvas: скрыт от экрана, но реально лежит в DOM. */
   const exportRef = useRef<HTMLDivElement | null>(null);
+  /**
+   * Запрос фокуса на «Купить» после перехода в пейволл. Ref, а не state: флаг
+   * нужен один раз и не должен вызывать лишний рендер (`set-state-in-effect`).
+   */
+  const paywallFocusRef = useRef(false);
 
   const reportCopy = AUDIT_REPORT_UI[lang];
   const techCopy = AUDIT_TECH_UI[lang];
@@ -353,6 +320,17 @@ export default function AuditResultModal({
   // аудита: иначе отчёт открывается «с середины».
   useEffect(() => {
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
+  }, [view]);
+
+  /**
+   * Замок «Поделиться» переключает на техвкладку — кнопка «Купить» появляется
+   * только после этого рендера. Фокус ставим здесь, а не в обработчике:
+   * в момент клика узла ещё нет в DOM.
+   */
+  useEffect(() => {
+    if (!paywallFocusRef.current || view !== 'tech') return;
+    paywallFocusRef.current = false;
+    document.getElementById('audit-paywall-cta')?.focus();
   }, [view]);
 
   /**
@@ -497,12 +475,13 @@ export default function AuditResultModal({
   }
 
   /**
-   * Замок на «Поделиться» у гостя: единственное действие, к которому стоит
-   * вести, — «Купить» в футере результата. Оно смонтировано всегда, когда есть
-   * результат, поэтому фокус не улетает в пустоту.
+   * Замок на «Поделиться» у гостя: уводим к единственной кнопке покупки.
+   * «Купить» живёт в пейволле на технической вкладке, поэтому сначала
+   * переключаем вид, а фокус ставим эффектом — кнопки ещё нет в этом кадре.
    */
-  function focusOffer() {
-    document.getElementById('audit-offer-cta')?.focus();
+  function openPaywall() {
+    paywallFocusRef.current = true;
+    setView('tech');
   }
 
   const headerEyebrow = isReport
@@ -612,7 +591,7 @@ export default function AuditResultModal({
             className={cn(
               'min-h-0 flex-1 overflow-y-auto px-5 focus-visible:outline-none sm:px-6',
               // Бизнес-отчёт — сетка колонок внутри единственной прокручиваемой
-              // области: вложенных скроллов нет, футер не перекрывает контент.
+              // области: вложенных скроллов нет.
               // Технический чек-лист — одна колонка на всю ширину.
               isResultView && view === 'audit'
                 ? 'grid grid-cols-1 gap-5 py-4 md:grid-cols-[1fr_1fr] md:gap-6'
@@ -650,7 +629,7 @@ export default function AuditResultModal({
               /* Пейволл вместо таблицы: вкладка остаётся видимой и кликабельной,
                  но содержимое — платное. `checks` у гостя уже пусты (их обрезал
                  API), поэтому показать «часть» таблицы здесь нечего. */
-              <AuditPaywall lang={lang} offer={activeOffer} />
+              <AuditPaywall lang={lang} buy={buyTarget} />
             ) : result && view === 'tech' ? (
               <AuditTechReport lang={lang} result={result} url={url} heading={false} showActions />
             ) : result ? (
@@ -704,7 +683,7 @@ export default function AuditResultModal({
                       cardRef={exportRef}
                       onPdf={handlePdf}
                       locked={!isAdmin}
-                      onLockedClick={focusOffer}
+                      onLockedClick={openPaywall}
                     />
                   </div>
 
@@ -808,38 +787,6 @@ export default function AuditResultModal({
               </>
             ) : null}
           </div>
-
-          {/* Оффер закреплён под прокручиваемым результатом: его видно сразу,
-              даже если человек не доскроллил до конца проблем, категорий или
-              технического чек-листа. Показываем при читаемом результате — на
-              ошибке продавать нечего. Платного чекаута здесь нет: одна ссылка
-              на страницу агента. `no-export`: оффер — часть модалки, а не
-              документа, и в PNG/PDF он попадать не должен, даже если кто-то
-              снимет узел целиком. */}
-          {view !== 'report' && status === 'result' && readable ? (
-            <footer className="no-export shrink-0 border-t border-agentos-line bg-agentos-card px-5 py-4 sm:px-6">
-              <p className="text-ui font-semibold text-agentos-ink">{activeOffer.headline}</p>
-              {activeOffer.kind === 'link' ? (
-                <Link
-                  id="audit-offer-cta"
-                  href={activeOffer.href}
-                  className={cn(PRIMARY_CTA, 'no-export mt-3')}
-                >
-                  {activeOffer.label}
-                </Link>
-              ) : (
-                <button
-                  id="audit-offer-cta"
-                  type="button"
-                  onClick={activeOffer.onClick}
-                  className={cn(PRIMARY_CTA, 'no-export mt-3')}
-                >
-                  {activeOffer.label}
-                </button>
-              )}
-              <p className="mt-2 text-center text-meta text-agentos-subtle">{activeOffer.note}</p>
-            </footer>
-          ) : null}
         </Dialog.Content>
 
         {/* Документ для PNG и «Поделиться»: та же карточка, что клиент получит

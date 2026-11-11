@@ -20,10 +20,10 @@
  *
  * Два режима:
  *   • `variant="landing"` — hero главной и `/ai-search`: единственное действие
- *     экрана, ink-кнопка, сброс на закрытии, оффер — ссылка на агента;
+ *     экрана, ink-кнопка, сброс на закрытии, покупка — ссылка на карточку товара;
  *   • `variant="embedded"` — карточка товара (`/agents/aeo-auditor`): вторичная
  *     кнопка (главный CTA экрана там «Купить»), `persistOnClose` оставляет
- *     результат «чеком» под полем, а `offer` продаёт именно этот товар.
+ *     результат «чеком» под полем, а `buy` открывает checkout этого товара.
  *
  * Данные приходят только из API; локального «демо-скора» здесь нет. Скоринг
  * считает сервер (`lib/aeo-audit`), поэтому подменить его в браузере нельзя.
@@ -44,7 +44,7 @@ import type { AuditAccess, AuditResponse } from '@/lib/aeo-audit/types';
 import { isAdminAccess } from '@/lib/aeo-audit/paywall';
 import { shortDomain } from '@/lib/audit-report-format';
 import { cn } from '@/lib/utils';
-import type { AuditOffer, AuditUiStatus } from '@/components/lead-gen/audit-result-modal';
+import type { AuditBuy, AuditUiStatus } from '@/components/lead-gen/audit-result-modal';
 
 /**
  * Модалка результата тянет за собой отчёт, экспорт PNG/PDF, апселл конкурента
@@ -182,11 +182,11 @@ interface AuditWidgetProps {
   /** Результат пришёл от API: чек, аналитика, внешние счётчики. */
   onResult?: (result: AuditResponse) => void;
   /**
-   * Оффер в подвале модалки. Без него модалка продаёт AEO-агента ссылкой на
+   * Куда ведёт «Купить» в пейволле. Без него модалка ведёт на карточку товара
    * `/agents/aeo-auditor/` (поведение лендинга). В карточке товара ссылка вела
-   * бы сама на себя, поэтому там передаётся действие «Купить».
+   * бы сама на себя, поэтому там передаётся действие checkout.
    */
-  offer?: AuditOffer;
+  buy?: AuditBuy;
 }
 
 export default function AuditWidget({
@@ -195,7 +195,7 @@ export default function AuditWidget({
   inputId = 'aeo-audit-url',
   persistOnClose = false,
   onResult,
-  offer,
+  buy,
 }: AuditWidgetProps) {
   const copy = AUDIT_UI[lang];
   const card = AUDIT_CARD_UI[lang];
@@ -367,21 +367,21 @@ export default function AuditWidget({
   }
 
   /**
-   * Оффер-действие сначала закрывает отчёт, и только потом уводит в checkout:
+   * Действие покупки сначала закрывает отчёт, и только потом уводит в checkout:
    * два Radix Dialog одновременно ломают фокус-трап (это уже ловили в
    * `checkout-modal.tsx`). Чек при этом остаётся на карточке — контекст не
    * теряется.
    */
-  const modalOffer: AuditOffer | undefined =
-    offer && offer.kind === 'action'
+  const modalBuy: AuditBuy | undefined =
+    buy && buy.kind === 'action'
       ? {
-          ...offer,
+          ...buy,
           onClick: () => {
             handleOpenChange(false);
-            offer.onClick();
+            buy.onClick();
           },
         }
-      : offer;
+      : buy;
 
   const receipt = embedded && persistOnClose && result?.readable === true && !open ? result : null;
 
@@ -469,7 +469,7 @@ export default function AuditWidget({
           result={result}
           access={access}
           errorText={errorText}
-          offer={modalOffer}
+          buy={modalBuy}
           onOpenChange={handleOpenChange}
           onRetry={handleRetry}
         />

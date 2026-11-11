@@ -80,28 +80,31 @@ check(
 /* ------------------------------ оффер ------------------------------------ */
 
 check(
-  'the modal footer is driven by an offer prop',
-  modal.includes('export type AuditOffer') &&
+  'the modal takes only the buy destination, not marketing copy',
+  modal.includes('export type AuditBuy') &&
     modal.includes("kind: 'link'") &&
     modal.includes("kind: 'action'") &&
-    modal.includes('const activeOffer = offer ?? DEFAULT_OFFER[lang]'),
+    modal.includes('const buyTarget = buy ?? DEFAULT_BUY[lang]') &&
+    !modal.includes('AuditOffer') &&
+    !modal.includes('BUY_AGENT_LABEL'),
 );
 check(
   'the landing keeps its link to the agent page',
-  modal.includes('BUY_AGENT_LABEL') &&
-    modal.includes('/agents/aeo-auditor/') &&
-    modal.includes('DEFAULT_OFFER'),
+  modal.includes('/agents/aeo-auditor/') && modal.includes('DEFAULT_BUY'),
 );
 check(
-  'the offer action closes the report before the host opens checkout',
-  widget.includes('offer.kind === \'action\'') &&
+  'the buy action closes the report before the host opens checkout',
+  widget.includes("buy.kind === 'action'") &&
     widget.includes('handleOpenChange(false);') &&
-    widget.includes('offer.onClick();'),
+    widget.includes('buy.onClick();'),
 );
 check(
-  'one offer component instead of two hardcoded footers',
-  (modal.match(/activeOffer\.label/g) ?? []).length === 2 &&
-    !modal.includes("lang === 'ru' ? 'Верните клиентов из ChatGPT'"),
+  'the footer offer is gone: the only CTA lives in the paywall',
+  !modal.includes('activeOffer') &&
+    !modal.includes('id="audit-offer-cta"') &&
+    !modal.includes('activeOffer.headline') &&
+    modal.includes('<AuditPaywall') &&
+    modal.includes('buy={buyTarget}'),
 );
 
 /* ------------------------------ карточка --------------------------------- */
@@ -112,16 +115,16 @@ check(
     cardScan.includes('variant="embedded"') &&
     cardScan.includes('persistOnClose') &&
     cardScan.includes('inputId={`card-scan-${product.slug}`}') &&
-    cardScan.includes('offer={offer}') &&
+    cardScan.includes("buy={{ kind: 'action'") &&
     cardScan.includes('MarketplaceCheckoutModal') &&
     cardScan.includes('kind: \'action\''),
 );
 check(
-  'the offer price comes from the tier, not from a string',
-  cardScan.includes('orderedTiers(product.tiers)') &&
-    cardScan.includes('tierHasPrice') &&
-    cardScan.includes('formatUsd(priced.priceUsd)') &&
-    cardScan.includes('card.offerNote(priceLabel)'),
+  'the embedded scanner no longer owns the price: one constant for both modes',
+  !cardScan.includes('formatUsd') &&
+    !cardScan.includes('priceLabel') &&
+    !cardScan.includes('offerNote') &&
+    read('data/ai-audit.ts').includes('AEO_ONE_TIME_PRICE_LABEL = '),
 );
 check(
   'the scanner is gated by slug and hidden for stubs',
@@ -147,12 +150,9 @@ for (const lang of ['ru', 'en'] as const) {
     copy.issues(3).includes('3') && copy.issues(0).includes('0'),
   );
   check(
-    `${lang}: the offer note is a one-time report, not a subscription`,
-    copy.offerNote('$49').includes('$49') &&
-      /разовый|one-time/i.test(copy.offerNote('$49')) &&
-      !/agent os|подписк|subscription/i.test(copy.offerNote('$49')),
+    `${lang}: the card dictionary has no offer copy — the paywall owns it`,
+    !('offerHeadline' in copy) && !('offerCta' in copy) && !('offerNote' in copy),
   );
-  check(`${lang}: the offer button is a single word`, copy.offerCta.split(' ').length <= 2);
 }
 
 /* ---------------------------- разовая покупка ---------------------------- */
@@ -211,16 +211,13 @@ check(
 
 /* ------------- лендинг и карточка без обязательной Agent OS ---------------- */
 
-const defaultOffer =
-  modal.slice(modal.indexOf('const DEFAULT_OFFER'), modal.indexOf('const DEFAULT_OFFER') + 900) ?? '';
-const defaultOfferNotes = defaultOffer
-  .split('\n')
-  .filter((line) => line.includes('note:'))
-  .join(' ');
+const defaultBuy =
+  modal.slice(modal.indexOf('const DEFAULT_BUY'), modal.indexOf('const DEFAULT_BUY') + 400) ?? '';
 check(
-  'the default modal offer sells a one-time report, not a subscription',
-  /разовый|one-time/i.test(defaultOfferNotes) &&
-    !/agent os|подписк|subscription/i.test(defaultOfferNotes),
+  'the default buy target is the AEO offer page, not a subscription',
+  defaultBuy.includes("kind: 'link'") &&
+    defaultBuy.includes('/agents/aeo-auditor/') &&
+    !/agent os|подписк|subscription/i.test(defaultBuy),
 );
 const copySrc = read('components/marketplace/copy.ts');
 check(
