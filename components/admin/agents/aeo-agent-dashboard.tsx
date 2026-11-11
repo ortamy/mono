@@ -26,6 +26,7 @@ import { useRouter } from 'next/navigation';
 import { Download, X } from 'lucide-react';
 
 import { AUDIT_BAND_META, AUDIT_CHECK_META } from '@/data/ai-audit';
+import type { AuditCheckResult } from '@/lib/aeo-audit/types';
 import { digits, duration, formatDate, usdPrecise } from '@/lib/admin/aeo/format';
 import type {
   AeoActionItem,
@@ -38,10 +39,14 @@ import type {
 import { cn } from '@/lib/utils';
 
 import { useAdminI18n } from '../i18n';
+import AeoArtifactsBlock from './aeo/artifacts-block';
 import AeoBarCompare from './aeo/bar-compare';
+import AeoBusinessSummary from './aeo/business-summary';
+import AeoChecksTable from './aeo/checks-table';
 import AeoImpactBlock from './aeo/impact-block';
 import AeoRadarChart from './aeo/radar-chart';
 import AeoScoreTrend from './aeo/score-trend';
+import AeoVisibilityBlock from './aeo/visibility-block';
 
 export type DashboardTab = 'client' | 'tech';
 
@@ -409,11 +414,17 @@ function ClientPanel({
 }) {
   return (
     <div className="space-y-4">
+      {/* SoV — измеренный факт до проекции рубрики: сначала «кого называет
+          AI-поиск», потом радар и деньги. У старых отчётов поля нет — обёртка
+          его не рисует, поэтому PDF не меняется задним числом. */}
+      <AeoVisibilityBlock visibility={client.visibility} />
+      <AeoBusinessSummary client={client} />
       <ChartsRow client={client} onRunWithCompetitors={onRunWithCompetitors} />
       <div className="grid gap-4 xl:grid-cols-2">
         <AeoImpactBlock client={client} onAddCompetitors={onRunWithCompetitors} />
         <ActionPlanBlock items={client.actionPlan} />
       </div>
+      <AeoArtifactsBlock artifacts={client.artifacts} />
     </div>
   );
 }
@@ -634,9 +645,11 @@ function ProbesBlock({ technical }: { technical: AeoTechnicalReport }) {
 function TechPanel({
   technical,
   finops,
+  checks,
 }: {
   technical: AeoTechnicalReport;
   finops: AeoFinops;
+  checks: readonly AuditCheckResult[];
 }) {
   return (
     <div className="space-y-4">
@@ -644,6 +657,7 @@ function TechPanel({
         <FinopsBlock finops={finops} />
         <FailedChecksBlock technical={technical} />
       </div>
+      <AeoChecksTable checks={checks} />
       <ProbesBlock technical={technical} />
     </div>
   );
@@ -754,7 +768,11 @@ export function AeoReportPanels({
         aria-labelledby="aeo-tab-tech"
         hidden={active !== 'tech'}
       >
-        <TechPanel technical={technical} finops={report.finops} />
+        <TechPanel
+          technical={technical}
+          finops={report.finops}
+          checks={client.checks ?? []}
+        />
       </div>
     </>
   );

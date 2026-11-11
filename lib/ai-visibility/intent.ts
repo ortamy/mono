@@ -24,6 +24,8 @@ const DEFAULT_MODEL = 'openai/gpt-4o-mini';
 
 /** Генерация короткая: пять запросов по 2–12 слов. */
 const MAX_GENERATION_TOKENS = 400;
+/** Резервным бесплатным моделям нужно больше места на reasoning. */
+const FALLBACK_GENERATION_TOKENS = 1_200;
 const REQUEST_TIMEOUT_MS = 15_000;
 
 /** Столько запросов просим у модели и столько же максимум возвращаем. */
@@ -266,24 +268,19 @@ function intentModel(env: NodeJS.ProcessEnv): string {
 /**
  * Один вызов OpenRouter: модель придумывает пять запросов по данным сайта.
  *
- * Возвращает `null` при любой проблеме (нет ключа, HTTP не ok, не разобрался
- * JSON, меньше пяти валидных запросов). Это осознанно: вызывающая сторона
- * должна показать пустое состояние, а не выдуманную видимость.
+ * `null` — модель не ответила или ответ не разобрался. Вызывающая сторона
+ * решает, пробовать ли резервную модель; публичный сканер этого не делает.
  */
-export async function generateVisibilityQueries(
-  input: VisibilityIntentInput,
-  options: { fetchImpl?: typeof fetch; env?: NodeJS.ProcessEnv } = {},
-): Promise<{ queries: string[]; model: string } | null> {
-  const env = options.env ?? process.env;
+async function requestIntentContent(
+  model: string,
+  userContent: string,
+  fetchImpl: typeof fetch,
+  env: NodeJS.ProcessEnv,
+  maxTokens: number,
+): Promise<string | null> {
   const apiKey = env.OPENROUTER_API_KEY?.trim();
   if (!apiKey) return null;
 
-  const model = intentModel(env);
-  const fetchImpl = options.fetchImpl ?? fetch;
-
-  const userContent = `${DATA_WARNING}\n\n${siteDataBlock(input)}`;
-
-  let content = '';
   try {
     const response = await fetchImpl(`${baseUrl(env)}/chat/completions`, {
       method: 'POST',
@@ -298,7 +295,7 @@ export async function generateVisibilityQueries(
           { role: 'user', content: userContent },
         ],
         temperature: 0,
-        max_tokens: MAX_GENERATION_TOKENS,
+        max_tokens: maxTokens,
       }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
@@ -307,15 +304,55 @@ export async function generateVisibilityQueries(
 
     const payload = (await response.json()) as ChatPayload;
     const message = payload.choices?.[0]?.message;
-    content = typeof message?.content === 'string' ? message.content : '';
+    return typeof message?.content === 'string' ? message.content : null;
   } catch {
     // Таймаут, обрыв сети, битый JSON — это «модель не ответила», не повод
     // ронять публичный скан.
     return null;
   }
+}
 
-  const queries = sanitizeQueries(parseGeneratedQueries(content), input.siteHost);
-  if (queries.length < QUERY_COUNT) return null;
+/**
+ * Пять запросов по данным сайта.
+ *
+ * Возвращает `null`, если ни одна модель не дала пяти валидных запросов.
+ * `fallbackModel` — внутренний AEO-Агент: при 402/429/битом JSON основная
+ * модель может быть недоступна, и тогда пробуем бесплатную. Публичный сканер
+ * этот аргумент не передаёт, поэтому его поведение не меняется.
+ */
+export async function generateVisibilityQueries(
+  input: VisibilityIntentInput,
+  options: {
+    fetchImpl?: typeof fetch;
+    env?: NodeJS.ProcessEnv;
+    fallbackModel?: string;
+  } = {},
+): Promise<{ queries: string[]; model: string } | null> {
+  const env = options.env ?? process.env;
+  if (!env.OPENROUTER_API_KEY?.trim()) return null;
 
-  return { queries: queries.slice(0, QUERY_COUNT), model };
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const primary = intentModel(env);
+  const fallback = options.fallbackModel?.trim();
+  const models = fallback && fallback !== primary ? [primary, fallback] : [primary];
+  const userContent = `${DATA_WARNING}\n\n${siteDataBlock(input)}`;
+
+  for (const model of models) {
+    const isPrimary = model === primary;
+    const content = await requestIntentContent(
+      model,
+      userContent,
+      fetchImpl,
+      env,
+      isPrimary ? MAX_GENERATION_TOKENS : FALLBACK_GENERATION_TOKENS,
+    );
+    if (!content) continue;
+
+    const queries = sanitizeQueries(parseGeneratedQueries(content), input.siteHost);
+    if (queries.length < QUERY_COUNT) continue;
+
+    return { queries: queries.slice(0, QUERY_COUNT), model };
+  }
+
+  return null;
 }

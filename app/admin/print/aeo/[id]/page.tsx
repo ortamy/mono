@@ -2,10 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import AeoArtifactsBlock from '@/components/admin/agents/aeo/artifacts-block';
 import AeoBarCompare from '@/components/admin/agents/aeo/bar-compare';
+import AeoBusinessSummary from '@/components/admin/agents/aeo/business-summary';
+import AeoChecksTable from '@/components/admin/agents/aeo/checks-table';
 import AeoPrintAuto from '@/components/admin/agents/aeo/print-auto';
 import AeoPrintToolbar from '@/components/admin/agents/aeo/print-toolbar';
 import AeoRadarChart from '@/components/admin/agents/aeo/radar-chart';
+import AeoVisibilityBlock from '@/components/admin/agents/aeo/visibility-block';
 import { AUDIT_BAND_META, AUDIT_CHECK_META } from '@/data/ai-audit';
 import { digits, formatDay, pluralPoints, usd } from '@/lib/admin/aeo/format';
 import { AeoStorageError, getAeoReport, getAeoReportSummary } from '@/lib/admin/aeo/reports';
@@ -126,6 +130,9 @@ function ClientSheet({ report, client }: { report: AeoReport; client: AeoClientR
         </div>
       </header>
 
+      <AeoVisibilityBlock visibility={client.visibility} variant="report" />
+      <AeoBusinessSummary client={client} />
+
       <section className="grid gap-4 sm:grid-cols-2 break-inside-avoid" aria-label="Профиль и конкуренты">
         <div className="rounded-agentos border border-agentos-line bg-agentos-card p-4">
           <h2 className="text-eyebrow uppercase text-agentos-subtle">Профиль по пяти осям</h2>
@@ -226,6 +233,15 @@ function ClientSheet({ report, client }: { report: AeoReport; client: AeoClientR
           </ol>
         )}
       </section>
+
+      <AeoArtifactsBlock artifacts={client.artifacts} />
+
+      {/* Полный чек-лист — приложение к бизнес-отчёту. Отдельная секция и
+          принудительный перенос страницы: 24 строки не должны разрывать
+          Impact/Action Plan. Сырые ответы LLM и FinOps сюда не попадают. */}
+      <div className="print:break-before-page">
+        <AeoChecksTable checks={client.checks ?? []} />
+      </div>
 
       <footer className="border-t border-agentos-line pt-3 text-meta text-agentos-subtle">
         mono. · AEO-отчёт · {client.meta.rubricVersion} · сформировано {formatDay(new Date().toISOString())}

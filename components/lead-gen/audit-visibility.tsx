@@ -181,6 +181,14 @@ export default function AuditVisibility({
 
       <p className="mt-2.5 font-mono text-meta tabular-nums text-agentos-subtle">{metaLine}</p>
 
+      {/* Резервная бесплатная модель отвечает «по памяти». Это не ошибка
+          отчёта, но и не измерение AI-выдачи — предупреждаем явно. */}
+      {data.fallback ? (
+        <p className="mt-1 text-caption leading-snug text-agentos-muted">
+          {copy.fallbackNote}
+        </p>
+      ) : null}
+
       {/* Частичный прогон: знаменатель — заданные запросы, поэтому «2 из 5» не
           должно читаться как «0 упоминаний» при двух упавших ответах. */}
       {isPartial ? (

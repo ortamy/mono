@@ -115,6 +115,38 @@ check('headings include questions', facts.headings.filter((h) => h.text.includes
 check('first paragraph is parsed', facts.firstParagraph.startsWith('Прямой ответ'), facts.firstParagraph);
 check('word count is positive', facts.wordCount > 10, String(facts.wordCount));
 check('images are counted', facts.imagesTotal === 2 && facts.imagesWithAlt === 1, `${facts.imagesWithAlt}/${facts.imagesTotal}`);
+check(
+  'sameAs URLs are captured with the type',
+  facts.jsonLd.hasSameAs === true &&
+    facts.jsonLd.sameAsUrls?.includes('https://t.me/clinic') === true,
+);
+check(
+  'Organization fields are captured, not invented',
+  facts.jsonLd.organization?.sameAs.includes('https://t.me/clinic') === true &&
+    facts.jsonLd.organization?.name === null,
+);
+check(
+  'contact and social hrefs are kept, not only counted',
+  facts.contactHrefs?.includes('tel:+995555000000') === true &&
+    facts.socialUrls?.includes('https://instagram.com/clinic') === true,
+);
+check(
+  'visible FAQ pair is captured',
+  facts.faqPairs?.some((pair) => pair.question.includes('Как записаться')) === true,
+);
+
+const FAQ_HTML = `<html><body>
+  <h2>Сколько стоит имплант?</h2>
+  <p>Имплант стоит от 1500 лари, включая консультацию и снимок.</p>
+  <h2>Есть ли рассрочка?</h2>
+  <p>Да, рассрочка на шесть месяцев без переплаты и первого взноса.</p>
+</body></html>`;
+const withFaq = parseSiteFacts(snapshot({ home: resource(FAQ_HTML) }));
+check(
+  'two visible FAQ pairs are enough for a FAQPage artifact',
+  withFaq.faqPairs?.length === 2,
+  String(withFaq.faqPairs?.length ?? 0),
+);
 
 // Служебные картинки не считаются контентом: пиксель Метрики, 1×1-пиксель,
 // скрытый и декоративный `<img>` не должны портить alt_text. Иначе сайт с

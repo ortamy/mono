@@ -41,12 +41,35 @@ export interface SiteHeading {
   text: string;
 }
 
+/** Поля Organization/LocalBusiness, которые реально были в JSON-LD. */
+export interface SiteOrganization {
+  name: string | null;
+  url: string | null;
+  telephone: string | null;
+  email: string | null;
+  address: string | null;
+  sameAs: string[];
+}
+
+/** Пара «вопрос → ответ» из JSON-LD FAQPage или видимых H2/H3. */
+export interface SiteFaqPair {
+  question: string;
+  answer: string;
+}
+
 export interface SiteJsonLd {
   blocks: number;
   types: string[];
   hasFaqPage: boolean;
   hasSameAs: boolean;
   invalidBlocks: number;
+  /**
+   * Опциональные поля для генерации артефактов. Старые фикстуры/сохранённые
+   * факты могут их не иметь; парсер заполняет, `build` проверяет наличие.
+   */
+  sameAsUrls?: string[];
+  organization?: SiteOrganization | null;
+  faqPairs?: SiteFaqPair[];
 }
 
 export interface SiteRobots {
@@ -94,6 +117,15 @@ export interface SiteFacts {
 
   contactLinks: number;
   socialLinks: number;
+  /**
+   * Ссылки целиком, а не только счётчики: из `tel:`/`mailto:` собирается
+   * `contactPoint` JSON-LD, из соцссылок — `sameAs`. Опциональны для старых
+   * фикстур и сохранённых фактов.
+   */
+  contactHrefs?: string[];
+  socialUrls?: string[];
+  /** Видимые пары «вопрос → ответ»; JSON-LD-пары лежат в `jsonLd.faqPairs`. */
+  faqPairs?: SiteFaqPair[];
   contactPageLink: boolean;
   reviewsSignal: boolean;
 

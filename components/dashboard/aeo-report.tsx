@@ -11,8 +11,12 @@ import type { AeoAxisId, AeoClientReport } from '@/lib/admin/aeo/types';
 import { digits, usd } from '@/lib/admin/aeo/format';
 import { cn } from '@/lib/utils';
 
+import AeoArtifactsBlock from '@/components/admin/agents/aeo/artifacts-block';
 import AeoBarCompare from '@/components/admin/agents/aeo/bar-compare';
+import AeoBusinessSummary from '@/components/admin/agents/aeo/business-summary';
 import AeoRadarChart from '@/components/admin/agents/aeo/radar-chart';
+import AeoVisibilityBlock from '@/components/admin/agents/aeo/visibility-block';
+import AeoChecksActions from '@/components/dashboard/aeo-checks-actions';
 
 /**
  * Клиентский отчёт по оплаченному AEO-аудиту.
@@ -177,6 +181,12 @@ export default function AeoReportView({ client, lang, siteOrigin }: AeoReportVie
         </div>
       </header>
 
+      {/* Измеренный Share of Voice — до радара и денег. У старых отчётов поля
+          нет, и блок не появляется; у новых с выключенной пробой он честно
+          говорит «не измерена». */}
+      <AeoVisibilityBlock visibility={client.visibility} lang={lang} variant="report" />
+      <AeoBusinessSummary client={client} lang={lang} />
+
       <div className="grid gap-4 sm:grid-cols-2">
         <section className="rounded-agentos border border-agentos-line bg-agentos-card p-4 break-inside-avoid">
           <h2 className="text-eyebrow uppercase text-agentos-subtle">{copy.axes}</h2>
@@ -285,10 +295,17 @@ export default function AeoReportView({ client, lang, siteOrigin }: AeoReportVie
         )}
       </section>
 
+      <AeoArtifactsBlock artifacts={client.artifacts} lang={lang} />
+
       {checks.length > 0 ? (
         <section className="rounded-agentos border border-agentos-line bg-agentos-card p-4 print:break-before-page">
-          <h2 className="text-eyebrow uppercase text-agentos-subtle">{copy.checks}</h2>
-          <p className="mt-1 text-meta text-agentos-muted">{copy.checksHint}</p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-eyebrow uppercase text-agentos-subtle">{copy.checks}</h2>
+              <p className="mt-1 text-meta text-agentos-muted">{copy.checksHint}</p>
+            </div>
+            <AeoChecksActions client={client} lang={lang} siteOrigin={siteOrigin} />
+          </div>
 
           <div className="mt-3 space-y-4">
             {grouped.map((group) => (

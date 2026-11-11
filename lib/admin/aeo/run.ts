@@ -22,6 +22,7 @@
  */
 
 import { runAeoAudit } from '@/lib/aeo-audit/run';
+import type { AuditVisibility } from '@/lib/aeo-audit/types';
 import { IntegrationUrlError } from '@/lib/integrations/url';
 import { fetchSiteSnapshot, normalizeAuditUrl } from '@/lib/site-facts/fetch';
 import { parseSiteFacts } from '@/lib/site-facts/parse';
@@ -112,15 +113,6 @@ async function readFacts(siteUrl: string): Promise<SiteFacts | null> {
   }
 }
 
-function questionsOf(facts: SiteFacts | null): string[] {
-  if (!facts) return [];
-  return facts.headings
-    .filter((heading) => heading.level >= 2 && heading.text.includes('?'))
-    .map((heading) => heading.text.trim())
-    .filter((text) => text.length > 0)
-    .slice(0, 2);
-}
-
 /**
  * Выполнить прогон. Идемпотентно: сначала атомарный claim, поэтому повторный
  * вызов (после рестарта процесса или из GET-поллинга) не начнёт второй скан.
@@ -185,6 +177,7 @@ export async function runAeoAgent(reportId: string): Promise<void> {
     // ── 3. Проба ответов LLM (необязательная) ───────────────────────────────
     let probeMeta: AeoProbeMeta | null = null;
     let probeScore: number | null = null;
+    let probeVisibility: AuditVisibility | null = null;
     let probeRuns: AeoProbeRun[] = [];
     let promptTokens = 0;
     let completionTokens = 0;
@@ -193,7 +186,6 @@ export async function runAeoAgent(reportId: string): Promise<void> {
 
     if (probeEnabled() && facts && facts.ok) {
       const probeStartedAt = Date.now();
-      const questions = questionsOf(facts);
 
       // Фаза стартует до первого запроса: карточка не должна показывать
       // «конкуренты 3/3» ещё 20 секунд, пока модель отвечает.
@@ -205,8 +197,10 @@ export async function runAeoAgent(reportId: string): Promise<void> {
             siteHost: facts.origin.replace(/^https?:\/\//, '').replace(/^www\./, ''),
             origin: facts.origin,
             title: facts.title,
+            description: facts.description,
             h1: facts.h1,
-            questions,
+            headings: facts.headings.map((heading) => heading.text),
+            lang: facts.lang,
           },
           {
             onProgress: async (done, total) => {
@@ -217,6 +211,7 @@ export async function runAeoAgent(reportId: string): Promise<void> {
 
         probeMeta = outcome.meta;
         probeScore = outcome.score;
+        probeVisibility = outcome.visibility;
         probeRuns = outcome.runs;
         promptTokens = outcome.promptTokens;
         completionTokens = outcome.completionTokens;
@@ -246,6 +241,7 @@ export async function runAeoAgent(reportId: string): Promise<void> {
       benchmark,
       facts,
       probe: probeForBuild,
+      visibility: probeVisibility,
     });
     const technicalReport = buildTechnicalReport({
       audit,

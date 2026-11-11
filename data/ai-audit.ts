@@ -613,6 +613,11 @@ export interface AuditVisibilityCopy {
   /** Пустое состояние: проба не запускалась. */
   emptyTitle: string;
   emptyHint: string;
+  /**
+   * Предупреждение для внутреннего отчёта: основная поисковая модель
+   * недоступна, ответы дала бесплатная резервная модель без веб-поиска.
+   */
+  fallbackNote: string;
 }
 
 export interface AuditUiCopy {
@@ -781,6 +786,8 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
       emptyTitle: 'Доля голоса в AI не измерена',
       emptyHint:
         'AI-поиск не ответил на запросы. Оценка выше построена по техническим проверкам сайта.',
+      fallbackNote:
+        'Ответы дала резервная бесплатная модель без веб-поиска: это то, что модель помнит, а не выдача AI-поиска. Для точного замера нужен баланс OpenRouter и поисковая модель.',
     },
   },
   en: {
@@ -848,6 +855,8 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
       emptyTitle: 'AI share of voice not measured',
       emptyHint:
         'AI search did not answer the queries. The score above is based on technical site checks.',
+      fallbackNote:
+        'A fallback free model without web search answered: this is what the model remembers, not AI search results. Accurate measurement needs an OpenRouter balance and a search model.',
     },
   },
 };

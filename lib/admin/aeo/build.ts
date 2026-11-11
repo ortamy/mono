@@ -25,6 +25,7 @@ import type {
   AuditCheckId,
   AuditCheckResult,
   AuditResponse,
+  AuditVisibility,
 } from '@/lib/aeo-audit/types';
 import type { SiteFacts } from '@/lib/site-facts/types';
 
@@ -38,6 +39,7 @@ import {
   AEO_AXIS_IDS,
   AEO_BENCHMARK_MIN_SAMPLE,
   type AeoActionItem,
+  type AeoArtifact,
   type AeoAxis,
   type AeoAxisId,
   type AeoBenchmark,
@@ -364,6 +366,113 @@ function buildMetaArtifact(
   return null;
 }
 
+function absoluteUrl(value: string | null | undefined, origin: string): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value, origin);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** `tel:+995...` / `mailto:hi@clinic.ge` → чистое значение без query. */
+function contactValue(href: string | undefined, prefix: 'tel:' | 'mailto:'): string | null {
+  if (!href) return null;
+  const value = href.slice(prefix.length).split('?')[0]?.trim() ?? '';
+  return value || null;
+}
+
+function buildOrganization(facts: SiteFacts | null | undefined): AeoFixArtifact | null {
+  if (!facts?.ok) return null;
+
+  const org = facts.jsonLd.organization;
+  // `??` не годится: пустой H1 — это строка, а не отсутствие значения.
+  const name = collapse(org?.name || facts.h1 || facts.title).slice(0, 200);
+  const url = absoluteUrl(org?.url, facts.origin) ?? facts.origin;
+  if (!name || !url) return null;
+
+  const sameAs = Array.from(
+    new Set(
+      [
+        ...(org?.sameAs ?? []),
+        ...(facts.jsonLd.sameAsUrls ?? []),
+        ...(facts.socialUrls ?? []),
+      ]
+        .map((item) => absoluteUrl(item, facts.origin))
+        .filter((item): item is string => item !== null),
+    ),
+  ).slice(0, 10);
+
+  const telephone =
+    contactValue(
+      facts.contactHrefs?.find((href) => /^tel:/i.test(href)),
+      'tel:',
+    ) ?? org?.telephone ?? null;
+  const email =
+    contactValue(
+      facts.contactHrefs?.find((href) => /^mailto:/i.test(href)),
+      'mailto:',
+    ) ?? org?.email ?? null;
+  const logo = absoluteUrl(facts.ogImage, facts.origin);
+  const description = collapse(facts.description).slice(0, 300);
+
+  const data: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name,
+    url,
+  };
+
+  if (sameAs.length > 0) data.sameAs = sameAs;
+  if (telephone || email) {
+    data.contactPoint = {
+      '@type': 'ContactPoint',
+      ...(telephone ? { telephone } : {}),
+      ...(email ? { email } : {}),
+    };
+  }
+  // Адрес только из разметки: склеивать его из текста страницы — угадывание.
+  if (org?.address) data.address = org.address;
+  if (logo) data.logo = logo;
+  if (description) data.description = description;
+
+  return {
+    kind: 'jsonld',
+    schemaType: 'Organization',
+    content: JSON.stringify(data, null, 2),
+  };
+}
+
+function buildFaqPage(facts: SiteFacts | null | undefined): AeoFixArtifact | null {
+  if (!facts?.ok || facts.jsonLd.hasFaqPage) return null;
+
+  const pairs = (facts.faqPairs ?? [])
+    .filter((pair) => pair.question.includes('?') && pair.answer.trim().length >= 20)
+    .slice(0, 5);
+  // Один вопрос — ещё не FAQPage: шаблон с одной парой выглядит как заглушка.
+  if (pairs.length < 2) return null;
+
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: pairs.map((pair) => ({
+      '@type': 'Question',
+      name: pair.question.trim(),
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: pair.answer.trim(),
+      },
+    })),
+  };
+
+  return {
+    kind: 'jsonld',
+    schemaType: 'FAQPage',
+    content: JSON.stringify(data, null, 2),
+  };
+}
+
 function buildFix(
   checkId: AuditCheckId,
   facts: SiteFacts | null | undefined,
@@ -372,7 +481,26 @@ function buildFix(
     const content = buildLlmsTxt(facts);
     return content ? { kind: 'llms_txt', content } : null;
   }
+  if (checkId === 'jsonld_organization') return buildOrganization(facts);
+  if (checkId === 'jsonld_faq') return buildFaqPage(facts);
   return buildMetaArtifact(checkId, facts);
+}
+
+/**
+ * Все применимые файлы, а не только топ-5 action plan. FAQPage часто имеет
+ * небольшой вес и не попадает в топ, но без него handoff неполный.
+ */
+function buildArtifacts(
+  audit: AuditResponse,
+  facts: SiteFacts | null | undefined,
+): AeoArtifact[] {
+  const artifacts: AeoArtifact[] = [];
+  for (const check of audit.checks) {
+    if (check.status === 'pass') continue;
+    const artifact = buildFix(check.id, facts);
+    if (artifact) artifacts.push({ checkId: check.id, artifact });
+  }
+  return artifacts;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -414,6 +542,12 @@ export interface BuildClientReportInput {
   facts?: SiteFacts | null;
   assumptions?: Partial<AeoImpactAssumptions>;
   probe?: ProbeInput | null;
+  /**
+   * Share of Voice из пробы. `null` — проба не запускалась или не дала ответов;
+   * `undefined` — старый вызов без поля. В отчёт попадает как `null`, чтобы UI
+   * не пришлось различать две формы пустоты.
+   */
+  visibility?: AuditVisibility | null;
 }
 
 function buildMeta(
@@ -472,6 +606,11 @@ export function buildClientReport(input: BuildClientReportInput): AeoClientRepor
     competitors: buildBars(audit, competitors),
     impact: buildImpact(audit, benchmark, lost, assumptions, target),
     actionPlan: buildActionPlan(audit, input.facts),
+    // Share of Voice — измеренный факт, а не проекция рубрики. Лежит отдельно
+    // от `meta.probe`: там только «проба была/не была», а здесь — что спросили
+    // и кого назвали. `null` означает «не измеряли», не «0%».
+    visibility: input.visibility ?? null,
+    artifacts: buildArtifacts(audit, input.facts),
     // Полный чек-лист для клиентского PDF: 24 проверки с evidence. `techReport`
     // содержит сырые ответы LLM и ошибки ресурсов — клиенту он не отдаётся.
     checks: audit.checks,

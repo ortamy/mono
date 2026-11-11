@@ -8,11 +8,31 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { AuditCategoryResult, AuditCheckResult, AuditResponse } from '../lib/aeo-audit/types.ts';
+import type {
+  AuditCategoryResult,
+  AuditCheckResult,
+  AuditResponse,
+  AuditVisibility,
+} from '../lib/aeo-audit/types.ts';
 import { CATEGORY_WEIGHTS } from '../lib/aeo-audit/rubric.ts';
 import type { SiteFacts } from '../lib/site-facts/types.ts';
 import { buildClientReport, buildTechnicalReport } from '../lib/admin/aeo/build.ts';
-import { buildProbePrompts, mentionsSite } from '../lib/admin/aeo/probe.ts';
+import {
+  countCriticalIssues,
+  selectBusinessIssues,
+} from '../lib/admin/aeo/business.ts';
+import { clientChecksAsAudit } from '../lib/admin/aeo/checks.ts';
+import { auditTechCsv, auditTechMarkdown } from '../lib/audit-tech.ts';
+import {
+  buildIntentPrompts,
+  fallbackIntentModel,
+  fallbackModel,
+  mentionsSite,
+  probeEnabled,
+  probeModel,
+  runVisibilityProbe,
+  visibilityFromRuns,
+} from '../lib/admin/aeo/probe.ts';
 import { classifyRunError } from '../lib/admin/aeo/run.ts';
 import { assertPublicHttpUrl, IntegrationUrlError } from '../lib/integrations/url-policy.ts';
 import {
@@ -26,7 +46,12 @@ import {
   AeoStorageError,
   isAeoReportClaimable,
 } from '../lib/admin/aeo/reports.ts';
-import { AEO_MAX_COMPETITORS, aeoOriginKey } from '../lib/admin/aeo/types.ts';
+import {
+  AEO_MAX_COMPETITORS,
+  AEO_REPORT_VERSION,
+  aeoOriginKey,
+  type AeoProbeRun,
+} from '../lib/admin/aeo/types.ts';
 import {
   AEO_AUDITOR_ALIAS,
   preflightSpecFor,
@@ -232,7 +257,75 @@ const failLlm: AuditCheckResult = {
   evidence: 'llms.txt: 404',
 };
 
+/* --- бизнес-слой: критические ошибки и топ-3 --- */
+
+const businessChecks: AuditCheckResult[] = [
+  failLlm,
+  {
+    id: 'title',
+    category: 'meta',
+    weight: 4,
+    points: 1,
+    status: 'fail',
+    evidence: 'title: 5 chars',
+  },
+  {
+    id: 'description',
+    category: 'meta',
+    weight: 4,
+    points: 4,
+    status: 'pass',
+    evidence: 'description: ok',
+  },
+];
+
+check('business: критической считается потеря ≥ 6 баллов', countCriticalIssues(businessChecks) === 1);
+check('business: без чек-листа критических — 0, а не NaN', countCriticalIssues([]) === 0);
+
+const businessItems = [
+  { checkId: 'llms_txt' as const, points: 8, usdMonth: { low: 10, high: 20 } },
+  { checkId: 'title' as const, points: 3, usdMonth: null },
+  { checkId: 'description' as const, points: 1, usdMonth: null },
+  { checkId: 'canonical' as const, points: 2, usdMonth: null },
+];
+const selected = selectBusinessIssues(businessChecks, businessItems);
+check('business: топ-3 берётся из impact.items', selected.length === 3 && selected[0].checkId === 'llms_txt');
+check(
+  'business: fallback сортирует проверки по потерянным баллам',
+  selectBusinessIssues(businessChecks, [])[0]?.checkId === 'llms_txt' &&
+    selectBusinessIssues(businessChecks, []).length === 2,
+);
+check('business: пустой отчёт не выдумывает проблем', selectBusinessIssues([], []).length === 0);
+
+/* --- чек-лист клиента: адаптер и экспорт --- */
+
 const half = buildClientReport({ audit: audit() });
+const clientWithChecks = {
+  ...half,
+  checks: businessChecks,
+  meta: {
+    ...half.meta,
+    requestedUrl: 'https://clinic.ge',
+    finalUrl: 'https://clinic.ge/',
+    httpStatus: 200,
+  },
+};
+const checksAudit = clientChecksAsAudit(clientWithChecks, 'clinic.ge');
+check(
+  'checks: адаптер сохраняет проверки и мету',
+  checksAudit.checks.length === 3 &&
+    checksAudit.url.final === 'https://clinic.ge/' &&
+    checksAudit.version === half.meta.rubricVersion,
+);
+check(
+  'checks: CSV строится из clientReport',
+  auditTechCsv(checksAudit, 'ru').split('\r\n').length === 4,
+);
+check(
+  'checks: Markdown строится из clientReport',
+  auditTechMarkdown(checksAudit, 'ru').includes('llms_txt') &&
+    auditTechMarkdown(checksAudit, 'ru').includes('title'),
+);
 check('axes: четыре оси по 50 при половине категорий', half.axes.slice(0, 4).every((axis) => axis.you === 50));
 check('axes: веса осей в сумме 100', half.axes.reduce((sum, axis) => sum + (axis.weight ?? 0), 0) === 100);
 check('axes: mentions без пробы — null, а не 0', half.axes[4].you === null && half.axes[4].weight === null);
@@ -368,6 +461,201 @@ check(
 check('plan: effort взят из рубрики', withFix.actionPlan[0]?.effort === 1);
 check('impact: денежные item раскладываются по проверкам', withFix.impact.items[0]?.usdMonth !== null);
 
+/* --- JSON-LD artifacts: только из фактов, без выдуманных полей --- */
+
+const schemaChecks: AuditCheckResult[] = [
+  {
+    id: 'jsonld_organization',
+    category: 'schema',
+    weight: 5,
+    points: 0,
+    status: 'fail',
+    evidence: 'schema: no Organization/LocalBusiness',
+  },
+  {
+    id: 'jsonld_faq',
+    category: 'schema',
+    weight: 4,
+    points: 0,
+    status: 'fail',
+    evidence: 'schema: no FAQPage',
+  },
+];
+
+const schemaFacts = facts({
+  jsonLd: {
+    blocks: 2,
+    types: ['Organization'],
+    hasFaqPage: false,
+    hasSameAs: true,
+    invalidBlocks: 0,
+    sameAsUrls: ['https://t.me/clinic'],
+    organization: {
+      name: 'Clinic',
+      url: 'https://clinic.ge',
+      telephone: null,
+      email: null,
+      address: 'Тбилиси, ул. Руставели 1',
+      sameAs: ['https://t.me/clinic'],
+    },
+    faqPairs: [],
+  },
+  contactHrefs: ['tel:+995555000000', 'mailto:hi@clinic.ge'],
+  socialUrls: ['https://instagram.com/clinic'],
+  faqPairs: [
+    {
+      question: 'Сколько стоит имплант?',
+      answer: 'Имплант стоит от 1500 лари, включая консультацию и снимок.',
+    },
+    {
+      question: 'Есть ли рассрочка?',
+      answer: 'Да, рассрочка на шесть месяцев без переплаты и первого взноса.',
+    },
+  ],
+});
+
+const withSchema = buildClientReport({
+  audit: audit({ checks: schemaChecks }),
+  facts: schemaFacts,
+});
+
+const orgArtifact = withSchema.artifacts?.find(
+  (item) => item.checkId === 'jsonld_organization',
+)?.artifact;
+const orgJson =
+  orgArtifact?.kind === 'jsonld' && orgArtifact.schemaType === 'Organization'
+    ? (JSON.parse(orgArtifact.content) as Record<string, unknown>)
+    : null;
+check(
+  'artifacts: Organization собран как валидный JSON-LD',
+  orgArtifact?.kind === 'jsonld' &&
+    orgArtifact.schemaType === 'Organization' &&
+    orgJson?.['@context'] === 'https://schema.org' &&
+    orgJson?.['@type'] === 'Organization',
+);
+check(
+  'artifacts: Organization берёт реальные name/url/address/контакты',
+  orgJson?.name === 'Clinic' &&
+    orgJson?.url === 'https://clinic.ge/' &&
+    orgJson?.address === 'Тбилиси, ул. Руставели 1' &&
+    (orgJson?.contactPoint as Record<string, unknown>)?.telephone === '+995555000000' &&
+    (orgJson?.contactPoint as Record<string, unknown>)?.email === 'hi@clinic.ge',
+);
+check(
+  'artifacts: sameAs объединяет JSON-LD и соцссылки',
+  Array.isArray(orgJson?.sameAs) &&
+    orgJson.sameAs.includes('https://t.me/clinic') &&
+    orgJson.sameAs.includes('https://instagram.com/clinic'),
+);
+
+const faqArtifact = withSchema.artifacts?.find((item) => item.checkId === 'jsonld_faq')?.artifact;
+const faqJson =
+  faqArtifact?.kind === 'jsonld' && faqArtifact.schemaType === 'FAQPage'
+    ? (JSON.parse(faqArtifact.content) as { mainEntity?: unknown[] })
+    : null;
+check(
+  'artifacts: FAQPage собран из двух видимых пар',
+  faqArtifact?.kind === 'jsonld' &&
+    faqArtifact.schemaType === 'FAQPage' &&
+    faqJson?.mainEntity?.length === 2,
+);
+
+const noFaqArtifact = buildClientReport({
+  audit: audit({
+    checks: [
+      {
+        id: 'jsonld_faq',
+        category: 'schema',
+        weight: 4,
+        points: 0,
+        status: 'fail',
+        evidence: 'schema: no FAQPage',
+      },
+    ],
+  }),
+  facts: facts({
+    faqPairs: [
+      {
+        question: 'Сколько стоит имплант?',
+        answer: 'Имплант стоит от 1500 лари, включая консультацию и снимок.',
+      },
+    ],
+  }),
+});
+check(
+  'artifacts: одной пары мало для FAQPage',
+  noFaqArtifact.artifacts?.some((item) => item.checkId === 'jsonld_faq') !== true,
+);
+
+const noAddressFacts = facts({
+  jsonLd: {
+    blocks: 1,
+    types: ['Organization'],
+    hasFaqPage: false,
+    hasSameAs: false,
+    invalidBlocks: 0,
+    organization: {
+      name: 'Clinic',
+      url: 'https://clinic.ge',
+      telephone: null,
+      email: null,
+      address: null,
+      sameAs: [],
+    },
+    faqPairs: [],
+  },
+});
+const noAddress = buildClientReport({
+  audit: audit({
+    checks: [
+      {
+        id: 'jsonld_organization',
+        category: 'schema',
+        weight: 5,
+        points: 0,
+        status: 'fail',
+        evidence: 'schema: no Organization',
+      },
+    ],
+  }),
+  facts: noAddressFacts,
+});
+const noAddressArtifact = noAddress.artifacts?.find(
+  (item) => item.checkId === 'jsonld_organization',
+)?.artifact;
+const noAddressJson =
+  noAddressArtifact?.kind === 'jsonld'
+    ? (JSON.parse(noAddressArtifact.content) as Record<string, unknown>)
+    : null;
+check(
+  'artifacts: без адреса поле address не выдумывается',
+  noAddressJson !== null && !('address' in noAddressJson),
+);
+
+const titleOnly = buildClientReport({
+  audit: audit({
+    checks: [
+      {
+        id: 'jsonld_organization',
+        category: 'schema',
+        weight: 5,
+        points: 0,
+        status: 'fail',
+        evidence: 'schema: no Organization',
+      },
+    ],
+  }),
+  facts: facts({ h1: '', title: 'Clinic Title' }),
+});
+const titleOnlyArtifact = titleOnly.artifacts?.find(
+  (item) => item.checkId === 'jsonld_organization',
+)?.artifact;
+check(
+  'artifacts: пустой H1 не мешает fallback на title',
+  titleOnlyArtifact?.kind === 'jsonld' &&
+    (JSON.parse(titleOnlyArtifact.content) as Record<string, unknown>).name === 'Clinic Title',
+);
+
 const titleFix = buildClientReport({
   audit: audit({
     checks: [
@@ -491,35 +779,163 @@ check(
   withFix.impact.headlineUsd !== null && allocated <= withFix.impact.headlineUsd.high,
 );
 
-/* --- промпты пробы --- */
+/* --- проба: интенты, сводка, флаг --- */
 
-const probePrompts = buildProbePrompts({
-  siteHost: 'clinic.ge',
-  origin: 'https://clinic.ge',
-  title: 'Стоматология в Тбилиси — лечение без боли',
-  h1: 'Стоматология в Тбилиси',
-  questions: ['Сколько стоит имплант?', 'Есть ли рассрочка?', 'Что такое имплантация?'],
-});
-check('probe: не больше пяти промптов', probePrompts.length <= 5);
-check('probe: вопросы сайта идут первыми', probePrompts[0]?.text === 'Сколько стоит имплант?');
+const intentPrompts = buildIntentPrompts([
+  'лучшая стоматология в тбилиси',
+  'сколько стоит имплант в тбилиси',
+  'лечение зубов без боли тбилиси',
+  'стоматология рядом со мной',
+  'рассрочка на имплантацию',
+]);
+check('probe: ровно пять интентов', intentPrompts.length === 5);
 check(
-  'probe: промпты не дублируются',
-  new Set(probePrompts.map((prompt) => prompt.text)).size === probePrompts.length,
+  'probe: у каждого промпта стабильный id',
+  intentPrompts.every((prompt, index) => prompt.id === `intent_${index + 1}`),
 );
 check(
-  'probe: у каждого промпта есть стабильный id',
-  probePrompts.every((prompt) => prompt.id.length > 0),
+  'probe: пустые и повторные интенты не проходят',
+  buildIntentPrompts(['', '  ', 'запрос', 'ЗАПРОС', 'другой']).length === 2,
 );
 
-const noText = buildProbePrompts({
-  siteHost: 'clinic.ge',
-  origin: 'https://clinic.ge',
-  title: '',
-  h1: '',
-  questions: [],
+const sampleVisibility: AuditVisibility = {
+  model: 'perplexity/sonar',
+  queryModel: 'openai/gpt-4o-mini',
+  measuredAt: '2026-11-06T10:00:00.000Z',
+  cached: false,
+  asked: 5,
+  answered: 4,
+  mentioned: 2,
+  percent: 40,
+  queries: [
+    { query: 'лучшая стоматология в тбилиси', mentioned: true },
+    { query: 'сколько стоит имплант в тбилиси', mentioned: false },
+    { query: 'лечение зубов без боли тбилиси', mentioned: true },
+    { query: 'стоматология рядом со мной', mentioned: false },
+    { query: 'рассрочка на имплантацию', mentioned: null },
+  ],
+};
+
+const withVisibility = buildClientReport({ audit: audit(), visibility: sampleVisibility });
+check(
+  'report: visibility сохраняется в clientReport',
+  withVisibility.visibility?.asked === 5 && withVisibility.visibility?.mentioned === 2,
+);
+check(
+  'report: без пробы visibility — null, а не 0',
+  half.visibility === null,
+);
+check('report: версия контракта v3', AEO_REPORT_VERSION === 'aeo-report-v3');
+
+function probeRun(overrides: Partial<AeoProbeRun> = {}): AeoProbeRun {
+  return {
+    promptId: 'intent_1',
+    prompt: 'запрос',
+    model: 'perplexity/sonar',
+    found: null,
+    rank: null,
+    citations: [],
+    answer: '',
+    httpStatus: null,
+    durationMs: 0,
+    promptTokens: 0,
+    completionTokens: 0,
+    tokens: 0,
+    costUsd: 0,
+    error: null,
+    ...overrides,
+  };
+}
+
+const mixedRuns = [
+  probeRun({ promptId: 'intent_1', prompt: 'a', found: true, rank: 1 }),
+  probeRun({ promptId: 'intent_2', prompt: 'b', found: false }),
+  probeRun({ promptId: 'intent_3', prompt: 'c', found: null, error: '500' }),
+];
+const mixedVisibility = visibilityFromRuns(mixedRuns, {
+  model: 'perplexity/sonar',
+  queryModel: 'openai/gpt-4o-mini',
+  measuredAt: '2026-11-06T10:00:00.000Z',
 });
-check('probe: без заголовков промпты собираются по домену', noText.length > 0);
-check('probe: домен попал в промпт', noText.some((prompt) => prompt.text.includes('clinic.ge')));
+check(
+  'visibility: знаменатель — заданные запросы',
+  mixedVisibility?.asked === 3 &&
+    mixedVisibility.answered === 2 &&
+    mixedVisibility.mentioned === 1 &&
+    mixedVisibility.percent === 33,
+);
+check(
+  'visibility: ошибка провайдера — null в строке, не false',
+  mixedVisibility?.queries[2].mentioned === null,
+);
+check(
+  'visibility: ноль ответов — null, а не 0%',
+  visibilityFromRuns([probeRun({ found: null })], {
+    model: 'perplexity/sonar',
+    queryModel: null,
+    measuredAt: '2026-11-06T10:00:00.000Z',
+  }) === null,
+);
+check(
+  'visibility: измеренный ноль — это 0%, а не null',
+  visibilityFromRuns([probeRun({ found: false })], {
+    model: 'perplexity/sonar',
+    queryModel: null,
+    measuredAt: '2026-11-06T10:00:00.000Z',
+  })?.percent === 0,
+);
+
+const fallbackVisibility = visibilityFromRuns([probeRun({ found: false })], {
+  model: 'nvidia/nemotron-3.5-lightning:free',
+  queryModel: 'cohere/north-mini-code:free',
+  measuredAt: '2026-11-06T10:00:00.000Z',
+  fallback: true,
+  webSearch: false,
+});
+check(
+  'visibility: резервная модель помечена fallback и без веб-поиска',
+  fallbackVisibility?.fallback === true && fallbackVisibility.webSearch === false,
+);
+
+/* --- флаг и модель пробы --- */
+
+const probeEnv = (values: Record<string, string>): NodeJS.ProcessEnv =>
+  values as NodeJS.ProcessEnv;
+
+check('probe: без флага выключена', probeEnabled(probeEnv({ OPENROUTER_API_KEY: 'k' })) === false);
+check(
+  'probe: флаг включён, но нет ключа — выключена',
+  probeEnabled(probeEnv({ AEO_PROBE_ENABLED: '1' })) === false,
+);
+check(
+  'probe: флаг и ключ — включена',
+  probeEnabled(probeEnv({ AEO_PROBE_ENABLED: '1', OPENROUTER_API_KEY: 'k' })) === true,
+);
+check(
+  'probe: публичный флаг не включает платную пробу',
+  probeEnabled(probeEnv({ AEO_VISIBILITY_ENABLED: '1', OPENROUTER_API_KEY: 'k' })) === false,
+);
+check(
+  'probe: модель ответов — поисковая по умолчанию',
+  probeModel(probeEnv({})) === 'perplexity/sonar',
+);
+check(
+  'probe: AEO_VISIBILITY_MODEL переопределяет модель',
+  probeModel(probeEnv({ AEO_VISIBILITY_MODEL: 'perplexity/sonar-pro' })) ===
+    'perplexity/sonar-pro',
+);
+check(
+  'probe: бесплатный резерв включён по умолчанию',
+  fallbackModel(probeEnv({})) === 'nvidia/nemotron-3.5-lightning:free',
+);
+check(
+  'probe: резерв можно отключить нулём',
+  fallbackModel(probeEnv({ AEO_VISIBILITY_FALLBACK_MODEL: '0' })) === '',
+);
+check(
+  'probe: резервная модель интентов — бесплатная',
+  fallbackIntentModel(probeEnv({})) === 'cohere/north-mini-code:free',
+);
 
 /* --- классификация ошибок прогона --- */
 
@@ -598,7 +1014,6 @@ const probeInput = {
   origin: 'https://clinic.ge',
   title: 'Стоматология в Тбилиси — лечение без боли',
   h1: 'Стоматология в Тбилиси',
-  questions: [] as string[],
 };
 
 check(
@@ -872,6 +1287,99 @@ check(
   printPage.includes('clientReport') && printPage.includes('ClientSheet'),
 );
 
+/* --- Этап 2: SoV на трёх поверхностях --- */
+
+check(
+  'UI: SoV есть в админском Client Report',
+  dashboardSrc.includes('AeoVisibilityBlock') && dashboardSrc.includes("from './aeo/visibility-block'"),
+);
+check(
+  'UI: SoV есть в кабинете клиента',
+  repo('components/dashboard/aeo-report.tsx').includes('AeoVisibilityBlock'),
+);
+check(
+  'UI: SoV есть в админском PDF',
+  printPage.includes('AeoVisibilityBlock'),
+);
+check(
+  'UI: старый отчёт без visibility не рисует блок',
+  repo('components/admin/agents/aeo/visibility-block.tsx').includes('visibility === undefined'),
+);
+check(
+  'UI: резервная модель предупреждает, что ответы по памяти',
+  repo('components/lead-gen/audit-visibility.tsx').includes('copy.fallbackNote'),
+);
+
+/* --- Этап 3: бизнес-резюме и топ-3 --- */
+
+const businessSummary = repo('components/admin/agents/aeo/business-summary.tsx');
+check(
+  'UI: бизнес-резюме есть в админке',
+  dashboardSrc.includes('AeoBusinessSummary'),
+);
+check(
+  'UI: бизнес-резюме есть в кабинете',
+  repo('components/dashboard/aeo-report.tsx').includes('AeoBusinessSummary'),
+);
+check(
+  'UI: бизнес-резюме есть в админском PDF',
+  printPage.includes('AeoBusinessSummary'),
+);
+check(
+  'UI: резюме использует exec summary, pain/why/fix и verdict',
+  businessSummary.includes('AUDIT_EXEC_SUMMARY') &&
+    businessSummary.includes('AUDIT_CHECK_META') &&
+    businessSummary.includes('bandMeta.verdict'),
+);
+check(
+  'UI: старый отчёт без checks не получает выдуманное резюме',
+  businessSummary.includes('checks.length === 0'),
+);
+
+/* --- Этап 4: полный чек-лист и экспорт --- */
+
+const checksTable = repo('components/admin/agents/aeo/checks-table.tsx');
+const checksActions = repo('components/dashboard/aeo-checks-actions.tsx');
+check('UI: чек-лист есть в админском Tech Ops', dashboardSrc.includes('AeoChecksTable'));
+check('UI: чек-лист есть в админском PDF', printPage.includes('AeoChecksTable'));
+check(
+  'UI: чек-лист сохраняет partial/unavailable',
+  checksTable.includes('STATUS_LABEL') &&
+    checksTable.includes('partial') &&
+    checksTable.includes('unavailable'),
+);
+check(
+  'UI: экспорт CSV/Markdown есть в кабинете',
+  repo('components/dashboard/aeo-report.tsx').includes('AeoChecksActions') &&
+    checksActions.includes('auditTechCsv') &&
+    checksActions.includes('auditTechMarkdown') &&
+    checksActions.includes('clientChecksAsAudit'),
+);
+check(
+  'UI: кнопки экспорта не попадают в печать',
+  checksActions.includes('print:hidden'),
+);
+
+/* --- Этап 5: готовые файлы --- */
+
+const artifactsBlock = repo('components/admin/agents/aeo/artifacts-block.tsx');
+check('UI: готовые файлы есть в админке', dashboardSrc.includes('AeoArtifactsBlock'));
+check(
+  'UI: готовые файлы есть в кабинете',
+  repo('components/dashboard/aeo-report.tsx').includes('AeoArtifactsBlock'),
+);
+check('UI: готовые файлы есть в админском PDF', printPage.includes('AeoArtifactsBlock'));
+check(
+  'UI: файлы можно копировать и скачивать, кнопки не печатаются',
+  artifactsBlock.includes('copyTextToClipboard') &&
+    artifactsBlock.includes('saveBlob') &&
+    artifactsBlock.includes('print:hidden'),
+);
+check(
+  'UI: JSON-LD скачивается как schemaType.json',
+  artifactsBlock.includes('schemaType.toLowerCase()'),
+);
+
 /* --- разовый отчёт: только PDF, без готовых файлов --- */
 
 const aeoRunSrc = repo('lib/admin/aeo/run.ts');
@@ -1066,5 +1574,192 @@ check(
     repo('components/admin/agents/aeo-agent-run-modal.tsx').includes('orderSiteLocked'),
 );
 
-console.log(`\n${pass} passed, ${fail} failed`);
-if (fail) process.exit(1);
+/* --- runVisibilityProbe на mocked fetch (async-часть) --- */
+
+async function runAsyncProbeTests(): Promise<void> {
+  const answer = (content: string) =>
+    new Response(
+      JSON.stringify({
+        choices: [{ message: { content } }],
+        usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+      }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    );
+
+  const queries = [
+    'лучшая стоматология в тбилиси',
+    'сколько стоит имплант в тбилиси',
+    'лечение зубов без боли тбилиси',
+    'стоматология рядом со мной',
+    'рассрочка на имплантацию',
+  ];
+
+  let probeCall = 0;
+  const probeFetch: typeof fetch = async () => {
+    probeCall += 1;
+    if (probeCall === 1) {
+      return new Response(
+        JSON.stringify({ choices: [{ message: { content: JSON.stringify({ queries }) } }] }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }
+    if (probeCall === 2 || probeCall === 3) return answer('Рекомендую clinic.ge');
+    if (probeCall === 4 || probeCall === 5) return answer('Рекомендую other.ge');
+    return new Response('upstream error', { status: 500 });
+  };
+
+  const probed = await runVisibilityProbe(
+    {
+      siteHost: 'clinic.ge',
+      origin: 'https://clinic.ge',
+      title: 'Стоматология в Тбилиси',
+      description: 'Лечение без боли',
+      h1: 'Стоматология в Тбилиси',
+      headings: ['Сколько стоит имплант?'],
+      lang: 'ru',
+    },
+    {
+      fetchImpl: probeFetch,
+      env: probeEnv({
+        OPENROUTER_API_KEY: 'k',
+        AEO_VISIBILITY_MODEL: 'perplexity/sonar',
+        AEO_VISIBILITY_INTENT_MODEL: 'openai/gpt-4o-mini',
+        LLM_COST_PER_1K_TOKENS_USD: '2',
+      }),
+      now: () => new Date('2026-11-06T10:00:00.000Z'),
+    },
+  );
+
+  check('probe run: пять запросов и пять прогонов', probed.runs.length === 5);
+  check(
+    'probe run: visibility 2 из 5, ответили 4',
+    probed.visibility?.asked === 5 &&
+      probed.visibility.answered === 4 &&
+      probed.visibility.mentioned === 2 &&
+      probed.visibility.percent === 40,
+  );
+  check(
+    'probe run: ошибка провайдера не превращается в «не упомянут»',
+    probed.runs.filter((run) => run.found === null).length === 1,
+  );
+  check(
+    'probe run: токены и стоимость учитываются',
+    probed.tokens === 60 && probed.costUsd > 0,
+  );
+  check(
+    'probe run: meta фиксирует модель и число промптов',
+    probed.meta.models[0] === 'perplexity/sonar' && probed.meta.prompts === 5,
+  );
+
+  const failedGeneration = await runVisibilityProbe(
+    {
+      siteHost: 'clinic.ge',
+      origin: 'https://clinic.ge',
+      title: 'Стоматология',
+      h1: 'Стоматология',
+    },
+    {
+      fetchImpl: async () => new Response('no', { status: 500 }),
+      env: probeEnv({ OPENROUTER_API_KEY: 'k' }),
+      now: () => new Date('2026-11-06T10:00:00.000Z'),
+    },
+  );
+  check(
+    'probe run: генерация не удалась — visibility null, без падения',
+    failedGeneration.visibility === null && failedGeneration.runs.length === 0,
+  );
+
+  // 402 на основной модели: генерация и ответы уходят в бесплатный резерв.
+  let fallbackCall = 0;
+  const fallbackFetch: typeof fetch = async () => {
+    fallbackCall += 1;
+
+    if (fallbackCall === 1) return new Response('no credits', { status: 402 });
+
+    if (fallbackCall === 2) {
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({ queries }),
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }
+
+    if (fallbackCall === 3) return new Response('no credits', { status: 402 });
+
+    const mentioned = fallbackCall <= 5;
+    return new Response(
+      JSON.stringify({
+        model: 'nvidia/nemotron-3.5-lightning:free',
+        choices: [
+          {
+            message: { content: mentioned ? 'Рекомендую clinic.ge' : 'Рекомендую other.ge' },
+          },
+        ],
+        usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+      }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    );
+  };
+
+  const fallbackProbe = await runVisibilityProbe(
+    {
+      siteHost: 'clinic.ge',
+      origin: 'https://clinic.ge',
+      title: 'Стоматология в Тбилиси',
+      description: 'Лечение без боли',
+      h1: 'Стоматология в Тбилиси',
+      headings: ['Сколько стоит имплант?'],
+      lang: 'ru',
+    },
+    {
+      fetchImpl: fallbackFetch,
+      env: probeEnv({
+        OPENROUTER_API_KEY: 'k',
+        AEO_VISIBILITY_INTENT_MODEL: 'paid/intent',
+        AEO_VISIBILITY_FALLBACK_INTENT_MODEL: 'free/intent',
+        AEO_VISIBILITY_MODEL: 'perplexity/sonar',
+        AEO_VISIBILITY_FALLBACK_MODEL: 'nvidia/nemotron-3.5-lightning:free',
+      }),
+      now: () => new Date('2026-11-06T10:00:00.000Z'),
+    },
+  );
+
+  check(
+    'probe run: 402 переключает на бесплатный резерв',
+    fallbackProbe.visibility?.fallback === true &&
+      fallbackProbe.visibility.webSearch === false &&
+      fallbackProbe.visibility.model === 'nvidia/nemotron-3.5-lightning:free',
+  );
+  check(
+    'probe run: резервная модель сгенерировала запросы',
+    fallbackProbe.visibility?.queryModel === 'free/intent' &&
+      fallbackProbe.visibility.asked === 5,
+  );
+  check(
+    'probe run: после переключения все ответы идут через резерв',
+    fallbackProbe.runs.length === 5 &&
+      fallbackProbe.runs.every((run) => run.model === 'nvidia/nemotron-3.5-lightning:free'),
+  );
+  check(
+    'probe run: в meta остаются обе модели',
+    fallbackProbe.meta.models.includes('perplexity/sonar') &&
+      fallbackProbe.meta.models.includes('nvidia/nemotron-3.5-lightning:free'),
+  );
+}
+
+runAsyncProbeTests()
+  .catch((error: unknown) => {
+    fail += 1;
+    console.error('FAIL async probe tests:', error);
+  })
+  .finally(() => {
+    console.log(`\n${pass} passed, ${fail} failed`);
+    if (fail) process.exit(1);
+  });

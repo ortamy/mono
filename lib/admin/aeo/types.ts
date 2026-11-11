@@ -16,10 +16,15 @@
  *   - `AeoFinops`        — токены и стоимость (отдельной колонкой в БД тоже).
  */
 
-import type { AuditBand, AuditCheckId, AuditCheckResult } from '@/lib/aeo-audit/types';
+import type {
+  AuditBand,
+  AuditCheckId,
+  AuditCheckResult,
+  AuditVisibility,
+} from '@/lib/aeo-audit/types';
 
 /** Версия контракта JSON. Меняется вместе с формой ниже, не молча. */
-export const AEO_REPORT_VERSION = 'aeo-report-v2';
+export const AEO_REPORT_VERSION = 'aeo-report-v3';
 
 /**
  * Ключ сайта для тренда и идемпотентности: `https://www.Clinic.GE/ru` → `clinic.ge`.
@@ -197,6 +202,16 @@ export type AeoFixArtifact =
   | { kind: 'jsonld'; schemaType: string; content: string }
   | { kind: 'meta'; content: string };
 
+/**
+ * Готовый файл, привязанный к проверке. В отличие от `actionPlan[].fix`
+ * (только топ-5), `clientReport.artifacts` содержит все применимые файлы:
+ * иначе FAQPage с низким весом не попадал бы в handoff.
+ */
+export interface AeoArtifact {
+  checkId: AuditCheckId;
+  artifact: AeoFixArtifact;
+}
+
 export interface AeoActionItem {
   checkId: AuditCheckId;
   /** 1 — правка файла, 2 — правка шаблона, 3 — контент/структура. */
@@ -245,6 +260,20 @@ export interface AeoClientReport {
   competitors: AeoCompetitorBar[];
   impact: AeoImpact;
   actionPlan: AeoActionItem[];
+  /**
+   * Share of Voice: пять реальных запросов и ответы AI-поисковика.
+   *
+   * Добавлено в `aeo-report-v3`. Форма совпадает с публичным сканером
+   * (`AuditVisibility`), поэтому UI может переиспользовать один блок. `null` —
+   * пробу не запускали или ни один ответ не получен; это не «0 упоминаний».
+   * Опционально: отчёты v1/v2 читаются и печатаются без этого поля.
+   */
+  visibility?: AuditVisibility | null;
+  /**
+   * Все применимые файлы правок: `llms.txt`, meta, Organization/FAQPage.
+   * Добавлено в `aeo-report-v3`; старые отчёты читаются без поля.
+   */
+  artifacts?: AeoArtifact[];
   /**
    * Все 24 проверки с evidence. Добавлено в `aeo-report-v2`: без них клиентский
    * PDF не может показать чек-лист, а `techReport` содержит только ошибки
