@@ -1668,8 +1668,9 @@ check(
     requestSrc.includes('findOldestUnusedOrder'),
 );
 check(
-  'AEO-установка бессрочная, срок не отваливается через 30 дней',
-  activateSrc.includes("product.slug === 'aeo-auditor' ? null"),
+  'разовые аудиты получают бессрочную установку, срок не отваливается через 30 дней',
+  activateSrc.includes('isOneTimeProduct(product.slug) ? null') &&
+    activateSrc.includes("from './purchase-mode'"),
 );
 check(
   'в «Моих агентах» есть переход к последнему отчёту',

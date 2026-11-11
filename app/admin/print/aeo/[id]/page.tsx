@@ -9,9 +9,11 @@ import AeoChecksTable from '@/components/admin/agents/aeo/checks-table';
 import AeoPrintAuto from '@/components/admin/agents/aeo/print-auto';
 import AeoPrintToolbar from '@/components/admin/agents/aeo/print-toolbar';
 import AeoRadarChart from '@/components/admin/agents/aeo/radar-chart';
+import AeoTrustSignals from '@/components/admin/agents/aeo/trust-signals';
 import AeoVisibilityBlock from '@/components/admin/agents/aeo/visibility-block';
 import { AUDIT_BAND_META, AUDIT_CHECK_META } from '@/data/ai-audit';
 import { digits, formatDay, pluralPoints, usd } from '@/lib/admin/aeo/format';
+import { profileById } from '@/lib/admin/aeo/profiles';
 import { AeoStorageError, getAeoReport, getAeoReportSummary } from '@/lib/admin/aeo/reports';
 import type { AeoClientReport, AeoReport, AeoReportSummary } from '@/lib/admin/aeo/types';
 
@@ -95,6 +97,9 @@ function NotReady({ reportId, siteOrigin }: { reportId: string; siteOrigin: stri
 function ClientSheet({ report, client }: { report: AeoReport; client: AeoClientReport }) {
   const band = client.band ? AUDIT_BAND_META[client.band] : null;
   const delta = client.deltaVsBenchmark;
+  // Лицо отчёта: поле в JSONB сильнее строки, строка сильнее дефолта. Старые
+  // отчёты без обоих полей печатаются как AEO — их вид не меняется.
+  const profile = profileById(client.profile ?? report.profile);
   const target =
     client.impact.target?.source === 'absolute'
       ? 'потенциала при исправлении всех провалов'
@@ -106,7 +111,7 @@ function ClientSheet({ report, client }: { report: AeoReport; client: AeoClientR
     <article className="space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-agentos-line pb-4 break-inside-avoid">
         <div className="min-w-0">
-          <p className="text-eyebrow uppercase text-agentos-subtle">AEO-отчёт · mono.</p>
+          <p className="text-eyebrow uppercase text-agentos-subtle">{profile.kickerPrint.ru}</p>
           <h1 className="mt-1 text-h2 text-agentos-ink">{report.clientLabel || report.siteOrigin}</h1>
           <p className="mt-1 text-small text-agentos-muted">
             <span className="break-all font-mono text-caption text-agentos-ink">
@@ -134,6 +139,7 @@ function ClientSheet({ report, client }: { report: AeoReport; client: AeoClientR
         </div>
       </header>
 
+      <AeoTrustSignals client={client} />
       <AeoVisibilityBlock visibility={client.visibility} variant="report" />
       <AeoBusinessSummary client={client} />
 
@@ -248,7 +254,8 @@ function ClientSheet({ report, client }: { report: AeoReport; client: AeoClientR
       </div>
 
       <footer className="border-t border-agentos-line pt-3 text-meta text-agentos-subtle">
-        mono. · AEO-отчёт · {client.meta.rubricVersion} · сформировано {formatDay(new Date().toISOString())}
+        mono. · {profile.name.ru} · {client.meta.rubricVersion} · сформировано{' '}
+        {formatDay(new Date().toISOString())}
       </footer>
     </article>
   );

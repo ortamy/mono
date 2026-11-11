@@ -127,8 +127,8 @@ check(
     read('data/ai-audit.ts').includes('AEO_ONE_TIME_PRICE_LABEL = '),
 );
 check(
-  'the scanner is gated by slug and hidden for stubs',
-  page.includes("product.slug === 'aeo-auditor' && !dto.isStub") &&
+  'the scanner is gated by one-time SKUs and hidden for stubs',
+  page.includes('isOneTimeProduct(product.slug) && !dto.isStub') &&
     page.includes('<CardScan product={dto} lang={lang} methods={methods} />'),
 );
 check(
@@ -165,12 +165,14 @@ const summary = read('components/marketplace/checkout-summary.tsx');
 
 check(
   'one-time SKUs live in one canonical list',
-  purchaseMode.includes("ONE_TIME_PRODUCT_SLUGS = ['aeo-auditor']") &&
-    purchaseMode.includes('export function isOneTimeProduct'),
+  purchaseMode.includes(
+    "ONE_TIME_PRODUCT_SLUGS = ['aeo-auditor', 'web3-trust-audit']",
+  ) && purchaseMode.includes('export function isOneTimeProduct'),
 );
 check(
-  'only the AEO auditor is sold as a one-time product',
+  'both one-time audit SKUs are sold without Agent OS',
   isOneTimeProduct('aeo-auditor') &&
+    isOneTimeProduct('web3-trust-audit') &&
     !isOneTimeProduct('ax-designer') &&
     !isOneTimeProduct('os-base') &&
     !isOneTimeProduct(null) &&

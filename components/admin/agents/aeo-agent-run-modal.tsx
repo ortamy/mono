@@ -33,6 +33,7 @@ import {
   type AeoRunSkippedCompetitor,
 } from '@/lib/admin/aeo/types';
 import { assertPublicHttpUrl, IntegrationUrlError } from '@/lib/integrations/url-policy';
+import { isOneTimeProduct } from '@/lib/marketplace/purchase-mode';
 import { cn } from '@/lib/utils';
 
 import { ThinkingOrb } from '../ThinkingOrb';
@@ -177,7 +178,9 @@ export default function AeoAgentRunModal({
         return;
       }
 
-      if (payload.order.skuId !== 'aeo-auditor') {
+      // Разовый аудит — AEO или Web3 Trust: список один, второй SKU не требует
+      // правки модалки. Профиль отчёта сервер возьмёт из skuId заказа.
+      if (!isOneTimeProduct(payload.order.skuId)) {
         setOrderLookup({ status: 'error', message: copy.orderIdNotAeo });
         return;
       }

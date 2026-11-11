@@ -27,6 +27,14 @@ import type {
 export const AEO_REPORT_VERSION = 'aeo-report-v3';
 
 /**
+ * Лицо отчёта. Код, а не текст: RU/EN-подписи живут в `profiles.ts`.
+ *
+ * `aeo` — прежнее поведение (топ-3 и план из рубрики); `web3-trust` — акцент на
+ * Organization/sameAs/FAQ/llms.txt. Балл, бенчмарк и чек-лист у профилей общие.
+ */
+export type AeoReportProfileId = 'aeo' | 'web3-trust';
+
+/**
  * Ключ сайта для тренда и идемпотентности: `https://www.Clinic.GE/ru` → `clinic.ge`.
  *
  * Идемпотентность активного прогона держится на `site_origin`, поэтому ключ
@@ -281,6 +289,11 @@ export interface AeoClientReport {
    * Опционально: отчёты v1 читаются и печатаются без этого блока.
    */
   checks?: AuditCheckResult[];
+  /**
+   * Лицо отчёта. Опционально: отчёты, собранные до появления профилей,
+   * читаются как `aeo` (`profileById` возвращает безопасный дефолт).
+   */
+  profile?: AeoReportProfileId;
 }
 
 /**
@@ -399,6 +412,8 @@ export interface AeoReport {
   band: AuditBand | null;
   rubricVersion: string;
   reportVersion: string;
+  /** Лицо отчёта: `aeo` или `web3-trust`. Старые строки читаются как `aeo`. */
+  profile: AeoReportProfileId;
   competitorUrls: string[];
   clientReport: AeoClientReport | null;
   techReport: AeoTechnicalReport | null;

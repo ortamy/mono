@@ -1762,6 +1762,131 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
       },
     ],
   },
+  /*
+   * Web3 Trust Audit — второй разовый аудит на том же исполнителе, что AEO.
+   *
+   * Вариант A: `agent_id` указывает на роль `client-aeo-auditor`, а товара два.
+   * Миграция 120 снимает уникальный индекс «одна роль = один товар»: роль —
+   * исполнитель, товар — упаковка, и `entitlements`/`orders` держатся на
+   * `product_id`, а не на роли.
+   *
+   * Продаётся assisted, как AEO: клиент оплачивает, оставляет бриф, студию
+   * прогоняет сканер и отдаёт PDF. `isBeta: false` — BETA-дисклеймер подрывал бы
+   * само обещание «trust»; решение владельца можно поменять одной строкой.
+   *
+   * Standard $149 — утверждённая цена; Mindful/Super Smart пересчитает
+   * `applyStage3Pricing` (521.50 и «по запросу»), как у остальных товаров.
+   */
+  {
+    id: '9f1a0000-0000-4000-8000-000000000016',
+    slug: 'web3-trust-audit',
+    isBeta: false,
+    agentId: null,
+    agentSlug: 'client-aeo-auditor',
+    kind: 'agent',
+    deliveryMode: 'assisted',
+    category: 'audit',
+    status: 'live',
+    featured: false,
+    sortOrder: 25,
+    icon: 'shield',
+    coverUrl: null,
+    version: '1.0.0',
+    createdAt: '2026-11-12T00:00:00.000Z',
+    updatedAt: '2026-11-12T00:00:00.000Z',
+    copy: {
+      ru: {
+        name: 'Web3 Trust Audit',
+        summary:
+          'Проверяет сигналы доверия крипто-проекта для AI-поиска: Organization, sameAs, FAQ, llms.txt.',
+        description:
+          'Аудит той же технической базы из 24 проверок, но с акцентом на то, что инвестор и AI-поисковик могут проверить: кто стоит за проектом (Organization), где подтверждаемые профили (sameAs), отвечает ли сайт на вопросы инвестора (FAQPage) и что проекту разрешено цитировать (llms.txt). Показывает пробелы и три приоритетные правки с обоснованием. Не обещает позиций в ChatGPT, Perplexity или Gemini: результат — проверяемые сигналы на сайте, а не место в ответе.',
+        features: [
+          'Organization и sameAs в JSON-LD',
+          'FAQPage и llms.txt для AI-краулеров',
+          'Официальные каналы, контакты и отзывы',
+          'Три приоритетные правки с обоснованием',
+        ],
+      },
+      en: {
+        name: 'Web3 Trust Audit',
+        summary:
+          'Checks a crypto project trust signals for AI search: Organization, sameAs, FAQ, llms.txt.',
+        description:
+          'An audit of the same 24-check technical base, focused on what an investor and an AI search engine can verify: who is behind the project (Organization), where the verifiable profiles are (sameAs), whether the site answers investor questions (FAQPage) and what the project allows to be cited (llms.txt). Lists the gaps and three priority fixes with reasoning. It does not promise rankings in ChatGPT, Perplexity or Gemini: the deliverable is verifiable signals on the site, not a place in the answer.',
+        features: [
+          'Organization and sameAs in JSON-LD',
+          'FAQPage and llms.txt for AI crawlers',
+          'Official channels, contacts and reviews',
+          'Three priority fixes with reasoning',
+        ],
+      },
+    },
+    tiers: [
+      {
+        id: '9f1a0000-0000-4000-8000-0000000000161',
+        productId: '9f1a0000-0000-4000-8000-000000000016',
+        tier: 'standard',
+        title: 'Standard',
+        priceUsd: 149,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: 4,
+          safetyRunsPerDay: 20,
+          maxPagesPerRun: 1,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 2000,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, а
+        // фичи продукта уже переведены в copy.ru.features / copy.en.features.
+        features: [],
+        isActive: true,
+        sortOrder: 10,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-0000000000162',
+        productId: '9f1a0000-0000-4000-8000-000000000016',
+        tier: 'mindful',
+        title: 'Mindful',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 60,
+          maxPagesPerRun: 2,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 3200,
+        },
+        features: [],
+        isActive: true,
+        sortOrder: 20,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-0000000000163',
+        productId: '9f1a0000-0000-4000-8000-000000000016',
+        tier: 'super-smart',
+        title: 'Super Smart',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 120,
+          maxPagesPerRun: 3,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 4800,
+        },
+        features: [],
+        isActive: true,
+        sortOrder: 30,
+      },
+    ],
+  },
 ];
 
 /**

@@ -169,6 +169,9 @@ export async function GET(request: NextRequest, { params }: Params) {
       notifiedAt: report.notifiedAt,
       reportVersion: report.reportVersion,
       rubricVersion: report.rubricVersion,
+      // Лицо отчёта: админский PDF и клиентский экран берут его отсюда, а не
+      // угадывают по названию роута.
+      profile: report.profile,
     });
   } catch (error) {
     if (error instanceof AeoStorageError) {

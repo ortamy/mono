@@ -42,11 +42,13 @@ import {
   type AeoHistoryPoint,
   type AeoProgress,
   type AeoReport,
+  type AeoReportProfileId,
   type AeoReportStatus,
   type AeoReportSummary,
   type AeoRunPhase,
   type AeoTechnicalReport,
 } from './types';
+import { profileById } from './profiles';
 
 const TABLE = 'aeo_reports';
 
@@ -134,6 +136,8 @@ interface AeoReportRow {
   band: string | null;
   rubric_version: string;
   report_version: string;
+  /** Колонка 120. Старая строка без неё читается как `aeo`. */
+  profile: string | null;
   competitor_urls: string[] | null;
   client_report: unknown;
   tech_report: unknown;
@@ -309,6 +313,9 @@ function reportFromRow(row: AeoReportRow): AeoReport {
     band: parseBand(row.band),
     rubricVersion: row.rubric_version,
     reportVersion: row.report_version,
+    // Незнакомое значение (или старая строка до 120) — безопасный AEO-профиль,
+    // а не падение: отчёт всё равно читается и печатается.
+    profile: profileById(row.profile).id,
     competitorUrls: Array.isArray(row.competitor_urls) ? row.competitor_urls : [],
     clientReport: parseClientReport(row.client_report),
     techReport: parseTechnicalReport(row.tech_report),
@@ -366,6 +373,11 @@ export interface CreateAeoReportInput {
    * заказу не создаётся, вызывающий получает существующий (`deduped: true`).
    */
   orderId?: string | null;
+  /**
+   * Лицо отчёта. Приходит из слага оплаченного товара (`web3-trust`) или
+   * остаётся дефолтным `aeo`. Невалидное значение нормализуется в `aeo`.
+   */
+  profile?: AeoReportProfileId;
   /** Логин админа из `adminRequestLogin(request)` или `client` для заявки. */
   createdBy: string;
 }
@@ -448,6 +460,7 @@ export async function createAeoReport(
       status: 'pending',
       rubric_version: AEO_AUDIT_VERSION,
       report_version: AEO_REPORT_VERSION,
+      profile: profileById(input.profile).id,
       competitor_urls: normalizeCompetitors(input.competitorUrls),
       progress: AEO_INITIAL_PROGRESS,
       created_by: input.createdBy,

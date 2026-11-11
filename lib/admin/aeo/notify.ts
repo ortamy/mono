@@ -5,6 +5,7 @@ import { escapeHtml } from '@/lib/escape';
 import { pageUrl } from '@/lib/site';
 
 import { markAeoReportNotified } from './reports';
+import { profileById } from './profiles';
 import type { AeoReport } from './types';
 
 /**
@@ -46,10 +47,17 @@ export async function sendAeoReportReadyEmail(report: AeoReport): Promise<boolea
   }
 
   const link = pageUrl(`/dashboard/aeo/${report.id}`);
-  const subject = 'Ваш AEO-отчёт готов';
-  const text = `Ваш AEO-отчет готов. Скачать и посмотреть можно здесь: ${link}`;
+  /*
+   * Лицо отчёта берём из строки: клиент Web3 Trust не должен получить письмо
+   * «Ваш AEO-отчёт готов». Код профиля лежит в clientReport, строка — запасной
+   * источник для старых отчётов.
+   */
+  const profile = profileById(report.clientReport?.profile ?? report.profile);
+  const reportName = profile.name.ru;
+  const subject = `Ваш ${reportName} готов`;
+  const text = `Ваш ${reportName} готов. Скачать и посмотреть можно здесь: ${link}`;
   const html = [
-    '<p>Ваш AEO-отчет готов.</p>',
+    `<p>Ваш ${reportName} готов.</p>`,
     `<p><a href="${escapeHtml(link)}">Скачать и посмотреть отчёт</a></p>`,
     `<p style="color:#666;font-size:12px">${escapeHtml(link)}</p>`,
   ].join('');

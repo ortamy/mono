@@ -21,6 +21,7 @@ import type {
   AeoFinops,
   AeoProgress,
   AeoReport,
+  AeoReportProfileId,
   AeoReportStatus,
   AeoReportSummary,
   AeoTechnicalReport,
@@ -58,6 +59,8 @@ interface StatusPayload {
   tokensTotal?: number;
   costUsd?: number;
   reportVersion?: string;
+  /** Лицо отчёта; старый ответ API поля не содержит — считаем AEO. */
+  profile?: AeoReportProfileId;
   rubricVersion?: string;
 }
 
@@ -101,6 +104,7 @@ function reportFromPayload(
     band: payload.band,
     rubricVersion: payload.rubricVersion ?? 'aeo-readiness-v1',
     reportVersion: payload.reportVersion ?? 'aeo-report-v1',
+    profile: payload.profile ?? 'aeo',
     competitorUrls: [],
     clientReport: payload.clientReport,
     techReport: payload.techReport,

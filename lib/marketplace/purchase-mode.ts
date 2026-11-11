@@ -14,7 +14,7 @@
  * местах сравнивать нельзя: одно место забудут.
  */
 
-export const ONE_TIME_PRODUCT_SLUGS = ['aeo-auditor'] as const;
+export const ONE_TIME_PRODUCT_SLUGS = ['aeo-auditor', 'web3-trust-audit'] as const;
 
 export type OneTimeProductSlug = (typeof ONE_TIME_PRODUCT_SLUGS)[number];
 

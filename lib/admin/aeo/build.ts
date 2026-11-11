@@ -36,6 +36,11 @@ import {
   type LostRevenueResult,
 } from './lost-revenue';
 import {
+  profileById,
+  rankFailedChecks,
+  type AeoReportProfile,
+} from './profiles';
+import {
   AEO_AXIS_IDS,
   AEO_BENCHMARK_MIN_SAMPLE,
   type AeoActionItem,
@@ -53,6 +58,7 @@ import {
   type AeoProbeMeta,
   type AeoProbeRun,
   type AeoReportMeta,
+  type AeoReportProfileId,
   type AeoTechnicalReport,
 } from './types';
 
@@ -288,18 +294,39 @@ function usdFor(
   };
 }
 
+/**
+ * Сколько проблем показываем владельцу и в деньгах: больше трёх не читается.
+ * У профиля с акцентом топ-3 строится по его приоритету, у AEO — по рубрике.
+ */
+const IMPACT_ISSUES_LIMIT = 3;
+
 function buildImpact(
   audit: AuditResponse,
   benchmark: AeoBenchmark | null,
   lost: LostRevenueResult,
   assumptions: AeoImpactAssumptions,
   target: { targetScore: number | null; source: 'benchmark' | 'competitor' | 'absolute' | null },
+  profile: AeoReportProfile,
 ): AeoImpact {
   const totals = { points: totalLostPoints(audit), range: lost.monthlyUsd };
 
-  const items: AeoImpactItem[] = audit.topIssues.map((issue) => ({
-    checkId: issue.id,
-    points: issue.points,
+  /*
+   * AEO: порядок рубрики (`topIssues`) — прежнее поведение, менять нельзя.
+   * Web3 Trust: тот же набор проверок, но топ-3 по приоритету профиля
+   * (Organization → sameAs → FAQ → llms.txt). Баллы и сумма не пересчитываются:
+   * `headlineUsd` по-прежнему от всех потерянных баллов.
+   */
+  const issues: Array<{ checkId: AuditCheckId; points: number }> = profile.rerank
+    ? rankFailedChecks(audit.checks, profile)
+        .slice(0, IMPACT_ISSUES_LIMIT)
+        .map((check) => ({
+          checkId: check.id,
+          points: Math.max(0, check.weight - check.points),
+        }))
+    : audit.topIssues.map((issue) => ({ checkId: issue.id, points: issue.points }));
+
+  const items: AeoImpactItem[] = issues.map((issue) => ({
+    ...issue,
     usdMonth: usdFor(issue.points, totals),
   }));
 
@@ -605,18 +632,26 @@ function effortOf(checkId: AuditCheckId): 1 | 2 | 3 {
 function buildActionPlan(
   audit: AuditResponse,
   facts: SiteFacts | null | undefined,
+  profile: AeoReportProfile,
 ): AeoActionItem[] {
-  return audit.checks
-    .filter((check: AuditCheckResult) => check.status !== 'pass')
-    .map((check) => ({ check, lost: Math.max(0, check.weight - check.points) }))
-    .sort((left, right) => right.lost - left.lost)
-    .slice(0, ACTION_PLAN_LIMIT)
-    .map(({ check, lost }) => ({
-      checkId: check.id,
-      effort: effortOf(check.id),
-      points: lost,
-      fix: buildFix(check.id, facts),
-    }));
+  /*
+   * AEO: прежняя сортировка по потерянным баллам (её ждут старые отчёты и
+   * тесты). Web3 Trust: приоритет профиля, затем потерянные баллы.
+   */
+  const ordered: AuditCheckResult[] = profile.rerank
+    ? rankFailedChecks(audit.checks, profile)
+    : audit.checks
+        .filter((check: AuditCheckResult) => check.status !== 'pass')
+        .map((check) => ({ check, lost: Math.max(0, check.weight - check.points) }))
+        .sort((left, right) => right.lost - left.lost)
+        .map((entry) => entry.check);
+
+  return ordered.slice(0, ACTION_PLAN_LIMIT).map((check) => ({
+    checkId: check.id,
+    effort: effortOf(check.id),
+    points: Math.max(0, check.weight - check.points),
+    fix: buildFix(check.id, facts),
+  }));
 }
 
 /* -------------------------------------------------------------------------- */
@@ -637,6 +672,12 @@ export interface BuildClientReportInput {
    * не пришлось различать две формы пустоты.
    */
   visibility?: AuditVisibility | null;
+  /**
+   * Лицо отчёта. Не передано/неизвестно — `aeo`: прежний порядок топ-3 и плана.
+   * `web3-trust` пересобирает их по приоритету Organization → sameAs → FAQ →
+   * llms.txt, не меняя балл и чек-лист.
+   */
+  profile?: AeoReportProfileId;
 }
 
 function buildMeta(
@@ -664,6 +705,9 @@ function buildMeta(
 export function buildClientReport(input: BuildClientReportInput): AeoClientReport {
   const { audit } = input;
   const competitors = input.competitors ?? [];
+  // Лицо отчёта: не передано — прежний AEO-порядок. Тексты профиля в JSON не
+  // кладём — только код, как и версию рубрики (правило контракта в types.ts).
+  const profile = profileById(input.profile);
 
   // Бенчмарк без достаточной выборки — не бенчмарк: перцентиль по 5 сайтам
   // выдаёт себя за рынок. Тогда честно уходим на сравнение с конкурентами.
@@ -694,8 +738,8 @@ export function buildClientReport(input: BuildClientReportInput): AeoClientRepor
       audit.score !== null && benchmark ? audit.score - benchmark.median : null,
     axes: buildAxes(audit, competitors, input.probe),
     competitors: buildBars(audit, competitors),
-    impact: buildImpact(audit, benchmark, lost, assumptions, target),
-    actionPlan: buildActionPlan(audit, input.facts),
+    impact: buildImpact(audit, benchmark, lost, assumptions, target, profile),
+    actionPlan: buildActionPlan(audit, input.facts, profile),
     // Share of Voice — измеренный факт, а не проекция рубрики. Лежит отдельно
     // от `meta.probe`: там только «проба была/не была», а здесь — что спросили
     // и кого назвали. `null` означает «не измеряли», не «0%».
@@ -704,6 +748,7 @@ export function buildClientReport(input: BuildClientReportInput): AeoClientRepor
     // Полный чек-лист для клиентского PDF: 24 проверки с evidence. `techReport`
     // содержит сырые ответы LLM и ошибки ресурсов — клиенту он не отдаётся.
     checks: audit.checks,
+    profile: profile.id,
   };
 }
 

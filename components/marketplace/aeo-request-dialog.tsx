@@ -106,6 +106,9 @@ export default function AeoRequestDialog({
           url: normalizeUrl(url),
           competitors: splitCompetitors(competitors),
           note: note.trim(),
+          // Товар, с карточки которого пришёл бриф: у аккаунта может быть
+          // несколько разовых покупок, и заявка не должна расходовать чужую.
+          productSlug: agent.product.slug,
         }),
       });
       const payload = (await response.json().catch(() => null)) as

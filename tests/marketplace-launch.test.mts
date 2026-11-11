@@ -37,9 +37,9 @@ const live = MARKETPLACE_SEED.filter((product) => product.status === 'live')
   .sort();
 
 check(
-  'live seed is AX, AEO and the three announced stubs',
+  'live seed is AX, AEO, Web3 Trust and the three announced stubs',
   live.join(',') ===
-    'aeo-auditor,ax-designer,legal-doc-analyzer,omnichannel-support,outbound-sales-hunter',
+    'aeo-auditor,ax-designer,legal-doc-analyzer,omnichannel-support,outbound-sales-hunter,web3-trust-audit',
   live.join(','),
 );
 
@@ -203,8 +203,8 @@ check(
 
 const myAgents = read('components/marketplace/my-agents.tsx');
 check(
-  'my agents special-cases AEO and hides self-serve Run',
-  myAgents.includes('aeo-auditor') &&
+  'my agents special-cases one-time audits and hides self-serve Run',
+  myAgents.includes('isOneTimeProduct') &&
     myAgents.includes('AeoRequestDialog') &&
     myAgents.includes("deliveryMode === 'assisted'") &&
     myAgents.includes('copy.myAgents.request'),

@@ -242,6 +242,9 @@ export async function runAeoAgent(reportId: string): Promise<void> {
       facts,
       probe: probeForBuild,
       visibility: probeVisibility,
+      // Лицо отчёта живёт в строке (колонка 120), а не угадывается по URL:
+      // ретрай и админский PDF обязаны получить то же лицо, что и первый прогон.
+      profile: report.profile,
     });
     const technicalReport = buildTechnicalReport({
       audit,

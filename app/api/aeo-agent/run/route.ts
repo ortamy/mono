@@ -9,8 +9,10 @@ import {
   findAeoReportByOrderId,
 } from '@/lib/admin/aeo/reports';
 import { runAeoAgent } from '@/lib/admin/aeo/run';
+import { profileIdForProductSlug } from '@/lib/admin/aeo/profiles';
 import { accountById } from '@/lib/accounts/server';
 import { findOrderById } from '@/lib/marketplace/orders';
+import { isOneTimeProduct } from '@/lib/marketplace/purchase-mode';
 import type { MarketplaceOrder } from '@/lib/marketplace/types';
 import {
   AEO_MAX_COMPETITORS,
@@ -205,14 +207,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (order.skuId !== 'aeo-auditor') {
+    /*
+     * Разовый аудит — AEO-аудитор или Web3 Trust Audit. Список один
+     * (`isOneTimeProduct`), а не сравнение слага: второй товар не должен
+     * требовать правки этого роута.
+     */
+    if (!isOneTimeProduct(order.skuId)) {
       return json(
         {
           ok: false,
           code: 'ORDER_NOT_AEO',
           field: 'orderId',
-          fields: { orderId: 'Этот заказ не на AEO-отчёт' },
-          error: 'Этот заказ не на AEO-отчёт',
+          fields: { orderId: 'Этот заказ не на аудит' },
+          error: 'Этот заказ не на аудит',
         },
         400,
       );
@@ -348,7 +355,13 @@ export async function POST(request: NextRequest) {
       clientLabel: linkedAccountName || parsed.data.clientLabel || '',
       competitorUrls: acceptedCompetitors,
       ...(linkedOrder
-        ? { accountId: linkedOrder.accountId, orderId: linkedOrder.id }
+        ? {
+            accountId: linkedOrder.accountId,
+            orderId: linkedOrder.id,
+            // Лицо отчёта — из оплаченного товара. Без заказа (студийный
+            // прогон) остаётся AEO-дефолт: Web3 Trust продаётся по заказу.
+            profile: profileIdForProductSlug(linkedOrder.skuId),
+          }
         : {}),
       createdBy: actor,
     });

@@ -10,6 +10,7 @@ import { PurchasePanel } from '@/components/storefront/purchase-panel';
 import type { CatalogProductDto } from '@/lib/marketplace/api-types';
 import { formatUsd, orderedTiers, tierHasPrice } from '@/lib/marketplace/catalog-ui';
 import { toCatalogProductDto } from '@/lib/marketplace/dto';
+import { isOneTimeProduct } from '@/lib/marketplace/purchase-mode';
 import type { MarketplaceCatalogItem } from '@/lib/marketplace/types';
 import { TELEGRAM } from '@/lib/header-nav';
 import { blockbeeConfigured } from '@/lib/payments/blockbee';
@@ -63,10 +64,10 @@ export function ProductPage({
    *
    * `ProductPage` общий для агентов, связок и обеих локалей, поэтому включать
    * блок «для всех» нельзя: у AX-дизайнера или связки скан не связан с покупкой.
-   * Гейт по slug, а не по категории: список расширяется осознанно, как в
-   * `components/marketplace/my-agents.tsx`.
+   * Гейт по разовым SKU (`isOneTimeProduct`): AEO-аудитор и Web3 Trust Audit
+   * показывают тот же бесплатный скан перед покупкой отчёта.
    */
-  const scanEnabled = product.slug === 'aeo-auditor' && !dto.isStub;
+  const scanEnabled = isOneTimeProduct(product.slug) && !dto.isStub;
 
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">

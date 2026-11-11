@@ -57,13 +57,13 @@ check('mindful is purchasable after stage 3', isUnpaidTier(mindful?.priceUsd) ==
 /* ------------------------------ Все товары --------------------------------- */
 
 /*
- * Пятнадцать товаров: девять из 085/086 плюс AI Financial Analyst (миграция 098),
- * два анонса в статусе `draft` — Customer Insights Agent (110) и Eval Agent
- * (113) — и три анонса вертикалей: Legal, Support, Sales (118). Число
- * проверяется явно, чтобы новая карточка не появилась «сама» без обновления
- * сида и чтобы удаление товара не проходило молча.
+ * Шестнадцать товаров: девять из 085/086 плюс AI Financial Analyst (миграция
+ * 098), два анонса в статусе `draft` — Customer Insights Agent (110) и Eval
+ * Agent (113), три анонса вертикалей: Legal, Support, Sales (118), и Web3 Trust
+ * Audit (120) — второй разовый аудит на том же сканере. Число проверяется
+ * явно, чтобы новая карточка не появилась «сама» без обновления сида.
  */
-check('seed has fifteen products', MARKETPLACE_SEED.length === 15);
+check('seed has sixteen products', MARKETPLACE_SEED.length === 16);
 for (const product of MARKETPLACE_SEED) {
   /*
    * Внутренние анонсы не продаются, поэтому правила тарифов к ним не

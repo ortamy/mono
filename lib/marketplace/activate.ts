@@ -7,6 +7,7 @@ import { buildItemsSnapshot, bundleInstallPlan, validateBundleItems } from './bu
 import { getCatalogItemById } from './catalog';
 import { getInstall, listInstalls, revokeInstall, upsertInstall } from './entitlements';
 import { findOrderById, updateMarketplaceOrder } from './orders';
+import { isOneTimeProduct } from './purchase-mode';
 import { activateSubscription } from './subscriptions';
 import {
   installIsUsable,
@@ -353,11 +354,12 @@ async function grantAgent(
       ? existing.expiresAt
       : null;
   /*
-   * Разовый AEO — не подписка: заявку можно оставить и через полгода после
-   * оплаты. Срок доступа к отчёту держит account_id, а не entitlement; поэтому
-   * установка бессрочная и не отваливается через 30 дней.
+   * Разовые товары (AEO-аудитор, Web3 Trust Audit) — не подписка: заявку можно
+   * оставить и через полгода после оплаты. Срок доступа к отчёту держит
+   * account_id, а не entitlement; поэтому установка бессрочная и не отваливается
+   * через 30 дней.
    */
-  const expiresAt = product.slug === 'aeo-auditor' ? null : expiryFrom(now, termDays, base);
+  const expiresAt = isOneTimeProduct(product.slug) ? null : expiryFrom(now, termDays, base);
 
   await updateMarketplaceOrder(order.id, {
     grantExpiresAt: expiresAt,

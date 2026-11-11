@@ -15,8 +15,10 @@ import AeoArtifactsBlock from '@/components/admin/agents/aeo/artifacts-block';
 import AeoBarCompare from '@/components/admin/agents/aeo/bar-compare';
 import AeoBusinessSummary from '@/components/admin/agents/aeo/business-summary';
 import AeoRadarChart from '@/components/admin/agents/aeo/radar-chart';
+import AeoTrustSignals from '@/components/admin/agents/aeo/trust-signals';
 import AeoVisibilityBlock from '@/components/admin/agents/aeo/visibility-block';
 import AeoChecksActions from '@/components/dashboard/aeo-checks-actions';
+import { profileById } from '@/lib/admin/aeo/profiles';
 
 /**
  * Клиентский отчёт по оплаченному AEO-аудиту.
@@ -47,7 +49,6 @@ const COPY: Record<Lang, {
   checksHint: string;
   points: string;
   evidence: string;
-  footer: string;
 }> = {
   ru: {
     score: 'Общий балл',
@@ -68,7 +69,6 @@ const COPY: Record<Lang, {
     checksHint: 'Что именно проверяли и что получилось',
     points: 'баллов',
     evidence: 'Факт',
-    footer: 'mono. · AEO-отчёт',
   },
   en: {
     score: 'Overall score',
@@ -89,7 +89,6 @@ const COPY: Record<Lang, {
     checksHint: 'What was checked and what came back',
     points: 'pts',
     evidence: 'Evidence',
-    footer: 'mono. · AEO report',
   },
 };
 
@@ -155,6 +154,7 @@ export interface AeoReportViewProps {
 export default function AeoReportView({ client, lang, siteOrigin }: AeoReportViewProps) {
   const copy = COPY[lang];
   const band = client.band ? AUDIT_BAND_META[client.band] : null;
+  const profile = profileById(client.profile);
   const checks = client.checks ?? [];
   const grouped = AUDIT_CATEGORY_ORDER.map((category) => ({
     category,
@@ -165,7 +165,7 @@ export default function AeoReportView({ client, lang, siteOrigin }: AeoReportVie
     <article id="printable-aeo-report" className="space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-agentos-line pb-4">
         <div className="min-w-0">
-          <p className="text-eyebrow uppercase text-agentos-subtle">AEO · mono.</p>
+          <p className="text-eyebrow uppercase text-agentos-subtle">{profile.kickerUi[lang]}</p>
           <h1 className="mt-1 text-h2 text-agentos-ink">{client.meta.finalUrl || siteOrigin}</h1>
           <p className="mt-1 text-small text-agentos-muted">
             {copy.snapshot} {dateLabel(client.meta.checkedAt, lang)}
@@ -180,6 +180,8 @@ export default function AeoReportView({ client, lang, siteOrigin }: AeoReportVie
           {band ? <p className="mt-1 text-small text-agentos-muted">{band.label[lang]}</p> : null}
         </div>
       </header>
+
+      <AeoTrustSignals client={client} lang={lang} />
 
       {/* Измеренный Share of Voice — до радара и денег. У старых отчётов поля
           нет, и блок не появляется; у новых с выключенной пробой он честно
@@ -352,7 +354,8 @@ export default function AeoReportView({ client, lang, siteOrigin }: AeoReportVie
       ) : null}
 
       <footer className="border-t border-agentos-line pt-3 text-meta text-agentos-subtle">
-        {copy.footer} · {client.meta.rubricVersion} · {dateLabel(client.meta.checkedAt, lang)}
+        mono. · {profile.name[lang]} · {client.meta.rubricVersion} ·{' '}
+        {dateLabel(client.meta.checkedAt, lang)}
       </footer>
     </article>
   );

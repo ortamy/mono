@@ -14,6 +14,7 @@ import { marketplaceCopy, type MarketplaceCopy, type MarketplaceLang } from '@/c
 import { useLanguage } from '@/components/i18n/language-provider';
 import type { EntitlementDto, EntitlementsResponse } from '@/lib/marketplace/api-types';
 import { daysLeft, formatDate, usageRatio } from '@/lib/marketplace/catalog-ui';
+import { isOneTimeProduct } from '@/lib/marketplace/purchase-mode';
 import { TELEGRAM } from '@/lib/header-nav';
 import { cn } from '@/lib/utils';
 
@@ -271,13 +272,14 @@ function AgentCard({
   const expired = !agent.usable;
   const status = expired ? 'expired' : statusKey(agent.status);
   /*
-   * AEO переведён в assisted: self-serve запуска нет. `deliveryMode` приходит
-   * из API, а fallback по slug оставляет поведение правильным на старом ответе.
+   * Разовые аудиты (AEO-аудитор, Web3 Trust Audit) переведены в assisted:
+   * self-serve запуска нет. Источник — общий список `isOneTimeProduct`, а не
+   * сравнение слага: второй товар не должен остаться без брифа и отчёта.
    */
-  const isAeo = agent.product.slug === 'aeo-auditor';
-  const isAssisted = agent.product.deliveryMode === 'assisted' || isAeo;
+  const isOneTimeAudit = isOneTimeProduct(agent.product.slug);
+  const isAssisted = agent.product.deliveryMode === 'assisted' || isOneTimeAudit;
   /** Готовый отчёт важнее брифa: повторная заявка по тому же заказу всё равно 403. */
-  const openReportId = isAeo && lastReportId ? lastReportId : null;
+  const openReportId = isOneTimeAudit && lastReportId ? lastReportId : null;
   /** У связки/подписки нет собственного runtime — кнопки запуска быть не должно. */
   const isPackaging =
     agent.product.kind === 'bundle' || agent.product.kind === 'subscription';
@@ -376,7 +378,7 @@ function AgentCard({
           ) : null}
 
           {isPackaging ? null : isAssisted ? (
-            isAeo ? (
+            isOneTimeAudit ? (
               openReportId ? (
                 <Link
                   href={`/dashboard/aeo/${openReportId}`}

@@ -8,6 +8,10 @@ import {
   findAeoReportByOrderId,
   listAeoReportOrderIds,
 } from '@/lib/admin/aeo/reports';
+import {
+  profileForProductSlug,
+  profileIdForProductSlug,
+} from '@/lib/admin/aeo/profiles';
 import { accountByToken } from '@/lib/accounts/server';
 import { accountTokenFromRequest } from '@/lib/accounts/request-session';
 import {
@@ -15,6 +19,7 @@ import {
   listMarketplaceOrders,
   updateMarketplaceOrder,
 } from '@/lib/marketplace/orders';
+import { isOneTimeProduct } from '@/lib/marketplace/purchase-mode';
 import type { MarketplaceOrder } from '@/lib/marketplace/types';
 import {
   hasPublicHostname,
@@ -50,6 +55,12 @@ const requestSchema = z.object({
   url: z.string().trim().min(3, 'Укажите адрес сайта').max(500, 'Адрес слишком длинный').optional(),
   /** Явный заказ для повторных покупок; без него берём самый старый неиспользованный. */
   orderId: z.string().uuid('Некорректный orderId').optional(),
+  /**
+   * Товар, из карточки которого пришёл бриф (`aeo-auditor`, `web3-trust-audit`).
+   * Без него два разовых SKU одного аккаунта могли бы перепутать заказы:
+   * заявка с карточки Web3 не должна расходовать оплаченный AEO-заказ.
+   */
+  productSlug: z.string().trim().max(64, 'Слишком длинный slug').optional(),
   competitors: z
     .array(z.string().trim().min(1, 'Пустой адрес конкурента').max(500, 'Адрес слишком длинный'))
     .max(10, 'Слишком много конкурентов')
@@ -94,8 +105,23 @@ function originOf(url: string): string {
   }
 }
 
-function isAeoOrder(order: MarketplaceOrder): boolean {
-  return order.skuId === 'aeo-auditor';
+/**
+ * Разовый аудит: AEO-аудитор или Web3 Trust Audit. Источник — общий список
+ * `ONE_TIME_PRODUCT_SLUGS`, а не сравнение слага в каждом роуте.
+ */
+function isOneTimeOrder(order: MarketplaceOrder): boolean {
+  return isOneTimeProduct(order.skuId);
+}
+
+/**
+ * Заказ именно того товара, с карточки которого пришёл бриф.
+ *
+ * Без `productSlug` (старый клиент) пропускаем любой разовый заказ: поведение
+ * до появления второго SKU должно остаться прежним.
+ */
+function matchesProduct(order: MarketplaceOrder, productSlug: string | undefined): boolean {
+  if (!productSlug) return true;
+  return order.skuId === productSlug;
 }
 
 function isPaidOrder(order: MarketplaceOrder): boolean {
@@ -103,18 +129,25 @@ function isPaidOrder(order: MarketplaceOrder): boolean {
 }
 
 /**
- * Самый старый оплаченный AEO-заказ аккаунта, по которому ещё нет отчёта.
+ * Самый старый оплаченный заказ нужного разового SKU, по которому ещё нет
+ * отчёта.
  *
  * `listMarketplaceOrders` отдаёт новые первыми; сортируем по возрастанию,
  * чтобы повторные покупки использовались по очереди, а не «последняя всегда».
  */
-async function findOldestUnusedOrder(accountId: string): Promise<{
+async function findOldestUnusedOrder(
+  accountId: string,
+  productSlug?: string,
+): Promise<{
   order: MarketplaceOrder | null;
   hadPaidOrders: boolean;
 }> {
   const orders = await listMarketplaceOrders({ accountId, limit: 200 });
   const candidates = orders
-    .filter((order) => isAeoOrder(order) && isPaidOrder(order))
+    .filter(
+      (order) =>
+        isOneTimeOrder(order) && isPaidOrder(order) && matchesProduct(order, productSlug),
+    )
     .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
 
   if (candidates.length === 0) return { order: null, hadPaidOrders: false };
@@ -185,12 +218,12 @@ export async function POST(request: NextRequest) {
           404,
         );
       }
-      if (!isAeoOrder(found)) {
+      if (!isOneTimeOrder(found) || !matchesProduct(found, parsed.data.productSlug)) {
         return json(
           {
             ok: false,
             code: 'order-not-aeo',
-            error: 'Этот заказ не на AEO-отчёт',
+            error: 'Этот заказ не на аудит',
           },
           400,
         );
@@ -207,7 +240,7 @@ export async function POST(request: NextRequest) {
       }
       order = found;
     } else {
-      const resolved = await findOldestUnusedOrder(account.id);
+      const resolved = await findOldestUnusedOrder(account.id, parsed.data.productSlug);
       if (!resolved.order) {
         return json(
           {
@@ -215,7 +248,7 @@ export async function POST(request: NextRequest) {
             code: resolved.hadPaidOrders ? 'order-used' : 'no-order',
             error: resolved.hadPaidOrders
               ? 'Вы уже использовали эту покупку'
-              : 'Нет оплаченного AEO-заказа',
+              : 'Нет оплаченного заказа на аудит',
           },
           403,
         );
@@ -312,8 +345,11 @@ export async function POST(request: NextRequest) {
 
     /*
      * 5. Создаём pending-отчёт. `createAeoReport` сам проверяет order_id и
-     *    дедупит по заказу; `deduped` здесь означает только гонку.
+     *    дедупит по заказу; `deduped` здесь означает только гонку. Профиль
+     *    отчёта — из оплаченного товара: заявка с карточки Web3 не должна
+     *    получить AEO-лицо.
      */
+    const profile = profileForProductSlug(order.skuId);
     const created = await createAeoReport({
       siteUrl,
       siteOrigin,
@@ -321,6 +357,7 @@ export async function POST(request: NextRequest) {
       competitorUrls: competitors,
       accountId: account.id,
       orderId: order.id,
+      profile: profileIdForProductSlug(order.skuId),
       createdBy: 'client',
     });
 
@@ -343,7 +380,7 @@ export async function POST(request: NextRequest) {
      *    или audit log не могут «потерять» заявку и не дают 503.
      */
     const lines = [
-      '🧭 <b>Заявка на AEO-аудит</b>',
+      `🧭 <b>Заявка на ${escapeHtml(profile.name.ru)}</b>`,
       `Аккаунт: <b>${escapeHtml(company)}</b> · ${escapeHtml(account.email)}`,
       `Сайт: ${escapeHtml(siteUrl)}`,
       competitors.length > 0
@@ -362,7 +399,9 @@ export async function POST(request: NextRequest) {
         entityType: 'account',
         entityId: account.id,
         details: {
-          productSlug: 'aeo-auditor',
+          // Товар, который реально оплачен: без этого второй разовый SKU
+          // записывался бы в аудит как AEO.
+          productSlug: order.skuId ?? profile.productSlugs[0] ?? 'aeo-auditor',
           orderId: order.id,
           reportId,
           siteUrl,
