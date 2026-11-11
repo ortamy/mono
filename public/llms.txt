@@ -6,9 +6,9 @@
 
 ## Каталог AI-агентов
 
-- [Каталог AI-агентов](https://getmono.site/agents/): витрина готовых агентов — описание, цены, оплата и выдача доступа. Подписка Standard — от $49 до $199 в месяц; тарифы Mindful и Super Smart — по запросу.
+- [Каталог AI-агентов](https://getmono.site/agents/): витрина готовых агентов — описание, цены, оплата и выдача доступа. Подписка Standard — от $79 до $299 в месяц; AEO-аудитор продаётся разовым отчётом за $49; тарифы Mindful и Super Smart — по запросу.
 - [AX-дизайнер](https://getmono.site/agents/ax-designer/): проектирует контракт системы для AI-агентов — намерения, действия, состояния и ошибки. Standard — $99 в месяц.
-- [AEO-аудитор](https://getmono.site/agents/aeo-auditor/): проверяет, что сайт говорит AI-краулерам — JSON-LD, llms.txt, robots, sitemap и FAQ. Standard — $49 в месяц.
+- [AEO-аудитор](https://getmono.site/agents/aeo-auditor/): проверяет, что сайт говорит AI-краулерам — JSON-LD, llms.txt, robots, sitemap и FAQ. Разовый отчёт — $49 (без подписки).
 - [CRO-инспектор](https://getmono.site/agents/cro-inspector/): показывает, где лендинг теряет заявки — оффер, CTA, доверие и визуальный шум. Standard — $149 в месяц.
 - [Legal & Compliance](https://getmono.site/agents/legal-compliance/): разбор GDPR, EU AI Act и 152-ФЗ, черновики Privacy Policy и DPA. Standard — $199 в месяц.
 - [Support Quality](https://getmono.site/agents/support-quality/): аудит ответов поддержки по базе знаний — где ответ расходится с фактами и где клиент уходит без решения. Standard — $99 в месяц.
@@ -21,7 +21,7 @@
 
 - [AI-консьерж](https://getmono.site/concierge/): продукт студии — отвечает 24/7 по базе знаний, собирает заявки в Telegram, понимает голосовой ввод.
 - [AI-агенты](https://getmono.site/ai-agents/): разработка агентов под конкретный процесс — RAG, tools и API, оценка качества ответов, эскалации.
-- [AI Search (AEO)](https://getmono.site/ai-search/): бесплатная AEO-оценка сайта 0–100 за 10 секунд по 24 проверкам. Пакеты: Starter $199, Pro $499 + $99/мес, Agency $999 + $299/мес — llms.txt, JSON-LD, внедрение и мониторинг упоминаний в ChatGPT и Perplexity.
+- [AI Search (AEO)](https://getmono.site/ai-search/): бесплатная AEO-оценка сайта 0–100 за 10 секунд по 24 проверкам. Дальше — разовый отчёт AEO-аудитора за $49, без подписки.
 - [Agent OS](https://getmono.site/agent-os/): платформа автоматизации для среднего бизнеса — кастомные агенты Sales и Support, интеграция с CRM (Bitrix24, Altegio), панель управления. Пилот — от $5,000.
 - [Enterprise OS](https://getmono.site/enterprise-os/): мульти-агентные сети, HITL и безопасность, выделенный SLA.
 - [Цены и уровни](https://getmono.site/pricing/): SMB «Клиентский поток» — $1,000 setup + $300/мес, Agent OS — от $5,000, Enterprise AI — от $100,000.
