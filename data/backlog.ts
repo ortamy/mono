@@ -111,17 +111,6 @@ export const BACKLOG_ITEMS: BacklogItemMeta[] = [
     source: { doc: BACKLOG_SOURCE, h2: 'AEO: мульти-модельный Share of Voice' },
   },
   {
-    id: 'aeo-admin-pdf-checklist',
-    title: 'AEO: чек-лист в админском PDF',
-    summary:
-      'Клиентский PDF уже с 24 проверками; админская печать осталась бизнес-отчётом без чек-листа.',
-    status: 'icebox',
-    type: 'feature',
-    tags: ['aeo', 'frontend'],
-    priority: 'P2',
-    source: { doc: BACKLOG_SOURCE, h2: 'AEO: чек-лист в админском PDF' },
-  },
-  {
     id: 'aeo-zip-package',
     title: 'AEO: ZIP-пакет файлов',
     summary:

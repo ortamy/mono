@@ -19,6 +19,8 @@ import type { SiteFacts } from '../lib/site-facts/types.ts';
 import { buildClientReport, buildTechnicalReport } from '../lib/admin/aeo/build.ts';
 import {
   countCriticalIssues,
+  countIssues,
+  countSummaryIssues,
   selectBusinessIssues,
 } from '../lib/admin/aeo/business.ts';
 import { clientChecksAsAudit } from '../lib/admin/aeo/checks.ts';
@@ -279,8 +281,32 @@ const businessChecks: AuditCheckResult[] = [
   },
 ];
 
-check('business: критической считается потеря ≥ 6 баллов', countCriticalIssues(businessChecks) === 1);
+check('business: критической считается потеря ≥ 4 баллов', countCriticalIssues(businessChecks) === 1);
 check('business: без чек-листа критических — 0, а не NaN', countCriticalIssues([]) === 0);
+check('business: issues считает partial/fail, но не pass', countIssues(businessChecks) === 2);
+check('business: без FAIL-ов summary — 0', countSummaryIssues([]) === 0);
+check(
+  'business: при 1–3 мелких FAIL-ах summary не равен нулю',
+  countSummaryIssues([
+    { id: 'title', category: 'meta', weight: 4, points: 1, status: 'fail', evidence: '' },
+    { id: 'lang', category: 'meta', weight: 2, points: 0, status: 'fail', evidence: '' },
+  ]) === 2,
+);
+check(
+  'business: больше трёх FAIL-ов считаются все, даже если каждый лёгкий',
+  countSummaryIssues([
+    { id: 'title', category: 'meta', weight: 4, points: 1, status: 'fail', evidence: '' },
+    { id: 'lang', category: 'meta', weight: 2, points: 0, status: 'fail', evidence: '' },
+    { id: 'canonical', category: 'meta', weight: 4, points: 2, status: 'fail', evidence: '' },
+    { id: 'alt_text', category: 'structure', weight: 2, points: 1, status: 'fail', evidence: '' },
+  ]) === 4,
+);
+check(
+  'business: unavailable не считается ошибкой сайта',
+  countIssues([
+    { id: 'reviews', category: 'trust', weight: 4, points: 0, status: 'unavailable', evidence: '' },
+  ]) === 0,
+);
 
 const businessItems = [
   { checkId: 'llms_txt' as const, points: 8, usdMonth: { low: 10, high: 20 } },
@@ -362,6 +388,50 @@ check(
   JSON.stringify(withCompetitors.impact.headlineUsd),
 );
 check('impact: допущения прокинуты в отчёт', withCompetitors.impact.assumptions.avgDealUsd === 200);
+check(
+  'impact: без чек-листа и рынка — insufficient, не выдуманный $0',
+  half.impact.insufficientData === true && half.impact.headlineUsd === null,
+);
+
+const absoluteChecks: AuditCheckResult[] = [
+  { id: 'llms_txt', category: 'llms', weight: 8, points: 0, status: 'fail', evidence: '' },
+  { id: 'jsonld_offer', category: 'schema', weight: 4, points: 0, status: 'fail', evidence: '' },
+  { id: 'jsonld_faq', category: 'schema', weight: 4, points: 0, status: 'fail', evidence: '' },
+  { id: 'title', category: 'meta', weight: 4, points: 0, status: 'fail', evidence: '' },
+];
+const absolute = buildClientReport({
+  audit: audit({ score: 80, checks: absoluteChecks }),
+  competitors: [
+    {
+      url: 'https://weaker.ge',
+      audit: audit({ score: 75, url: { requested: 'https://weaker.ge', final: 'https://weaker.ge/' } }),
+    },
+  ],
+});
+check(
+  'impact: клиент лучше конкурента, но провалы дают абсолютный разрыв',
+  absolute.impact.target?.source === 'absolute' &&
+    absolute.impact.target.score === 100 &&
+    (absolute.impact.headlineUsd?.high ?? 0) > 0,
+);
+check(
+  'impact: абсолютный разрыв не теряет верхнюю границу',
+  absolute.impact.headlineUsd?.high === 1200 && absolute.impact.headlineUsd.low === 720,
+);
+
+const perfect = buildClientReport({
+  audit: audit({
+    score: 100,
+    checks: [{ id: 'llms_txt', category: 'llms', weight: 8, points: 8, status: 'pass', evidence: '' }],
+  }),
+  competitors: [
+    { url: 'https://weaker.ge', audit: audit({ score: 70, url: { requested: 'https://weaker.ge', final: 'https://weaker.ge/' } }) },
+  ],
+});
+check(
+  'impact: 100/100 — честный ноль, а не insufficient',
+  perfect.impact.headlineUsd?.high === 0 && perfect.impact.insufficientData === false,
+);
 
 const unreadable = buildClientReport({
   audit: audit({
@@ -654,6 +724,81 @@ check(
   'artifacts: пустой H1 не мешает fallback на title',
   titleOnlyArtifact?.kind === 'jsonld' &&
     (JSON.parse(titleOnlyArtifact.content) as Record<string, unknown>).name === 'Clinic Title',
+);
+
+const orgNameCheck: AuditCheckResult = {
+  id: 'jsonld_organization',
+  category: 'schema',
+  weight: 5,
+  points: 0,
+  status: 'fail',
+  evidence: 'schema: no Organization',
+};
+
+function organizationName(overrides: Partial<SiteFacts>): string | null {
+  const report = buildClientReport({
+    audit: audit({ checks: [orgNameCheck] }),
+    facts: facts(overrides),
+  });
+  const artifact = report.artifacts?.find(
+    (item) => item.checkId === 'jsonld_organization',
+  )?.artifact;
+  if (!artifact || artifact.kind !== 'jsonld') return null;
+  return (JSON.parse(artifact.content) as { name?: string }).name ?? null;
+}
+
+check(
+  'name: og:site_name выигрывает у слоганов в H1/title',
+  organizationName({
+    siteName: 'mono.',
+    h1: 'Наймите команду AI-агентов для вашего бизнеса',
+    title: 'Маркетплейс AI-агентов — наймите команду для бизнеса',
+  }) === 'mono.',
+);
+check(
+  'name: существующий Organization.name важнее og:site_name',
+  organizationName({
+    siteName: 'Vercel',
+    jsonLd: {
+      blocks: 1,
+      types: ['Organization'],
+      hasFaqPage: false,
+      hasSameAs: false,
+      invalidBlocks: 0,
+      organization: {
+        name: 'Vercel Inc.',
+        url: 'https://vercel.com',
+        telephone: null,
+        email: null,
+        address: null,
+        sameAs: [],
+      },
+    },
+  }) === 'Vercel Inc.',
+);
+check(
+  'name: длинный H1/слоган отбрасывается',
+  organizationName({
+    siteName: '',
+    h1: 'The React Framework for the Web',
+    title: 'Next.js by Vercel - The React Framework',
+  }) === 'Next.js by Vercel',
+);
+check(
+  'name: однословный H1 — бренд, даже если title про услугу',
+  organizationName({
+    siteName: '',
+    h1: 'Dentland',
+    title: 'Стоматология в Тбилиси — лечение без боли',
+  }) === 'Dentland',
+);
+check(
+  'name: если нет короткого кандидата — домен без TLD',
+  organizationName({
+    siteName: '',
+    h1: 'Лечим зубы без боли и страха каждый день',
+    title: 'Очень длинное описание клиники с имплантацией и лечением',
+  }) === 'Clinic',
 );
 
 const titleFix = buildClientReport({
@@ -1309,6 +1454,16 @@ check(
   'UI: резервная модель предупреждает, что ответы по памяти',
   repo('components/lead-gen/audit-visibility.tsx').includes('copy.fallbackNote'),
 );
+check(
+  'UI: абсолютный Impact подписан своим источником',
+  repo('components/admin/agents/aeo/impact-block.tsx').includes('targetAbsolute') &&
+    repo('lib/admin-i18n.ts').includes(
+      "targetAbsolute: 'потенциалом при исправлении всех провалов'",
+    ) &&
+    repo('components/dashboard/aeo-report.tsx').includes(
+      'потенциалом при исправлении всех провалов',
+    ),
+);
 
 /* --- Этап 3: бизнес-резюме и топ-3 --- */
 
@@ -1334,6 +1489,11 @@ check(
 check(
   'UI: старый отчёт без checks не получает выдуманное резюме',
   businessSummary.includes('checks.length === 0'),
+);
+check(
+  'UI: резюме не пишет none, если есть хотя бы один FAIL',
+  businessSummary.includes('issueCount > 0') &&
+    businessSummary.includes('countSummaryIssues'),
 );
 
 /* --- Этап 4: полный чек-лист и экспорт --- */

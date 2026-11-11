@@ -81,7 +81,7 @@ try {
   check(
     'counts are computed',
     JSON.stringify(result.meta.counts) ===
-      JSON.stringify({ done: 2, in_progress: 1, todo: 22, icebox: 11 }),
+      JSON.stringify({ done: 2, in_progress: 1, todo: 22, icebox: 10 }),
     JSON.stringify(result.meta.counts),
   );
   check('Voice launch is done', byId.get('voice-ai-launch')?.status === 'done');

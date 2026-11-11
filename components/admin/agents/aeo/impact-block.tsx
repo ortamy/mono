@@ -112,9 +112,11 @@ export default function AeoImpactBlock({
           </p>
           <p className="mt-1 text-small text-agentos-muted">
             {copy.targetPrefix}{' '}
-            {impact.target?.source === 'competitor'
-              ? copy.targetCompetitor
-              : copy.targetBenchmark}{' '}
+            {impact.target?.source === 'absolute'
+              ? copy.targetAbsolute
+              : impact.target?.source === 'competitor'
+                ? copy.targetCompetitor
+                : copy.targetBenchmark}{' '}
             ({impact.target?.score ?? '—'} / 100)
           </p>
 

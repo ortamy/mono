@@ -1200,6 +1200,7 @@ export interface AdminMessages {
       targetPrefix: string;
       targetBenchmark: string;
       targetCompetitor: string;
+      targetAbsolute: string;
       moneyUnavailableTitle: string;
       moneyUnavailableBenchmark: string;
       moneyUnavailableCompetitors: string;
@@ -3431,6 +3432,7 @@ const ru: AdminMessages = {
       targetPrefix: 'Разрыв с',
       targetBenchmark: 'верхним квартилем базы',
       targetCompetitor: 'лучшим конкурентом',
+      targetAbsolute: 'потенциалом при исправлении всех провалов',
       moneyUnavailableTitle: 'Деньги пока не считаем',
       moneyUnavailableBenchmark: 'Мало завершённых аудитов — нет базы для перцентиля (нужно 20+)',
       moneyUnavailableCompetitors: 'Конкуренты не прочитаны — не с чем сравнивать',
@@ -5804,6 +5806,7 @@ const en: AdminMessages = {
       targetPrefix: 'Gap to',
       targetBenchmark: 'the top quartile',
       targetCompetitor: 'the best competitor',
+      targetAbsolute: 'the potential with all issues fixed',
       moneyUnavailableTitle: 'No money estimate yet',
       moneyUnavailableBenchmark: 'Not enough completed audits for a percentile (20+ needed)',
       moneyUnavailableCompetitors: 'No competitors read — nothing to compare with',

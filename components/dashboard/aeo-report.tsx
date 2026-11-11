@@ -227,13 +227,17 @@ export default function AeoReportView({ client, lang, siteOrigin }: AeoReportVie
             {client.impact.target ? (
               <p className="mt-1 text-small text-agentos-muted">
                 {copy.target}{' '}
-                {client.impact.target.source === 'benchmark'
+                {client.impact.target.source === 'absolute'
                   ? lang === 'en'
-                    ? 'the top quartile'
-                    : 'верхним квартилем базы'
-                  : lang === 'en'
-                    ? 'the best competitor'
-                    : 'лучшим конкурентом'}{' '}
+                    ? 'the potential with all issues fixed'
+                    : 'потенциалом при исправлении всех провалов'
+                  : client.impact.target.source === 'benchmark'
+                    ? lang === 'en'
+                      ? 'the top quartile'
+                      : 'верхним квартилем базы'
+                    : lang === 'en'
+                      ? 'the best competitor'
+                      : 'лучшим конкурентом'}{' '}
                 ({client.impact.target.score}/100).
               </p>
             ) : null}

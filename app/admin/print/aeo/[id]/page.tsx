@@ -96,7 +96,11 @@ function ClientSheet({ report, client }: { report: AeoReport; client: AeoClientR
   const band = client.band ? AUDIT_BAND_META[client.band] : null;
   const delta = client.deltaVsBenchmark;
   const target =
-    client.impact.target?.source === 'competitor' ? 'лучшего конкурента' : 'верхнего квартиля базы';
+    client.impact.target?.source === 'absolute'
+      ? 'потенциала при исправлении всех провалов'
+      : client.impact.target?.source === 'competitor'
+        ? 'лучшего конкурента'
+        : 'верхнего квартиля базы';
 
   return (
     <article className="space-y-5">

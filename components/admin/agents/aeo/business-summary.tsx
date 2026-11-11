@@ -20,7 +20,8 @@ import {
 import type { AeoClientReport } from '@/lib/admin/aeo/types';
 
 import {
-  countCriticalIssues,
+  countIssues,
+  countSummaryIssues,
   selectBusinessIssues,
 } from '@/lib/admin/aeo/business';
 
@@ -39,12 +40,18 @@ export default function AeoBusinessSummary({
   if (checks.length === 0 || !client.band) return null;
 
   const band = client.band;
-  const critical = countCriticalIssues(checks);
+  const issueCount = countIssues(checks);
+  const summaryCount = countSummaryIssues(checks);
   const issues = selectBusinessIssues(checks, client.impact.items);
   const exec = AUDIT_EXEC_SUMMARY[lang];
   const ui = AUDIT_UI[lang];
   const bandMeta = AUDIT_BAND_META[band];
-  const summary = critical > 0 ? exec.byBand[band].replace('{count}', String(critical)) : exec.none;
+  // «Не нашли» допустимо только когда проверок-проблем нет вообще. При любом
+  // FAIL'е показываем число из countSummaryIssues, а не старую фразу none.
+  const summary =
+    issueCount > 0
+      ? exec.byBand[band].replace('{count}', String(summaryCount))
+      : exec.none;
 
   return (
     <section

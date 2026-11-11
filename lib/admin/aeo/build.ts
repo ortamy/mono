@@ -243,6 +243,39 @@ function totalLostPoints(audit: AuditResponse): number {
   );
 }
 
+/**
+ * Цель для денег: рыночная (p75/конкурент) или абсолютная.
+ *
+ * Рыночная цель честна только как «разрыв с рынком». Если клиент уже лучше
+ * конкурента, она даёт ноль, хотя у него могут быть десятки провалов. Поэтому
+ * берём максимум из рыночного разрыва и суммы потерянных баллов: это уже
+ * посчитанная рубрикой цена «если закрыть все провалы», без новых коэффициентов
+ * конверсии и без двойного счёта.
+ */
+function pickImpactTarget(
+  audit: AuditResponse,
+  market: { targetScore: number | null; source: 'benchmark' | 'competitor' | null },
+): { targetScore: number | null; source: 'benchmark' | 'competitor' | 'absolute' | null } {
+  if (audit.score === null || audit.checks.length === 0) return market;
+
+  const absoluteGap = totalLostPoints(audit);
+  const marketGap =
+    market.targetScore !== null ? Math.max(0, market.targetScore - audit.score) : 0;
+
+  if (absoluteGap > marketGap) {
+    return {
+      targetScore: Math.min(100, audit.score + absoluteGap),
+      source: 'absolute',
+    };
+  }
+
+  if (market.targetScore !== null && market.source !== null) return market;
+
+  // Цель уже достигнута и провалов нет: ноль — честный результат, но источника
+  // сравнения нет. `target: null` не даёт UI подписать его чужим именем.
+  return { targetScore: audit.score, source: null };
+}
+
 function usdFor(
   points: number,
   totals: { points: number; range: LostRevenueResult['monthlyUsd'] },
@@ -260,7 +293,7 @@ function buildImpact(
   benchmark: AeoBenchmark | null,
   lost: LostRevenueResult,
   assumptions: AeoImpactAssumptions,
-  target: { targetScore: number | null; source: 'benchmark' | 'competitor' | null },
+  target: { targetScore: number | null; source: 'benchmark' | 'competitor' | 'absolute' | null },
 ): AeoImpact {
   const totals = { points: totalLostPoints(audit), range: lost.monthlyUsd };
 
@@ -383,12 +416,68 @@ function contactValue(href: string | undefined, prefix: 'tel:' | 'mailto:'): str
   return value || null;
 }
 
+/**
+ * Кандидат в `Organization.name`: короткое имя, не слоган.
+ *
+ * H1 и title на реальных сайтах часто оказываются предложением
+ * («The React Framework for the Web», «Наймите команду AI-агентов…»).
+ * Отсекаем длину, число слов, вопросительные/восклицательные знаки и длинные
+ * тире. Точку оставляем: `mono.`, `Next.js`, `Vercel Inc.` — нормальные имена.
+ */
+function organizationNameCandidate(value: string | null | undefined): string | null {
+  const text = collapse(value ?? '').replace(/^[\s"'«»“”]+|[\s"'«»“”]+$/g, '');
+  if (!text) return null;
+  if (text.length > 30) return null;
+  if (/[!?;]/.test(text)) return null;
+  if (/[—–|·]/.test(text)) return null;
+  if (/\.\s/.test(text)) return null;
+
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length > 4) return null;
+
+  return text;
+}
+
+/** Первый сегмент title до разделителя — обычно бренд, а не слоган. */
+function titleNameCandidate(title: string): string | null {
+  // ASCII-дефис режем только с пробелами: `e-commerce` — часть бренда,
+  // а `Stripe - Financial Infrastructure` — разделитель.
+  const first = title.split(/\s*[|—–·]\s*|\s+-\s+/)[0] ?? '';
+  return organizationNameCandidate(first);
+}
+
+/** Домен — last resort: `clinic.ge` → `Clinic`, `blog.clinic.ge` → `Clinic`. */
+function domainNameCandidate(origin: string): string | null {
+  try {
+    const host = new URL(origin).hostname.toLowerCase().replace(/^www\./, '');
+    const labels = host.split('.').filter(Boolean);
+    if (labels.length < 2) return null;
+
+    const commonSecondLevel = new Set(['co', 'com', 'org', 'net', 'ac', 'gov', 'edu']);
+    let index = labels.length - 2;
+    if (commonSecondLevel.has(labels[index]) && index > 0) index -= 1;
+
+    const base = labels[index];
+    if (!base) return null;
+    return organizationNameCandidate(base.charAt(0).toUpperCase() + base.slice(1));
+  } catch {
+    return null;
+  }
+}
+
 function buildOrganization(facts: SiteFacts | null | undefined): AeoFixArtifact | null {
   if (!facts?.ok) return null;
 
   const org = facts.jsonLd.organization;
-  // `??` не годится: пустой H1 — это строка, а не отсутствие значения.
-  const name = collapse(org?.name || facts.h1 || facts.title).slice(0, 200);
+  const orgName = organizationNameCandidate(org?.name);
+  const siteName = organizationNameCandidate(facts.siteName);
+  const h1 = organizationNameCandidate(facts.h1);
+  // Однословный H1 — сильный брендовый сигнал (`<h1>Dentland</h1>`). Длинный H1
+  // почти всегда слоган, поэтому идёт после title и только как fallback.
+  const h1Brand = h1 && h1.split(/\s+/).length === 1 ? h1 : null;
+  const titleName = titleNameCandidate(facts.title);
+  const domainName = domainNameCandidate(facts.origin);
+  const name = orgName || siteName || h1Brand || titleName || h1 || domainName;
   const url = absoluteUrl(org?.url, facts.origin) ?? facts.origin;
   if (!name || !url) return null;
 
@@ -589,7 +678,8 @@ export function buildClientReport(input: BuildClientReportInput): AeoClientRepor
     ...input.assumptions,
   };
 
-  const target = pickTarget(competitors, benchmark);
+  const marketTarget = pickTarget(competitors, benchmark);
+  const target = pickImpactTarget(audit, marketTarget);
   const lost = estimateLostRevenue({
     score: audit.score,
     targetScore: target.targetScore,

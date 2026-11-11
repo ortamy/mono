@@ -503,6 +503,7 @@ export function parseSiteFacts(snapshot: SiteSnapshot): SiteFacts {
 
     title: html ? firstMatch(html, /<title[^>]*>([\s\S]*?)<\/title>/i) : '',
     description: html ? metaContent(html, 'description') || metaContent(html, 'og:description') : '',
+    siteName: html ? metaContent(html, 'og:site_name').slice(0, 200) : '',
     h1: h1s[0]?.text ?? '',
     h1Count,
     headings,

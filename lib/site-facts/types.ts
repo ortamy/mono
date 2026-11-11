@@ -94,6 +94,8 @@ export interface SiteFacts {
 
   title: string;
   description: string;
+  /** `og:site_name` — самый надёжный брендовый сигнал после JSON-LD. */
+  siteName?: string;
   h1: string;
   h1Count: number;
   headings: SiteHeading[];

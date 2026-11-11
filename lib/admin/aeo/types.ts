@@ -184,11 +184,11 @@ export interface AeoImpact {
   items: AeoImpactItem[];
   assumptions: AeoImpactAssumptions;
   /**
-   * Против чего считали деньги: `p75` нашей базы или лучший прочитанный
-   * конкурент. UI обязан подписать это рядом с суммой — иначе «$2 500» висит
-   * без базы сравнения.
+   * Против чего считали деньги: `p75` нашей базы, лучший прочитанный конкурент
+   * или абсолютный потенциал (все провалы исправлены). UI обязан подписать это
+   * рядом с суммой — иначе «$2 500» висит без базы сравнения.
    */
-  target: { score: number; source: 'benchmark' | 'competitor' } | null;
+  target: { score: number; source: 'benchmark' | 'competitor' | 'absolute' } | null;
   /** `true`, если считать деньги не на чем (нет бенчмарка). UI честно молчит. */
   insufficientData: boolean;
 }

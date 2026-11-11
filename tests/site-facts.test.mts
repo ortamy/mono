@@ -32,6 +32,7 @@ const HTML = `<!doctype html>
 <head>
   <title>Стоматология в Тбилиси — запись онлайн</title>
   <meta name="description" content="Лечение зубов без боли: запись онлайн, отзывы пациентов, цены и адрес клиники в Тбилиси." />
+  <meta property="og:site_name" content="Example Clinic" />
   <link rel="canonical" href="https://example.com/" />
   <meta property="og:image" content="https://example.com/og.png" />
   <meta name="robots" content="noindex, follow" />
@@ -106,6 +107,7 @@ check('non-http scheme is rejected', (() => {
 const facts = parseSiteFacts(snapshot());
 check('title is parsed', facts.title === 'Стоматология в Тбилиси — запись онлайн', facts.title);
 check('description is parsed', facts.description.startsWith('Лечение зубов'), facts.description);
+check('og:site_name is parsed', facts.siteName === 'Example Clinic', facts.siteName);
 check('h1 is parsed once', facts.h1 === 'Стоматология в Тбилиси' && facts.h1Count === 1, `${facts.h1Count}`);
 check('lang is parsed', facts.lang === 'ru', facts.lang);
 check('canonical is parsed', facts.canonical === 'https://example.com/', facts.canonical);
