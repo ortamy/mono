@@ -4,7 +4,7 @@
 // он требует DNS и чужой сети. Здесь важно, чтобы анонимный роут не ходил в
 // интернет на мусорный ввод и корректно отдавал 400/429/503, а администратор
 // (сессия /admin или accounts.role = 'admin') не упирался в лимит 5/10 минут.
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -161,6 +161,32 @@ response = await POST(req({ url: 'ftp://example.com' }, '203.0.113.13'));
 payload = await response.json();
 check('disabled feature -> 503', response.status === 503, `status=${response.status}`);
 check('503 has ok:false', payload.ok === false);
+
+/* ------------------------------- пейволл --------------------------------- */
+// Обрезка чек-листа проверяется по исходнику роута: успешный скан требует
+// живой сети, а контракт самих функций — tests/aeo-paywall.test.mts.
+// Инвариант: ответ обрезается ДО кэша, иначе админский payload утечёт гостю.
+const routeSource = readFileSync(
+  new URL('../app/api/ai-search/audit/route.ts', import.meta.url),
+  'utf8',
+);
+check(
+  'paywall: the route redacts checks and keys the cache by tier',
+  routeSource.includes('const tier = auditAccessOf(unlimited)') &&
+    routeSource.includes('auditCacheKey(new URL(normalized).origin, tier)') &&
+    routeSource.includes('withAuditAccess(payload, tier)') &&
+    routeSource.indexOf('withAuditAccess(payload, tier)') <
+      routeSource.indexOf('cacheSet(cacheKey, shaped)'),
+);
+const typesSource = readFileSync(
+  new URL('../lib/aeo-audit/types.ts', import.meta.url),
+  'utf8',
+);
+check(
+  'paywall: the response contract exposes the access tier',
+  typesSource.includes("export type AuditAccess = 'admin' | 'guest'") &&
+    typesSource.includes('access?: AuditAccess'),
+);
 
 rmSync(STORE_DIR, { recursive: true, force: true });
 

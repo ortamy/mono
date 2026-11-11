@@ -571,6 +571,11 @@ export interface AuditExportCopy {
   failed: string;
   /** Что попадёт в файл: оба раздела, а не только бизнес-отчёт. */
   fileNote: string;
+  /**
+   * Подсказка к заблокированной «Поделиться» у гостя. Кнопка остаётся на месте,
+   * но файлов нет — вместо действия она объясняет, что появится после покупки.
+   */
+  locked: string;
 }
 
 /**
@@ -769,6 +774,7 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
       shared: 'Отправлено.',
       failed: 'Не получилось. Попробуйте ещё раз.',
       fileNote: 'Файл содержит бизнес-отчёт и технический чек-лист со всеми 24 проверками.',
+      locked: 'Доступно после покупки',
     },
     visibility: {
       title: 'Ваша доля голоса в AI',
@@ -838,6 +844,7 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
       shared: 'Shared.',
       failed: 'Something went wrong. Try again.',
       fileNote: 'The file includes the business report and the full 24-check technical checklist.',
+      locked: 'Available after purchase',
     },
     visibility: {
       title: 'Your AI share of voice',
@@ -962,6 +969,60 @@ export const AUDIT_TECH_UI: Record<AuditLang, AuditTechCopy> = {
     downloadCsv: 'Download CSV',
     csvSaved: 'CSV saved.',
     csvFailed: 'Something went wrong. Try again.',
+  },
+};
+
+/* -------------------------------------------------------------------------- */
+/* Пейволл технического отчёта                                                */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Цена разового AEO-отчёта — один источник для оффера модалки и пейволла.
+ *
+ * Сумма уже стояла строкой в `DEFAULT_OFFER`; с пейволлом мест стало два, и
+ * третий дубль рано или поздно разошёлся бы с `data/marketplace.ts`. Формально
+ * цена товара живёт в тарифах каталога; здесь — её подпись для бесплатного
+ * сканера, у которого DTO товара нет (лендинг не продаёт SKU напрямую).
+ */
+export const AEO_ONE_TIME_PRICE_LABEL = '$49';
+
+/**
+ * Заблокированная вкладка «Технический отчёт».
+ *
+ * Тексты пейволла — обещание продукта: что именно закрыто (24 проверки с
+ * причинами и планом правок) и что даёт покупка. Кнопка не длиннее двух слов
+ * (`docs/ENGINEERING_RULES.md` §5), цена — отдельной строкой под ней, как в
+ * оффере футера. Иконка замка — `Lock` из lucide: эмодзи в UI запрещены.
+ */
+export interface AuditPaywallCopy {
+  /** Заголовок закрытой панели. */
+  title: string;
+  /** Одна фраза: что закрыто и что появится после покупки. */
+  text: string;
+  /** Подпись кнопки покупки — не длиннее двух слов. */
+  cta: string;
+  /** Цена и характер покупки: «$49 · разовый отчёт». */
+  priceNote: string;
+  /** Описание панели для скринридера. */
+  ariaLabel: string;
+}
+
+export const AUDIT_PAYWALL_UI: Record<AuditLang, AuditPaywallCopy> = {
+  ru: {
+    title: 'Технический отчёт закрыт',
+    text:
+      'Полный технический отчёт (24 проверки) с указанием причин и планом правок доступен после покупки.',
+    cta: 'Купить',
+    priceNote: `${AEO_ONE_TIME_PRICE_LABEL} · разовый отчёт`,
+    ariaLabel: 'Технический отчёт доступен после покупки',
+  },
+  en: {
+    title: 'Technical report is locked',
+    text:
+      'The full technical report (24 checks) with reasons and a fix plan is available after purchase.',
+    cta: 'Buy',
+    priceNote: `${AEO_ONE_TIME_PRICE_LABEL} · one-time report`,
+    ariaLabel: 'The technical report is available after purchase',
   },
 };
 

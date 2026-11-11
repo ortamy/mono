@@ -5,26 +5,33 @@
  *
  * Живёт под оценкой — рядом с цифрой, которую человек хочет отправить. Каждая
  * кнопка делает ровно одно действие и не запускает второе: пока идёт
- * генерация, все три заблокированы, иначе два html2canvas-снимка конкурируют
- * за один и тот же узел.
+ * генерация, все файловые кнопки заблокированы, иначе два html2canvas-снимка
+ * конкурируют за один и тот же узел.
+ *
+ * Два режима:
+ *   • `locked` (гость/клиент без роли админа) — PDF и PNG не рендерятся вовсе,
+ *     а «Поделиться» остаётся на месте в состоянии замка: кликабельна,
+ *     `aria-disabled`, с иконкой `Lock` и подсказкой «Доступно после покупки».
+ *     Это осознанный Locked State: действие не исчезает, но объясняет, что
+ *     появится после оплаты, и уводит фокус на «Купить»;
+ *   • полный (админ) — прежние три действия и пред-рендер PNG.
  *
  * PNG собирается не из модалки, а из отдельного документа
  * (`audit-export-card.tsx`): в нём нет офферных кнопок, он фиксированной
- * ширины и не зависит от вьюпорта. С недавних пор в нём два раздела — бизнес-
- * отчёт и технический чек-лист, поэтому кнопки PDF/PNG отдают не только вывод
- * для владельца, но и факты для SEO-директора. PDF печатает родитель: документ
- * отчёта выводится по `#printable-audit-report`, поэтому кнопка только зовёт
- * `onPdf`.
+ * ширины и не зависит от вьюпорта. В нём два раздела — бизнес-отчёт и
+ * технический чек-лист, поэтому кнопки PDF/PNG отдают не только вывод для
+ * владельца, но и факты для SEO-директора. PDF печатает родитель.
  *
  * Пред-рендер: картинка собирается в простое сразу после появления результата.
  * Это нужно не для скорости, а для Safari — `navigator.share` требует жеста, и
  * ожидание генерации внутри обработчика съедает активацию, после чего системный
- * шит не открывается.
+ * шит не открывается. В `locked` пред-рендер не запускается: карточки документа
+ * у гостя нет, и снимать нечего.
  */
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import { FileImage, Printer, Share2 } from 'lucide-react';
+import { FileImage, Lock, Printer, Share2 } from 'lucide-react';
 
 import { ThinkingOrb } from '../admin/ThinkingOrb';
 
@@ -63,6 +70,13 @@ export interface AuditExportActionsProps {
   cardRef: RefObject<HTMLDivElement | null>;
   /** Печать отчёта: маршрут (переход к отчёту + print) задаёт модалка. */
   onPdf: () => void;
+  /**
+   * Гость: файлов нет. PDF/PNG не рендерятся, «Поделиться» остаётся на месте,
+   * но в состоянии замка — объясняет, что появится после покупки.
+   */
+  locked?: boolean;
+  /** Клик по заблокированной «Поделиться»: фокус на кнопку «Купить». */
+  onLockedClick?: () => void;
 }
 
 export default function AuditExportActions({
@@ -71,6 +85,8 @@ export default function AuditExportActions({
   domain,
   cardRef,
   onPdf,
+  locked = false,
+  onLockedClick,
 }: AuditExportActionsProps) {
   const copy = AUDIT_UI[lang];
   const reportCopy = AUDIT_REPORT_UI[lang];
@@ -117,6 +133,11 @@ export default function AuditExportActions({
     fileRef.current = null;
     pendingRef.current = null;
 
+    // Гостю снимать нечего: файлов нет, а карточка документа у него не смонтирована,
+    // чтобы 24 проверки не лежали в DOM. Пред-рендер в этом режиме — только работа
+    // впустую и лишний шанс, что картинка с чек-листом всё-таки появится.
+    if (locked) return;
+
     const prepare = () => {
       void startRender().catch(() => undefined);
     };
@@ -131,7 +152,7 @@ export default function AuditExportActions({
       if (idle !== undefined) window.cancelIdleCallback?.(idle);
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [startRender]);
+  }, [locked, startRender]);
 
   /** Статус живёт недолго: это подтверждение действия, а не сообщение чата. */
   useEffect(() => {
@@ -158,7 +179,7 @@ export default function AuditExportActions({
   }
 
   async function handleShare(): Promise<void> {
-    if (busy) return;
+    if (busy || locked) return;
 
     setBusy('share');
     setStatus(null);
@@ -189,16 +210,34 @@ export default function AuditExportActions({
     }
   }
 
+  /**
+   * Клик по замку. Кнопка намеренно не `disabled`: заблокированное действие
+   * должно оставаться фокусируемым и объяснять, что сделать, — исчезнувшая
+   * кнопка или кнопка без реакции читаются как поломка. Показываем подсказку
+   * и переводим фокус на «Купить» в футере результата.
+   */
+  function handleLockedClick() {
+    setStatus({ text: copy.export.locked, error: false });
+    onLockedClick?.();
+  }
+
   return (
     <div className="w-full">
       <button
         type="button"
-        onClick={() => void handleShare()}
-        disabled={busy !== null}
-        aria-busy={busy === 'share'}
-        className={SHARE_BUTTON}
+        onClick={locked ? handleLockedClick : () => void handleShare()}
+        disabled={!locked && busy !== null}
+        aria-disabled={locked || undefined}
+        aria-busy={!locked && busy === 'share'}
+        title={locked ? copy.export.locked : undefined}
+        className={cn(
+          SHARE_BUTTON,
+          locked && 'cursor-not-allowed opacity-60 hover:bg-agentos-bg',
+        )}
       >
-        {busy === 'share' ? (
+        {locked ? (
+          <Lock size={16} strokeWidth={1.8} aria-hidden="true" />
+        ) : busy === 'share' ? (
           <ThinkingOrb state="working" size={20} label="Загрузка" />
         ) : (
           <Share2 size={16} strokeWidth={1.8} aria-hidden="true" />
@@ -206,38 +245,44 @@ export default function AuditExportActions({
         {copy.export.share}
       </button>
 
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={onPdf}
-          disabled={busy !== null}
-          aria-describedby={fileNoteId}
-          className={FILE_BUTTON}
-        >
-          <Printer size={16} strokeWidth={1.8} aria-hidden="true" />
-          {reportCopy.downloadPdf}
-        </button>
+      {/* Файлы — платный слой: у гостя кнопок нет вовсе, а не «выключены».
+          Чек-лист с причинами и есть то, за что платят. */}
+      {locked ? null : (
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={onPdf}
+            disabled={busy !== null}
+            aria-describedby={fileNoteId}
+            className={FILE_BUTTON}
+          >
+            <Printer size={16} strokeWidth={1.8} aria-hidden="true" />
+            {reportCopy.downloadPdf}
+          </button>
 
-        <button
-          type="button"
-          onClick={() => void handlePng()}
-          disabled={busy !== null}
-          aria-busy={busy === 'png'}
-          aria-describedby={fileNoteId}
-          className={FILE_BUTTON}
-        >
-          {busy === 'png' ? (
-            <ThinkingOrb state="working" size={20} label="Загрузка" />
-          ) : (
-            <FileImage size={16} strokeWidth={1.8} aria-hidden="true" />
-          )}
-          {copy.export.png}
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => void handlePng()}
+            disabled={busy !== null}
+            aria-busy={busy === 'png'}
+            aria-describedby={fileNoteId}
+            className={FILE_BUTTON}
+          >
+            {busy === 'png' ? (
+              <ThinkingOrb state="working" size={20} label="Загрузка" />
+            ) : (
+              <FileImage size={16} strokeWidth={1.8} aria-hidden="true" />
+            )}
+            {copy.export.png}
+          </button>
+        </div>
+      )}
 
-      <p id={fileNoteId} className="sr-only">
-        {copy.export.fileNote}
-      </p>
+      {locked ? null : (
+        <p id={fileNoteId} className="sr-only">
+          {copy.export.fileNote}
+        </p>
+      )}
 
       {/* Высота зарезервирована: появление статуса не сдвигает кнопки. */}
       <p

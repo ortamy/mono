@@ -8,7 +8,11 @@
  *   • лимит на IP в двух окнах (5 / 10 мин и 40 / сутки) через общий лимитер.
  *     Администратору (сессия `/admin` или `accounts.role = 'admin') лимит не
  *     применяется: он сканирует сайты лидов пачками, а не «пробует виджет»;
- *   • кэш по origin 10 минут — повторный запрос не ходит в чужую сеть;
+ *   • технический чек-лист — платный слой. Гостю и клиенту без роли админа
+ *     `checks` не отдаются вовсе (`lib/aeo-audit/paywall.ts`): скрыть вкладку в
+ *     браузере недостаточно, иначе 24 проверки остаются в JSON и DevTools;
+ *   • кэш по origin+тиру 10 минут — повторный запрос не ходит в чужую сеть,
+ *     а админский ответ не попадает гостю (и наоборот);
  *   • скор рубрики и формулировки собирает код; LLM вызывается только для
  *     пробы видимости, только для прочитанной страницы и только при наличии
  *     `OPENROUTER_API_KEY`. Ошибка пробы не делает скан неудачным: балл рубрики
@@ -24,6 +28,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 
 import { scannerAccessOf } from '@/lib/admin/scanner-access';
+import { auditAccessOf, auditCacheKey, withAuditAccess } from '@/lib/aeo-audit/paywall';
 import { runAeoScan } from '@/lib/aeo-audit/run';
 import type { AuditResponse } from '@/lib/aeo-audit/types';
 import {
@@ -121,6 +126,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // origin, а калибровка — отдельный внутренний путь (см. ниже).
   const access = calibration ? null : await scannerAccessOf(request);
   const unlimited = calibration || access?.unlimited === true;
+  /**
+   * Тир доступа решает две вещи сразу: попадёт ли чек-лист в ответ и в какую
+   * половину кэша ляжет результат. Второго мнения об админе здесь нет —
+   * `unlimited` уже посчитан по куке `/admin` и роли аккаунта.
+   */
+  const tier = auditAccessOf(unlimited);
   if (!unlimited) {
     const burst = await checkRateLimit(`aeo-audit:${ip}`, { windowMs: 10 * 60_000, max: 5 });
     if (burst.limited) {
@@ -161,7 +172,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return json({ ok: false, error: message }, 400);
   }
 
-  const cacheKey = new URL(normalized).origin;
+  const cacheKey = auditCacheKey(new URL(normalized).origin, tier);
   if (!calibration) {
     const cached = cacheGet(cacheKey);
     if (cached) return json(cached);
@@ -223,8 +234,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     // Кэшируем и «не прочитан»: иначе один мёртвый домен будет стоить 8 секунд
     // на каждый запрос. Оценки в таком ответе нет, так что это безопасно.
     // Калибровка всегда бьёт живую сеть и не портит кэш.
-    if (!calibration) cacheSet(cacheKey, payload);
-    return json(payload);
+    // В кэш кладём уже обрезанный по тиру ответ: гостевая запись не должна
+    // содержать чек-лист даже в памяти процесса.
+    const shaped = withAuditAccess(payload, tier);
+    if (!calibration) cacheSet(cacheKey, shaped);
+    return json(shaped);
   } catch (error) {
     if (error instanceof IntegrationUrlError) {
       return json({ ok: false, error: error.message }, 400);

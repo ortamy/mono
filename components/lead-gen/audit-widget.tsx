@@ -13,6 +13,8 @@
  * Здесь живёт транспорт и состояние, а не разметка результата:
  *   • submit → `POST /api/ai-search/audit/` (контракт не менялся);
  *   • минимальное время сканирования (2.4 s) — чтобы ответ из кэша не мигал;
+ *   • тир доступа (`access`) из ответа API — от него зависит, платный ли
+ *     «Технический отчёт»; сервер уже отдал данные по этому тиру;
  *   • закрытие модалки (Esc, оверлей, крестик) сбрасывает виджет в idle и
  *     очищает поле, чтобы можно было проверить другой сайт.
  *
@@ -38,7 +40,8 @@ import {
   auditVisibilityBand,
   type AuditLang,
 } from '@/data/ai-audit';
-import type { AuditResponse } from '@/lib/aeo-audit/types';
+import type { AuditAccess, AuditResponse } from '@/lib/aeo-audit/types';
+import { isAdminAccess } from '@/lib/aeo-audit/paywall';
 import { shortDomain } from '@/lib/audit-report-format';
 import { cn } from '@/lib/utils';
 import type { AuditOffer, AuditUiStatus } from '@/components/lead-gen/audit-result-modal';
@@ -208,6 +211,15 @@ export default function AuditWidget({
   const [url, setUrl] = useState('');
   const [result, setResult] = useState<AuditResponse | null>(null);
   const [errorText, setErrorText] = useState('');
+  /**
+   * Тир доступа к платному слою («Технический отчёт»). Живёт здесь, а не в
+   * модалке: модалка пересоздаётся `key` на каждое открытие, поэтому проверка
+   * внутри неё повторялась бы при каждом «Открыть отчёт». Приходит в том же
+   * ответе API, что и результат, — сервер решает и отдаёт данные по тиру.
+   * По умолчанию гость (fail-closed): без явного `access: 'admin'` платного
+   * слоя нет.
+   */
+  const [access, setAccess] = useState<AuditAccess>('guest');
   /** Ошибка пустого поля живёт в форме, а не в модалке: модалку для неё открывать не за чем. */
   const [hint, setHint] = useState('');
   const abortRef = useRef<AbortController | null>(null);
@@ -232,6 +244,8 @@ export default function AuditWidget({
 
     setErrorText('');
     setResult(null);
+    /** Новый скан — снова гость: тир прошлого результата не наследуется. */
+    setAccess('guest');
     setStatus('scanning');
     const startedAt = Date.now();
 
@@ -268,6 +282,11 @@ export default function AuditWidget({
       }
 
       setResult(data);
+      /**
+       * Тир берём только из ответа API и только точным значением: любое
+       * неожиданное значение (`undefined`, старый ответ, прокси) — гость.
+       */
+      setAccess(isAdminAccess(data.access) ? 'admin' : 'guest');
       setStatus('result');
       onResult?.(data);
     } catch {
@@ -292,6 +311,7 @@ export default function AuditWidget({
     abortRef.current = null;
     setResult(null);
     setErrorText('');
+    setAccess('guest');
     setStatus('idle');
     setOpen(false);
     setUrl('');
@@ -447,6 +467,7 @@ export default function AuditWidget({
           status={status}
           url={url}
           result={result}
+          access={access}
           errorText={errorText}
           offer={modalOffer}
           onOpenChange={handleOpenChange}

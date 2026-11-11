@@ -20,6 +20,7 @@ import {
   AUDIT_CATEGORY_ORDER,
   AUDIT_CHECK_META,
   AUDIT_EXEC_SUMMARY,
+  AUDIT_PAYWALL_UI,
   AUDIT_REPORT_UI,
   AUDIT_TECH_CATEGORY_META,
   AUDIT_TECH_UI,
@@ -636,6 +637,56 @@ check(
     AUDIT_TECH_UI.en.copied === 'Copied' &&
     AUDIT_TECH_UI.ru.downloadCsv === 'Скачать CSV' &&
     AUDIT_TECH_UI.en.downloadCsv === 'Download CSV',
+);
+
+/* ------------------------- пейволл техотчёта ----------------------------- */
+
+const PAYWALL = 'components/lead-gen/audit-paywall.tsx';
+check(`${PAYWALL} exists`, exists(PAYWALL));
+const paywallSrc = exists(PAYWALL) ? read(PAYWALL) : '';
+check(
+  'the technical tab is paywalled for guests and stays open for admins',
+  modalSrc.includes('AuditPaywall') &&
+    modalSrc.includes("view === 'tech' && !isAdmin") &&
+    modalSrc.includes('showActions') &&
+    modalSrc.includes('isAdmin && result && readable'),
+);
+check(
+  'the paywall shows a lucide lock and the exact promise, without emoji',
+  paywallSrc.includes("from 'lucide-react'") &&
+    paywallSrc.includes('Lock') &&
+    paywallSrc.includes('AUDIT_PAYWALL_UI') &&
+    AUDIT_PAYWALL_UI.ru.title.length > 0 &&
+    AUDIT_PAYWALL_UI.ru.text.includes('24 проверки') &&
+    AUDIT_PAYWALL_UI.ru.text.includes('после покупки') &&
+    !/[\u{1F300}-\u{1FAFF}]/u.test(paywallSrc),
+);
+check(
+  'the buy CTA keeps the two-word rule and shows the one-time price',
+  AUDIT_PAYWALL_UI.ru.cta.split(/\s+/).filter(Boolean).length <= 2 &&
+    AUDIT_PAYWALL_UI.en.cta.split(/\s+/).filter(Boolean).length <= 2 &&
+    AUDIT_PAYWALL_UI.ru.priceNote.includes('$49') &&
+    /разовый|one-time/i.test(AUDIT_PAYWALL_UI.ru.priceNote) &&
+    AUDIT_PAYWALL_UI.en.priceNote.includes('$49') &&
+    !CYRILLIC.test(JSON.stringify(AUDIT_PAYWALL_UI.en)),
+);
+check(
+  'the guest loses PDF/PNG/CSV but keeps a locked Share button',
+  modalSrc.includes('locked={!isAdmin}') &&
+    actionsSrc.includes('locked') &&
+    actionsSrc.includes('aria-disabled={locked') &&
+    actionsSrc.includes('onLockedClick') &&
+    actionsSrc.includes('Lock') &&
+    actionsSrc.includes('copy.export.locked') &&
+    AUDIT_UI.ru.export.locked === 'Доступно после покупки' &&
+    AUDIT_UI.en.export.locked === 'Available after purchase',
+);
+check(
+  'the access tier comes from the API response, not from a client guess',
+  modalSrc.includes('access: AuditAccess') &&
+    widgetSrc.includes('isAdminAccess(data.access)') &&
+    widgetSrc.includes('access={access}') &&
+    widgetSrc.includes("useState<AuditAccess>('guest')"),
 );
 check(
   'the tab bar is keyboard-navigable ARIA tabs and stays out of print',

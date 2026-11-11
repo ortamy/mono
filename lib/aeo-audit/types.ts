@@ -149,6 +149,15 @@ export interface AuditVisibility {
   webSearch?: boolean;
 }
 
+/**
+ * Уровень доступа, с которым собран ответ.
+ *
+ * `admin` — сессия `/admin` или `accounts.role = 'admin'`: в ответе есть все 24
+ * проверки. `guest` — обычный посетитель и клиент без роли админа: `checks`
+ * приходят пустыми, а вкладка «Технический отчёт» закрыта пейволлом.
+ */
+export type AuditAccess = 'admin' | 'guest';
+
 /** Успешный HTTP-ответ аудита. */
 export interface AuditResponse extends AuditResult {
   ok: true;
@@ -157,6 +166,12 @@ export interface AuditResponse extends AuditResult {
     requested: string;
     final: string;
   };
+  /**
+   * Тир, в котором собран ответ. Поле аддитивное и необязательное: старые
+   * потребители его не читают, а клиент без поля считает себя гостем
+   * (fail-closed), чтобы кэш или прокси не открыли платный слой случайно.
+   */
+  access?: AuditAccess;
   /**
    * Проба видимости в ChatGPT. `null`/отсутствует — пробу не запускали
    * (фича выключена, нет ключа или модели не ответили). Это не «ноль

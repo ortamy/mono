@@ -13,6 +13,7 @@ import {
   fillAuditTechCopy,
   groupAuditChecks,
 } from '../lib/audit-tech.ts';
+import { buildClientReport } from '../lib/admin/aeo/build.ts';
 import type { AuditResponse } from '../lib/aeo-audit/types.ts';
 import type { SiteFacts } from '../lib/site-facts/types.ts';
 
@@ -353,6 +354,36 @@ check(
   auditTechCsvFileName('example.com') === 'ai-visibility-checks-example.com.csv' &&
     auditTechCsvFileName('bad/name<>') === 'ai-visibility-checks-bad-name-.csv',
   auditTechCsvFileName('bad/name<>'),
+);
+
+/* ------------------------- платный отчёт (PDF) --------------------------- */
+// PDF в кабинете `/dashboard/aeo/[id]` печатается из `clientReport`, который
+// собирает `buildClientReport`. Инвариант: все 24 проверки обязаны дойти до
+// клиента — иначе оплаченный «Скачать PDF» отдаёт бизнес-отчёт без чек-листа,
+// а бесплатный сканер при этом показывает, что чек-лист существует.
+
+const clientForPaid = buildClientReport({ audit: techResponse });
+check(
+  'платный отчёт: clientReport несёт все 24 проверки',
+  clientForPaid.checks?.length === 24,
+  `${clientForPaid.checks?.length ?? 0} checks`,
+);
+check(
+  'платный отчёт: это те же проверки с evidence и баллами, что в оценке',
+  clientForPaid.checks?.length === techResponse.checks.length &&
+    techResponse.checks.every((item) =>
+      clientForPaid.checks?.some(
+        (copy) =>
+          copy.id === item.id &&
+          copy.evidence === item.evidence &&
+          copy.points === item.points &&
+          copy.status === item.status,
+      ),
+    ),
+);
+check(
+  'платный отчёт: балл и полоса клиента совпадают с аудитом',
+  clientForPaid.score === techResult.score && clientForPaid.band === techResult.band,
 );
 
 /* ------------------------------ determinism ------------------------------ */

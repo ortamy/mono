@@ -29,6 +29,12 @@
  * вкладки закреплены над ней. Печатный отчёт — отдельный шаг `report`: он
  * содержит оба раздела, поэтому PDF и PNG — не только бизнес-вывод.
  *
+ * Технический отчёт — платный слой. Админ (сессия `/admin` или роль аккаунта,
+ * тот же критерий, что у безлимита сканера) видит таблицу, CSV, PNG и PDF;
+ * остальные на этой вкладке получают пейволл (`audit-paywall.tsx`) с кнопкой
+ * покупки. Скрытие здесь — следствие, а не защита: `checks` гостю не отдаёт
+ * API (`lib/aeo-audit/paywall.ts`), поэтому достать их через DevTools нельзя.
+ *
  * Раскладка результата — сетка из двух колонок с `md`: слева огромная оценка,
  * вердикт, проверенный домен, категории и дисклеймер, справа — компактный
  * список болей. Техническая вкладка — одна колонка на всю ширину. Прокручивается
@@ -50,16 +56,19 @@ import { ThinkingOrb } from '../admin/ThinkingOrb';
 
 import AuditExportActions from '@/components/lead-gen/audit-export-actions';
 import AuditExportCard from '@/components/lead-gen/audit-export-card';
+import AuditPaywall from '@/components/lead-gen/audit-paywall';
 import AuditReport from '@/components/lead-gen/audit-report';
 import AuditTechReport from '@/components/lead-gen/audit-tech-report';
 import AuditVisibility from '@/components/lead-gen/audit-visibility';
 import {
   AEO_AUDIT_PROOF,
+  AEO_ONE_TIME_PRICE_LABEL,
   AUDIT_BAND_META,
   AUDIT_CATEGORY_META,
   AUDIT_CATEGORY_ORDER,
   AUDIT_CHECK_META,
   AUDIT_EXEC_SUMMARY,
+  AUDIT_PAYWALL_UI,
   AUDIT_REPORT_UI,
   AUDIT_TECH_UI,
   AUDIT_UI,
@@ -67,7 +76,7 @@ import {
   type AuditLang,
   type AuditUiCopy,
 } from '@/data/ai-audit';
-import type { AuditResponse } from '@/lib/aeo-audit/types';
+import type { AuditAccess, AuditResponse } from '@/lib/aeo-audit/types';
 import { fillAuditTechCopy, auditTechTotals } from '@/lib/audit-tech';
 import { shortDomain } from '@/lib/audit-report-format';
 import { cn } from '@/lib/utils';
@@ -108,10 +117,14 @@ const TAB_IDLE = 'border-transparent text-agentos-muted hover:text-agentos-ink';
  * Единственный оффер результата — страница агента, а не платный чекаут.
  * Подпись задана здесь, а не в `data/ai-audit.ts`: это ссылка на витрину,
  * а не часть копии бесплатного сканера.
+ *
+ * С пейволлом подпись стала денежной («Купить»): в бесплатной версии у человека
+ * остаются только два действия — купить и поделиться результатом. Ведёт она
+ * по-прежнему на карточку товара: гостевого checkout на публичной странице нет.
  */
 const BUY_AGENT_LABEL: Record<AuditLang, string> = {
-  ru: 'Запустить агента',
-  en: 'Start agent',
+  ru: 'Купить',
+  en: 'Buy',
 };
 
 const BUY_AGENT_HREF: Record<AuditLang, string> = {
@@ -154,14 +167,14 @@ const DEFAULT_OFFER: Record<AuditLang, AuditOfferLink> = {
     headline: 'Верните клиентов из ChatGPT',
     // AEO-аудитор — разовый отчёт: подписка Agent OS не нужна, и «$49/мес после
     // подписки» здесь было бы условием другого продукта.
-    note: '$49 · разовый отчёт.',
+    note: `${AEO_ONE_TIME_PRICE_LABEL} · разовый отчёт.`,
   },
   en: {
     kind: 'link',
     label: BUY_AGENT_LABEL.en,
     href: BUY_AGENT_HREF.en,
     headline: 'Win your customers back from ChatGPT',
-    note: '$49 · one-time report.',
+    note: `${AEO_ONE_TIME_PRICE_LABEL} · one-time report.`,
   },
 };
 
@@ -172,6 +185,12 @@ interface AuditResultModalProps {
   /** URL, который проверяли: его показываем под сканером. */
   url: string;
   result: AuditResponse | null;
+  /**
+   * Тир доступа из ответа API: `admin` — сессия `/admin` или роль админа
+   * (безлимит сканера), `guest` — все остальные. Сервер уже обрезал `checks`
+   * для гостя, поэтому модалка и API не могут разойтись в том, что платно.
+   */
+  access: AuditAccess;
   /** Текст ошибки; пустой — берём подсказку из словаря. */
   errorText: string;
   /** false — закрытие по Esc, оверлею или крестику (виджет сбрасывается). */
@@ -295,12 +314,16 @@ export default function AuditResultModal({
   status,
   url,
   result,
+  access,
   errorText,
   onOpenChange,
   onRetry,
   offer,
 }: AuditResultModalProps) {
   const copy = AUDIT_UI[lang];
+  /** Платный слой: только админ видит чек-лист и файлы. */
+  const isAdmin = access === 'admin';
+  const paywallCopy = AUDIT_PAYWALL_UI[lang];
   /** Подвал: по умолчанию ссылка на агента, в карточке — действие «Купить». */
   const activeOffer = offer ?? DEFAULT_OFFER[lang];
 
@@ -368,7 +391,7 @@ export default function AuditResultModal({
     issues.length > 0
       ? execCopy.byBand[band].replace('{count}', String(issues.length))
       : execCopy.none;
-  const isReport = view === 'report' && result !== null;
+  const isReport = isAdmin && view === 'report' && result !== null;
   /** Средний балл рынка из proof-блока — единственная честная база для сравнения. */
   const competitorScore = AEO_AUDIT_PROOF.calibration.averageScore;
   /**
@@ -401,27 +424,38 @@ export default function AuditResultModal({
    * Одна постоянная live-регион: монтируется пустой вместе с модалкой, поэтому
    * смена «сканирую → 12 из 100» реально озвучивается. `aria-live` на блоке,
    * который вставляется уже с готовым результатом, скринридеры игнорируют.
+   *
+   * Отдельной функцией, а не вложенным тернарником: у платного слоя появилась
+   * своя ветка (пейволл), и «лестница» из шести `? :` стала нечитаемой.
    */
-  const announcement =
-    view === 'report'
-      ? `${reportCopy.title}. ${reportCopy.chartTitle}`
-      : view === 'tech' && techTotals
-        ? `${techCopy.title}. ${fillAuditTechCopy(techCopy.summary, {
-            total: techTotals.total,
-            pass: techTotals.pass,
-            fail: techTotals.fail,
-          })}`
-        : status === 'error'
-          ? `${copy.errorTitle}. ${errorText || copy.errorHint}`
-          : result && !readable
-            ? copy.unreadableTitle
-            : result && readable
-              ? `${score} ${copy.scoreSuffix}. ${visibility.headline[lang]}${
-                  voice && voiceAsked > 0
-                    ? `. ${copy.visibility.summary(voiceMentioned, voiceAsked, voicePercent)}`
-                    : ''
-                }`
-              : '';
+  function announcementText(): string {
+    if (view === 'report') return `${reportCopy.title}. ${reportCopy.chartTitle}`;
+
+    if (view === 'tech' && !isAdmin) return `${paywallCopy.title}. ${paywallCopy.text}`;
+
+    if (view === 'tech' && techTotals) {
+      return `${techCopy.title}. ${fillAuditTechCopy(techCopy.summary, {
+        total: techTotals.total,
+        pass: techTotals.pass,
+        fail: techTotals.fail,
+      })}`;
+    }
+
+    if (status === 'error') return `${copy.errorTitle}. ${errorText || copy.errorHint}`;
+    if (result && !readable) return copy.unreadableTitle;
+
+    if (result && readable) {
+      const voicePart =
+        voice && voiceAsked > 0
+          ? `. ${copy.visibility.summary(voiceMentioned, voiceAsked, voicePercent)}`
+          : '';
+      return `${score} ${copy.scoreSuffix}. ${visibility.headline[lang]}${voicePart}`;
+    }
+
+    return '';
+  }
+
+  const announcement = announcementText();
 
   function resetFlows() {
     setView('audit');
@@ -457,9 +491,18 @@ export default function AuditResultModal({
   }
 
   function handlePdf() {
-    if (!result || !readable) return;
+    if (!result || !readable || !isAdmin) return;
     setView('report');
     setPendingPrint(true);
+  }
+
+  /**
+   * Замок на «Поделиться» у гостя: единственное действие, к которому стоит
+   * вести, — «Купить» в футере результата. Оно смонтировано всегда, когда есть
+   * результат, поэтому фокус не улетает в пустоту.
+   */
+  function focusOffer() {
+    document.getElementById('audit-offer-cta')?.focus();
   }
 
   const headerEyebrow = isReport
@@ -577,7 +620,7 @@ export default function AuditResultModal({
             )}
             aria-busy={status === 'scanning'}
           >
-            {view === 'report' && result ? (
+            {view === 'report' && result && isAdmin ? (
               <AuditReport
                 lang={lang}
                 url={url}
@@ -603,6 +646,11 @@ export default function AuditResultModal({
                 onRetry={onRetry}
                 onClose={() => handleOpenChange(false)}
               />
+            ) : result && view === 'tech' && !isAdmin ? (
+              /* Пейволл вместо таблицы: вкладка остаётся видимой и кликабельной,
+                 но содержимое — платное. `checks` у гостя уже пусты (их обрезал
+                 API), поэтому показать «часть» таблицы здесь нечего. */
+              <AuditPaywall lang={lang} offer={activeOffer} />
             ) : result && view === 'tech' ? (
               <AuditTechReport lang={lang} result={result} url={url} heading={false} showActions />
             ) : result ? (
@@ -655,6 +703,8 @@ export default function AuditResultModal({
                       domain={siteDomain}
                       cardRef={exportRef}
                       onPdf={handlePdf}
+                      locked={!isAdmin}
+                      onLockedClick={focusOffer}
                     />
                   </div>
 
@@ -771,6 +821,7 @@ export default function AuditResultModal({
               <p className="text-ui font-semibold text-agentos-ink">{activeOffer.headline}</p>
               {activeOffer.kind === 'link' ? (
                 <Link
+                  id="audit-offer-cta"
                   href={activeOffer.href}
                   className={cn(PRIMARY_CTA, 'no-export mt-3')}
                 >
@@ -778,6 +829,7 @@ export default function AuditResultModal({
                 </Link>
               ) : (
                 <button
+                  id="audit-offer-cta"
                   type="button"
                   onClick={activeOffer.onClick}
                   className={cn(PRIMARY_CTA, 'no-export mt-3')}
@@ -793,8 +845,11 @@ export default function AuditResultModal({
         {/* Документ для PNG и «Поделиться»: та же карточка, что клиент получит
             файлом, но скрытая от экрана (`visibility: hidden` в
             `.audit-export-card`). html2canvas снимает узел из клона документа,
-            поэтому у него нет ни скролла модалки, ни её вьюпорта в кадре. */}
-        {result && readable ? (
+            поэтому у него нет ни скролла модалки, ни её вьюпорта в кадре.
+            Гостю этот узел не монтируется вовсе: внутри — все 24 проверки, и
+            `visibility: hidden` не защита, а `no-export` не спасает от DevTools.
+            У гостя нет и файловых кнопок, так что документ ему не нужен. */}
+        {isAdmin && result && readable ? (
           <AuditExportCard ref={exportRef} lang={lang} url={url} result={result} />
         ) : null}
       </Dialog.Portal>
