@@ -352,7 +352,12 @@ async function grantAgent(
     existing && installIsUsable(existing, now) && existing.expiresAt
       ? existing.expiresAt
       : null;
-  const expiresAt = expiryFrom(now, termDays, base);
+  /*
+   * Разовый AEO — не подписка: заявку можно оставить и через полгода после
+   * оплаты. Срок доступа к отчёту держит account_id, а не entitlement; поэтому
+   * установка бессрочная и не отваливается через 30 дней.
+   */
+  const expiresAt = product.slug === 'aeo-auditor' ? null : expiryFrom(now, termDays, base);
 
   await updateMarketplaceOrder(order.id, {
     grantExpiresAt: expiresAt,

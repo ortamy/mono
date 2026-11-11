@@ -12,7 +12,7 @@ import type { BacklogItemMeta, BacklogStatus, BacklogTag } from '../lib/backlog/
  */
 
 export const BACKLOG_SOURCE = 'docs/01-product/BACKLOG.md';
-export const BACKLOG_UPDATED_AT = '2026-11-10';
+export const BACKLOG_UPDATED_AT = '2026-11-11';
 
 /** Порядок групп в списке: сначала то, что требует внимания. */
 export const BACKLOG_STATUS_ORDER: BacklogStatus[] = ['in_progress', 'todo', 'done', 'icebox'];
@@ -65,6 +65,116 @@ export const BACKLOG_ITEMS: BacklogItemMeta[] = [
     tags: ['aeo', 'agents', 'frontend'],
     priority: 'P1',
     source: { doc: BACKLOG_SOURCE, h2: 'AEO-агент — аудит и отчёт' },
+  },
+  {
+    id: 'aeo-order-fulfilled',
+    title: 'AEO: закрывать заказ после отчёта',
+    summary:
+      'После completed-отчёта ставить orders.status=fulfilled и показывать account_id/order_id в админском отчёте.',
+    status: 'todo',
+    type: 'feature',
+    tags: ['aeo', 'billing', 'dashboard'],
+    priority: 'P1',
+    source: { doc: BACKLOG_SOURCE, h2: 'AEO: закрывать заказ после отчёта' },
+  },
+  {
+    id: 'aeo-email-retry',
+    title: 'AEO: повтор письма «отчёт готов»',
+    summary:
+      'Cron или кнопка для completed-отчётов с notified_at IS NULL: Resend мог упасть, клиент не получил ссылку.',
+    status: 'todo',
+    type: 'feature',
+    tags: ['aeo', 'infra'],
+    priority: 'P1',
+    source: { doc: BACKLOG_SOURCE, h2: 'AEO: повтор письма «отчёт готов»' },
+  },
+  {
+    id: 'aeo-comp-grant-request',
+    title: 'AEO: заявка для комп-доступа без заказа',
+    summary:
+      'Ручная выдача без order_id сейчас не может создать заявку; решить, нужен ли отдельный путь для комп-доступов.',
+    status: 'todo',
+    type: 'feature',
+    tags: ['aeo', 'billing'],
+    priority: 'P1',
+    source: { doc: BACKLOG_SOURCE, h2: 'AEO: заявка для комп-доступа без заказа' },
+  },
+  {
+    id: 'aeo-multimodel-sov',
+    title: 'AEO: мульти-модельный Share of Voice',
+    summary:
+      '4 модели × 5 промптов, конкурентный SoV, единый движок видимости и блок в UI/PDF.',
+    status: 'todo',
+    type: 'feature',
+    tags: ['aeo', 'agents'],
+    priority: 'P1',
+    source: { doc: BACKLOG_SOURCE, h2: 'AEO: мульти-модельный Share of Voice' },
+  },
+  {
+    id: 'aeo-admin-pdf-checklist',
+    title: 'AEO: чек-лист в админском PDF',
+    summary:
+      'Клиентский PDF уже с 24 проверками; админская печать осталась бизнес-отчётом без чек-листа.',
+    status: 'icebox',
+    type: 'feature',
+    tags: ['aeo', 'frontend'],
+    priority: 'P2',
+    source: { doc: BACKLOG_SOURCE, h2: 'AEO: чек-лист в админском PDF' },
+  },
+  {
+    id: 'aeo-zip-package',
+    title: 'AEO: ZIP-пакет файлов',
+    summary:
+      'llms.txt, jsonld.json, README.txt и checks.csv одним архивом с manifest и sha256; только для Agent OS.',
+    status: 'icebox',
+    type: 'feature',
+    tags: ['aeo', 'marketplace'],
+    priority: 'P2',
+    source: { doc: BACKLOG_SOURCE, h2: 'AEO: ZIP-пакет файлов' },
+  },
+  {
+    id: 'aeo-vertical-checks',
+    title: 'AEO: вертикальные проверки',
+    summary:
+      'Legal первым, E-commerce после page-level скана: отраслевые проверки, профили рубрики и бенчмарк.',
+    status: 'icebox',
+    type: 'feature',
+    tags: ['aeo', 'marketplace'],
+    priority: 'P2',
+    source: { doc: BACKLOG_SOURCE, h2: 'AEO: вертикальные проверки' },
+  },
+  {
+    id: 'aeo-client-history',
+    title: 'AEO: история и тренд в кабинете',
+    summary:
+      'Список отчётов и график балла по повторным покупкам вместо одной страницы последнего отчёта.',
+    status: 'icebox',
+    type: 'feature',
+    tags: ['aeo', 'dashboard'],
+    priority: 'P2',
+    source: { doc: BACKLOG_SOURCE, h2: 'AEO: история и тренд в кабинете' },
+  },
+  {
+    id: 'aeo-multipage-scan',
+    title: 'AEO: многостраничный скан',
+    summary:
+      'Обход 3–5 URL из sitemap и page-level проверки: нужен для E-commerce и карточек товара.',
+    status: 'icebox',
+    type: 'feature',
+    tags: ['aeo', 'agents'],
+    priority: 'P2',
+    source: { doc: BACKLOG_SOURCE, h2: 'AEO: многостраничный скан' },
+  },
+  {
+    id: 'aeo-static-export',
+    title: 'Static export: исключить /api/aeo-agent',
+    summary:
+      'build:static падает на force-dynamic /api/aeo-agent; добавить маршрут в SERVER_ONLY_ROUTES.',
+    status: 'icebox',
+    type: 'debt',
+    tags: ['infra', 'docs'],
+    priority: 'P2',
+    source: { doc: BACKLOG_SOURCE, h2: 'Static export: исключить /api/aeo-agent' },
   },
   {
     id: 'integrations-p0',

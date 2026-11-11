@@ -237,10 +237,12 @@ check('AEO request dialog exists', exists('components/marketplace/aeo-request-di
 
 const aeoRoute = read('app/api/dashboard/marketplace/aeo-request/route.ts');
 check(
-  'AEO request checks the session and the purchased entitlement',
+  'AEO request checks the session and the paid order, not the subscription expiry',
   aeoRoute.includes('accountByToken') &&
-    aeoRoute.includes('resolveEntitlementBySlug') &&
+    aeoRoute.includes('findOrderById') &&
+    aeoRoute.includes('findOldestUnusedOrder') &&
     aeoRoute.includes("'aeo-auditor'") &&
+    !aeoRoute.includes('resolveEntitlementBySlug') &&
     aeoRoute.includes('sendTelegram') &&
     aeoRoute.includes('logAdminAction'),
 );

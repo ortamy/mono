@@ -10,7 +10,6 @@ import {
 } from '@/lib/admin/aeo/reports';
 import { accountByToken } from '@/lib/accounts/server';
 import { accountTokenFromRequest } from '@/lib/accounts/request-session';
-import { resolveEntitlementBySlug } from '@/lib/marketplace/entitlements';
 import {
   findOrderById,
   listMarketplaceOrders,
@@ -168,30 +167,6 @@ export async function POST(request: NextRequest) {
     return json(
       { ok: false, error: parsed.error.issues[0]?.message ?? 'Проверьте заявку' },
       400,
-    );
-  }
-
-  /**
-   * Заявка имеет смысл только для купленного AEO. Без проверки любой аккаунт
-   * мог бы бесплатно заказать аудит через тот же роут.
-   */
-  const entitlement = await resolveEntitlementBySlug(account.id, 'aeo-auditor').catch(
-    (error: unknown) => {
-      console.warn(
-        '[api/dashboard/marketplace/aeo-request] entitlement failed:',
-        error instanceof Error ? error.message.slice(0, 200) : error,
-      );
-      return null;
-    },
-  );
-  if (!entitlement) {
-    return json(
-      {
-        ok: false,
-        error: 'AEO-аудит не подключён к аккаунту. Оформите тариф в каталоге.',
-        code: 'no-entitlement',
-      },
-      403,
     );
   }
 

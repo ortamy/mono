@@ -385,6 +385,8 @@ export interface MarketplaceMyAgentsCopy {
   history: string;
   /** Кнопка assisted-товара: бриф вместо self-serve запуска. */
   request: string;
+  /** У AEO уже есть готовый отчёт: открыть его вместо новой заявки. */
+  openReport: string;
   expired: string;
   expiresOn: (date: string) => string;
   forever: string;
@@ -687,6 +689,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       launch: 'Запустить',
       history: 'История',
       request: 'Оставить заявку',
+      openReport: 'Открыть последний отчёт',
       expired: 'Доступ истёк',
       expiresOn: (date) => `До ${date}`,
       forever: 'Бессрочный доступ',
@@ -1072,6 +1075,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       launch: 'Launch',
       history: 'History',
       request: 'Request audit',
+      openReport: 'Open last report',
       expired: 'Access expired',
       expiresOn: (date) => `Until ${date}`,
       forever: 'Perpetual access',

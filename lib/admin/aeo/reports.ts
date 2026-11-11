@@ -492,6 +492,28 @@ export async function getAeoReport(id: string): Promise<AeoReport | null> {
 }
 
 /**
+ * Последний завершённый отчёт аккаунта — для кнопки «Открыть последний отчёт»
+ * в «Моих агентах». Узкая проекция: карточке нужен только id.
+ */
+export async function getLatestCompletedAeoReportForAccount(
+  accountId: string,
+): Promise<AeoReportSummary | null> {
+  if (!accountId) return null;
+  const client = await requireClient();
+
+  const { data, error } = await client
+    .from(TABLE)
+    .select(SUMMARY_COLUMNS)
+    .eq('account_id', accountId)
+    .eq('status', 'completed')
+    .order('completed_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw storageError(error);
+  return data ? summaryFromRow(data as AeoSummaryRow) : null;
+}
+
+/**
  * Клиентский доступ: отчёт только владельцу. `null` для чужого/несуществующего
  * id — роут отвечает 404, не подтверждая существование чужой строки.
  */

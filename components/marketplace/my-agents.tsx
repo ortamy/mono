@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Check, Files, History, Play, Send } from 'lucide-react';
+import { ArrowLeft, Check, FileText, Files, History, Play, Send } from 'lucide-react';
 
 import AeoRequestDialog from '@/components/marketplace/aeo-request-dialog';
 import AxPackageDialog from '@/components/marketplace/ax-package-dialog';
@@ -47,6 +47,8 @@ export default function MyAgentsPage() {
   const [packageAgent, setPackageAgent] = useState<EntitlementDto | null>(null);
   /** Открытый бриф assisted-товара (AEO): null — модалки нет. */
   const [requestAgent, setRequestAgent] = useState<EntitlementDto | null>(null);
+  /** Последний готовый AEO-отчёт: заменяет «Оставить заявку» на «Открыть». */
+  const [lastAeoReportId, setLastAeoReportId] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -57,10 +59,23 @@ export default function MyAgentsPage() {
       // а начальное состояние и так `loading`.
       setStatus('loading');
       try {
-        const response = await fetch('/api/marketplace/entitlements/', {
+        /*
+         * Отчёты — необязательное украшение карточки: если endpoint не ответил,
+         * список агентов всё равно показываем, а AEO остаётся с «Оставить заявку».
+         */
+        const reportsPromise = fetch('/api/dashboard/aeo/last/', {
           signal: controller.signal,
           headers: { accept: 'application/json' },
-        });
+        }).catch(() => null);
+
+        const [response, reportsResponse] = await Promise.all([
+          fetch('/api/marketplace/entitlements/', {
+            signal: controller.signal,
+            headers: { accept: 'application/json' },
+          }),
+          reportsPromise,
+        ]);
+
         if (response.status === 401) {
           setStatus('error');
           return;
@@ -71,6 +86,20 @@ export default function MyAgentsPage() {
           return;
         }
         setAgents(payload.agents);
+
+        if (reportsResponse?.ok) {
+          const reportPayload = (await reportsResponse.json().catch(() => null)) as
+            | { ok?: boolean; lastReport?: { id?: string } | null }
+            | null;
+          setLastAeoReportId(
+            reportPayload?.ok && reportPayload.lastReport?.id
+              ? reportPayload.lastReport.id
+              : null,
+          );
+        } else {
+          setLastAeoReportId(null);
+        }
+
         setStatus('ready');
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -156,6 +185,7 @@ export default function MyAgentsPage() {
                   onRun={setRunAgent}
                   onOpenPackage={setPackageAgent}
                   onRequest={setRequestAgent}
+                  lastReportId={lastAeoReportId}
                 />
               ))}
             </ul>
@@ -222,6 +252,7 @@ function AgentCard({
   onRun,
   onOpenPackage,
   onRequest,
+  lastReportId,
 }: {
   agent: EntitlementDto;
   copy: MarketplaceCopy;
@@ -229,6 +260,8 @@ function AgentCard({
   onRun: (agent: EntitlementDto) => void;
   onOpenPackage: (agent: EntitlementDto) => void;
   onRequest: (agent: EntitlementDto) => void;
+  /** Последний completed-отчёт аккаунта (только AEO). */
+  lastReportId?: string | null;
 }) {
   const text = agent.product.copy[locale] ?? agent.product.copy.ru;
   const ax = axCopy(locale);
@@ -243,6 +276,8 @@ function AgentCard({
    */
   const isAeo = agent.product.slug === 'aeo-auditor';
   const isAssisted = agent.product.deliveryMode === 'assisted' || isAeo;
+  /** Готовый отчёт важнее брифa: повторная заявка по тому же заказу всё равно 403. */
+  const openReportId = isAeo && lastReportId ? lastReportId : null;
   /** У связки/подписки нет собственного runtime — кнопки запуска быть не должно. */
   const isPackaging =
     agent.product.kind === 'bundle' || agent.product.kind === 'subscription';
@@ -342,15 +377,25 @@ function AgentCard({
 
           {isPackaging ? null : isAssisted ? (
             isAeo ? (
-              <button
-                type="button"
-                onClick={() => onRequest(agent)}
-                disabled={expired}
-                className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-4 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <Send size={14} strokeWidth={1.8} aria-hidden="true" />
-                {copy.myAgents.request}
-              </button>
+              openReportId ? (
+                <Link
+                  href={`/dashboard/aeo/${openReportId}`}
+                  className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-4 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+                >
+                  <FileText size={14} strokeWidth={1.8} aria-hidden="true" />
+                  {copy.myAgents.openReport}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onRequest(agent)}
+                  disabled={expired}
+                  className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-4 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <Send size={14} strokeWidth={1.8} aria-hidden="true" />
+                  {copy.myAgents.request}
+                </button>
+              )
             ) : (
               <a
                 href={TELEGRAM}

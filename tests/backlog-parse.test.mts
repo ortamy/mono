@@ -32,7 +32,7 @@ try {
 
   check('source exists', markdown.length > 1000);
   check('source has the H1 header', markdown.startsWith('# Бэклог'));
-  check('source date is parsed', result.meta.updatedAt === '2026-11-10', String(result.meta.updatedAt));
+  check('source date is parsed', result.meta.updatedAt === '2026-11-11', String(result.meta.updatedAt));
   check('no extraction warnings', result.meta.warnings.length === 0, result.meta.warnings.join(' | '));
   check('item count matches the index', result.items.length === BACKLOG_ITEMS.length);
   check('ids are unique', new Set(result.items.map((item) => item.id)).size === result.items.length);
@@ -81,7 +81,7 @@ try {
   check(
     'counts are computed',
     JSON.stringify(result.meta.counts) ===
-      JSON.stringify({ done: 2, in_progress: 1, todo: 18, icebox: 5 }),
+      JSON.stringify({ done: 2, in_progress: 1, todo: 22, icebox: 11 }),
     JSON.stringify(result.meta.counts),
   );
   check('Voice launch is done', byId.get('voice-ai-launch')?.status === 'done');
@@ -89,6 +89,19 @@ try {
   check('Voice launch and pilot are different items', byId.has('voice-ai-launch') && byId.has('voice-ai-pilot'));
   check('AEO is present and done', byId.get('aeo-agent')?.status === 'done');
   check('AEO carries the aeo tag', byId.get('aeo-agent')?.tags.includes('aeo') === true);
+  check(
+    'AEO P0 follow-ups are in the backlog',
+    byId.get('aeo-order-fulfilled')?.priority === 'P1' &&
+      byId.get('aeo-email-retry')?.priority === 'P1' &&
+      byId.get('aeo-comp-grant-request')?.priority === 'P1' &&
+      byId.get('aeo-multimodel-sov')?.priority === 'P1',
+  );
+  check(
+    'AEO P2 backlog is present',
+    byId.get('aeo-zip-package')?.status === 'icebox' &&
+      byId.get('aeo-vertical-checks')?.status === 'icebox' &&
+      byId.get('aeo-client-history')?.status === 'icebox',
+  );
   check('Marketplace is present', Boolean(byId.get('agent-marketplace')));
   check('HR Hunter Phase 2 is present', Boolean(byId.get('hr-hunter')));
   check('Client analytics Phase 3 is present', Boolean(byId.get('dashboard-analytics')));

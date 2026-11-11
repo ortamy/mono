@@ -994,6 +994,27 @@ check(
 );
 
 check(
+  'заявка не гейтится сроком entitlement',
+  !requestSrc.includes('resolveEntitlementBySlug') &&
+    !requestSrc.includes('no-entitlement') &&
+    requestSrc.includes('findOldestUnusedOrder'),
+);
+check(
+  'AEO-установка бессрочная, срок не отваливается через 30 дней',
+  activateSrc.includes("product.slug === 'aeo-auditor' ? null"),
+);
+check(
+  'в «Моих агентах» есть переход к последнему отчёту',
+  repoHas('app/api/dashboard/aeo/last/route.ts') &&
+    repo('app/api/dashboard/aeo/last/route.ts').includes(
+      'getLatestCompletedAeoReportForAccount',
+    ) &&
+    repo('components/marketplace/my-agents.tsx').includes('lastAeoReportId') &&
+    repo('components/marketplace/my-agents.tsx').includes('openReport') &&
+    repo('components/marketplace/copy.ts').includes('openReport:'),
+);
+
+check(
   'клиентский API отчёта проверяет владельца и отдаёт 404',
   repoHas('app/api/dashboard/aeo/[id]/route.ts') &&
     repo('app/api/dashboard/aeo/[id]/route.ts').includes('getAeoReportForAccount(id, account.id)') &&
