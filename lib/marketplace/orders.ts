@@ -69,6 +69,7 @@ interface OrderRow {
   provider_invoice_url: string | null;
   provider_invoice_expires_at: string | null;
   note: string;
+  site_url: string | null;
   idempotency_key: string | null;
   items_snapshot?: unknown;
   bundle_product_id: string | null;
@@ -165,6 +166,7 @@ function orderFromRow(row: OrderRow): MarketplaceOrder | null {
     termDays: termDaysFromRow(row),
     currency: 'USD',
     note: row.note,
+    siteUrl: row.site_url ?? null,
     promoCode: row.promo_code ?? null,
     discountUsd: Number(row.discount_usd) || 0,
     itemsSnapshot: parseItemsSnapshot(row.items_snapshot),
@@ -245,6 +247,11 @@ export interface CreateOrderInput {
   provider: MarketplaceOrderProvider;
   amountUsd: number;
   termDays: number | null;
+  /**
+   * Сайт, который клиент сканировал (разовый AEO-отчёт). Хранится отдельно от
+   * `note`: `note` — UNIQUE-ключ идемпотентности, URL в нём склеил бы заказы.
+   */
+  siteUrl?: string | null;
   currency?: 'USD';
   note?: string;
   promoCode?: string | null;
@@ -303,7 +310,19 @@ export async function createMarketplaceOrder(input: CreateOrderInput): Promise<{
   const openRow = Array.isArray(existing.data) ? existing.data[0] : null;
   if (openRow) {
     const order = orderFromRow(openRow as OrderRow);
-    if (order) return { order, reused: true };
+    if (order) {
+      /*
+       * Открытый заказ переиспользуем, но сайт не теряем: клиент мог сначала
+       * открыть checkout без скана, а затем отсканировать сайт и нажать
+       * «Купить» ещё раз. Заполняем только пустое поле — оплаченный/выданный
+       * заказ с уже сохранённым сайтом не переписываем.
+       */
+      if (input.siteUrl && !order.siteUrl) {
+        const updated = await updateMarketplaceOrder(order.id, { siteUrl: input.siteUrl });
+        if (updated) return { order: updated, reused: true };
+      }
+      return { order, reused: true };
+    }
   }
 
   const row: Record<string, unknown> = {
@@ -322,6 +341,7 @@ export async function createMarketplaceOrder(input: CreateOrderInput): Promise<{
     provider_invoice_url: null,
     provider_invoice_expires_at: null,
     note,
+    site_url: input.siteUrl ?? null,
     idempotency_key: input.idempotencyKey ?? null,
     items_snapshot: input.itemsSnapshot ?? null,
     bundle_product_id: input.bundleProductId ?? null,
@@ -457,6 +477,8 @@ export interface UpdateOrderPatch {
   promoCode?: string | null;
   discountUsd?: number;
   note?: string;
+  /** Сайт для разового AEO-отчёта; заполняется один раз и не перезаписывается. */
+  siteUrl?: string | null;
   /** Ручная выдача связки без снимка: состав фиксируется в момент выдачи. */
   itemsSnapshot?: MarketplaceBundleSnapshotItem[] | null;
   /** Легаси-поля: игнорируются, таблиц payment_intents/payments больше нет. */
@@ -489,6 +511,7 @@ export async function updateMarketplaceOrder(
   if (patch.promoCode !== undefined) row.promo_code = patch.promoCode;
   if (patch.discountUsd !== undefined) row.discount_usd = roundMoney(patch.discountUsd);
   if (patch.note !== undefined) row.note = patch.note;
+  if (patch.siteUrl !== undefined) row.site_url = patch.siteUrl;
   if (patch.itemsSnapshot !== undefined) row.items_snapshot = patch.itemsSnapshot;
 
   if (patch.termDays !== undefined) {

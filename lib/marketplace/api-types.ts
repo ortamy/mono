@@ -240,6 +240,8 @@ export interface MarketplaceOrderDto {
   tier: MarketplaceTier;
   amountUsd: number;
   termDays: number | null;
+  /** Сайт разового AEO-отчёта; null — не сканировали или старый заказ. */
+  siteUrl?: string | null;
   createdAt: string;
   /** Способ уже выставленного счёта; нужен при возврате к оплате. */
   provider?: string;
@@ -327,6 +329,8 @@ export interface OrderStatusDto {
   discountUsd: number;
   promoCode: string | null;
   termDays: number | null;
+  /** Сайт разового AEO-отчёта; null — не сканировали или старый заказ. */
+  siteUrl?: string | null;
   createdAt: string;
   grantedAt: string | null;
   grantExpiresAt: string | null;

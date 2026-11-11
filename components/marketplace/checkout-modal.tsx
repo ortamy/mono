@@ -66,6 +66,12 @@ export interface MarketplaceCheckoutModalProps {
    * тарифом, а не на обзоре. `undefined` — обычное открытие по клику.
    */
   resumeTier?: string | null;
+  /**
+   * Сайт, который клиент отсканировал в карточке (разовый AEO-отчёт). Если не
+   * передан, модалка читает `?site=` из URL: сканер обновляет query, чтобы
+   * sticky-панель «Купить» тоже не теряла сайт.
+   */
+  siteUrl?: string | null;
   onClose: () => void;
 }
 
@@ -83,6 +89,7 @@ export function MarketplaceCheckoutModal({
   methods = DEFAULT_METHODS,
   onCompleted,
   resumeTier,
+  siteUrl,
   onClose,
 }: MarketplaceCheckoutModalProps) {
   /**
@@ -294,10 +301,24 @@ export function MarketplaceCheckoutModal({
       let effectiveMethod: CheckoutMethodDto = activeMethod;
 
       if (!id) {
+        /*
+         * Сайт берём из пропа сканера, а если его нет — из `?site=`: панель
+         * покупки монтируется раньше скана, но query читается в момент оплаты,
+         * поэтому sticky-кнопка «Купить» тоже сохраняет сайт.
+         */
+        const querySite =
+          typeof window !== 'undefined'
+            ? new URLSearchParams(window.location.search).get('site')
+            : null;
+        const effectiveSiteUrl = (siteUrl || querySite || '').trim();
         const orderResponse = await fetch('/api/marketplace/orders/', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ productSlug: product.slug, tier: tier.tier }),
+          body: JSON.stringify({
+            productSlug: product.slug,
+            tier: tier.tier,
+            ...(product.isOneTime && effectiveSiteUrl ? { siteUrl: effectiveSiteUrl } : {}),
+          }),
         });
 
         if (orderResponse.status === 401) {

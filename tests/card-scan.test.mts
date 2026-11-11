@@ -331,6 +331,36 @@ check(
     '/agents/aeo-auditor/?site=x&checkout=open&tier=standard',
 );
 
+/* --------------------------- сайт в заказе ------------------------------- */
+
+check(
+  'the card scanner remembers the scanned site',
+  cardScan.includes('onResult={handleResult}') &&
+    cardScan.includes('result.url.final || result.url.requested') &&
+    cardScan.includes('params.set(\'site\', next)'),
+);
+check(
+  'the card checkout gets the site and the sticky panel falls back to ?site=',
+  cardScan.includes('siteUrl={siteUrl}') &&
+    checkout.includes('siteUrl?: string | null') &&
+    checkout.includes('new URLSearchParams(window.location.search).get(\'site\')') &&
+    checkout.includes('product.isOneTime && effectiveSiteUrl'),
+);
+check(
+  'the order api validates and stores siteUrl for the one-time SKU only',
+  read('app/api/marketplace/orders/route.ts').includes('siteUrl: z.string().trim().max(500).optional()') &&
+    read('app/api/marketplace/orders/route.ts').includes('function publicSiteUrl') &&
+    read('app/api/marketplace/orders/route.ts').includes('if (oneTime && parsed.data.siteUrl)') &&
+    read('app/api/marketplace/orders/route.ts').includes('siteUrl,'),
+);
+check(
+  'the order store keeps site_url separate from the unique note',
+  read('lib/marketplace/orders.ts').includes('site_url: string | null') &&
+    read('lib/marketplace/orders.ts').includes('siteUrl: row.site_url ?? null') &&
+    read('lib/marketplace/orders.ts').includes('site_url: input.siteUrl ?? null') &&
+    read('lib/marketplace/orders.ts').includes('updateMarketplaceOrder(order.id, { siteUrl: input.siteUrl })'),
+);
+
 /* ----------------------------- канон цены -------------------------------- */
 
 const catalog = read('data/marketplace.ts');

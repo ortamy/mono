@@ -532,8 +532,10 @@ check(
 check('checkout creates the order through the orders route', modal.includes("fetch('/api/marketplace/orders/'"));
 check('checkout pays through the pay route', modal.includes('/pay/'));
 check(
-  'checkout sends only slug and tier when creating the order — the price is the server’s',
-  modal.includes('JSON.stringify({ productSlug: product.slug, tier: tier.tier })') &&
+  'checkout sends slug and tier, plus siteUrl only for the one-time SKU — the price is the server’s',
+  modal.includes('productSlug: product.slug') &&
+    modal.includes('tier: tier.tier') &&
+    modal.includes('product.isOneTime && effectiveSiteUrl') &&
     !modal.includes('priceUsd:') &&
     !modal.includes('amountUsd: price'),
 );

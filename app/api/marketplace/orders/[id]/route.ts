@@ -52,6 +52,7 @@ export async function GET(request: NextRequest, { params }: Params) {
         discountUsd: order.discountUsd,
         promoCode: order.promoCode,
         termDays: order.termDays,
+        siteUrl: order.siteUrl,
         createdAt: order.createdAt,
         grantedAt: order.grantedAt,
         grantExpiresAt: order.grantExpiresAt,

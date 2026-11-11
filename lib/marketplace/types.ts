@@ -229,6 +229,12 @@ export interface MarketplaceOrder {
   termDays: number | null;
   currency: 'USD';
   note: string;
+  /**
+   * Сайт, который клиент сканировал и оплатил (разовый AEO-отчёт).
+   * NULL — старый заказ или покупка без скана. URL валидируется в API;
+   * `note` остаётся UNIQUE-ключом идемпотентности и сайт не содержит.
+   */
+  siteUrl: string | null;
   /** Применённый промокод; null — покупка без скидки. */
   promoCode: string | null;
   /** Размер скидки в USD на момент заказа. */

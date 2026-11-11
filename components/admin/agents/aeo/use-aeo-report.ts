@@ -43,6 +43,9 @@ interface StatusPayload {
   progress: AeoProgress;
   siteOrigin: string;
   clientLabel: string;
+  accountId?: string | null;
+  orderId?: string | null;
+  notifiedAt?: string | null;
   score: number | null;
   band: AeoReport['band'];
   createdAt: string;
@@ -66,6 +69,8 @@ function summaryFromPayload(
     id: payload.reportId,
     siteOrigin: payload.siteOrigin,
     clientLabel: payload.clientLabel,
+    accountId: payload.accountId ?? null,
+    orderId: payload.orderId ?? null,
     status: payload.status,
     score: payload.score,
     band: payload.band,
@@ -88,6 +93,9 @@ function reportFromPayload(
     siteUrl: payload.siteOrigin,
     siteOrigin: payload.siteOrigin,
     clientLabel: payload.clientLabel,
+    accountId: payload.accountId ?? null,
+    orderId: payload.orderId ?? null,
+    notifiedAt: payload.notifiedAt ?? null,
     status: 'completed',
     score: payload.score,
     band: payload.band,

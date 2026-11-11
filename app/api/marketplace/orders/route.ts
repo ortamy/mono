@@ -19,6 +19,8 @@ import {
 } from '@/lib/marketplace/orders';
 import { getAccessSnapshot, getSubscription, isSubscriptionLive } from '@/lib/marketplace/subscriptions';
 import { isOneTimeProduct } from '@/lib/marketplace/purchase-mode';
+import { assertPublicHttpUrl, IntegrationUrlError } from '@/lib/integrations/url-policy';
+import { normalizeAuditUrl } from '@/lib/site-facts/fetch';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
@@ -47,7 +49,25 @@ const bodySchema = z.object({
   productSlug: z.string().trim().min(2).max(64),
   tier: z.enum(['standard', 'mindful', 'super-smart']),
   note: z.string().trim().max(500).optional(),
+  /**
+   * Сайт из сканера в карточке. Принимаем только для разового товара: у
+   * подписки/агента сайт — не часть заказа, и хранить его там нечего.
+   */
+  siteUrl: z.string().trim().max(500).optional(),
 });
+
+/**
+ * Публичный адрес сайта для разового отчёта.
+ *
+ * Повторяем политику сканера: «clinic.ge» → https, hash отбрасываем, приватные
+ * и односоставные хосты запрещаем. Клиент уже прошёл эту проверку в виджете,
+ * но сервер не доверяет браузеру — в заказ должен попасть только публичный URL.
+ */
+function publicSiteUrl(raw: string): string {
+  const normalized = normalizeAuditUrl(raw);
+  assertPublicHttpUrl(normalized);
+  return normalized;
+}
 
 const RATE_LIMIT = { windowMs: 60 * 60 * 1000, max: 20 };
 
@@ -108,6 +128,32 @@ export async function POST(request: NextRequest) {
     const isBundle = product.kind === 'bundle';
     /** Разовый товар: заказ создаётся и без живой Agent OS. */
     const oneTime = isOneTimeProduct(product.slug);
+
+    /*
+     * Сайт принимаем только у разового товара. Для остальных SKU поле
+     * игнорируем: это не их контракт, а молчаливое сохранение чужого URL
+     * превратило бы `orders` в свалку.
+     */
+    let siteUrl: string | null = null;
+    if (oneTime && parsed.data.siteUrl) {
+      try {
+        siteUrl = publicSiteUrl(parsed.data.siteUrl);
+      } catch (error) {
+        const message =
+          error instanceof IntegrationUrlError
+            ? error.message
+            : 'Некорректный адрес сайта';
+        return NextResponse.json(
+          {
+            ok: false,
+            code: 'BAD_SITE_URL',
+            field: 'siteUrl',
+            error: message,
+          },
+          { status: 400 },
+        );
+      }
+    }
 
     /*
      * Agent OS: подписка продаётся первой и не требует ОС. Но второй живой
@@ -258,6 +304,7 @@ export async function POST(request: NextRequest) {
       amountUsd: tier.priceUsd,
       termDays: tier.termDays,
       note: parsed.data.note,
+      siteUrl,
       itemsSnapshot,
       bundleProductId: isBundle ? product.id : null,
       source: 'web',
@@ -274,6 +321,7 @@ export async function POST(request: NextRequest) {
         tier: order.tier,
         amountUsd: order.amountUsd,
         termDays: order.termDays ?? tier.termDays,
+        siteUrl: order.siteUrl ?? null,
         createdAt: order.createdAt,
         /*
          * Способ уже выставленного счёта. Клиент закрыл модалку на экране

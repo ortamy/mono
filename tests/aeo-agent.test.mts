@@ -872,6 +872,21 @@ check(
   printPage.includes('clientReport') && printPage.includes('ClientSheet'),
 );
 
+/* --- разовый отчёт: только PDF, без готовых файлов --- */
+
+const aeoRunSrc = repo('lib/admin/aeo/run.ts');
+check(
+  'разовый AEO-прогон не создаёт файловых артефактов',
+  !aeoRunSrc.includes('persistAxArtifacts') && !aeoRunSrc.includes('createAgentArtifacts'),
+);
+
+const oneTimeOrderSrc = repo('app/api/marketplace/orders/route.ts');
+check(
+  'заказ разового AEO не создаёт файловых артефактов',
+  !oneTimeOrderSrc.includes('persistAxArtifacts') &&
+    !oneTimeOrderSrc.includes('createAgentArtifacts'),
+);
+
 const printAuto = repo('components/admin/agents/aeo/print-auto.tsx');
 check('печать: светлая тема через data-theme', printAuto.includes("dataset.theme = 'light'"));
 check('печать: ждём загрузки шрифтов', printAuto.includes('document.fonts.ready'));
@@ -906,6 +921,46 @@ const reportsSrc = repo('lib/admin/aeo/reports.ts');
 check(
   'тренд: история ограничена 30 днями',
   reportsSrc.includes('options.days ?? 30') && reportsSrc.includes("eq('status', 'completed')"),
+);
+
+/* --- миграция 119: сайт, владелец и заказ --- */
+
+check('миграция 119 существует', repoHas('supabase/migrations/119_aeo_order_link.sql'));
+const orderLinkMigration = repo('supabase/migrations/119_aeo_order_link.sql');
+check(
+  '119: сайт заказа отдельной колонкой',
+  orderLinkMigration.includes('add column if not exists site_url'),
+);
+check(
+  '119: владелец и заказ у отчёта',
+  orderLinkMigration.includes('add column if not exists account_id') &&
+    orderLinkMigration.includes('add column if not exists order_id') &&
+    orderLinkMigration.includes('add column if not exists notified_at'),
+);
+check(
+  '119: один заказ = один отчёт',
+  orderLinkMigration.includes('aeo_reports_order_uidx') &&
+    orderLinkMigration.includes('where order_id is not null'),
+);
+check(
+  '119: глобальный индекс сайта заменён на административный и клиентский',
+  orderLinkMigration.includes('drop index if exists public.aeo_reports_one_active_per_site_idx') &&
+    orderLinkMigration.includes('aeo_reports_admin_active_site_idx') &&
+    orderLinkMigration.includes('aeo_reports_account_running_site_idx'),
+);
+
+const aeoTypes = repo('lib/admin/aeo/types.ts');
+check(
+  'типы отчёта: accountId, orderId, notifiedAt',
+  aeoTypes.includes('accountId: string | null') &&
+    aeoTypes.includes('orderId: string | null') &&
+    aeoTypes.includes('notifiedAt: string | null'),
+);
+check(
+  'store: отчёт ищется по заказу',
+  reportsSrc.includes('export async function findAeoReportByOrderId') &&
+    reportsSrc.includes(".eq('order_id', orderId)") &&
+    reportsSrc.includes('if (input.orderId)'),
 );
 
 console.log(`\n${pass} passed, ${fail} failed`);

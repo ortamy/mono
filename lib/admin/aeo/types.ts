@@ -347,6 +347,12 @@ export interface AeoReport {
   siteUrl: string;
   siteOrigin: string;
   clientLabel: string;
+  /** Аккаунт-владелец. NULL — студийный прогон «с улицы». */
+  accountId: string | null;
+  /** Оплаченный заказ. NULL — студийный прогон; UNIQUE по непустому значению. */
+  orderId: string | null;
+  /** Когда клиенту ушло письмо «отчёт готов». NULL — не отправляли. */
+  notifiedAt: string | null;
   status: AeoReportStatus;
   score: number | null;
   band: AuditBand | null;
@@ -378,6 +384,10 @@ export interface AeoReportSummary {
   id: string;
   siteOrigin: string;
   clientLabel: string;
+  /** Аккаунт-владелец. NULL — студийный прогон. */
+  accountId: string | null;
+  /** Оплаченный заказ. NULL — студийный прогон. */
+  orderId: string | null;
   status: AeoReportStatus;
   score: number | null;
   band: AuditBand | null;

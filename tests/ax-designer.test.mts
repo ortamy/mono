@@ -922,6 +922,18 @@ try {
       artifactsRouteSource.includes('accountId: account.id') &&
       artifactsRouteSource.includes('listAgentArtifacts'),
   );
+  check(
+    'artifacts api requires a live Agent OS',
+    artifactsRouteSource.includes('getAccessSnapshot') &&
+      artifactsRouteSource.includes("'os-required'") &&
+      artifactsRouteSource.includes('snapshot.blocked') &&
+      artifactsRouteSource.includes("'access-unavailable'"),
+  );
+  check(
+    'artifacts api keeps the one-time AEO report PDF-only',
+    artifactsRouteSource.includes('isOneTimeProduct') &&
+      artifactsRouteSource.includes("'artifacts-not-included'"),
+  );
 
   const myAgentsSource = await read('components/marketplace/my-agents.tsx');
   check(

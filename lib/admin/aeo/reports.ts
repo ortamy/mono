@@ -67,6 +67,7 @@ export type AeoStorageErrorCode =
   | 'unconfigured'
   | 'migration_required'
   | 'invalid_input'
+  | 'order_used'
   | 'query_failed';
 
 export class AeoStorageError extends Error {
@@ -125,6 +126,9 @@ interface AeoReportRow {
   site_url: string;
   site_origin: string;
   client_label: string | null;
+  account_id: string | null;
+  order_id: string | null;
+  notified_at: string | null;
   status: string;
   score: number | string | null;
   band: string | null;
@@ -152,6 +156,8 @@ type AeoSummaryRow = Pick<
   | 'id'
   | 'site_origin'
   | 'client_label'
+  | 'account_id'
+  | 'order_id'
   | 'status'
   | 'score'
   | 'band'
@@ -165,7 +171,7 @@ type AeoSummaryRow = Pick<
 >;
 
 const SUMMARY_COLUMNS =
-  'id, site_origin, client_label, status, score, band, progress, attempts, started_at, created_at, completed_at, error_code, error_message';
+  'id, site_origin, client_label, account_id, order_id, status, score, band, progress, attempts, started_at, created_at, completed_at, error_code, error_message';
 
 function numberOrNull(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null;
@@ -295,6 +301,9 @@ function reportFromRow(row: AeoReportRow): AeoReport {
     siteUrl: row.site_url,
     siteOrigin: row.site_origin,
     clientLabel: row.client_label ?? '',
+    accountId: row.account_id ?? null,
+    orderId: row.order_id ?? null,
+    notifiedAt: row.notified_at ?? null,
     status: isStatus(row.status) ? row.status : 'pending',
     score: numberOrNull(row.score),
     band: parseBand(row.band),
@@ -322,6 +331,8 @@ function summaryFromRow(row: AeoSummaryRow): AeoReportSummary {
     id: row.id,
     siteOrigin: row.site_origin,
     clientLabel: row.client_label ?? '',
+    accountId: row.account_id ?? null,
+    orderId: row.order_id ?? null,
     status: isStatus(row.status) ? row.status : 'pending',
     score: numberOrNull(row.score),
     band: parseBand(row.band),
@@ -345,7 +356,17 @@ export interface CreateAeoReportInput {
   siteOrigin: string;
   clientLabel?: string;
   competitorUrls?: string[];
-  /** Логин админа из `adminRequestLogin(request)`. */
+  /**
+   * Аккаунт-владелец. Для клиентской заявки и админского запуска по заказу;
+   * `null` — студийный прогон «с улицы».
+   */
+  accountId?: string | null;
+  /**
+   * Оплаченный заказ. Для разового AEO-отчёта UNIQUE: второй отчёт по тому же
+   * заказу не создаётся, вызывающий получает существующий (`deduped: true`).
+   */
+  orderId?: string | null;
+  /** Логин админа из `adminRequestLogin(request)` или `client` для заявки. */
   createdBy: string;
 }
 
@@ -393,8 +414,26 @@ export async function createAeoReport(
   }
 
   const client = await requireClient();
-  const active = await findActiveAeoReportByOrigin(siteOrigin);
-  if (active) return { report: await readFullOrThrow(active.id), deduped: true };
+
+  /*
+   * Заказ — сильнее сайта: один order_id = ровно один отчёт. Проверяем до
+   * вставки, чтобы вернуть существующий отчёт человеческим `deduped`, а не
+   * сырым 23505. Гонку всё равно решает UNIQUE-индекс.
+   */
+  if (input.orderId) {
+    const existingOrderReport = await findAeoReportByOrderId(input.orderId);
+    if (existingOrderReport) return { report: existingOrderReport, deduped: true };
+  }
+
+  /*
+   * Дедуп по сайту — только для студийных прогонов без аккаунта. Клиентские
+   * pending-заявки по разным заказам не должны блокировать друг друга: каждый
+   * оплаченный заказ имеет право на свой отчёт.
+   */
+  if (!input.accountId) {
+    const active = await findActiveAeoReportByOrigin(siteOrigin);
+    if (active) return { report: await readFullOrThrow(active.id), deduped: true };
+  }
 
   const id = randomUUID();
   const { data, error } = await client
@@ -404,6 +443,8 @@ export async function createAeoReport(
       site_url: input.siteUrl,
       site_origin: siteOrigin,
       client_label: input.clientLabel ?? '',
+      account_id: input.accountId ?? null,
+      order_id: input.orderId ?? null,
       status: 'pending',
       rubric_version: AEO_AUDIT_VERSION,
       report_version: AEO_REPORT_VERSION,
@@ -415,11 +456,17 @@ export async function createAeoReport(
     .single();
 
   if (error) {
-    // 23505 — параллельный запрос успел первым (тот же сайт). Это не ошибка:
-    // читаем победителя, чтобы оба клиента увидели один reportId.
+    // 23505 — параллельный запрос успел первым. Для заказа побеждает
+    // `order_id` (один заказ = один отчёт), для студийного прогона — сайт.
     if (error.code === '23505') {
-      const raced = await findActiveAeoReportByOrigin(siteOrigin);
-      if (raced) return { report: await readFullOrThrow(raced.id), deduped: true };
+      if (input.orderId) {
+        const racedOrder = await findAeoReportByOrderId(input.orderId);
+        if (racedOrder) return { report: racedOrder, deduped: true };
+      }
+      if (!input.accountId) {
+        const raced = await findActiveAeoReportByOrigin(siteOrigin);
+        if (raced) return { report: await readFullOrThrow(raced.id), deduped: true };
+      }
     }
     throw storageError(error);
   }
@@ -458,6 +505,23 @@ export async function getAeoReportSummary(id: string): Promise<AeoReportSummary 
   return data ? summaryFromRow(data as AeoSummaryRow) : null;
 }
 
+/**
+ * Отчёт по оплаченному заказу. UNIQUE-индекс `aeo_reports_order_uidx` держит
+ * «один заказ = один отчёт», поэтому `.maybeSingle()` здесь безопасен.
+ */
+export async function findAeoReportByOrderId(orderId: string): Promise<AeoReport | null> {
+  if (!orderId) return null;
+  const client = await requireClient();
+
+  const { data, error } = await client
+    .from(TABLE)
+    .select('*')
+    .eq('order_id', orderId)
+    .maybeSingle();
+  if (error) throw storageError(error);
+  return data ? reportFromRow(data as AeoReportRow) : null;
+}
+
 /** Активный прогон по сайту: единственная строка, которую держит partial unique. */
 export async function findActiveAeoReportByOrigin(
   siteOrigin: string,
@@ -469,6 +533,9 @@ export async function findActiveAeoReportByOrigin(
     .from(TABLE)
     .select(SUMMARY_COLUMNS)
     .eq('site_origin', siteOrigin)
+    // Только студийные прогоны: клиентский pending по тому же сайту не должен
+    // перехватывать админский «с улицы» и наоборот.
+    .is('account_id', null)
     .in('status', ['pending', 'running'])
     .maybeSingle();
   if (error) throw storageError(error);

@@ -7,6 +7,7 @@ import { MarketplaceCheckoutModal } from '@/components/marketplace/checkout-moda
 import { marketplaceCopy, type MarketplaceLang } from '@/components/marketplace/copy';
 import { AUDIT_CARD_UI } from '@/data/ai-audit';
 import type { AuditOffer } from '@/components/lead-gen/audit-result-modal';
+import type { AuditResponse } from '@/lib/aeo-audit/types';
 import type { CatalogProductDto, CheckoutMethodsDto } from '@/lib/marketplace/api-types';
 import { formatUsd, orderedTiers, tierHasPrice } from '@/lib/marketplace/catalog-ui';
 
@@ -38,6 +39,37 @@ export function CardScan({
   const copy = marketplaceCopy(lang);
   const card = AUDIT_CARD_UI[lang];
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  /**
+   * Сайт успешного скана. Держим здесь, а не в модалке результата: после
+   * закрытия отчёта оффер «Купить» должен открыть checkout уже с этим URL.
+   */
+  const [siteUrl, setSiteUrl] = useState('');
+
+  /**
+   * Запомнить сайт и продублировать его в `?site=`: sticky-панель покупки
+   * читает query в момент оплаты и не теряет контекст, даже если скан был
+   * раньше, чем клик по «Купить».
+   */
+  function handleResult(result: AuditResponse) {
+    const next = (result.url.final || result.url.requested || '').trim();
+    if (!next) return;
+
+    setSiteUrl(next);
+
+    try {
+      const params = new URLSearchParams(window.location.search);
+      params.set('site', next);
+      const search = params.toString();
+      window.history.replaceState(
+        window.history.state,
+        '',
+        `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`,
+      );
+    } catch {
+      // History API может быть недоступен в песочнице — сайт всё равно уйдёт
+      // в checkout пропом, query лишь страховка для sticky-панели.
+    }
+  }
 
   /*
    * Цена — из тарифа, а не из строки. AEO продаётся разовым отчётом, поэтому
@@ -64,6 +96,7 @@ export function CardScan({
         persistOnClose
         inputId={`card-scan-${product.slug}`}
         offer={offer}
+        onResult={handleResult}
       />
 
       <MarketplaceCheckoutModal
@@ -71,6 +104,7 @@ export function CardScan({
         copy={copy}
         lang={lang}
         methods={methods}
+        siteUrl={siteUrl}
         onClose={() => setCheckoutOpen(false)}
       />
     </>

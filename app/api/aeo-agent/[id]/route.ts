@@ -132,6 +132,8 @@ export async function GET(request: NextRequest, { params }: Params) {
       progress: summary.progress,
       siteOrigin: summary.siteOrigin,
       clientLabel: summary.clientLabel,
+      accountId: summary.accountId,
+      orderId: summary.orderId,
       score: summary.score,
       band: summary.band,
       createdAt: summary.createdAt,
@@ -164,6 +166,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       finops: report.finops,
       tokensTotal: report.tokensTotal,
       costUsd: report.costUsd,
+      notifiedAt: report.notifiedAt,
       reportVersion: report.reportVersion,
       rubricVersion: report.rubricVersion,
     });
