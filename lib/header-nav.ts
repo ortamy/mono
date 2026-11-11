@@ -180,7 +180,8 @@ export interface HeaderCopy {
   closeMenu: string;
   mainMenu: string;
   lang: string;
-  cabinet: string;
+  /** «Войти» — гостевая точка входа в шапке и в мобильном меню. */
+  login: string;
   /** Кнопка-аватар авторизованного пользователя (aria-label). */
   accountMenu: string;
   /** Пункты меню профиля. */
@@ -217,7 +218,7 @@ const COPY: Record<'ru' | 'en', HeaderCopy> = {
     closeMenu: 'Закрыть меню',
     mainMenu: 'Основное меню',
     lang: 'Язык сайта',
-    cabinet: 'Кабинет',
+    login: 'Войти',
     accountMenu: 'Меню профиля',
     dashboard: 'Личный кабинет',
     settings: 'Настройки',
@@ -244,7 +245,7 @@ const COPY: Record<'ru' | 'en', HeaderCopy> = {
     closeMenu: 'Close menu',
     mainMenu: 'Main menu',
     lang: 'Site language',
-    cabinet: 'Dashboard',
+    login: 'Sign in',
     accountMenu: 'Profile menu',
     dashboard: 'Dashboard',
     settings: 'Settings',

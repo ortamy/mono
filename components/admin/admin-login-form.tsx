@@ -236,7 +236,7 @@ export default function AdminLoginForm() {
 
             <p className="mt-4 text-center text-[11px] leading-[1.6] text-agentos-subtle">
               {t.login.notStaff}{' '}
-              <Link href="/dashboard" className="underline underline-offset-2 hover:text-agentos-ink">
+              <Link href="/login" className="underline underline-offset-2 hover:text-agentos-ink">
                 {t.login.clientCabinetLink}
               </Link>
             </p>

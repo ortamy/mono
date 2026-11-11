@@ -2763,7 +2763,7 @@ const ru: AdminMessages = {
     unavailableAfter:
       ' локально. Проверьте, что в окружении заданы ADMIN_LOGIN и ADMIN_PASSWORD.',
     notStaff: 'Не сотрудник?',
-    clientCabinetLink: 'Кабинет клиента',
+    clientCabinetLink: 'Вход для клиентов',
   },
   overview: {
     heading: 'Требует внимания',
@@ -5157,7 +5157,7 @@ const en: AdminMessages = {
     unavailableCode: 'npm run dev',
     unavailableAfter: ' locally. Make sure ADMIN_LOGIN and ADMIN_PASSWORD are set in the environment.',
     notStaff: 'Not a staff member?',
-    clientCabinetLink: 'Client dashboard',
+    clientCabinetLink: 'Client sign in',
   },
   overview: {
     heading: 'Needs attention',

@@ -9,7 +9,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { DEV_PAGES } from '../lib/dev-pages.ts';
 import { sectionMeta, normalizePath, SECTION_ROUTES } from '../lib/sections.ts';
-import { barNav, ctaFor } from '../lib/header-nav.ts';
+import { barNav, ctaFor, headerCopy } from '../lib/header-nav.ts';
 import { segmentCopy } from '../components/segment-hub/copy.ts';
 
 let pass = 0;
@@ -296,6 +296,24 @@ check(
 check(
   'desktop bar is the only navigation on lg; burger stays mobile-only',
   headerSrc.includes('lg:flex') && headerSrc.includes('lg:hidden'),
+);
+
+/* --------------------------- гостевая точка входа ------------------------- */
+
+// До этого у гостя на десктопе не было ни «Войти», ни «Кабинет»: до формы
+// входа можно было добраться только по адресу. Кнопка вторичная, а не акцентная:
+// единственная акцентная в шапке — «Проверить сайт».
+check(
+  'guest header has a login button to /login',
+  headerSrc.includes('href="/login"') && headerSrc.includes('{copy.login}') && headerSrc.includes('onAuthPage'),
+);
+check(
+  'header login button hides on the auth pages',
+  headerSrc.includes("path === '/login'") && headerSrc.includes("path === '/register'"),
+);
+check(
+  'guest login copy exists in both locales',
+  headerCopy('ru').login === 'Войти' && headerCopy('en').login === 'Sign in',
 );
 
 /* ------------------------------ английское меню --------------------------- */

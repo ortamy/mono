@@ -198,6 +198,21 @@ export function AuthForm({ mode }: AuthFormProps) {
           </p>
         </>
       )}
+
+      {/* Вход в админку — отдельная staff-сессия, а не «второй вход» в кабинет.
+          Ссылка тихая и стоит последней: клиенту она не мешает, а сотруднику
+          не нужно знать адрес /admin/login наизусть. */}
+      {!isRegister && (
+        <p className="mt-5 text-center text-[12px] leading-[1.6] text-agentos-subtle">
+          Сотрудник студии?{' '}
+          <Link
+            href="/admin/login"
+            className="font-medium text-agentos-muted underline underline-offset-4 transition-colors hover:text-agentos-ink"
+          >
+            Войти в админку
+          </Link>
+        </p>
+      )}
     </form>
   );
 }

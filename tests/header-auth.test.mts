@@ -142,6 +142,14 @@ check(
   headerSrc.includes('currentSnapshot') && headerSrc.includes('sessionToken'),
 );
 check('header signs out and refreshes the server render', headerSrc.includes('router.refresh') && headerSrc.includes('signOut()'));
+check(
+  'guest header offers a login entry',
+  headerSrc.includes('href="/login"') && headerSrc.includes('{copy.login}') && headerSrc.includes('onAuthPage'),
+);
+check(
+  'login entry is hidden on the auth screens',
+  headerSrc.includes("path === '/login'") && headerSrc.includes("path === '/register'"),
+);
 
 const menuSrc = read('components/header-user-menu.tsx');
 check('profile menu links the dashboard', menuSrc.includes('href="/dashboard"'));
@@ -158,7 +166,32 @@ check('burger menu receives the session user', siteMenuSrc.includes('user: Heade
 check('burger menu shows name and email', siteMenuSrc.includes('{user.name}') && siteMenuSrc.includes('{user.email}'));
 check('burger menu has the admin link', siteMenuSrc.includes('href="/admin"') && siteMenuSrc.includes('copy.adminPanel'));
 check('burger menu has settings and sign out', siteMenuSrc.includes('href="/dashboard/settings"') && siteMenuSrc.includes('copy.signOut'));
-check('burger menu hides Cabinet for signed-in users', siteMenuSrc.includes('{!user && (') && siteMenuSrc.includes('copy.cabinet'));
+check(
+  'burger menu offers the login entry to guests',
+  siteMenuSrc.includes('{!user && (') && siteMenuSrc.includes('copy.login') && siteMenuSrc.includes('href="/login"'),
+);
+
+/* -------------------------- перекрёстные ссылки -------------------------- */
+
+// Две формы входа остаются разными (клиент — email/пароль, сотрудник — staff-
+// логин), но больше не «невидимы» друг для друга: с клиентского входа есть
+// ссылка в админку и наоборот.
+const authFormSrc = read('components/auth/auth-form.tsx');
+check(
+  'client login links staff to the admin login',
+  authFormSrc.includes('href="/admin/login"') && authFormSrc.includes('Сотрудник студии?'),
+);
+const adminLoginSrc = read('components/admin/admin-login-form.tsx');
+check(
+  'admin login links clients to the client login',
+  adminLoginSrc.includes('href="/login"') && adminLoginSrc.includes('t.login.clientCabinetLink'),
+);
+const adminI18nSrc = read('lib/admin-i18n.ts');
+check(
+  'admin login cross-link copy names the client entry',
+  adminI18nSrc.includes("clientCabinetLink: 'Вход для клиентов'") &&
+    adminI18nSrc.includes("clientCabinetLink: 'Client sign in'"),
+);
 
 /* ------------------------------- страницы -------------------------------- */
 
@@ -231,8 +264,10 @@ check(
     copyRu.dashboard === 'Личный кабинет' &&
     copyRu.settings === 'Настройки' &&
     copyRu.signOut === 'Выйти' &&
+    copyRu.login === 'Войти' &&
     copyEn.adminPanel === 'Admin panel' &&
-    copyEn.signOut === 'Sign out',
+    copyEn.signOut === 'Sign out' &&
+    copyEn.login === 'Sign in',
 );
 
 console.log(`\n${pass} passed, ${fail} failed`);

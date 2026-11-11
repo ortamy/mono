@@ -417,8 +417,11 @@ export default function SiteMenu({
           <div className="mt-auto flex flex-col gap-4 border-t border-[var(--hdr-line)] pt-5 sm:flex-row sm:items-center sm:justify-between sm:pt-6">
             <div className="flex flex-wrap items-center gap-2">
               {!user && (
-                <Link href="/dashboard" onClick={onClose} className={ghostButton}>
-                  {copy.cabinet}
+                // Для гостя единственный осмысленный адрес — форма входа:
+                // «Кабинет» вёл на закрытый /dashboard, то есть сначала грузил
+                // клиентский гейт и только потом редиректил сюда же.
+                <Link href="/login" onClick={onClose} className={ghostButton}>
+                  {copy.login}
                 </Link>
               )}
               <a href={TELEGRAM} target="_blank" rel="noreferrer" className={ghostButton}>

@@ -38,7 +38,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ChevronDown, Menu } from 'lucide-react';
+import { ChevronDown, LogIn, Menu } from 'lucide-react';
 import HeaderUserMenu from '@/components/header-user-menu';
 import Logo from '@/components/logo';
 import LocaleSwitch from '@/components/navigation/locale-switch';
@@ -331,6 +331,13 @@ export default function SiteHeader({ user: initialUser = null }: SiteHeaderProps
   const cta = ctaFor(pathname, lang);
   const barItems = barNav(lang);
   /**
+   * На самих экранах входа кнопка «Войти» не нужна: она вела бы на страницу,
+   * которую человек уже открыл. Сравниваем нормализованный путь, потому что
+   * при `trailingSlash: true` адрес приходит как `/login/`.
+   */
+  const path = normalizePath(pathname);
+  const onAuthPage = path === '/login' || path === '/register';
+  /**
    * Логотип ведёт на главную того же языка. С /en/* адрес «/» уводил бы на
    * русскую студию — это выглядело как потеря языка при первом же клике по
    * бренду. На русских страницах остаётся канонический «/».
@@ -387,15 +394,33 @@ export default function SiteHeader({ user: initialUser = null }: SiteHeaderProps
               signingOut={signingOut}
             />
           ) : (
-            <Link
-              href={cta.href}
-              className={cn(
-                control,
-                'whitespace-nowrap bg-[var(--hdr-accent-bg)] px-3 text-ui font-medium text-[var(--hdr-accent-ink)] transition-[color,background-color,box-shadow] duration-200 hover:bg-[var(--hdr-accent-hover)] hover:ring-2 hover:ring-[var(--hdr-ring)] hover:ring-offset-2 hover:ring-offset-[var(--hdr-bg)] md:px-4',
+            <>
+              {/* Гостевая точка входа: без неё на десктопе не было ни «Войти»,
+                  ни «Кабинет» — до формы можно было добраться только по
+                  адресу. Ниже lg кнопку заменяет бургер (там же пункт «Войти»),
+                  поэтому здесь она появляется с lg. */}
+              {!onAuthPage && (
+                <Link
+                  href="/login"
+                  className={cn(
+                    control,
+                    'hidden gap-1.5 whitespace-nowrap border border-[var(--hdr-line)] px-3 text-ui font-medium text-[var(--hdr-ink)] hover:bg-[var(--hdr-soft)] md:px-4 lg:inline-flex',
+                  )}
+                >
+                  <LogIn size={15} strokeWidth={1.5} aria-hidden="true" />
+                  {copy.login}
+                </Link>
               )}
-            >
-              <CtaLabel cta={cta} />
-            </Link>
+              <Link
+                href={cta.href}
+                className={cn(
+                  control,
+                  'whitespace-nowrap bg-[var(--hdr-accent-bg)] px-3 text-ui font-medium text-[var(--hdr-accent-ink)] transition-[color,background-color,box-shadow] duration-200 hover:bg-[var(--hdr-accent-hover)] hover:ring-2 hover:ring-[var(--hdr-ring)] hover:ring-offset-2 hover:ring-offset-[var(--hdr-bg)] md:px-4',
+                )}
+              >
+                <CtaLabel cta={cta} />
+              </Link>
+            </>
           )}
 
           <button
