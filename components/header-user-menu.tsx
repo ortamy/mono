@@ -176,9 +176,13 @@ export default function HeaderUserMenu({ user, copy, onSignOut, signingOut }: He
             <p className="truncate text-[13px] font-semibold leading-tight text-[var(--hdr-ink)]">
               {user.name}
             </p>
-            <p className="mt-0.5 truncate text-[12px] leading-tight text-[var(--hdr-muted)]">
-              {user.email}
-            </p>
+            {/* У админской сессии почты нет: вторая строка продублировала бы
+                логин, поэтому она не рендерится вовсе. */}
+            {user.email ? (
+              <p className="mt-0.5 truncate text-[12px] leading-tight text-[var(--hdr-muted)]">
+                {user.email}
+              </p>
+            ) : null}
             {user.isAdmin && (
               <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--hdr-admin)]">
                 <Crown size={11} strokeWidth={2} aria-hidden="true" />

@@ -130,9 +130,11 @@ function AccountBlock({
           <p className="truncate text-body font-semibold leading-tight text-[var(--hdr-ink)]">
             {user.name}
           </p>
-          <p className="mt-0.5 truncate text-caption leading-tight text-[var(--hdr-muted)]">
-            {user.email}
-          </p>
+          {user.email ? (
+            <p className="mt-0.5 truncate text-caption leading-tight text-[var(--hdr-muted)]">
+              {user.email}
+            </p>
+          ) : null}
           {isAdmin && <AdminBadge label={copy.adminRole} />}
         </div>
       </div>

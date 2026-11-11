@@ -7,13 +7,15 @@
 //  - кука HttpOnly/SameSite=Lax и ставится только сервером на вход/регистрацию;
 //  - выход чистит и сессию, и куку;
 //  - админ-роль видит «Админ-панель» первой строкой меню, клиент — нет;
-//  - кука админки (admin_token) не поднимает клиента в публичной шапке:
-//    роль берётся только из accounts.role;
+//  - живая админская сессия (admin_token) тоже делает шапку админской: корона,
+//    «Админ-панель» и профиль вместо «Войти», причём без похода в БД и главнее
+//    клиентской куки;
+//  - выход из меню шапки стирает обе куки: mono_account и admin_token;
 //  - в бургер-меню авторизованного есть имя/почта, настройки и «Выйти»;
 //  - клиентская шапка осталась только у docs (статический шелл).
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { displayNameOf, headerUserOf, initialsOf } from '../lib/accounts/header-user.ts';
+import { adminHeaderUser, displayNameOf, headerUserOf, initialsOf } from '../lib/accounts/header-user.ts';
 import { headerCopy } from '../lib/header-nav.ts';
 import type { Account } from '../lib/accounts/types.ts';
 
@@ -72,12 +74,21 @@ check('long name is clamped', displayNameOf(account({ clinicName: 'A'.repeat(120
 check('single-word initials take two letters', initialsOf('owner') === 'OW', initialsOf('owner'));
 check('cjk initials stay intact', initialsOf('Моно Студия') === 'МС');
 
-// Роль из accounts.role (миграция 022) — единственный источник роли в шапке.
+// Роль аккаунта — accounts.role (миграция 022). headerUserOf про админскую куку
+// не знает: живую сессию /admin собирает отдельный adminHeaderUser, поэтому
+// клиент с тем же названием компании не превращается в админа.
 const dbAdmin = headerUserOf(account({ role: 'admin' }));
 check('role=admin makes the user admin', dbAdmin.isAdmin === true && dbAdmin.role === 'admin');
-// Клиент остаётся клиентом: админская кука в этом же браузере его не повышает.
-check('a regular client is never upgraded by the admin cookie', user.isAdmin === false && user.role === 'user');
+check('account profile stays a client without the role', user.isAdmin === false && user.role === 'user');
 check('admin role is serializable data only', !JSON.stringify(dbAdmin).includes('admin_token'));
+
+// Живая сессия /admin: профиль из staff-логина, без БД и без почты.
+const adminSessionUser = adminHeaderUser('7zGnfK9PJHvZxL');
+check('admin session name is the staff login', adminSessionUser.name === '7zGnfK9PJHvZxL', adminSessionUser.name);
+check('admin session initials come from the login', adminSessionUser.initials === '7Z', adminSessionUser.initials);
+check('admin session is always admin', adminSessionUser.role === 'admin' && adminSessionUser.isAdmin === true);
+check('admin session has no email line', adminSessionUser.email === '');
+check('admin session never carries the token', !JSON.stringify(adminSessionUser).includes('admin_token'));
 
 /* --------------------------- кука и SSR-сессия --------------------------- */
 
@@ -94,6 +105,11 @@ check(
     read('app/api/account/logout/route.ts').includes('logoutAccount'),
 );
 check(
+  'logout clears the admin session cookie too',
+  read('app/api/account/logout/route.ts').includes('ADMIN_COOKIE_NAME') &&
+    read('app/api/account/logout/route.ts').includes('maxAge: 0'),
+);
+check(
   'me accepts Bearer and cookie, and backfills the cookie',
   read('app/api/account/me/route.ts').includes('accountTokenFromRequest') &&
     read('app/api/account/me/route.ts').includes('setAccountSessionCookie'),
@@ -107,16 +123,31 @@ const sessionSrc = read('lib/accounts/header-session.ts');
 check('header session validates the server session', sessionSrc.includes('accountByToken'));
 check('header session reads HttpOnly cookies', sessionSrc.includes('await cookies()'));
 check(
-  'header session ignores the admin cookie',
-  !sessionSrc.includes('readAdminToken') && !sessionSrc.includes('ADMIN_COOKIE_NAME'),
+  'header session reads the admin session cookie',
+  sessionSrc.includes('ADMIN_COOKIE_NAME') &&
+    sessionSrc.includes('readAdminToken') &&
+    sessionSrc.includes('adminHeaderUser'),
+);
+check(
+  'the admin session is resolved before the client cookie',
+  sessionSrc.indexOf('readAdminToken(') !== -1 &&
+    sessionSrc.indexOf('readAdminToken(') <
+      sessionSrc.indexOf('const token = jar.get(ACCOUNT_COOKIE_NAME)'),
+);
+check(
+  'the admin session is not cached, so sign out is immediate',
+  sessionSrc.indexOf('return adminHeaderUser(') !== -1 &&
+    sessionSrc.indexOf('return adminHeaderUser(') < sessionSrc.indexOf('cache.get('),
 );
 check('header session is skipped in static export', sessionSrc.includes("process.env.STATIC_EXPORT !== 'true'"));
 check('header session degrades instead of throwing', sessionSrc.includes('catch (error)'));
 
 const headerUserSrc = read('lib/accounts/header-user.ts');
 check(
-  'header role is derived from the account only',
-  headerUserSrc.includes("account.role === 'admin'") && !headerUserSrc.includes('adminSession'),
+  'header has separate account and admin-session builders',
+  headerUserSrc.includes('export function headerUserOf(') &&
+    headerUserSrc.includes('export function adminHeaderUser(') &&
+    headerUserSrc.includes("account.role === 'admin'"),
 );
 
 check('server header wrapper exists', exists('components/site-header-server.tsx'));
@@ -158,12 +189,16 @@ check('profile menu links the admin panel for admins', menuSrc.includes('href="/
 check('profile menu renders the sign out action', menuSrc.includes('copy.signOut') && menuSrc.includes('onSignOut'));
 check('profile menu closes on Escape and outside click', menuSrc.includes("event.key !== 'Escape'") && menuSrc.includes("'pointerdown'"));
 check('admin avatar is visually marked', menuSrc.includes('Crown') && menuSrc.includes('--hdr-admin'));
+check('admin profile menu hides the empty email line', menuSrc.includes('user.email ?'));
 
 /* ------------------------------ бургер-меню ------------------------------ */
 
 const siteMenuSrc = read('components/site-menu.tsx');
 check('burger menu receives the session user', siteMenuSrc.includes('user: HeaderUser | null'));
-check('burger menu shows name and email', siteMenuSrc.includes('{user.name}') && siteMenuSrc.includes('{user.email}'));
+check(
+  'burger menu shows the name and, when present, the email',
+  siteMenuSrc.includes('{user.name}') && siteMenuSrc.includes('{user.email ?'),
+);
 check('burger menu has the admin link', siteMenuSrc.includes('href="/admin"') && siteMenuSrc.includes('copy.adminPanel'));
 check('burger menu has settings and sign out', siteMenuSrc.includes('href="/dashboard/settings"') && siteMenuSrc.includes('copy.signOut'));
 check(

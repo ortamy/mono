@@ -1,23 +1,33 @@
 import { cookies } from 'next/headers';
 
-import { headerUserOf, type HeaderUser } from './header-user';
+import { ADMIN_COOKIE_NAME, readAdminToken } from '@/lib/admin/auth';
+
+import { adminHeaderUser, headerUserOf, type HeaderUser } from './header-user';
 import { accountByToken } from './server';
 import { ACCOUNT_COOKIE_NAME } from './session-cookie';
 
 /**
  * Пользователь для серверной шапки.
  *
- * Шапка рендерится на сервере и получает состояние авторизации из HttpOnly-куки
- * `mono_account` — поэтому в первом же HTML есть либо профиль, либо кнопки
- * входа. Никакого «сначала кнопки, потом аватар».
+ * Шапка рендерится на сервере и получает состояние авторизации из HttpOnly-кук,
+ * поэтому в первом же HTML есть либо профиль, либо кнопки входа. Никакого
+ * «сначала кнопки, потом аватар».
  *
- * Проверка сессии — та же, что у API и кабинета: `accountByToken` смотрит
- * `account_sessions` в Supabase и проверяет TTL. Отдельной «шапочной» логики
- * авторизации нет.
+ * Источников личности два, и оба уже существуют в проекте:
+ *  1. живая сессия `/admin` (`admin_token`): основатель входит в панель и
+ *     продолжает тестировать публичный сайт/сканер/пейволл в том же браузере;
+ *  2. клиентская сессия (`mono_account`) — та же проверка, что у API и
+ *     кабинета: `accountByToken` смотрит `account_sessions` в Supabase и
+ *     проверяет TTL.
+ *
+ * Админская сессия проверяется первой и без БД: кука подписана HMAC
+ * (`readAdminToken`). Она и главнее — иначе после входа в /admin шапка
+ * показывала бы профиль тестового клиента, оставшийся в этом же браузере.
  *
  * Поведение при сбоях:
- *  - Supabase недоступен — шапка деградирует до гостевой, страница не падает;
- *  - куки нет — никаких запросов к БД, страница остаётся статически быстрой
+ *  - Supabase недоступен — клиентская шапка деградирует до гостевой, страница
+ *    не падает;
+ *  - кук нет — никаких запросов к БД, страница остаётся статически быстрой
  *    для анонимных посетителей (большинства).
  */
 
@@ -26,8 +36,8 @@ import { ACCOUNT_COOKIE_NAME } from './session-cookie';
  * ссылки и клиентские переходы, и каждый такой RSC-запрос заново ходил бы в
  * Supabase за сессией и аккаунтом. 20 секунд — компромисс: смена роли/выход
  * с другого устройства подхватываются почти сразу, а лишние запросы не идут.
- * Ключ — токен клиентской сессии: шапка больше не зависит от админской куки,
- * поэтому вход в /admin не требует отдельного ключа.
+ * Ключ — токен клиентской сессии. Админская (`admin_token`) сюда не попадает:
+ * её HMAC-проверка бесплатна, а кэш задержал бы выход из шапки на срок TTL.
  */
 const CACHE_TTL_MS = 20_000;
 const cache = new Map<string, { user: HeaderUser; expiresAt: number }>();
@@ -67,12 +77,17 @@ export async function headerUserFromCookies(): Promise<HeaderUser | null> {
     return null;
   }
 
+  // 1) Админская сессия /admin — первая и без БД: подпись HMAC, поход в Supabase
+  //    не нужен. Кэш здесь намеренно не используется: проверка бесплатная, а
+  //    закэшированный профиль пережил бы «Выйти» (TTL 20 с) и шапка показала бы
+  //    корону уже после выхода.
+  const adminLogin = readAdminToken(jar.get(ADMIN_COOKIE_NAME)?.value);
+  if (adminLogin) return adminHeaderUser(adminLogin);
+
+  // 2) Клиентская сессия: роль из accounts.role, результат кэшируется на 20 с.
   const token = jar.get(ACCOUNT_COOKIE_NAME)?.value;
   if (!token) return null;
 
-  // Роль шапки — только из аккаунта. `admin_token` читают guard'ы /admin и
-  // /api/admin/*, но публичный профиль он не повышает: иначе клиент в браузере
-  // с остатками админской сессии видел бы корону и «Админ-панель».
   const cacheKey = token;
   const cached = cache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.user;

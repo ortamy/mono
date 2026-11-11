@@ -9,11 +9,13 @@
  *     мигания»: профиль не дорисовывается после загрузки JS.
  *  3. Аватар открывает меню: «Личный кабинет», «Настройки», «Выйти»;
  *     для обычного клиента ссылки на /admin нет.
- *  4. Админская сессия (/api/admin/login) НЕ повышает клиента: роль в шапке
- *     берётся только из accounts.role, поэтому корона и «Админ-панель» не
- *     появляются у обычного клиента даже с живой кукой админки.
+ *  4. Админская сессия (/api/admin/login) делает шапку админской: профиль с
+ *     staff-логином, корона и «Админ-панель» вместо «Войти». Это сценарий
+ *     основателя: вошёл в панель — открыл публичный сайт без повторного входа.
+ *     Админская сессия главнее клиентской, которая может остаться в браузере.
  *  5. Мобильный бургер: имя/почта, настройки, «Выйти»; админ-ссылки у клиента нет.
- *  6. «Выйти» очищает сессию: в SSR-HTML снова `guest`, кнопки вернулись.
+ *  6. «Выйти» очищает обе сессии: в SSR-HTML снова `guest`, кнопки вернулись,
+ *     куки `mono_account` и `admin_token` удалены.
  *
  * Запуск:
  *   npx tsx scripts/verify-header-auth.mts
@@ -85,7 +87,7 @@ async function main(): Promise<void> {
 
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('header[data-header-auth="guest"]');
-    const guestCta = page.locator('header').getByText('Обсудить проект').first();
+    const guestCta = page.locator('header').getByText('Проверить сайт').first();
     check('guest header shows the CTA', await guestCta.isVisible());
     await page.screenshot({ path: join(SHOT_DIR, '01-guest-desktop.png'), fullPage: false });
 
@@ -151,43 +153,53 @@ async function main(): Promise<void> {
     await page.screenshot({ path: join(SHOT_DIR, '03-user-menu-mobile.png'), fullPage: false });
     await page.getByRole('button', { name: 'Закрыть меню' }).click();
 
-    /* ------------------- админ-кука не повышает клиента ------------------- */
+    /* --------------- админская сессия показывает админа --------------- */
 
     const adminLogin = process.env.ADMIN_LOGIN;
     const adminPassword = process.env.ADMIN_PASSWORD;
     if (!adminLogin || !adminPassword) {
-      skip('admin cookie does not elevate a client', 'ADMIN_LOGIN/ADMIN_PASSWORD не заданы');
+      skip('admin session header', 'ADMIN_LOGIN/ADMIN_PASSWORD не заданы');
     } else {
       const admin = await context.request.post('/api/admin/login/', {
         data: { login: adminLogin, password: adminPassword },
       });
       check('admin login returns 200', admin.status() === 200, String(admin.status()));
 
-      // Контракт: admin_token — пропуск в /admin, но не роль в публичной шапке.
+      // Главный сценарий: вход в /admin, затем публичная страница. В первом
+      // HTML уже профиль администратора, а не кнопка «Войти».
       const adminHtml = await (await context.request.get('/')).text();
-      check('admin cookie alone keeps the client header', adminHtml.includes('data-header-auth="user"'));
-      check('admin cookie alone adds no admin panel link', !adminHtml.includes('Админ-панель'));
+      check('admin session SSR: data-header-auth="admin"', adminHtml.includes('data-header-auth="admin"'));
+      check(
+        'admin session SSR renders the profile instead of the login button',
+        adminHtml.includes('aria-haspopup="menu"'),
+      );
 
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto('/', { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('header[data-header-auth="user"]');
+      await page.waitForSelector('header[data-header-auth="admin"]');
       const adminAvatar = page.locator('header button[aria-haspopup="menu"]');
-      check('client avatar keeps no crown after admin login', (await adminAvatar.getAttribute('data-admin')) === null);
+      check('admin avatar is visible', await adminAvatar.isVisible());
+      check('admin avatar carries the admin marker', (await adminAvatar.getAttribute('data-admin')) === 'true');
 
       await adminAvatar.click();
       const adminMenu = page.locator('#header-user-menu');
       await adminMenu.waitFor({ state: 'visible' });
       check(
-        'client menu keeps no admin panel item after admin login',
-        (await adminMenu.getByRole('menuitem', { name: 'Админ-панель' }).count()) === 0,
+        'admin menu leads to the admin panel',
+        (await adminMenu.getByRole('menuitem', { name: 'Админ-панель' }).count()) === 1,
       );
-      await page.screenshot({ path: join(SHOT_DIR, '04-client-after-admin-login.png'), fullPage: false });
+      // Почты у staff-сессии нет: логин печатается один раз — как имя.
+      check(
+        'admin menu prints the staff login once',
+        (await adminMenu.getByText(adminLogin, { exact: true }).count()) === 1,
+      );
+      await page.screenshot({ path: join(SHOT_DIR, '04-admin-header.png'), fullPage: false });
       await page.keyboard.press('Escape');
       await adminMenu.waitFor({ state: 'detached' });
 
-      // Положительный путь (аккаунт с role=admin) требует SQL-назначения роли
-      // в базе: отдельного API для этого нет, поэтому здесь он не проверяется.
-      skip('admin-role header', 'нужен accounts.role=admin в базе');
+      // Положительный путь по accounts.role требует SQL-назначения роли в базе:
+      // отдельного API для этого нет, поэтому здесь он не проверяется.
+      skip('account-role header', 'нужен accounts.role=admin в базе');
     }
 
     /* -------------------------------- выход -------------------------------- */
@@ -211,9 +223,10 @@ async function main(): Promise<void> {
     check('sign out returns the guest header', (await page.locator('header[data-header-auth="guest"]').count()) === 1);
     const afterLogoutHtml = await (await context.request.get('/')).text();
     check('sign out SSR: back to data-header-auth="guest"', afterLogoutHtml.includes('data-header-auth="guest"'));
-    check('CTA is back after sign out', await page.locator('header').getByText('Обсудить проект').first().isVisible());
+    check('CTA is back after sign out', await page.locator('header').getByText('Проверить сайт').first().isVisible());
     const cookies = await context.cookies(BASE_URL);
     check('session cookie is gone after sign out', cookies.every((cookie) => cookie.name !== 'mono_account'));
+    check('admin cookie is gone after sign out', cookies.every((cookie) => cookie.name !== 'admin_token'));
     await page.screenshot({ path: join(SHOT_DIR, '05-after-logout.png'), fullPage: false });
 
     /* ------------------------------- отчёт -------------------------------- */
