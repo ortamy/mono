@@ -501,6 +501,7 @@ Email клиентов в ответ не входит.
 | POST | `/api/lead/` | Заявки с лендинга, `/audit`, `/agents`, `/web`, `/developer`, `/voice`, `/concierge` и `/en/concierge` (high-ticket) | `name`, `turnover` (кроме `source=web/demo/high_ticket/high_ticket_en`), `phone` (кроме `source=web`), `source`; 5/10 мин; Supabase + Telegram |
 | POST | `/api/marketplace/waitlist/` | Лист ожидания Agent Marketplace (`/marketplace`, `/en/marketplace`, smoke test) | `email` ≤ 254, `locale` (`ru`/`en`); 5/10 мин; `marketplace_waitlist`, без Telegram |
 | POST | `/api/design-lead/` | Заявки с портфолио `/design` | `name`, `contact`, `task`, `budget`; только Telegram |
+| POST | `/api/ai-search/audit/` | Публичный AEO-аудит сайта (hero, `/ai-search`, карточка AEO-аудитора) | `url`; 5/10 мин и 40/сутки на IP; администратору (`admin_token` или `accounts.role = 'admin'`) лимит не применяется; кэш по origin 10 мин |
 | POST | `/api/parser/` | Поиск чат-виджетов на списке сайтов | Только админ; `{ urls: [...] }`, до 30 запусков/10 мин |
 | POST | `/api/dashboard/knowledge/` | Сохранение базы знаний из кабинета | `client_id`, `content` ≤ 200 000; service_role |
 | POST | `/api/account/register/` | Регистрация self-serve | `email`, `password` (≥ 8), `clinicName?`, `ref?`; создаёт referral по cookie |

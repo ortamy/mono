@@ -54,6 +54,17 @@ check('profile email is the account email', user.email === 'owner@dental.ge');
 check('initials are two letters', user.initials === 'DH', user.initials);
 check('regular client is not admin', user.role === 'user' && user.isAdmin === false);
 
+// Админ видит в шапке себя, а не тестовый кабинет: название компании у него
+// остаётся в аккаунте, но подписью служит почта. Иначе тестовый «Dental House»
+// выглядел бы как чужой вход.
+const adminHeaded = headerUserOf(
+  account({ role: 'admin', email: 'founder@mono.site', clinicName: 'Dental House' }),
+);
+check('admin name is the person, not the test company', adminHeaded.name === 'founder', adminHeaded.name);
+check('admin header still carries the full email', adminHeaded.email === 'founder@mono.site');
+check('admin initials come from the person', adminHeaded.initials === 'FO', adminHeaded.initials);
+check('admin header is still marked as admin', adminHeaded.isAdmin === true && adminHeaded.role === 'admin');
+
 check('name falls back to the email local part', displayNameOf(account({ clinicName: '', email: 'nina@shop.ge' })) === 'nina');
 check('empty clinic and email fall back to brand', displayNameOf(account({ clinicName: '', email: '' })) === 'mono.');
 check('name strips control characters', displayNameOf(account({ clinicName: '  Evil\n\tName  ' })) === 'Evil Name');

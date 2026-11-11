@@ -15,7 +15,10 @@ import type { Account } from './types';
  * нужны, а каждый лишний байт здесь уезжает в HTML каждой страницы.
  */
 export interface HeaderUser {
-  /** Отображаемое имя: название компании, иначе email (до @). */
+  /**
+   * Отображаемое имя: у клиента — название компании, у админа — локальная часть
+   * почты (чтобы тестовое название компании не выдавалось за личность).
+   */
   name: string;
   /** Полный email — единственный способ отличить два одинаковых названия. */
   email: string;
@@ -47,13 +50,24 @@ function clamp(value: string, limit: number): string {
   return value.slice(0, limit).trimEnd();
 }
 
-/** Отображаемое имя: компания → локальная часть email. */
-export function displayNameOf(account: Pick<Account, 'clinicName' | 'email'>): string {
-  const clinic = clean(account.clinicName ?? '');
-  if (clinic.length > 0) return clamp(clinic, MAX_NAME_LENGTH);
-
+/** Отображаемое имя: у админа — почта (личность), у клиента — компания. */
+export function displayNameOf(
+  account: Pick<Account, 'clinicName' | 'email' | 'role'>,
+): string {
   const email = clean(account.email ?? '');
   const local = email.includes('@') ? email.slice(0, email.indexOf('@')) : email;
+
+  /**
+   * Админ — это человек, а не компания, под которой он завёл тестовый кабинет.
+   * Название компании в шапке («Dental House») читается как чужой аккаунт,
+   * поэтому админ видит свой логин — локальную часть почты, а полный email уже
+   * стоит строкой ниже в меню профиля. Клиентов это не касается: им название
+   * компании и нужно.
+   */
+  if (account.role === 'admin' && local) return clamp(local, MAX_NAME_LENGTH);
+
+  const clinic = clean(account.clinicName ?? '');
+  if (clinic.length > 0) return clamp(clinic, MAX_NAME_LENGTH);
   return clamp(local || 'mono.', MAX_NAME_LENGTH);
 }
 

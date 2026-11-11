@@ -5,7 +5,9 @@
  * Роут анонимный, поэтому периметр важнее удобства:
  *   • URL проходит `assertFetchableUrl` (DNS + приватные адреса) на каждом хопе
  *     редиректа — это делает `lib/site-facts/fetch`;
- *   • лимит на IP в двух окнах (5 / 10 мин и 40 / сутки) через общий лимитер;
+ *   • лимит на IP в двух окнах (5 / 10 мин и 40 / сутки) через общий лимитер.
+ *     Администратору (сессия `/admin` или `accounts.role = 'admin') лимит не
+ *     применяется: он сканирует сайты лидов пачками, а не «пробует виджет»;
  *   • кэш по origin 10 минут — повторный запрос не ходит в чужую сеть;
  *   • скор рубрики и формулировки собирает код; LLM вызывается только для
  *     пробы видимости, только для прочитанной страницы и только при наличии
@@ -17,10 +19,11 @@
  * `readable: false`, чтобы UI показал честное состояние, а не выдуманный ноль.
  */
 
-import { NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 
+import { scannerAccessOf } from '@/lib/admin/scanner-access';
 import { runAeoScan } from '@/lib/aeo-audit/run';
 import type { AuditResponse } from '@/lib/aeo-audit/types';
 import {
@@ -106,14 +109,19 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
   });
 }
 
-export async function POST(request: Request): Promise<NextResponse> {
+export async function POST(request: NextRequest): Promise<NextResponse> {
   if (process.env.AEO_AUDIT_ENABLED === 'false') {
     return json({ ok: false, error: 'Аудит временно недоступен.' }, 503);
   }
 
   const ip = ipOf(request);
   const calibration = isCalibration(request);
-  if (!calibration) {
+  // Админ сканирует сайты лидов подряд, поэтому окна 5/10 мин и 40/сутки к
+  // нему не применяются. Кэш по-прежнему снимает повторные запросы с того же
+  // origin, а калибровка — отдельный внутренний путь (см. ниже).
+  const access = calibration ? null : await scannerAccessOf(request);
+  const unlimited = calibration || access?.unlimited === true;
+  if (!unlimited) {
     const burst = await checkRateLimit(`aeo-audit:${ip}`, { windowMs: 10 * 60_000, max: 5 });
     if (burst.limited) {
       return json(
