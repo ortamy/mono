@@ -1,0 +1,163 @@
+# ─── Данные и секреты ───────────────────────────────────────────────
+data/seo-agent/last-run.json
+/data/leads.json
+/data/bookings.json
+/data/bookings.json.tmp
+/data/bookings-ics/
+.env
+.env.local
+!/.env.example
+
+# ─── Сборка / зависимости ───────────────────────────────────────────
+node_modules
+.next
+out
+out.bak
+*.tsbuildinfo
+next-env.d.ts
+# Временный сегмент scripts/build-static.mjs: роуты, которых нет в статическом экспорте
+app/api/_skip_static_export
+
+# ─── Логи и вывод сборки/дева ───────────────────────────────────────
+*.log
+*.err
+*.pid
+# Отчёты прогонов (lint / tsc / build / typecheck и т.п.)
+*-out.txt
+/lint*.txt
+/tsc-*.txt
+/typecheck*.txt
+/next-build*.txt
+/build*.txt
+/dev-*.txt
+/eslint-*.txt
+/npm-install.*
+/cserr.txt
+
+# ─── Артефакты локальных проверок и скриншоты ───────────────────────
+screenshots/
+# Pre-flight заметки DSH: рабочие артефакты анализа на машине разработчика,
+# не часть исходников. Файлы остаются на диске, но в git не попадают.
+.arch-notes/
+# Отчёты аудитов (ux-ui-audit.md, metrics.json и before/after скриншоты):
+# рабочие артефакты проверки, а не исходники. Весят мегабайты, поэтому в git
+# не попадают; живой отчёт — только на машине, где шёл прогон.
+reports/
+# Локальные артефакты, включая сессии и токены (tmp-auth-session.json и т.п.).
+# В git они не попадают никогда: секреты живут только на машине разработчика.
+tmp-*
+# Харнесс визуальной проверки виджета: стабы API, копия widget.js, скриншоты
+tmp-widget-visual/
+tmp-shots/
+tmp-chrome-profile/
+# Превью писем (npm run email:preview): локальный артефакт, не часть репозитория.
+/tmp/
+# Локальные копии всего проекта для сверки «до/после» (ci-check/, mono-*/
+# и т.п.): в них свои node_modules, поэтому весят гигабайты. Это артефакт
+# проверки на машине, а не часть репозитория — в git не попадают.
+ci-check/
+/mono-*/
+.verify-head/
+/*.png
+agents-contact-*.png
+
+# ─── Разовые скрипты и дампы с машины ───────────────────────────────
+/_*.mjs
+/_*.html
+/_*.cs
+/_*.ts
+/_*.mts
+/_*.txt
+/check-*.mjs
+/snap-*.mjs
+/fix*.py
+/temp.txt
+/test.txt
+inspect.ps1
+resolve.ps1
+static-server.js
+start-server.cmd
+MonoServer.exe
+MonoServerService.cs
+
+# ─── Cline / локальный агент ────────────────────────────────────────
+.cline/
+.clinerules/
+refs/
+
+# Локальный стор self-serve аккаунтов (пароли и сессии не должны попадать в git)
+/data/accounts.json
+/data/accounts.json.tmp
+# Гостевые счета AEO: email покупателей, в git им не место.
+/data/aeo-checkout-sessions.json
+/data/aeo-checkout-sessions.json.tmp
+# Локальный fallback лидов, платежей и журнала действий админки.
+# В Supabase эти данные лежат в таблицах leads, payments, admin_actions.
+/data/leads.json
+/data/leads.json.tmp
+/data/payments.json
+/data/payments.json.tmp
+/data/admin-actions.json
+/data/admin-actions.json.tmp
+# Аутрич MVP: база проспектов и очередь действий в файловом режиме.
+# На проде они лежат в Supabase (миграция 044), локально — в data/.
+/data/outreach-prospects.json
+/data/outreach-prospects.json.tmp
+/data/action-queue.json
+/data/action-queue.json.tmp
+# Промптбуки в файловом режиме: на проде таблица promptbooks (миграция 050),
+# локально — этот файл. Внутренние промпты в git не коммитим.
+/data/promptbooks.json
+/data/promptbooks.json.tmp
+# Файлы контекста промптбуков (миграция 060): на проде таблица
+# promptbook_files, локально — этот файл. Документы могут содержать чужие
+# тексты, поэтому в git им не место.
+/data/promptbook-files.json
+/data/promptbook-files.json.tmp
+# Файловый стор агентов и задач: на проде это Supabase (миграции 008/026),
+# локально — эти файлы. Они генерируются из сидов и не коммитятся.
+/data/agents.json
+/data/agents.json.tmp
+/data/agents-tasks.json
+/data/agents-tasks.json.tmp
+/data/agent-runs.json
+/data/agent-runs.json.tmp
+# Трейс и eval-история: append-only журналы, на проде Supabase (миграции 090/091).
+/data/agent-trace-events.jsonl
+/data/agent-trace-events.jsonl.tmp
+/data/eval-runs.json
+# Customer Success: память агента, история циклов и посещаемость клиентов.
+# Прод читает Supabase, локально — data/cs/; записи клиентов в git не нужны.
+/data/cs/
+# Входные списки клиник содержат контакты — в git им не место.
+/outreach/
+# Партнёрский файловый fallback: scrypt-хеши паролей, клики и начисления.
+# Прод читает Supabase (миграции 006 и 064), локально — data/partners.json.
+/data/partners.json
+/data/partners.json.tmp
+
+# ─── Артефакты прогонов агентов: кэши, e2e-отчёты, локальные БД ─────
+# Кэш npm и скретч-каталог, которые агенты оставляют в корне репозитория.
+.npm-cache/
+.scratch/
+# Мусор ОС и отчёты e2e/Playwright — генерируются при каждом прогоне.
+.DS_Store
+Thumbs.db
+playwright-report/
+test-results/
+blob-report/
+coverage/
+# Локальные SQLite-снапшоты и WAL-файлы прогонов.
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+# Одноразовые скрипты прогонов в корне (агенты пишут tmp-* и забывают удалить).
+/tmp-*.mts
+/tmp-*.mjs
+
+# Impeccable (опциональный рендер-аудит): per-dev override не коммитим,
+# общий конфиг с бренд-исключениями — .impeccable/config.json.
+**/.impeccable/config.local.json
+
+data/dev-mode-session.json
