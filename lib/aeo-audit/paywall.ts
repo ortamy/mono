@@ -46,13 +46,19 @@ export function isAdminAccess(value: unknown): value is 'admin' {
 }
 
 /**
- * Ключ кэша аудита: origin + тир.
+ * Ключ кэша аудита: origin + тир + профиль.
  *
  * `|` — разделитель, которого не бывает в origin, поэтому ключи разных тиров
- * не могут совпасть. Обратная операция не нужна: кэш читается только целиком.
+ * и профилей не могут совпасть. Профиль нужен, потому что `topIssues`
+ * пересобирается под B2A/Web3: без него AEO-скан «прогрел» бы кэш и B2A-гость
+ * получил бы чужой порядок проблем.
  */
-export function auditCacheKey(origin: string, access: AuditAccess): string {
-  return `${origin}|${access}`;
+export function auditCacheKey(
+  origin: string,
+  access: AuditAccess,
+  profile = 'aeo',
+): string {
+  return `${origin}|${access}|${profile}`;
 }
 
 /**

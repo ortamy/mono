@@ -6,22 +6,24 @@ import AuditWidget from '@/components/lead-gen/audit-widget';
 import { MarketplaceCheckoutModal } from '@/components/marketplace/checkout-modal';
 import { marketplaceCopy, type MarketplaceLang } from '@/components/marketplace/copy';
 import type { AuditBuy } from '@/components/lead-gen/audit-result-modal';
+import type { AuditPaywallCopy } from '@/data/ai-audit';
 import type { AuditResponse } from '@/lib/aeo-audit/types';
+import { formatUsd } from '@/lib/marketplace/catalog-ui';
 import type { CatalogProductDto, CheckoutMethodsDto } from '@/lib/marketplace/api-types';
 
 /**
  * Сканер в hero карточки товара.
  *
- * Зачем: карточка продаёт разовую работу за $49, а скан показывает, за что
- * платят — оценку 0–100, три боли и технический чек-лист. Это демо самого
- * продукта, а не второй маркетинговый блок.
+ * Зачем: карточка продаёт разовую работу, а скан показывает, за что платят —
+ * оценку 0–100, три боли и технический чек-лист. Это демо самого продукта, а не
+ * второй маркетинговый блок.
  *
  * Почему один остров, а не два независимых: чек и checkout должны знать друг о
  * друге. «Купить» в пейволле модалки закрывает отчёт и открывает checkout этого
  * SKU (две Radix-модалки одновременно ломают фокус-трап), а закрытый отчёт
- * оставляет на карточке «чек» — контекст не теряется. Цена в пейволле — общая
- * константа `AEO_ONE_TIME_PRICE_LABEL`: $49 у товара один, и второй источник
- * суммы разъехался бы с оффером лендинга.
+ * оставляет на карточке «чек» — контекст не теряется. Цена пейволла берётся из
+ * Standard-тарифа товара, а не из константы: у AEO $49, у B2A $149, и второй
+ * источник суммы разъехался бы с витриной.
  *
  * Модалка результата живёт внутри `AuditWidget` и грузится отдельным чанком
  * (`ssr: false`), поэтому первый экран карточки не тянет 900-пиксельный отчёт.
@@ -37,6 +39,34 @@ export function CardScan({
   methods?: CheckoutMethodsDto;
 }) {
   const copy = marketplaceCopy(lang);
+  /**
+   * B2A — единственная карточка, которая просит API пересортировать топ-3 и
+   * продаёт свой пейволл. AEO/Web3 оставляем на общем AEO-поведении: их
+   * бесплатный скан не должен внезапно менять порядок проблем.
+   */
+  const isB2A = product.slug === 'b2a-readiness-audit';
+  const standardPrice =
+    product.tiers.find((tier) => tier.tier === 'standard')?.priceUsd ?? 149;
+  const priceNote = `${formatUsd(standardPrice)} · ${
+    lang === 'ru' ? 'разовый отчёт' : 'one-time report'
+  }`;
+  const paywall: AuditPaywallCopy | undefined = isB2A
+    ? lang === 'ru'
+      ? {
+          title: 'Получите полный отчёт B2A Readiness',
+          text: '24 проверки и готовые к вставке правки — в PDF-отчёте после покупки.',
+          cta: 'Купить',
+          priceNote,
+          ariaLabel: 'Полный отчёт B2A Readiness доступен после покупки',
+        }
+      : {
+          title: 'Get the full B2A Readiness report',
+          text: '24 checks and ready-to-paste fixes — in the PDF report after purchase.',
+          cta: 'Buy',
+          priceNote,
+          ariaLabel: 'The full B2A Readiness report is available after purchase',
+        }
+    : undefined;
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   /**
    * Сайт успешного скана. Держим здесь, а не в модалке результата: после
@@ -79,6 +109,8 @@ export function CardScan({
         variant="embedded"
         persistOnClose
         inputId={`card-scan-${product.slug}`}
+        profile={isB2A ? 'b2a-readiness' : undefined}
+        paywall={paywall}
         buy={{ kind: 'action', onClick: () => setCheckoutOpen(true) }}
         onResult={handleResult}
       />

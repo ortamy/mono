@@ -27,6 +27,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 
+import { profileById, topIssuesForProfile } from '@/lib/admin/aeo/profiles';
 import { scannerAccessOf } from '@/lib/admin/scanner-access';
 import { auditAccessOf, auditCacheKey, withAuditAccess } from '@/lib/aeo-audit/paywall';
 import { runAeoScan } from '@/lib/aeo-audit/run';
@@ -49,6 +50,12 @@ export const maxDuration = 60;
 
 const requestSchema = z.object({
   url: z.string().trim().min(3, 'Укажите адрес сайта').max(500, 'Адрес слишком длинный'),
+  /**
+   * Лицо отчёта для бесплатного сканера: только порядок топ-3. Балл, рубрика и
+   * 24 проверки не меняются. Слаг товара сюда не передаём — это код профиля,
+   * один на AEO/Web3/B2A (см. `lib/admin/aeo/profiles.ts`).
+   */
+  profile: z.enum(['aeo', 'web3-trust', 'b2a-readiness']).optional(),
 });
 
 const CACHE_TTL_MS = 10 * 60_000;
@@ -163,6 +170,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!parsed.success) {
     return json({ ok: false, error: parsed.error.issues[0]?.message ?? 'Некорректный запрос.' }, 400);
   }
+  // Неизвестный/пустой профиль — безопасный AEO: старые клиенты не присылают поле.
+  const profile = profileById(parsed.data.profile);
 
   let normalized: string;
   try {
@@ -172,7 +181,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return json({ ok: false, error: message }, 400);
   }
 
-  const cacheKey = auditCacheKey(new URL(normalized).origin, tier);
+  const cacheKey = auditCacheKey(new URL(normalized).origin, tier, profile.id);
   if (!calibration) {
     const cached = cacheGet(cacheKey);
     if (cached) return json(cached);
@@ -229,6 +238,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       // Нет пробы — нет поля (или null): UI обязан показать пустое состояние.
       // Писать 0% вместо «не измеряли» значит утверждать то, чего мы не знаем.
       if (visibility) payload = { ...scan.response, visibility };
+    }
+
+    /*
+     * Профиль меняет только подачу: те же checks, тот же балл. Делаем это до
+     * `withAuditAccess`, потому что гостю `checks` обрежутся, а пересортировать
+     * топ-3 можно только по полному списку. Ключ кэша уже содержит профиль,
+     * поэтому AEO- и B2A-записи не смешиваются.
+     */
+    if (profile.rerank) {
+      payload = { ...payload, topIssues: topIssuesForProfile(payload.checks, profile) };
     }
 
     // Кэшируем и «не прочитан»: иначе один мёртвый домен будет стоить 8 секунд

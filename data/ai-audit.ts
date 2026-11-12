@@ -432,6 +432,38 @@ export const AUDIT_CHECK_META: Record<
 };
 
 /**
+ * B2A-оверрайд текстов для бесплатного сканера.
+ *
+ * Общий `AUDIT_CHECK_META` написан для AEO-лендинга и у `jsonld_offer`
+ * обещает «AI не понимает, что вы продаёте и сколько это стоит». Для B2A этот
+ * пункт выходит в топ-3 первым, а скан проверяет только наличие
+ * Service/Offer/Product — не цену. Поэтому на B2A-странице показываем точную
+ * формулировку; AEO- и Web3-страницы остаются на общем словаре.
+ */
+type AuditCheckCopy = {
+  pain: LocalizedText;
+  why: LocalizedText;
+  fix: LocalizedText;
+};
+
+export const B2A_CHECK_META: Partial<Record<AuditCheckId, AuditCheckCopy>> = {
+  jsonld_offer: {
+    pain: {
+      ru: 'AI-покупатель не видит, что у вас можно купить: в разметке нет оффера.',
+      en: 'An AI buyer cannot see what you sell: there is no offer in the markup.',
+    },
+    why: {
+      ru: 'Без Offer/Service у агента нет объекта для проверки и покупки — он уходит к тому, у кого оффер описан.',
+      en: 'Without an Offer/Service node an agent has no object to evaluate or buy — it goes to a seller whose offer is described.',
+    },
+    fix: {
+      ru: 'Добавьте Service/Offer в JSON-LD. Скан проверяет наличие типа, а не цену.',
+      en: 'Add Service/Offer JSON-LD. The scan checks the type, not the price.',
+    },
+  },
+};
+
+/**
  * Полосы оценки: один словарь и для клиентской модалки, и для PDF, и для
  * админского отчёта. Четыре полосы совпадают с рубрикой
  * (`lib/aeo-audit/rubric.ts`): < 40 критично, 40–59 можно найти, 60–79 заметны,

@@ -18,6 +18,7 @@ import { buildClientReport } from '../lib/admin/aeo/build.ts';
 import {
   profileForProductSlug,
   rankFailedChecks,
+  topIssuesForProfile,
   trustSignalSummary,
 } from '../lib/admin/aeo/profiles.ts';
 import type { AeoReportProfileId } from '../lib/admin/aeo/types.ts';
@@ -231,6 +232,19 @@ check(
   'B2A: sameAs идёт сразу после Contact',
   b2aRanked[3]?.id === 'jsonld_sameas',
   b2aRanked.map((item) => item.id).join(','),
+);
+const b2aTopIssues = topIssuesForProfile(
+  [h1, offer, organization, sameAs, faq, llms, jsonldValid, contactFail],
+  b2a,
+);
+check(
+  'B2A topIssuesForProfile: Offer, Organization, Contact с severity рубрики',
+  b2aTopIssues.map((issue) => issue.id).join(',') ===
+    'jsonld_offer,jsonld_organization,contact' &&
+    b2aTopIssues.every((issue) => issue.points > 0) &&
+    b2aTopIssues[0]?.severity === 'medium' &&
+    b2aTopIssues[2]?.severity === 'high',
+  JSON.stringify(b2aTopIssues),
 );
 
 const b2aSummary = trustSignalSummary(

@@ -69,8 +69,10 @@ import {
   AUDIT_REPORT_UI,
   AUDIT_TECH_UI,
   AUDIT_UI,
+  B2A_CHECK_META,
   auditVisibilityBand,
   type AuditLang,
+  type AuditPaywallCopy,
   type AuditUiCopy,
 } from '@/data/ai-audit';
 import type { AuditAccess, AuditResponse } from '@/lib/aeo-audit/types';
@@ -156,6 +158,16 @@ interface AuditResultModalProps {
   onOpenChange: (open: boolean) => void;
   /** Повторный запрос тем же URL, модалка остаётся открытой. */
   onRetry: () => void;
+  /**
+   * Код профиля отчёта. Меняет только подачу: топ-3 уже пересортирован API,
+   * а `jsonld_offer` получает B2A-текст без обещания проверки цены.
+   */
+  profile?: string;
+  /**
+   * Product-specific пейволл. Без него — общий AEO `AUDIT_PAYWALL_UI`:
+   * лендинг и карточки AEO/Web3 не должны продавать B2A.
+   */
+  paywall?: AuditPaywallCopy;
   /**
    * Куда ведёт «Купить» в пейволле. По умолчанию — карточка AEO-агента
    * (лендинг). Карточка товара передаёт действие: кнопка открывает checkout
@@ -277,15 +289,18 @@ export default function AuditResultModal({
   errorText,
   onOpenChange,
   onRetry,
+  profile,
+  paywall,
   buy,
 }: AuditResultModalProps) {
   const copy = AUDIT_UI[lang];
   /** Платный слой: только админ видит чек-лист и файлы. */
   const isAdmin = access === 'admin';
-  const paywallCopy = AUDIT_PAYWALL_UI[lang];
+  const paywallCopy = paywall ?? AUDIT_PAYWALL_UI[lang];
   /**
-   * Единственное действие покупки. Живёт в пейволле: в бесплатной версии на
-   * бизнес-вкладке CTA нет, чтобы не дублировать оффер и не обещать «правки».
+   * Единственное действие покупки. На AEO-лендинге CTA живёт только в пейволле
+   * техвкладки; у B2A-карточки пейволл стоит прямо под топ-3, но кнопка та же —
+   * checkout этого SKU.
    */
   const buyTarget = buy ?? DEFAULT_BUY[lang];
 
@@ -629,7 +644,7 @@ export default function AuditResultModal({
               /* Пейволл вместо таблицы: вкладка остаётся видимой и кликабельной,
                  но содержимое — платное. `checks` у гостя уже пусты (их обрезал
                  API), поэтому показать «часть» таблицы здесь нечего. */
-              <AuditPaywall lang={lang} buy={buyTarget} />
+              <AuditPaywall lang={lang} buy={buyTarget} copy={paywallCopy} />
             ) : result && view === 'tech' ? (
               <AuditTechReport lang={lang} result={result} url={url} heading={false} showActions />
             ) : result ? (
@@ -755,7 +770,13 @@ export default function AuditResultModal({
                       <p className="text-eyebrow uppercase text-agentos-subtle">{copy.issuesTitle}</p>
                       <ul className="mt-2 space-y-1.5">
                         {issues.map((issue) => {
-                          const meta = AUDIT_CHECK_META[issue.id];
+                          const base = AUDIT_CHECK_META[issue.id];
+                          // B2A: Offer — первый топ-3, но скан проверяет тип
+                          // схемы, а не цену. Общий AEO-текст здесь обещал бы
+                          // больше, чем проверено.
+                          const override =
+                            profile === 'b2a-readiness' ? B2A_CHECK_META[issue.id] : undefined;
+                          const meta = override ? { ...base, ...override } : base;
                           return (
                             <li
                               key={issue.id}
@@ -782,6 +803,18 @@ export default function AuditResultModal({
                         })}
                       </ul>
                     </>
+                  ) : null}
+
+                  {/*
+                   * B2A-лид-магнит: пейволл сразу под топ-3, а не только на
+                   * техвкладке. Копия и цена приходят из карточки товара;
+                   * у AEO/Web3 `paywall` не передан, поэтому блок не рисуется
+                   * и прежнее поведение не меняется.
+                   */}
+                  {!isAdmin && paywall ? (
+                    <div className="mt-4">
+                      <AuditPaywall lang={lang} buy={buyTarget} copy={paywall} />
+                    </div>
                   ) : null}
                 </div>
               </>

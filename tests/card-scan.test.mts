@@ -123,11 +123,36 @@ check(
     cardScan.includes('kind: \'action\''),
 );
 check(
-  'the embedded scanner no longer owns the price: one constant for both modes',
-  !cardScan.includes('formatUsd') &&
-    !cardScan.includes('priceLabel') &&
-    !cardScan.includes('offerNote') &&
+  'the embedded scanner prices the report from the product tier, not a constant',
+  cardScan.includes('formatUsd(standardPrice)') &&
+    cardScan.includes("product.tiers.find((tier) => tier.tier === 'standard')") &&
+    !cardScan.includes('AEO_ONE_TIME_PRICE_LABEL') &&
     read('data/ai-audit.ts').includes('AEO_ONE_TIME_PRICE_LABEL = '),
+);
+check(
+  'the B2A card passes its profile and product-specific paywall',
+  cardScan.includes("product.slug === 'b2a-readiness-audit'") &&
+    cardScan.includes("profile={isB2A ? 'b2a-readiness' : undefined}") &&
+    cardScan.includes('paywall={paywall}') &&
+    cardScan.includes('ready-to-paste fixes') &&
+    cardScan.includes('priceNote'),
+);
+check(
+  'the widget sends the profile and forwards the paywall to the modal',
+  widget.includes('profile?: string') &&
+    widget.includes('paywall?: AuditPaywallCopy') &&
+    widget.includes('...(profile ? { profile } : {})') &&
+    widget.includes('profile={profile}') &&
+    widget.includes('paywall={paywall}'),
+);
+check(
+  'the modal accepts the product paywall and renders it below top-3',
+  modal.includes('paywall?: AuditPaywallCopy') &&
+    modal.includes('const paywallCopy = paywall ?? AUDIT_PAYWALL_UI[lang]') &&
+    modal.includes('copy={paywallCopy}') &&
+    modal.includes('!isAdmin && paywall') &&
+    modal.includes('B2A_CHECK_META') &&
+    modal.includes("profile === 'b2a-readiness'"),
 );
 check(
   'the scanner is gated by one-time SKUs and hidden for stubs',

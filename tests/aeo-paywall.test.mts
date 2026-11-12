@@ -68,6 +68,15 @@ check(
     guestKey.includes('guest'),
   `${adminKey} / ${guestKey}`,
 );
+const b2aKey = auditCacheKey(origin, 'guest', 'b2a-readiness');
+check(
+  'кэш: профиль входит в ключ, B2A не смешивается с AEO',
+  b2aKey !== guestKey &&
+    b2aKey.startsWith(origin) &&
+    b2aKey.includes('guest') &&
+    b2aKey.includes('b2a-readiness'),
+  `${b2aKey} / ${guestKey}`,
+);
 
 /* ------------------------------ обрезка --------------------------------- */
 

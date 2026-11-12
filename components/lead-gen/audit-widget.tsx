@@ -39,6 +39,7 @@ import {
   AUDIT_UI,
   auditVisibilityBand,
   type AuditLang,
+  type AuditPaywallCopy,
 } from '@/data/ai-audit';
 import type { AuditAccess, AuditResponse } from '@/lib/aeo-audit/types';
 import { isAdminAccess } from '@/lib/aeo-audit/paywall';
@@ -187,6 +188,17 @@ interface AuditWidgetProps {
    * бы сама на себя, поэтому там передаётся действие checkout.
    */
   buy?: AuditBuy;
+  /**
+   * Код профиля отчёта для API. `undefined` — AEO: лендинг и карточки AEO/Web3
+   * не должны внезапно переставлять топ-3. B2A-карточка передаёт
+   * `b2a-readiness`.
+   */
+  profile?: string;
+  /**
+   * Product-specific пейволл. Без него — общий AEO `AUDIT_PAYWALL_UI` ($49).
+   * B2A-карточка передаёт свой оффер с ценой из тарифа.
+   */
+  paywall?: AuditPaywallCopy;
 }
 
 export default function AuditWidget({
@@ -196,6 +208,8 @@ export default function AuditWidget({
   persistOnClose = false,
   onResult,
   buy,
+  profile,
+  paywall,
 }: AuditWidgetProps) {
   const copy = AUDIT_UI[lang];
   const card = AUDIT_CARD_UI[lang];
@@ -254,7 +268,11 @@ export default function AuditWidget({
       const response = await fetch('/api/ai-search/audit/', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ url: trimmed }),
+        body: JSON.stringify({
+          url: trimmed,
+          // Профиль меняет только порядок топ-3; без него API ведёт себя как AEO.
+          ...(profile ? { profile } : {}),
+        }),
         signal: controller.signal,
       });
       const data = (await response.json().catch(() => null)) as
@@ -470,6 +488,8 @@ export default function AuditWidget({
           access={access}
           errorText={errorText}
           buy={modalBuy}
+          profile={profile}
+          paywall={paywall}
           onOpenChange={handleOpenChange}
           onRetry={handleRetry}
         />

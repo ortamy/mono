@@ -20,7 +20,7 @@
  * покупатель (Offer → Organization → Contact, машиночитаемые данные).
  */
 
-import type { AuditCheckId, AuditCheckResult } from '@/lib/aeo-audit/types';
+import type { AuditCheckId, AuditCheckResult, AuditTopIssue } from '@/lib/aeo-audit/types';
 
 import type { AeoReportProfileId } from './types';
 
@@ -326,6 +326,32 @@ export function rankFailedChecks(
         left.index - right.index,
     )
     .map((entry) => entry.check);
+}
+
+/**
+ * Топ-N проблем в порядке профиля — для бесплатного сканера.
+ *
+ * Платный отчёт собирает `buildClientReport` сам, а публичный
+ * `/api/ai-search/audit` отдаёт `AuditResponse.topIssues` из рубрики (AEO-
+ * порядок). B2A-странице нужен тот же профильный порядок, поэтому здесь
+ * переиспользуется `rankFailedChecks`, а не вторая сортировка.
+ *
+ * Пороги severity повторяют `scoreFacts` (`lib/aeo-audit/rubric.ts`):
+ * 6+ — high, 3+ — medium, иначе low. Это представление, а не второй балл.
+ */
+export function topIssuesForProfile(
+  checks: readonly AuditCheckResult[],
+  profile: AeoReportProfile,
+  limit = 3,
+): AuditTopIssue[] {
+  return rankFailedChecks(checks, profile)
+    .slice(0, Math.max(0, limit))
+    .map((check) => {
+      const points = Math.max(0, check.weight - check.points);
+      const severity: AuditTopIssue['severity'] =
+        points >= 6 ? 'high' : points >= 3 ? 'medium' : 'low';
+      return { id: check.id, points, severity };
+    });
 }
 
 export interface AeoTrustSignalSummary {

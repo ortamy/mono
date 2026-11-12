@@ -173,10 +173,18 @@ const routeSource = readFileSync(
 check(
   'paywall: the route redacts checks and keys the cache by tier',
   routeSource.includes('const tier = auditAccessOf(unlimited)') &&
-    routeSource.includes('auditCacheKey(new URL(normalized).origin, tier)') &&
+    routeSource.includes('auditCacheKey(new URL(normalized).origin, tier, profile.id)') &&
     routeSource.includes('withAuditAccess(payload, tier)') &&
     routeSource.indexOf('withAuditAccess(payload, tier)') <
       routeSource.indexOf('cacheSet(cacheKey, shaped)'),
+);
+check(
+  'profile: the route accepts the profile and reranks topIssues before redaction',
+  routeSource.includes("profile: z.enum(['aeo', 'web3-trust', 'b2a-readiness']).optional()") &&
+    routeSource.includes('if (profile.rerank)') &&
+    routeSource.includes('topIssuesForProfile(payload.checks, profile)') &&
+    routeSource.indexOf('topIssuesForProfile(payload.checks, profile)') <
+      routeSource.indexOf('withAuditAccess(payload, tier)'),
 );
 const typesSource = readFileSync(
   new URL('../lib/aeo-audit/types.ts', import.meta.url),

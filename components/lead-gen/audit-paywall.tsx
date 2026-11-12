@@ -25,7 +25,11 @@ import Link from 'next/link';
 import { Lock } from 'lucide-react';
 
 import type { AuditBuy } from '@/components/lead-gen/audit-result-modal';
-import { AUDIT_PAYWALL_UI, type AuditLang } from '@/data/ai-audit';
+import {
+  AUDIT_PAYWALL_UI,
+  type AuditLang,
+  type AuditPaywallCopy,
+} from '@/data/ai-audit';
 import { cn } from '@/lib/utils';
 
 /** Кнопка покупки: та же геометрия, что у главного CTA модалки. */
@@ -36,10 +40,15 @@ export interface AuditPaywallProps {
   lang: AuditLang;
   /** Адрес покупки: лендинг — карточка товара, карточка — действие checkout. */
   buy: AuditBuy;
+  /**
+   * Product-specific offer. Без него — общий AEO-пейволл: лендинг и карточка
+   * AEO не должны внезапно начать продавать B2A.
+   */
+  copy?: AuditPaywallCopy;
 }
 
-export default function AuditPaywall({ lang, buy }: AuditPaywallProps) {
-  const copy = AUDIT_PAYWALL_UI[lang];
+export default function AuditPaywall({ lang, buy, copy: override }: AuditPaywallProps) {
+  const copy = override ?? AUDIT_PAYWALL_UI[lang];
 
   return (
     <section
