@@ -125,6 +125,21 @@ try {
       !existsSync(join(process.cwd(), 'components/admin/intents-panel.tsx')),
   );
 
+  // Книга выручки (стадия «Платежи» в воронке и бизнес-метрики агента) тоже
+  // обязана читать `orders`: запрос к удалённой `payments` валил весь блок
+  // метрик, а не только счётчик платежей. Проверяем именно функцию чтения —
+  // легаси-запись пока остаётся в файле.
+  const revenueBook = readFileSync(join(process.cwd(), 'lib/admin/payments.ts'), 'utf8');
+  const readStart = revenueBook.indexOf('export async function listPayments');
+  const readEnd = revenueBook.indexOf('export async function findRecentDuplicatePayment');
+  const readFn = readStart >= 0 && readEnd > readStart ? revenueBook.slice(readStart, readEnd) : '';
+  check(
+    'revenue book reads the orders ledger with paid statuses',
+    readFn.includes(".from('orders')") &&
+      readFn.includes('PAID_STATUSES') &&
+      !readFn.includes(".from('payments')"),
+  );
+
   const catalogAll = await listCatalog({ includeDraft: true, includeInactive: true });
   const product = catalogAll.find((item) => item.slug === 'ax-designer') ?? null;
   check('seed catalog has AX product', product !== null);

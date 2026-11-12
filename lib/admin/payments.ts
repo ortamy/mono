@@ -4,15 +4,23 @@ import { dirname, join } from 'node:path';
 
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
 import { isMarketplaceTier, type MarketplaceTier } from '@/lib/marketplace/types';
+import { PAID_STATUSES } from './orders';
 import type { PaidPlan, PaymentMethod } from './types';
 
 /**
- * Платежи за тариф. Пишутся в Supabase (`payments`) или в data/payments.json,
- * пока миграция не выполнена.
+ * Книга выручки для админки.
  *
- * Даже без платёжного провайдера это важнее, чем кажется: без записи платежа
- * нельзя понять, когда и за сколько клиент активировал тариф, и нельзя
- * построить MRR. Поэтому активация тарифа всегда создаёт строку платежа.
+ * **Чтение** идёт из `orders` (миграция 106): таблица `payments` удалена в
+ * `105_drop_legacy`, и запрос к ней ронял и воронку, и агентские бизнес-метрики.
+ * Успешные заказы определяет общий предикат `PAID_STATUSES` из `./orders`.
+ *
+ * **Запись** (`createPayment`, `findPaymentByNote`, `findRecentDuplicatePayment`)
+ * осталась от прежней модели и сейчас не вызывается ни из одного места: деньги
+ * живут в `orders`, доступ — в `entitlements`. Её трогать не нужно, пока не
+ * решили удалять легаси.
+ *
+ * Файловый fallback (`data/payments.json`) сохранён для локальной разработки и
+ * тестов: `orders` — таблица Supabase, файлового стора у неё нет.
  */
 
 const FILE_PATH = process.env.MONO_PAYMENTS_STORE || join(process.cwd(), 'data', 'payments.json');
@@ -39,9 +47,35 @@ export interface PaymentInput {
   valueForwarded?: number;
 }
 
-export interface AdminPayment extends PaymentInput {
+/**
+ * Строка книги выручки для админки.
+ *
+ * Источник — `orders`, поэтому `plan` здесь не тариф аккаунта (`PaidPlan`), а
+ * SKU заказа: `os-base` у подписки, slug агента/связки у остальных. Именно
+ * поэтому интерфейс больше не наследует `PaymentInput` — у того `plan: PaidPlan`
+ * и он принадлежит легаси-записи.
+ */
+export interface AdminPayment {
   id: string;
+  accountId: string;
+  /** SKU заказа: `os-base`, slug агента/связки. */
+  plan: string;
+  /** Опциональны: так их отдаёт легаси-запись (`PaymentInput`), читатель их не использует. */
+  productId?: string | null;
+  tier?: MarketplaceTier | null;
+  amount: number;
   currency: string;
+  /** Дата денег; у заказа без `paid_at` (comp-выдача) — дата создания. */
+  paidAt: string;
+  method: PaymentMethod;
+  note?: string;
+  /** Провенанс: `blockbee` / `manual` / `stripe`. */
+  provider?: string;
+  /** Адрес BlockBee или id Stripe. */
+  providerPaymentId?: string;
+  /** Легаси-поля прежней записи: из `orders` не заполняются. */
+  valueForwarded?: number;
+  createdBy?: string;
   createdAt: string;
 }
 
@@ -235,10 +269,21 @@ export async function listPayments(query: PaymentQuery = {}): Promise<PaymentLis
     const client = serviceClient();
     if (!client) throw new Error('Supabase не настроен');
 
+    /*
+     * После 105 единственная книга денег — `orders`. Берём только успешные
+     * статусы (`PAID_STATUSES`): refunded/cancelled/expired в выручку не входят.
+     * Окно и сортировка — по `paid_at`: это дата денег, и она может быть
+     * задним числом. У comp-выдачи `paid_at` пуст, поэтому в окно она не
+     * попадает, но в «всё время» (days = 0) видна с датой создания.
+     */
     let request = client
-      .from('payments')
-      .select('*')
-      .order('paid_at', { ascending: false })
+      .from('orders')
+      .select(
+        'id, account_id, kind, sku_id, product_id, tier, status, amount_usd, currency, ' +
+          'provider, provider_ref, note, paid_at, created_at',
+      )
+      .in('status', [...PAID_STATUSES])
+      .order('paid_at', { ascending: false, nullsFirst: false })
       .order('created_at', { ascending: false })
       .limit(limit);
 
@@ -248,7 +293,7 @@ export async function listPayments(query: PaymentQuery = {}): Promise<PaymentLis
     const { data, error } = await request;
     if (error) throw new Error(error.message);
 
-    const payments = ((data || []) as PaymentRow[]).map(paymentFromRow);
+    const payments = ((data || []) as unknown as OrderPaymentRow[]).map(paymentFromOrderRow);
     return { payments, totals: summarize(payments) };
   }
 
@@ -321,43 +366,51 @@ export async function findRecentDuplicatePayment(input: {
   return match ? { id: match.id } : null;
 }
 
-interface PaymentRow {
+/** Колонки `orders`, нужные книге выручки (не весь заказ). */
+interface OrderPaymentRow {
   id: string;
   account_id: string | null;
-  plan: string;
-  product_id?: string | null;
-  tier?: string | null;
-  amount: number | string;
+  kind: string;
+  sku_id: string;
+  product_id: string | null;
+  tier: string | null;
+  status: string;
+  amount_usd: number | string;
   currency: string | null;
-  paid_at: string;
-  method: string;
-  note: string | null;
   provider: string | null;
-  provider_payment_id: string | null;
-  value_forwarded: number | string | null;
-  created_by: string | null;
+  provider_ref: string | null;
+  note: string | null;
+  paid_at: string | null;
   created_at: string;
 }
 
-function paymentFromRow(row: PaymentRow): AdminPayment {
+/**
+ * `orders.provider` → админский `PaymentMethod`.
+ *
+ * У заказа провайдер отвечает на вопрос «через что пришли деньги», у админского
+ * DTO — «каким способом»; это одно и то же, но словари разные.
+ */
+function methodFromProvider(provider: string | null): PaymentMethod {
+  if (provider === 'blockbee') return 'crypto';
+  if (provider === 'stripe') return 'card';
+  return 'bank_transfer';
+}
+
+function paymentFromOrderRow(row: OrderPaymentRow): AdminPayment {
+  const createdAt = row.created_at;
   return {
     id: row.id,
     accountId: row.account_id ?? '',
-    plan: row.plan as PaidPlan,
+    plan: row.sku_id,
     productId: row.product_id ?? null,
     tier: isMarketplaceTier(row.tier) ? row.tier : null,
-    amount: Number(row.amount) || 0,
+    amount: Number(row.amount_usd) || 0,
     currency: row.currency || 'USD',
-    paidAt: row.paid_at,
-    method: (row.method as PaymentMethod) || 'other',
+    paidAt: row.paid_at ?? createdAt,
+    method: methodFromProvider(row.provider),
     note: row.note ?? undefined,
-    createdBy: row.created_by ?? undefined,
     provider: row.provider ?? undefined,
-    providerPaymentId: row.provider_payment_id ?? undefined,
-    valueForwarded:
-      row.value_forwarded === null || row.value_forwarded === undefined
-        ? undefined
-        : Number(row.value_forwarded),
-    createdAt: row.created_at,
+    providerPaymentId: row.provider_ref ?? undefined,
+    createdAt,
   };
 }
