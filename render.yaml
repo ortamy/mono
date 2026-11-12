@@ -13,21 +13,17 @@ services:
     runtime: node
     plan: starter
     region: frankfurt
-    # Chromium ставится отдельным шагом: `npm ci` пересоздаёт node_modules, и
-    # сборка сайта не должна зависеть от браузера.
+    # Chromium в сборке больше не ставится: он занимал минуты на каждой сборке,
+    # а публичному сканеру и сборке сайта браузер не нужен. Playwright остаётся
+    # динамическим импортом только в визуальном аудите аутрича
+    # (`lib/outreach/visual/capture.ts`), который по умолчанию выключен
+    # (`OUTREACH_VISUAL=0`). Включать его на Render без отдельного шага установки
+    # браузера нельзя — см. комментарий у OUTREACH_VISUAL ниже.
     #
-    # Каталог — дефолт Playwright, `$HOME/.cache/ms-playwright` (на Render
-    # HOME=/opt/render). Класть браузеры в node_modules (`PLAYWRIGHT_BROWSERS_PATH=0`)
-    # нельзя: если переменная не доедет до рантайма, Playwright ищет дефолтный
-    # путь, chrome там отсутствует, и краулер падает с «Executable doesn't exist
-    # at /opt/render/.cache/ms-playwright/...». Здесь установка и запуск смотрят
-    # в один и тот же абсолютный каталог, и он же — дефолт Playwright.
-    #
-    # `--only-shell` ставит chromium-headless-shell: в 1.64 headless-запуск идёт
-    # именно через него, а краулер и визуальный аудит всегда работают без окна.
-    # `--with-deps` доставляет системные библиотеки: на чистом образе Render
-    # headless shell падает на libnss3, и это не видно до первого запуска.
-    buildCommand: npm ci && PLAYWRIGHT_BROWSERS_PATH=/opt/render/.cache/ms-playwright npx playwright install --with-deps --only-shell chromium && npm run build
+    # Проверка типов тоже вынесена из сборки: `next build` больше не запускает
+    # tsc (`typescript.ignoreBuildErrors` в next.config.mjs), `npm run typecheck`
+    # остаётся обязательным шагом CI.
+    buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: true
@@ -106,15 +102,12 @@ services:
         sync: false
       # Визуальный аудит аутрича и краулер (Playwright + Chromium).
       #
-      # Явный абсолютный каталог, а не `0`: значение `0` (браузеры внутри
-      # node_modules) работает, только если переменная доехала до рантайма.
-      # Сервис создан вручную, Blueprint-env может не примениться, и тогда
-      # Playwright уходит на дефолтный `$HOME/.cache/ms-playwright`, где
-      # собранного chrome нет. Здесь значение совпадает с каталогом установки в
-      # buildCommand и с дефолтом Playwright (HOME=/opt/render), поэтому даже
-      # отсутствие переменной не ломает запуск.
-      - key: PLAYWRIGHT_BROWSERS_PATH
-        value: /opt/render/.cache/ms-playwright
+      # Chromium в этом сервисе больше не устанавливается: buildCommand собирает
+      # только `npm ci && npm run build`. Включать OUTREACH_VISUAL=1 без
+      # отдельного шага установки браузера нельзя — вернуть в buildCommand
+      # `PLAYWRIGHT_BROWSERS_PATH=/opt/render/.cache/ms-playwright npx playwright
+      # install --with-deps --only-shell chromium` перед `npm run build`, иначе
+      # Playwright упадёт на «Executable doesn't exist».
       # Выключено по умолчанию: включение требует проверенного chromium на
       # 512 МБ рантайма и платного vision-ключа. Значение `1` включает аудит.
       - key: OUTREACH_VISUAL

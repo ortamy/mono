@@ -1,5 +1,5 @@
 /**
- * Заголовки безопасности для серверного рантайма (Render/Vercel/Railway).
+ * Заголовки безопасности для серверного рантайма (Render/Fly.io/Vercel/Railway).
  *
  * Почему здесь, а не в proxy.ts: proxy отвечает только за редиректы локалей, а
  * заголовки нужны на всех ответах. `output: 'export'` (GitHub Pages) не умеет
@@ -58,9 +58,23 @@ const securityHeaders = [
 const nextConfig = {
   reactStrictMode: true,
 
-  // Типы проверяются при сборке. `npm run typecheck` остаётся отдельным шагом
-  // CI, чтобы ошибку было видно до `next build` (аудит 2026-10-25, L-2).
+  // Проверка типов вынесена из `next build` в CI (`npm run typecheck` в
+  // `.github/workflows/ci.yml`). Причина — время: на 2-ядерном раннере tsc
+  // внутри build занимал ~6,7 минуты поверх 7,3 минуты webpack (лог CI).
+  // Ограничение осознанное: локальный `npm run build` типы НЕ проверяет, перед
+  // пушем запускайте `npm run typecheck` (в CI этот шаг обязателен и падает
+  // раньше сборки).
+  typescript: { ignoreBuildErrors: true },
 
+  // `output: 'standalone'` нужен только контейнерной сборке (Fly.io/Docker):
+  // Dockerfile запускает `.next/standalone/server.js`, а Render продолжает
+  // работать через `next start` — с standalone этот запуск не поддерживается.
+  // Флаг ставится env `NEXT_OUTPUT=standalone` в Dockerfile, а не жёстко,
+  // чтобы не сломать текущий прод до переезда.
+  ...(process.env.NEXT_OUTPUT === 'standalone' ? { output: 'standalone' } : {}),
+
+  // Статический экспорт важнее: `npm run build:static` выставляет
+  // STATIC_EXPORT=true и должен получить `output: 'export'`, а не standalone.
   ...(process.env.STATIC_EXPORT === 'true' ? { output: 'export' } : {}),
 
   images: {

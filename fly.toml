@@ -1,0 +1,67 @@
+# Конфигурация приложения mono. на Fly.io.
+# Документация: https://fly.io/docs/reference/configuration/
+#
+# ВАЖНО: `app` должен совпадать с реально созданным приложением. Если имя
+# `mono-site` занято глобально, создайте своё (`fly apps create <имя>`) и
+# замените `app` ниже, либо запустите `fly launch --no-deploy` — он перепишет
+# имя и регион.
+app = "mono-site"
+primary_region = "fra"
+
+kill_signal = "SIGINT"
+kill_timeout = "5s"
+
+[build]
+  dockerfile = "Dockerfile"
+
+  # NEXT_PUBLIC_* инлайнятся в бандл на сборке, поэтому это build args,
+  # а не fly secrets. После смены домена — `fly deploy` заново.
+  # Пустой NEXT_PUBLIC_CANONICAL_URL означает «канон = NEXT_PUBLIC_SITE_URL»
+  # (lib/site.ts), поэтому для Fly задайте оба одинаково.
+  [build.args]
+    NEXT_PUBLIC_SITE_URL = "https://mono-site.fly.dev"
+    NEXT_PUBLIC_CANONICAL_URL = "https://mono-site.fly.dev"
+    NEXT_PUBLIC_BASE_PATH = ""
+    NEXT_PUBLIC_METRIKA_ID = ""
+
+[env]
+  NODE_ENV = "production"
+  PORT = "8080"
+  HOSTNAME = "0.0.0.0"
+  NEXT_TELEMETRY_DISABLED = "1"
+  # Chromium в образе нет: визуальный аудит аутрича должен оставаться выключенным.
+  # Включать OUTREACH_VISUAL=1 без отдельного слоя с chromium нельзя.
+  OUTREACH_VISUAL = "0"
+  OUTREACH_VISUAL_LIMIT = "2"
+  OUTREACH_SHOTS_BUCKET = "outreach-shots"
+  # x402 (B2A): значения как в render.yaml. Сам адрес получателя —
+  # X402_PAY_TO — секрет, задаётся через `flyctl secrets`.
+  X402_ENABLED = "1"
+  X402_NETWORK = "eip155:8453"
+  X402_PRICE = "$1.00"
+  X402_FACILITATOR_URL = "https://facilitator.payai.network"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Одна машина должна быть всегда: сайт, API и cron-роут не терпят холодного
+  # старта. auto_stop_machines не остановит её при min_machines_running = 1.
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "30s"
+    method = "GET"
+    # Со слэшем: у сайта trailingSlash = true, и `/api/health` отвечает 308
+    # на `/api/health/`. Проверка должна получать 200 без редиректа.
+    path = "/api/health/"
+    timeout = "5s"
+
+# 512 МБ — как у Render starter. Если появятся OOM в `fly logs` (например,
+# генерация OG-картинок), поднимите до 1 ГБ: `fly scale memory 1024`.
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1

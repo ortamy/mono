@@ -1,0 +1,59 @@
+# Контекст Docker-сборки для Fly.io. Чем меньше контекст, тем быстрее deploy.
+# Зависимости и артефакты пересоздаются внутри образа.
+
+node_modules
+.next
+out
+
+# Git и CI: в образе не нужны.
+.git
+.github
+
+# Секреты и локальные env. `.env.example` оставляем: он не содержит значений.
+.env
+.env.*
+!.env.example
+
+# Локальное состояние приложения (gitignored). На проде его нет — источник
+# правды Supabase; в образ эти файлы попадать не должны (там лиды, сессии,
+# платежи, память клиентов).
+.arch-notes
+.agents
+data/cs
+data/accounts.json
+data/admin-actions.json
+data/agent-trace-events.jsonl
+data/agents-tasks.json
+data/agents.json
+data/bookings.json
+data/dev-mode-session.json
+data/leads.json
+data/outreach-prospects.json
+data/partners.json
+data/payments.json
+data/promptbooks.json
+data/seo-agent/last-run.json
+
+# Скриншоты конкурентов — рабочий артефакт репозитория, не прод-контент.
+docs/competitors/screenshots
+
+# Логи, отчёты, временные артефакты и скриншоты разработки.
+*.log
+debug.log
+test-run-out.txt
+tmp-*
+reports
+screenshots
+refs
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+
+# Docker-файлы не должны попадать внутрь образа.
+Dockerfile
+.dockerignore
+fly.toml
+
+# Локальные базы и кеши инструментов.
+.cline
+.impeccable
+tmp

@@ -4,16 +4,20 @@
 используются: канонический сайт, API, виджет, Supabase и Telegram работают
 только там.
 
+Готовится переезд на Fly.io (Docker + standalone): файлы и пошаговая инструкция
+лежат в [FLY-IO.md](FLY-IO.md). До cutover канон — Render, описанный ниже.
+
 | Хост | Что | Зачем |
 |---|---|---|
 | **Render** `https://mono-79im.onrender.com` | Node-сервер, полный Next.js | Канон, API, виджет, Supabase, Telegram |
+| **Fly.io** (подготовлено, не задеплоено) | Docker-образ, Next.js standalone | Целевой хост после ревью — см. [FLY-IO.md](FLY-IO.md) |
 
 ## Render (канон)
 
 ### Настройки сервиса
 
 - Тип: **Web Service** из GitHub-репозитория `ortamy/mono`.
-- Build: `npm ci && npx playwright install --with-deps --only-shell chromium && npm run build`. Браузер ставится после `npm ci` (тот пересоздаёт `node_modules`) в дефолтный каталог Playwright — см. `PLAYWRIGHT_BROWSERS_PATH` ниже.
+- Build: `npm ci && npm run build`. Chromium не ставится: публичному сканеру и сборке браузер не нужен, а установка добавляла минуты. Проверка типов вынесена из `next build` в CI (`npm run typecheck`), см. `typescript.ignoreBuildErrors` в `next.config.mjs`.
 - Start: `npm start` (`next start`).
 - Node: 20.
 - Health check: `/`.
@@ -37,10 +41,9 @@
 | `VIBECODE_MODEL` | нет | По умолчанию `gpt-6-sol` |
 | `VIBECODE_VISION_MODEL` | нет | Модель зрения на том же шлюзе, по умолчанию `gemini-3-flash-preview`; второй рубеж после OpenRouter |
 | `AGENTS_VISION_MODEL` | нет | Модель зрения в OpenRouter, по умолчанию `openai/gpt-4o`; нужен платный баланс |
-| `OUTREACH_VISUAL` | нет | `1` включает визуальный аудит аутрича (Playwright + vision). По умолчанию выключен |
+| `OUTREACH_VISUAL` | нет | `1` включает визуальный аудит аутрича (Playwright + vision). По умолчанию выключен; Chromium в сборке не устанавливается — для включения сначала верните `npx playwright install --with-deps --only-shell chromium` в `buildCommand` |
 | `OUTREACH_VISUAL_LIMIT` | нет | Сколько проспектов пакета снимать за запуск (1–5, по умолчанию 2) |
 | `OUTREACH_SHOTS_BUCKET` | нет | Бакет скриншотов, по умолчанию `outreach-shots` (создаёт миграция 066) |
-| `PLAYWRIGHT_BROWSERS_PATH` | нет | Абсолютный каталог браузеров: `/opt/render/.cache/ms-playwright` — дефолт Playwright (`HOME=/opt/render`) и тот же путь, куда ставит `buildCommand`. `0` (браузеры внутри `node_modules`) не использовать: если переменная не доедет до рантайма, рантайм ищет дефолтный путь и падает с «Executable doesn't exist» |
 | `TYPESAFE_API_KEY` | нет | Фильтр офтопа; без него fail-open |
 | `TELEGRAM_BOT_TOKEN` | да для заявок | Уведомления |
 | `TELEGRAM_CHAT_ID` | да для заявок | Общий чат студии |
@@ -187,6 +190,7 @@ Invoke-RestMethod "https://api.telegram.org/bot$bot/getWebhookInfo" | ConvertTo-
 
 ## Связанные документы
 
+- [Переезд на Fly.io](FLY-IO.md)
 - [Troubleshooting](TROUBLESHOOTING.md)
 - [Карта системы](../02-architecture/SYSTEM_MAP.md)
 - [API](../02-architecture/API_REFERENCE.md)
