@@ -13,6 +13,7 @@ import {
 import { fetchAdminAgents, runAdminAgent, runAdminCrawler } from '@/lib/admin/client';
 import type { AdminMessages } from '@/lib/admin-i18n';
 import { AEO_AUDITOR_SLUG } from '@/lib/admin/aeo/types';
+import { sortAgentsForAdmin } from '@/lib/agents/order';
 import {
   CRAWLER_SLUG,
   isStubAgent,
@@ -366,10 +367,21 @@ export default function AgentsPanel({
     setAeoReportId(reportId);
   }
 
-  const visibleAgents = agents.filter(
-    (agent) =>
-      (priorityFilter === 'all' || agent.priority === priorityFilter) &&
-      (categoryFilter === 'all' || agent.category === categoryFilter),
+  /**
+   * Видимый совет: фильтры по важности и категории, а внутри — заглушки первыми
+   * (`sortAgentsForAdmin`).
+   *
+   * Порядок из базы (`created_at`) для этой задачи неверный: анонс без рантайма
+   * появляется последним и тонет среди рабочих ролей. Заглушка — это обещание
+   * направления, её должны видеть сразу. Внутри группы порядок сервера
+   * сохраняется, поэтому рабочий ростер не перетасовывается между обновлениями.
+   */
+  const visibleAgents = sortAgentsForAdmin(
+    agents.filter(
+      (agent) =>
+        (priorityFilter === 'all' || agent.priority === priorityFilter) &&
+        (categoryFilter === 'all' || agent.category === categoryFilter),
+    ),
   );
 
   /**

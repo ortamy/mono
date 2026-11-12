@@ -168,11 +168,16 @@ try {
    * `outbound-sales-hunter`) добавлены как анонсы витрины: карточек ролей в
    * админке у них пока нет, но список — единственный гейт, который делает их
    * публичные карточки непродаваемыми.
+   *
+   * `pet-project-validator` — Phase 9 бэклога (миграция 124): карточка-анонс в
+   * админке без товара витрины. Слаг здесь потому, что рантайма нет: без него
+   * кнопка «Запустить» позвала бы общий промпт совета директоров на выдуманный
+   * отчёт о спросе.
    */
   check(
     'only the announced roles remain stubs',
     STUB_AGENT_SLUGS.join(',') ===
-      'client-concierge,customer-insights,eval-agent,legal-doc-analyzer,omnichannel-support,outbound-sales-hunter',
+      'client-concierge,customer-insights,eval-agent,legal-doc-analyzer,omnichannel-support,outbound-sales-hunter,pet-project-validator',
 
     STUB_AGENT_SLUGS.join(','),
   );

@@ -46,6 +46,7 @@ import {
   isAgentRunTier,
   isAgentType,
   isOrchestratorSessionStatus,
+  PET_PROJECT_VALIDATOR_SLUG,
 } from './types';
 import type {
   Agent,
@@ -695,6 +696,30 @@ const SEED_AGENTS: SeedAgent[] = [
     name: 'Eval Agent',
     description:
       'Прогоняет других AI-агентов по «Золотому датасету», сравнивает ответы с эталоном, находит регрессии и предлагает правки в промпты. Запуск откроется вместе с рантаймом.',
+    status: 'idle',
+    category: 'internal',
+    priority: 'on-demand',
+    frequency: 'As needed',
+  },
+  /*
+   * «Pet Project Idea Validator» — Phase 9 бэклога: валидация идеи пет-проекта до
+   * первой строки кода. Карточка-анонс, а не продукт: слаг лежит в
+   * `STUB_AGENT_SLUGS`, поэтому бейдж «В разработке» и закрытый запуск (409)
+   * появляются сами. Рантайм упирается в платные API (Product Hunt, Reddit,
+   * Trends) и ворота `$5,000 MRR` — до них роль живёт только в админке.
+   *
+   * `internal`, а не `client`: это внутренний инструмент студии и будущий
+   * продукт для вайбкодеров, а не агент клиентского тенанта. В кабинете клиента
+   * карточка без рантайма и цены только задавала бы вопросы.
+   *
+   * Текст карточки повторён миграцией `124` — дрейф ловит
+   * `tests/admin-agents-order.test.mts`.
+   */
+  {
+    slug: PET_PROJECT_VALIDATOR_SLUG,
+    name: 'Pet Project Idea Validator',
+    description:
+      'Проверяет идею пет-проекта до первой строки кода: конкуренты на Product Hunt, обсуждения в Reddit и Twitter, поисковый спрос и вердикт «стоит ли это кодить». Запуск откроется вместе с платными API.',
     status: 'idle',
     category: 'internal',
     priority: 'on-demand',

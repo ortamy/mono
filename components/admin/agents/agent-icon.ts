@@ -10,6 +10,7 @@ import {
   Film,
   HeartHandshake,
   Image,
+  Lightbulb,
   Mail,
   Megaphone,
   Network,
@@ -71,6 +72,10 @@ const AGENT_ICONS: Record<string, LucideIcon> = {
   // Клиентские роли HR-вертикали: подбор людей и поисковая видимость.
   'client-hr-hunter': Users,
   'client-aeo-auditor': Search,
+  // Phase 9 бэклога: «лампочка» — идея, которую валидатор проверяет до кода.
+  // Роль-заглушка, но иконка нужна уже сейчас: карточка должна читаться в списке
+  // заглушек, которые стоят первыми (`sortAgentsForAdmin`).
+  'pet-project-validator': Lightbulb,
 };
 
 /** Иконка агента по slug; неизвестный slug (новая миграция) получает `Bot`. */
