@@ -1,0 +1,2365 @@
+{
+  "version": 1,
+  "source": "supabase",
+  "products": [
+    {
+      "id": "445bde96-7878-4515-8ae8-4e9c4a3676d0",
+      "slug": "os-base",
+      "agentId": null,
+      "agentSlug": null,
+      "kind": "subscription",
+      "deliveryMode": "self-serve",
+      "category": "other",
+      "status": "live",
+      "featured": true,
+      "isBeta": false,
+      "sortOrder": 0,
+      "icon": "shield",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "Agent OS",
+          "summary": "Кабинет, из которого работают AI-агенты: 1000 кредитов в месяц и неограниченные места.",
+          "description": "Базовая подписка Agent OS открывает личный кабинет: здесь покупаются агенты, запускаются прогоны и хранятся результаты. В подписку входят 1000 кредитов в месяц, неограниченное число мест и доступ ко всему каталогу агентов. Без подписки кабинет закрыт — это обязательная база продукта.",
+          "features": [
+            "Личный кабинет Agent OS",
+            "1000 кредитов в месяц",
+            "Неограниченные места",
+            "Все агенты каталога — по одному"
+          ]
+        },
+        "en": {
+          "name": "Agent OS",
+          "summary": "The dashboard where AI agents work: 1,000 credits per month and unlimited seats.",
+          "description": "The Agent OS subscription opens your dashboard: buy agents, run them and keep the results in one place. It includes 1,000 credits per month, unlimited seats and access to the whole agent catalog. Without the subscription the dashboard is closed — it is the required base of the product.",
+          "features": [
+            "Agent OS dashboard",
+            "1,000 credits per month",
+            "Unlimited seats",
+            "Every catalog agent, one by one"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-06T23:15:57.32962+00:00",
+      "updatedAt": "2026-11-06T23:15:57.32962+00:00",
+      "tiers": [
+        {
+          "id": "460729c6-9441-4678-b74f-c4b4d4032cf5",
+          "productId": "445bde96-7878-4515-8ae8-4e9c4a3676d0",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 29,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 1000,
+            "creditsPerMonth": 1000,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 200,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [
+            "Кабинет Agent OS",
+            "1000 кредитов в месяц",
+            "Неограниченные места",
+            "Доступ ко всем агентам каталога"
+          ],
+          "isActive": true,
+          "sortOrder": 10
+        }
+      ]
+    },
+    {
+      "id": "a29d373c-91c1-4d7a-b45c-935753d0e5c0",
+      "slug": "ax-designer",
+      "agentId": "7d73fa39-be45-4ba3-b267-26ad50f82d4d",
+      "agentSlug": "ax-designer",
+      "kind": "agent",
+      "deliveryMode": "self-serve",
+      "category": "audit",
+      "status": "live",
+      "featured": true,
+      "isBeta": false,
+      "sortOrder": 10,
+      "icon": "scan-search",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "AX-дизайнер",
+          "summary": "Проектирует контракт системы для AI-агентов: намерения, действия, состояния и ошибки.",
+          "description": "Проверяет, сможет ли внешний агент выполнить задачу на вашем сайте или в сервисе: находит действия, проверяет подписи полей и ошибок, собирает карту намерений и черновики машиночитаемых файлов. Ничего не публикует без одобрения человека.",
+          "features": [
+            "Карта намерений и действий",
+            "Проверка DOM-семантики и ARIA",
+            "Черновики JSON-LD, llms.txt и capability-манифеста",
+            "Приёмка сценария end-to-end"
+          ]
+        },
+        "en": {
+          "name": "AX Designer",
+          "summary": "Designs a machine-readable system contract for AI agents: intents, actions, states and errors.",
+          "description": "Checks whether an external agent can complete a task on your site or service: finds actions, verifies field and error semantics, builds an intent map and drafts machine-readable files. It never publishes without human approval.",
+          "features": [
+            "Intent and action map",
+            "DOM semantics and ARIA checks",
+            "JSON-LD, llms.txt and capability manifest drafts",
+            "End-to-end acceptance scenario"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-05T08:28:03.008673+00:00",
+      "updatedAt": "2026-11-05T15:54:44.604981+00:00",
+      "tiers": [
+        {
+          "id": "3a0be94d-1821-42fd-80a4-3b50a26fdfc2",
+          "productId": "a29d373c-91c1-4d7a-b45c-935753d0e5c0",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 99,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 5,
+            "creditsPerMonth": 5,
+            "maxCreditsPerRun": 3,
+            "maxToolCallsPerRun": 6,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [
+              "contract"
+            ],
+            "maxOutputTokens": 1600
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "82f92c92-1385-4cd9-b376-d1dc81ee1457",
+          "productId": "a29d373c-91c1-4d7a-b45c-935753d0e5c0",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 346.5,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 10,
+            "creditsPerMonth": 20,
+            "maxCreditsPerRun": 6,
+            "maxToolCallsPerRun": 8,
+            "safetyRunsPerDay": 100,
+            "maxPagesPerRun": 2,
+            "artifacts": [
+              "llms_txt"
+            ],
+            "modes": [
+              "contract",
+              "acceptance"
+            ],
+            "maxOutputTokens": 3200
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "9384e464-8c80-4ee0-bdb6-f28032b82599",
+          "productId": "a29d373c-91c1-4d7a-b45c-935753d0e5c0",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 30,
+            "creditsPerMonth": 50,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 12,
+            "safetyRunsPerDay": 200,
+            "maxPagesPerRun": 3,
+            "artifacts": [
+              "jsonld",
+              "llms_txt",
+              "capability_manifest"
+            ],
+            "modes": [
+              "contract",
+              "acceptance",
+              "orchestration"
+            ],
+            "maxOutputTokens": 4800
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "e09d53a2-b575-4652-a428-4d52ca029d70",
+      "slug": "aeo-auditor",
+      "agentId": "0482b3fb-d4ae-422e-ad83-4460ad771fed",
+      "agentSlug": "client-aeo-auditor",
+      "kind": "agent",
+      "deliveryMode": "self-serve",
+      "category": "marketing",
+      "status": "live",
+      "featured": true,
+      "isBeta": false,
+      "sortOrder": 20,
+      "icon": "aeo-site",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "AEO-аудитор",
+          "summary": "Проверяет, что сайт говорит AI-краулерам: структурированные данные, llms.txt, robots, sitemap и FAQ.",
+          "description": "Разбирает техническую базу для ответов AI-систем: JSON-LD и микроразметку, наличие llms.txt, правила robots.txt для AI-краулеров, sitemap и FAQ. Показывает пробелы и три приоритетные правки с обоснованием. Не обещает цитирований и позиций в ChatGPT, Perplexity или Gemini: результат — исправленный сайт, а не место в ответе.",
+          "features": [
+            "Проверка JSON-LD и микроразметки",
+            "llms.txt, robots.txt для AI-краулеров, sitemap",
+            "Аудит FAQ и сущностей бренда",
+            "Три приоритетные правки с обоснованием"
+          ]
+        },
+        "en": {
+          "name": "AEO Auditor",
+          "summary": "Checks what your site tells AI crawlers: structured data, llms.txt, robots, sitemap and FAQ.",
+          "description": "Reviews the technical groundwork for AI answers: JSON-LD and microdata, llms.txt, robots.txt rules for AI crawlers, sitemap and FAQ. Lists the gaps and three priority fixes with reasoning. It does not promise citations or rankings in ChatGPT, Perplexity or Gemini: the deliverable is a fixed site, not a place in the answer.",
+          "features": [
+            "JSON-LD and microdata review",
+            "llms.txt, robots.txt for AI crawlers, sitemap",
+            "FAQ and brand entity audit",
+            "Three priority fixes with reasoning"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-05T10:13:42.189226+00:00",
+      "updatedAt": "2026-11-05T15:54:44.604981+00:00",
+      "tiers": [
+        {
+          "id": "7cb7f626-f186-4afe-99f0-5264ee9e8dfe",
+          "productId": "e09d53a2-b575-4652-a428-4d52ca029d70",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 49,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 4,
+            "creditsPerMonth": 3,
+            "maxCreditsPerRun": 3,
+            "maxToolCallsPerRun": 6,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "543eefea-5a15-465e-a2b2-2e0e908304d3",
+          "productId": "e09d53a2-b575-4652-a428-4d52ca029d70",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 171.5,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 10,
+            "creditsPerMonth": 12,
+            "maxCreditsPerRun": 6,
+            "maxToolCallsPerRun": 8,
+            "safetyRunsPerDay": 60,
+            "maxPagesPerRun": 2,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 3200
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "e37ab85a-e807-4d24-b4c2-c0d3df07bf15",
+          "productId": "e09d53a2-b575-4652-a428-4d52ca029d70",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 30,
+            "creditsPerMonth": 30,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 12,
+            "safetyRunsPerDay": 120,
+            "maxPagesPerRun": 3,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 4800
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "8057e243-5d71-4752-89b8-ad20a70e5b88",
+      "slug": "web3-trust-audit",
+      "agentId": "0482b3fb-d4ae-422e-ad83-4460ad771fed",
+      "agentSlug": "client-aeo-auditor",
+      "kind": "agent",
+      "deliveryMode": "assisted",
+      "category": "audit",
+      "status": "live",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 25,
+      "icon": "shield",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "Web3 Trust Audit",
+          "summary": "Проверяет сигналы доверия крипто-проекта для AI-поиска: Organization, sameAs, FAQ, llms.txt.",
+          "description": "Аудит той же технической базы из 24 проверок, но с акцентом на то, что инвестор и AI-поисковик могут проверить: кто стоит за проектом (Organization), где подтверждаемые профили (sameAs), отвечает ли сайт на вопросы инвестора (FAQPage) и что проекту разрешено цитировать (llms.txt). Показывает пробелы и три приоритетные правки с обоснованием. Не обещает позиций в ChatGPT, Perplexity или Gemini: результат — проверяемые сигналы на сайте, а не место в ответе.",
+          "features": [
+            "Organization и sameAs в JSON-LD",
+            "FAQPage и llms.txt для AI-краулеров",
+            "Официальные каналы, контакты и отзывы",
+            "Три приоритетные правки с обоснованием"
+          ]
+        },
+        "en": {
+          "name": "Web3 Trust Audit",
+          "summary": "Checks a crypto project trust signals for AI search: Organization, sameAs, FAQ, llms.txt.",
+          "description": "An audit of the same 24-check technical base, focused on what an investor and an AI search engine can verify: who is behind the project (Organization), where the verifiable profiles are (sameAs), whether the site answers investor questions (FAQPage) and what the project allows to be cited (llms.txt). Lists the gaps and three priority fixes with reasoning. It does not promise rankings in ChatGPT, Perplexity or Gemini: the deliverable is verifiable signals on the site, not a place in the answer.",
+          "features": [
+            "Organization and sameAs in JSON-LD",
+            "FAQPage and llms.txt for AI crawlers",
+            "Official channels, contacts and reviews",
+            "Three priority fixes with reasoning"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-11T23:14:07.393967+00:00",
+      "updatedAt": "2026-11-11T23:14:07.393967+00:00",
+      "tiers": [
+        {
+          "id": "6a41bb95-3a06-4e69-96a4-163e2c866847",
+          "productId": "8057e243-5d71-4752-89b8-ad20a70e5b88",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 149,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 4,
+            "creditsPerMonth": null,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "c0dfa690-a25f-4caa-bb31-1ebb71732b62",
+          "productId": "8057e243-5d71-4752-89b8-ad20a70e5b88",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 521.5,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": null,
+            "creditsPerMonth": null,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 60,
+            "maxPagesPerRun": 2,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 3200
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "9d4f5902-8de0-4d0a-93b2-745965cb4541",
+          "productId": "8057e243-5d71-4752-89b8-ad20a70e5b88",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": null,
+            "creditsPerMonth": null,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 120,
+            "maxPagesPerRun": 3,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 4800
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "b6f83fd6-f509-4b2f-94cb-14884bd842c5",
+      "slug": "b2a-readiness-audit",
+      "agentId": "0482b3fb-d4ae-422e-ad83-4460ad771fed",
+      "agentSlug": "client-aeo-auditor",
+      "kind": "agent",
+      "deliveryMode": "assisted",
+      "category": "audit",
+      "status": "live",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 26,
+      "icon": "cpu",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "B2A Readiness Audit",
+          "summary": "Проверяет, готов ли сайт к автономным AI-покупателям: машиночитаемый оффер, сигналы доверия и контактные маршруты.",
+          "description": "Проверяет готовность сайта к автономным ИИ-покупателям. Анализирует OpenAPI/Swagger, наличие JSON-LD Offer, x402-заголовки и видимые цены. Показывает пробелы и три приоритетные правки.",
+          "features": [
+            "Offer/Service в JSON-LD: объект покупки",
+            "Organization и sameAs: продавец и проверяемые профили",
+            "FAQPage и llms.txt: ответы и правила цитирования",
+            "Контакты и HTML без JS: маршрут к человеку",
+            "Три приоритетные правки с готовыми Organization/FAQPage и llms.txt"
+          ]
+        },
+        "en": {
+          "name": "B2A Readiness Audit",
+          "summary": "Checks if your site is ready for autonomous AI buyers: machine-readable offer, trust signals and agent-friendly contact routes.",
+          "description": "An audit on the same 24-check base, focused on the autonomous buyer journey: can an agent see the offer (Offer/Service), who is the seller (Organization), can it verify the seller profiles (sameAs), does the site answer buying questions (FAQPage), what may be cited (llms.txt), and how to reach a human. Lists the gaps and three priority fixes with ready-to-paste Organization/FAQPage and llms.txt. It does not verify actual prices or API endpoints and does not promise that agents will buy: the deliverable is verifiable machine-readable signals on the site.",
+          "features": [
+            "Offer/Service JSON-LD: the object to buy",
+            "Organization and sameAs: seller and verifiable profiles",
+            "FAQPage and llms.txt: answers and citation rules",
+            "Contact links and HTML without JS: a route to a human",
+            "Three priority fixes with ready-to-paste Organization/FAQPage and llms.txt"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-12T17:19:18.264007+00:00",
+      "updatedAt": "2026-11-12T20:49:47.253434+00:00",
+      "tiers": [
+        {
+          "id": "513466a8-cbf8-4a94-88f7-2957fb727109",
+          "productId": "b6f83fd6-f509-4b2f-94cb-14884bd842c5",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 149,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 4,
+            "creditsPerMonth": null,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "e921f04e-f3ea-4292-a768-60d91ff8a406",
+          "productId": "b6f83fd6-f509-4b2f-94cb-14884bd842c5",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 521.5,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": null,
+            "creditsPerMonth": null,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 60,
+            "maxPagesPerRun": 2,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 3200
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "16f6c0a7-40bb-4b14-818e-53784c9bb342",
+          "productId": "b6f83fd6-f509-4b2f-94cb-14884bd842c5",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": null,
+            "creditsPerMonth": null,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 120,
+            "maxPagesPerRun": 3,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 4800
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "2d4984fb-091f-4a65-afcc-31c3e5d597dd",
+      "slug": "cro-inspector",
+      "agentId": "b001ba5c-d646-48d8-b2de-02d577a21483",
+      "agentSlug": "cro-optimizer",
+      "kind": "agent",
+      "deliveryMode": "self-serve",
+      "category": "marketing",
+      "status": "draft",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 30,
+      "icon": "chart-column",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "CRO-инспектор",
+          "summary": "Показывает, где лендинг теряет заявки: оффер, CTA, доверие и визуальный шум.",
+          "description": "Смотрит первый экран и путь до заявки: понятен ли оффер, виден ли CTA, хватает ли сигналов доверия, не мешает ли визуальный шум. Возвращает список находок с приоритетом — что править первым и почему. Гипотеза не превращается в A/B-тест без вашего решения и трафика.",
+          "features": [
+            "Разбор оффера и первого экрана",
+            "CTA и путь до заявки",
+            "Сигналы доверия и возражения",
+            "Приоритетный список правок"
+          ]
+        },
+        "en": {
+          "name": "CRO Inspector",
+          "summary": "Shows where a landing page loses leads: offer, CTA, trust and visual noise.",
+          "description": "Reviews the first screen and the path to a lead: whether the offer is clear, the CTA is visible, trust signals are enough and visual noise gets in the way. Returns a ranked list of findings — what to fix first and why. A hypothesis does not become an A/B test without your decision and traffic.",
+          "features": [
+            "Offer and first-screen review",
+            "CTA and the path to a lead",
+            "Trust signals and objections",
+            "Ranked fix list"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-05T10:13:42.189226+00:00",
+      "updatedAt": "2026-11-05T15:54:44.604981+00:00",
+      "tiers": [
+        {
+          "id": "eb5c38c5-a6f4-46d3-95f6-6a6953df64fe",
+          "productId": "2d4984fb-091f-4a65-afcc-31c3e5d597dd",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 149,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 4,
+            "creditsPerMonth": 7,
+            "maxCreditsPerRun": 3,
+            "maxToolCallsPerRun": 6,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "dfe7c74b-9c66-40fd-add3-b3d9da342b90",
+          "productId": "2d4984fb-091f-4a65-afcc-31c3e5d597dd",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 521.5,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 10,
+            "creditsPerMonth": 28,
+            "maxCreditsPerRun": 6,
+            "maxToolCallsPerRun": 8,
+            "safetyRunsPerDay": 60,
+            "maxPagesPerRun": 2,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 3200
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "2415711a-74d5-4d73-be1b-4cb71a23a8ff",
+          "productId": "2d4984fb-091f-4a65-afcc-31c3e5d597dd",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 30,
+            "creditsPerMonth": 70,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 12,
+            "safetyRunsPerDay": 120,
+            "maxPagesPerRun": 3,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 4800
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "fa996851-0702-40df-a6a2-2fa68bc2c69b",
+      "slug": "legal-compliance",
+      "agentId": "b36d0370-13bc-4e89-8de6-1cc69dc3f871",
+      "agentSlug": "legal-compliance",
+      "kind": "agent",
+      "deliveryMode": "self-serve",
+      "category": "ops",
+      "status": "draft",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 40,
+      "icon": "shield",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "Legal & Compliance",
+          "summary": "Разбор GDPR, EU AI Act и 152-ФЗ плюс черновики Privacy Policy и DPA.",
+          "description": "Проверяет сайт и продукт под требования GDPR, EU AI Act и 152-ФЗ: какие данные собираются, на каком основании, что написано в политике и чего не хватает в договоре с обработчиком. Собирает черновики Privacy Policy и DPA. Это не юридическая консультация: черновик проверяет юрист, решение и подпись остаются за человеком.",
+          "features": [
+            "Карта обработки персональных данных",
+            "Пробелы в политике по GDPR и 152-ФЗ",
+            "Риски по EU AI Act для AI-функций",
+            "Черновики Privacy Policy и DPA"
+          ]
+        },
+        "en": {
+          "name": "Legal & Compliance",
+          "summary": "A GDPR, EU AI Act and 152-FZ review plus drafts of a Privacy Policy and a DPA.",
+          "description": "Reviews the site and the product against GDPR, EU AI Act and 152-FZ: what data is collected, on which basis, what the policy says and what the processor agreement is missing. Produces drafts of a Privacy Policy and a DPA. This is not legal advice: a lawyer reviews the draft, and the decision and signature stay with a human.",
+          "features": [
+            "Personal data processing map",
+            "Policy gaps under GDPR and 152-FZ",
+            "EU AI Act risks for AI features",
+            "Privacy Policy and DPA drafts"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-05T10:13:42.189226+00:00",
+      "updatedAt": "2026-11-05T15:54:44.604981+00:00",
+      "tiers": [
+        {
+          "id": "51a929fd-fb69-4dbe-b44f-29370ba75e0b",
+          "productId": "fa996851-0702-40df-a6a2-2fa68bc2c69b",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 199,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 4,
+            "creditsPerMonth": 10,
+            "maxCreditsPerRun": 3,
+            "maxToolCallsPerRun": 6,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "dab9bebc-dd08-4d5e-bb6e-0b9831d27c7d",
+          "productId": "fa996851-0702-40df-a6a2-2fa68bc2c69b",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 696.5,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 10,
+            "creditsPerMonth": 40,
+            "maxCreditsPerRun": 6,
+            "maxToolCallsPerRun": 8,
+            "safetyRunsPerDay": 60,
+            "maxPagesPerRun": 2,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 3200
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "36f5eeac-3555-4c04-a015-ab4c7b3100a2",
+          "productId": "fa996851-0702-40df-a6a2-2fa68bc2c69b",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 30,
+            "creditsPerMonth": 100,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 12,
+            "safetyRunsPerDay": 120,
+            "maxPagesPerRun": 3,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 4800
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "9d2237b7-3d12-422a-adc4-14ec3193a62c",
+      "slug": "support-quality",
+      "agentId": "898f7c84-895c-4763-afc4-edfeec87ee8c",
+      "agentSlug": "support-concierge",
+      "kind": "agent",
+      "deliveryMode": "self-serve",
+      "category": "support",
+      "status": "draft",
+      "featured": true,
+      "isBeta": false,
+      "sortOrder": 50,
+      "icon": "life-buoy",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "Support Quality",
+          "summary": "Аудит ответов поддержки по вашей базе знаний: где ответ врёт и где теряет клиента.",
+          "description": "Сверяет ответы поддержки с вашей базой знаний: где ответ расходится с фактами, где клиент уходит без решения, что дописать в базе. Нужны ваши собственные диалоги, поэтому это надстройка к AI-консьержу, а не отдельный вход: без данных клиента аудит не запускается.",
+          "features": [
+            "Сверка ответов с базой знаний",
+            "Случаи, где клиент ушёл без решения",
+            "Пробелы и противоречия в базе знаний",
+            "Работает на диалогах вашего консьержа"
+          ]
+        },
+        "en": {
+          "name": "Support Quality",
+          "summary": "Audits support answers against your knowledge base: where an answer is wrong and where it loses the client.",
+          "description": "Compares support answers with your knowledge base: where an answer contradicts the facts, where the client leaves without a resolution, what to add to the base. It needs your own dialogues, so it is an add-on to the AI concierge rather than a standalone entry: without client data the audit does not run.",
+          "features": [
+            "Answers checked against the knowledge base",
+            "Cases where the client left unresolved",
+            "Gaps and contradictions in the base",
+            "Runs on your concierge conversations"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-05T10:13:42.189226+00:00",
+      "updatedAt": "2026-11-05T15:54:44.604981+00:00",
+      "tiers": [
+        {
+          "id": "3be5104c-f3cc-4260-af27-476a9bf7018a",
+          "productId": "9d2237b7-3d12-422a-adc4-14ec3193a62c",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 99,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 4,
+            "creditsPerMonth": 5,
+            "maxCreditsPerRun": 3,
+            "maxToolCallsPerRun": 6,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "361038f9-d7b6-4e42-b241-93d1926e000a",
+          "productId": "9d2237b7-3d12-422a-adc4-14ec3193a62c",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 346.5,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 10,
+            "creditsPerMonth": 20,
+            "maxCreditsPerRun": 6,
+            "maxToolCallsPerRun": 8,
+            "safetyRunsPerDay": 60,
+            "maxPagesPerRun": 2,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 3200
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "fe4317a2-5213-45c1-9d17-6b814bc2c6c9",
+          "productId": "9d2237b7-3d12-422a-adc4-14ec3193a62c",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 30,
+            "creditsPerMonth": 50,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 12,
+            "safetyRunsPerDay": 120,
+            "maxPagesPerRun": 3,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 4800
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "44b4e736-f9b9-4a49-9a5b-c4e01377bb18",
+      "slug": "hr-lead-hunter",
+      "agentId": "04df0391-0dc1-4e65-b99d-54af370b1445",
+      "agentSlug": "client-hr-hunter",
+      "kind": "agent",
+      "deliveryMode": "self-serve",
+      "category": "hr",
+      "status": "draft",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 60,
+      "icon": "users",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "HR Lead Hunter",
+          "summary": "Находит компании-цели и первые сообщения для HR-аутрича.",
+          "description": "Собирает список компаний под ваш профиль найма: название, город, отрасль, почему подходит и контактный канал. На каждую цель — черновик первого сообщения до 90 слов. Ничего не отправляется автоматически: правки и отправку делаете вы.",
+          "features": [
+            "Список компаний-целей по профилю найма",
+            "Обоснование по каждой цели",
+            "Контактный канал",
+            "Черновик первого сообщения до 90 слов"
+          ]
+        },
+        "en": {
+          "name": "HR Lead Hunter",
+          "summary": "Finds target companies and first messages for HR outreach.",
+          "description": "Builds a list of companies for your hiring profile: name, city, industry, why it fits and a contact channel. For every target — a first-message draft of up to 90 words. Nothing is sent automatically: you make the edits and press send.",
+          "features": [
+            "Target company list for your hiring profile",
+            "A reason for every target",
+            "Contact channel",
+            "First-message draft up to 90 words"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-05T10:13:42.189226+00:00",
+      "updatedAt": "2026-11-05T15:54:44.604981+00:00",
+      "tiers": [
+        {
+          "id": "0ff4e3bb-827b-438b-867d-9746f001ed9b",
+          "productId": "44b4e736-f9b9-4a49-9a5b-c4e01377bb18",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 99,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 4,
+            "creditsPerMonth": 5,
+            "maxCreditsPerRun": 3,
+            "maxToolCallsPerRun": 6,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "a4b7155c-8e90-4a23-9650-fab5bb43e9e0",
+          "productId": "44b4e736-f9b9-4a49-9a5b-c4e01377bb18",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 346.5,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 10,
+            "creditsPerMonth": 20,
+            "maxCreditsPerRun": 6,
+            "maxToolCallsPerRun": 8,
+            "safetyRunsPerDay": 60,
+            "maxPagesPerRun": 2,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 3200
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "6cfc7a4e-188e-4a1e-9ea2-05c9d5301d55",
+          "productId": "44b4e736-f9b9-4a49-9a5b-c4e01377bb18",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 30,
+            "creditsPerMonth": 50,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 12,
+            "safetyRunsPerDay": 120,
+            "maxPagesPerRun": 3,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 4800
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "aaafae3c-4fad-4109-99ae-478ab58b43d1",
+      "slug": "content-agent",
+      "agentId": "a56badf5-fb4a-4417-9f44-93372bceeced",
+      "agentSlug": "linkedin-scribe",
+      "kind": "agent",
+      "deliveryMode": "self-serve",
+      "category": "marketing",
+      "status": "draft",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 70,
+      "icon": "megaphone",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "Контент-агент",
+          "summary": "Контент-план, посты под три сегмента и черновики кейсов из вашей базы знаний.",
+          "description": "Собирает контент-план и посты под три сегмента: малый бизнес, средний и крупный. Кейсы пишет только по фактам из вашей базы знаний — цифры не выдумываются, недостающие данные помечены вопросом к вам. Черновики уходят на вычитку человеку, публикации от агента нет.",
+          "features": [
+            "Контент-план на месяц",
+            "Посты под три сегмента",
+            "Черновики кейсов по фактам базы знаний",
+            "Места без данных помечены вопросом"
+          ]
+        },
+        "en": {
+          "name": "Content Agent",
+          "summary": "A content plan, posts for three segments and case-study drafts from your knowledge base.",
+          "description": "Builds a content plan and posts for three segments: small, mid-size and enterprise. Case studies are written only from facts in your knowledge base — no invented numbers, and every missing data point is flagged as a question to you. Drafts go to a human editor; the agent does not publish.",
+          "features": [
+            "A one-month content plan",
+            "Posts for three segments",
+            "Case drafts from knowledge-base facts",
+            "Missing data flagged as questions"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-05T10:13:42.189226+00:00",
+      "updatedAt": "2026-11-05T15:54:44.604981+00:00",
+      "tiers": [
+        {
+          "id": "69650718-9779-4be5-8516-ba6aff26df2c",
+          "productId": "aaafae3c-4fad-4109-99ae-478ab58b43d1",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 79,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 4,
+            "creditsPerMonth": 4,
+            "maxCreditsPerRun": 3,
+            "maxToolCallsPerRun": 6,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "0e28ef03-1b52-4af5-b1a0-5e61ffaf5fa1",
+          "productId": "aaafae3c-4fad-4109-99ae-478ab58b43d1",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 276.5,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 10,
+            "creditsPerMonth": 16,
+            "maxCreditsPerRun": 6,
+            "maxToolCallsPerRun": 8,
+            "safetyRunsPerDay": 60,
+            "maxPagesPerRun": 2,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 3200
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "e2b38659-e53c-4c75-b114-94456c900f48",
+          "productId": "aaafae3c-4fad-4109-99ae-478ab58b43d1",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 30,
+            "creditsPerMonth": 40,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 12,
+            "safetyRunsPerDay": 120,
+            "maxPagesPerRun": 3,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 4800
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "73d3ec7c-54ab-4635-ae44-425d5e890e5b",
+      "slug": "research-agent",
+      "agentId": "6a4ae2eb-a1f4-483f-98a5-2e20c21291ed",
+      "agentSlug": "competitor-scout",
+      "kind": "agent",
+      "deliveryMode": "self-serve",
+      "category": "analytics",
+      "status": "draft",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 80,
+      "icon": "globe",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "Research-агент",
+          "summary": "Карта конкурентов: цены, позиционирование и пробелы в оффере.",
+          "description": "Собирает карту конкурентов: кто на рынке, по каким ценам продаёт, как позиционируется и какие места в оффере не заняты. Пока это услуга студии по заявке: вы оставляете запрос, прогон делаем мы и отдаём разбор. Запуска «из кабинета» у товара ещё нет.",
+          "features": [
+            "Список конкурентов и их цены",
+            "Сравнение позиционирования",
+            "Незанятые места в оффере",
+            "Поставка как услуга по заявке"
+          ]
+        },
+        "en": {
+          "name": "Research Agent",
+          "summary": "A competitor landscape: pricing, positioning and gaps in the offer.",
+          "description": "Builds a competitor landscape: who is on the market, at what prices, how they position and which parts of the offer are unclaimed. For now it is delivered as a studio service on request: you leave a request, we run the research and return the analysis. There is no self-serve run in the account yet.",
+          "features": [
+            "Competitor list with pricing",
+            "Positioning comparison",
+            "Unclaimed space in the offer",
+            "Delivered as a service on request"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-05T10:13:42.189226+00:00",
+      "updatedAt": "2026-11-05T15:54:44.604981+00:00",
+      "tiers": [
+        {
+          "id": "1180e879-e2be-47df-9136-3552e6a6a4e4",
+          "productId": "73d3ec7c-54ab-4635-ae44-425d5e890e5b",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 149,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 4,
+            "creditsPerMonth": 7,
+            "maxCreditsPerRun": 3,
+            "maxToolCallsPerRun": 6,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "ced20dc2-08f8-47ba-ba09-81a5109f00f1",
+          "productId": "73d3ec7c-54ab-4635-ae44-425d5e890e5b",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 521.5,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 10,
+            "creditsPerMonth": 28,
+            "maxCreditsPerRun": 6,
+            "maxToolCallsPerRun": 8,
+            "safetyRunsPerDay": 60,
+            "maxPagesPerRun": 2,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 3200
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "6d6bbad1-0e1e-43ec-b6c6-16bb9d450b62",
+          "productId": "73d3ec7c-54ab-4635-ae44-425d5e890e5b",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 30,
+            "creditsPerMonth": 70,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 12,
+            "safetyRunsPerDay": 120,
+            "maxPagesPerRun": 3,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 4800
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "6fd0aaad-c65d-4b03-8abd-4f652e139234",
+      "slug": "sales-outreach",
+      "agentId": "be36a88b-6a23-42ac-842c-52dae31cbbb6",
+      "agentSlug": "sales-closer",
+      "kind": "agent",
+      "deliveryMode": "self-serve",
+      "category": "sales",
+      "status": "draft",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 90,
+      "icon": "trending-up",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "Sales Outreach",
+          "summary": "Разбирает входящие заявки по вашему ICP и готовит черновики первых сообщений и ответов.",
+          "description": "Квалифицирует заявки по профилю клиента, отмечает анти-персоны и готовит черновик ответа на каждую: что уточнить, что предложить и какое следующее действие. Отправляет и решает человек — агент не ведёт переписку сам и не обещает сделок.",
+          "features": [
+            "Разбор заявок по ICP",
+            "Черновики первых сообщений",
+            "Отметка анти-персон",
+            "Следующее действие по каждой заявке"
+          ]
+        },
+        "en": {
+          "name": "Sales Outreach",
+          "summary": "Sorts inbound requests against your ICP and drafts the first messages and replies.",
+          "description": "Qualifies requests against the client profile, flags anti-personas and drafts a reply for each one: what to clarify, what to offer and the next action. A human sends and decides — the agent never runs the conversation and does not promise deals.",
+          "features": [
+            "ICP-based qualification",
+            "Draft first messages",
+            "Anti-persona flags",
+            "Next action per request"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-05T11:18:03.080802+00:00",
+      "updatedAt": "2026-11-05T15:54:44.604981+00:00",
+      "tiers": [
+        {
+          "id": "ff657932-a961-4480-87d5-8db1f164ea8f",
+          "productId": "6fd0aaad-c65d-4b03-8abd-4f652e139234",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 149,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 4,
+            "creditsPerMonth": 7,
+            "maxCreditsPerRun": 3,
+            "maxToolCallsPerRun": 6,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "a9454ab0-145d-4099-80cc-f04dbdd40770",
+          "productId": "6fd0aaad-c65d-4b03-8abd-4f652e139234",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 521.5,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 10,
+            "creditsPerMonth": 28,
+            "maxCreditsPerRun": 6,
+            "maxToolCallsPerRun": 8,
+            "safetyRunsPerDay": 60,
+            "maxPagesPerRun": 2,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 3200
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "c5f9d7f3-c6ac-47dd-b1a3-094498aa6f73",
+          "productId": "6fd0aaad-c65d-4b03-8abd-4f652e139234",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 30,
+            "creditsPerMonth": 70,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 12,
+            "safetyRunsPerDay": 120,
+            "maxPagesPerRun": 3,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 4800
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "2b17a6d0-5c56-4359-b0f6-c754383c0f54",
+      "slug": "ai-financial-analyst",
+      "agentId": "2a62be69-a818-47ad-a694-bb1ba7d51867",
+      "agentSlug": "ai-financial-analyst",
+      "kind": "agent",
+      "deliveryMode": "self-serve",
+      "category": "ops",
+      "status": "live",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 100,
+      "icon": "chart-column",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "AI Financial Analyst",
+          "summary": "Финансовая модель и аудит от ИИ под контролем профессионального экономиста. Срок: 48 часов.",
+          "description": "Собирает структуру финансовой модели по вводным клиента — P&L, Cash Flow и Unit Economics — и текстовое резюме для инвестора. Каждая цифра помечена источником: что прислал клиент, что посчитано формулой, что оценено диапазоном. Агент не отправляет результат клиенту: черновик проверяет, правит и подписывает экономист-партнёр, поэтому к вам приходит модель с проверенной арифметикой и явными допущениями. Срок: 48 часов.",
+          "features": [
+            "P&L по месяцам и итогу периода",
+            "Cash Flow: burn, остаток денег и runway",
+            "Unit Economics: CAC, LTV, payback",
+            "Резюме для инвестора на 250–400 слов",
+            "Проверка и подпись экономиста-партнёра"
+          ]
+        },
+        "en": {
+          "name": "AI Financial Analyst",
+          "summary": "Financial model and audit by AI under a professional economist's control. Delivery: 48 hours.",
+          "description": "Builds the structure of a financial model from the client's inputs — P&L, Cash Flow and Unit Economics — plus a written summary for investors. Every figure is tagged with its source: what the client provided, what was calculated, what was estimated as a range. The agent never sends the result: a partner economist reviews, edits and signs the draft, so you receive a model with checked arithmetic and explicit assumptions. Delivery: 48 hours.",
+          "features": [
+            "P&L by month and for the period",
+            "Cash Flow: burn, cash balance and runway",
+            "Unit Economics: CAC, LTV, payback",
+            "Investor summary of 250–400 words",
+            "Reviewed and signed by a partner economist"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-09T13:11:56.324504+00:00",
+      "updatedAt": "2026-11-09T13:11:56.324504+00:00",
+      "tiers": [
+        {
+          "id": "3be7f335-7f26-4359-9b21-9f597c97a7ff",
+          "productId": "2b17a6d0-5c56-4359-b0f6-c754383c0f54",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 299,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 4,
+            "creditsPerMonth": 15,
+            "maxCreditsPerRun": 3,
+            "maxToolCallsPerRun": 6,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 4800
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "54db7eda-7f2a-4e9d-98ef-e7920baddd3d",
+          "productId": "2b17a6d0-5c56-4359-b0f6-c754383c0f54",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 1046.5,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 10,
+            "creditsPerMonth": 60,
+            "maxCreditsPerRun": 6,
+            "maxToolCallsPerRun": 8,
+            "safetyRunsPerDay": 60,
+            "maxPagesPerRun": 2,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 4800
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "b6402ffd-841a-41ea-b6f7-acfd591ce5ec",
+          "productId": "2b17a6d0-5c56-4359-b0f6-c754383c0f54",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 30,
+            "creditsPerMonth": 150,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 12,
+            "safetyRunsPerDay": 120,
+            "maxPagesPerRun": 3,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 4800
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "94153b11-3234-43f8-a117-66d62bd565af",
+      "slug": "email-hunter",
+      "agentId": "e04e2e21-c4aa-45a8-8d17-8fae65f7b9b7",
+      "agentSlug": "email-hunter",
+      "kind": "agent",
+      "deliveryMode": "assisted",
+      "category": "sales",
+      "status": "draft",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 110,
+      "icon": "inbox",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "Email Hunter",
+          "summary": "Находит публичные рабочие адреса на сайтах проспектов и отдаёт список для аутрича.",
+          "description": "Проходит по сайтам проспектов, собирает публичные рабочие email, проверяет формат и делит адреса на ролевые и личные. Не придумывает адреса, не делает SMTP-проверку и ничего не отправляет.",
+          "features": [
+            "Сайты проспектов → email",
+            "Проверка формата",
+            "Ролевые и личные адреса",
+            "Экспорт списка"
+          ]
+        },
+        "en": {
+          "name": "Email Hunter",
+          "summary": "Finds public work emails on prospect sites and returns a list for outreach.",
+          "description": "Scans prospect sites, collects public work emails, validates the format and splits role vs personal addresses. It does not invent addresses, run SMTP checks or send anything.",
+          "features": [
+            "Prospect sites → emails",
+            "Format validation",
+            "Role and personal addresses",
+            "List export"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-06T20:26:37.896304+00:00",
+      "updatedAt": "2026-11-06T20:26:37.896304+00:00",
+      "tiers": [
+        {
+          "id": "471cff4f-62ca-471f-90a6-ae55cd7bafac",
+          "productId": "94153b11-3234-43f8-a117-66d62bd565af",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 99,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 4,
+            "creditsPerMonth": 5,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "15696939-d551-4db3-8da2-2d17048cb77f",
+          "productId": "94153b11-3234-43f8-a117-66d62bd565af",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 346.5,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 10,
+            "creditsPerMonth": 20,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "7c2b1b74-9783-420d-898d-f618b7d6cf00",
+          "productId": "94153b11-3234-43f8-a117-66d62bd565af",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 30,
+            "creditsPerMonth": 50,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "75c6937c-3b22-4100-b461-84d2def012a6",
+      "slug": "customer-insights",
+      "agentId": "a05e3c12-d54f-4719-a209-f9a658171d3d",
+      "agentSlug": "customer-insights",
+      "kind": "agent",
+      "deliveryMode": "self-serve",
+      "category": "analytics",
+      "status": "draft",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 110,
+      "icon": "chart-column",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "Агент-исследователь болей",
+          "summary": "Находит реальные боли клиентов на основе отзывов и обсуждений в сети.",
+          "description": "Собирает публичные высказывания людей — отзывы, обсуждения, вопросы — и превращает их в проверяемые инсайты: в чём именно боль, как её решают сейчас и сколько это стоит, кто платит и когда, какая фича закрывает разрыв. У каждого утверждения есть ссылка на источник, а оценка возможности считается формулой, а не «на глаз».",
+          "features": [
+            "Боли с доказательствами: цитата, ссылка, дата",
+            "Как люди решают проблему сейчас и чем платят",
+            "Приоритизация по частоте, интенсивности и цене обхода",
+            "Идея фичи с границами MVP и критериями отказа"
+          ]
+        },
+        "en": {
+          "name": "Customer Insights Agent",
+          "summary": "Finds real customer pains in reviews and public discussions across the web.",
+          "description": "Collects public statements — reviews, discussions, questions — and turns them into verifiable insights: what the pain actually is, how people cope with it today and what that costs, who pays and when, and which feature closes the gap. Every claim links to its source, and the opportunity score is computed by a formula, not guessed.",
+          "features": [
+            "Pains with evidence: quote, link, date",
+            "Current workarounds and what people already pay",
+            "Prioritisation by frequency, intensity and cost of coping",
+            "Feature idea with MVP scope and kill criteria"
+          ]
+        }
+      },
+      "version": "0.1.0",
+      "createdAt": "2026-11-09T12:04:11.693523+00:00",
+      "updatedAt": "2026-11-09T12:04:11.693523+00:00",
+      "tiers": [
+        {
+          "id": "c56a2421-854f-410d-934c-9e166e1bb95f",
+          "productId": "75c6937c-3b22-4100-b461-84d2def012a6",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 149,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 4,
+            "creditsPerMonth": 7,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 6,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [
+              "contract"
+            ],
+            "maxOutputTokens": 2400
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "c1473ba3-6066-464e-a915-61011a0aa5c1",
+          "productId": "75c6937c-3b22-4100-b461-84d2def012a6",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 521.5,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 10,
+            "creditsPerMonth": 28,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 8,
+            "safetyRunsPerDay": 60,
+            "maxPagesPerRun": 2,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 3200
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "94608117-0482-4b68-8759-57244efe643c",
+          "productId": "75c6937c-3b22-4100-b461-84d2def012a6",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 30,
+            "creditsPerMonth": 70,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 12,
+            "safetyRunsPerDay": 120,
+            "maxPagesPerRun": 3,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 4800
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "b036ba7c-64e2-4f1b-85df-60fffc804d00",
+      "slug": "outreach-agent",
+      "agentId": "ec4ac7f5-e7b1-4204-8ba3-df624e39e1e7",
+      "agentSlug": "outreach-hunter",
+      "kind": "agent",
+      "deliveryMode": "assisted",
+      "category": "sales",
+      "status": "draft",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 111,
+      "icon": "users",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "Outreach Agent",
+          "summary": "Готовит персональные первые сообщения по вашему офферу и списку проспектов.",
+          "description": "Берёт список компаний и контактов, собирает контекст и пишет черновики первых сообщений. Отправляет человек: агент не ведёт переписку и не обещает сделок.",
+          "features": [
+            "Черновики по проспектам",
+            "Персонализация по контексту",
+            "Пакет для ручной отправки",
+            "Без автоотправки"
+          ]
+        },
+        "en": {
+          "name": "Outreach Agent",
+          "summary": "Drafts personalised first messages from your offer and a prospect list.",
+          "description": "Takes a list of companies and contacts, gathers context and writes first-message drafts. A human sends them: the agent does not run the conversation or promise deals.",
+          "features": [
+            "Drafts per prospect",
+            "Context personalisation",
+            "Manual-send package",
+            "No auto-send"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-06T20:26:37.896304+00:00",
+      "updatedAt": "2026-11-06T20:26:37.896304+00:00",
+      "tiers": [
+        {
+          "id": "090a894a-d76b-4d71-99b6-ba24c6e52200",
+          "productId": "b036ba7c-64e2-4f1b-85df-60fffc804d00",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 149,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 4,
+            "creditsPerMonth": 7,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "8403f610-24b9-43c6-b686-4a427fe7b74e",
+          "productId": "b036ba7c-64e2-4f1b-85df-60fffc804d00",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 521.5,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 10,
+            "creditsPerMonth": 28,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "dd368948-df98-4527-b099-1e7259cfc44b",
+          "productId": "b036ba7c-64e2-4f1b-85df-60fffc804d00",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 30,
+            "creditsPerMonth": 70,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "5fa1fe00-e793-4eaa-8171-cb138d556f3d",
+      "slug": "bundle-ai-visibility",
+      "agentId": null,
+      "agentSlug": null,
+      "kind": "bundle",
+      "deliveryMode": "self-serve",
+      "category": "bundle",
+      "status": "draft",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 120,
+      "icon": "boxes",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "AI-видимость",
+          "summary": "Аудит видимости у AI-краулеров, конверсия и контракт для агентов — три агента вместе.",
+          "description": "AEO-аудитор проверяет, что сайт сообщает AI-краулерам; CRO-инспектор — где лендинг теряет заявки; AX-дизайнер — готов ли сайт к действиям внешних агентов. Три отчёта и приоритетный список правок, на 15% дешевле суммы.",
+          "features": [
+            "AEO + CRO + AX",
+            "Три отчёта",
+            "Приоритетные правки",
+            "−15% от суммы"
+          ]
+        },
+        "en": {
+          "name": "AI visibility",
+          "summary": "AI-crawler visibility, conversion and agent contract — three agents together.",
+          "description": "The AEO Auditor checks what the site tells AI crawlers, the CRO Inspector finds where the landing page loses leads, and the AX Designer checks whether the site is ready for external agents. Three reports and a priority fix list, 15% below the sum.",
+          "features": [
+            "AEO + CRO + AX",
+            "Three reports",
+            "Priority fixes",
+            "−15% below the sum"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-06T20:26:37.896304+00:00",
+      "updatedAt": "2026-11-06T20:26:37.896304+00:00",
+      "tiers": [
+        {
+          "id": "99f94683-a43c-4cbe-97df-f8a2719971de",
+          "productId": "5fa1fe00-e793-4eaa-8171-cb138d556f3d",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 252.45,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 13,
+            "creditsPerMonth": 15,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "94ac87e5-f437-4477-9487-0abdd061a828",
+          "productId": "5fa1fe00-e793-4eaa-8171-cb138d556f3d",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 883.58,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 30,
+            "creditsPerMonth": 60,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "73f2f3b0-e5dc-4e1c-bf80-18e51c6372f9",
+          "productId": "5fa1fe00-e793-4eaa-8171-cb138d556f3d",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 90,
+            "creditsPerMonth": 150,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "8f04247c-62cc-4ab4-9e02-bfa8b31941eb",
+      "slug": "bundle-sales-team",
+      "agentId": null,
+      "agentSlug": null,
+      "kind": "bundle",
+      "deliveryMode": "self-serve",
+      "category": "bundle",
+      "status": "draft",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 121,
+      "icon": "boxes",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "Отдел продаж под ключ",
+          "summary": "Находит контакты, пишет первым и квалифицирует ответы — три агента вместе.",
+          "description": "Email Hunter собирает публичные адреса, Outreach Agent пишет черновики первых сообщений, Sales Outreach квалифицирует ответы по ICP. Отправляет и решает человек; Agent OS подключается отдельно.",
+          "features": [
+            "Email Hunter + Outreach Agent + Sales Outreach",
+            "Черновики, а не рассылка",
+            "Квалификация по ICP",
+            "−15% от суммы"
+          ]
+        },
+        "en": {
+          "name": "Sales team",
+          "summary": "Finds contacts, writes first messages and qualifies replies — three agents together.",
+          "description": "Email Hunter collects public addresses, Outreach Agent drafts first messages, Sales Outreach qualifies replies against your ICP. A human sends and decides; Agent OS is connected separately.",
+          "features": [
+            "Email Hunter + Outreach Agent + Sales Outreach",
+            "Drafts, not a blast",
+            "ICP qualification",
+            "−15% below the sum"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-06T20:26:37.896304+00:00",
+      "updatedAt": "2026-11-06T20:26:37.896304+00:00",
+      "tiers": [
+        {
+          "id": "38a0a385-e271-49d9-a4e8-2ab56cab5b8f",
+          "productId": "8f04247c-62cc-4ab4-9e02-bfa8b31941eb",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 337.45,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 12,
+            "creditsPerMonth": 19,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "2f63cbfc-1419-4446-9e93-9ac3aac6b3e2",
+          "productId": "8f04247c-62cc-4ab4-9e02-bfa8b31941eb",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 1181.08,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 30,
+            "creditsPerMonth": 76,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "593a94b9-ff07-4789-99eb-c437e526a9c7",
+          "productId": "8f04247c-62cc-4ab4-9e02-bfa8b31941eb",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 90,
+            "creditsPerMonth": 190,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 2000
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "d1e6afb8-c529-48cb-af24-3909d84b10e8",
+      "slug": "legal-doc-analyzer",
+      "agentId": "76a43a81-b91c-45c9-b06b-d203580b9d25",
+      "agentSlug": "legal-doc-analyzer",
+      "kind": "agent",
+      "deliveryMode": "self-serve",
+      "category": "legal",
+      "status": "live",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 130,
+      "icon": "scale",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "Юрист по контрактам",
+          "summary": "Анализ контрактов и проверка на соответствие GDPR/152-ФЗ. Найдет риски до подписания.",
+          "description": "Читает договор целиком и показывает, что именно опасно подписывать: кабальные условия, размытые формулировки ответственности, штрафы и автопродление. Проверяет обработку персональных данных на соответствие GDPR и 152-ФЗ и готовит список правок с цитатой из пункта и объяснением последствий для бизнеса. Это ассистент юриста, а не юридическое заключение: финальное решение принимает человек.",
+          "features": [
+            "Разбор рисков по пунктам с цитатами из договора",
+            "Проверка обработки персональных данных (GDPR, 152-ФЗ)",
+            "Список правок и вопросов к контрагенту",
+            "Сроки, штрафы и автопродление — отдельным списком"
+          ]
+        },
+        "en": {
+          "name": "Contract Legal Analyzer",
+          "summary": "Contract review and GDPR / 152-FZ compliance checks. Finds risks before you sign.",
+          "description": "Reads the whole contract and shows what is dangerous to sign: one-sided clauses, vague liability wording, penalties and auto-renewal. Checks personal-data processing against GDPR and 152-FZ and prepares a list of edits with the exact clause quoted and the business consequence explained. It is a legal assistant, not legal advice: a human makes the final call.",
+          "features": [
+            "Clause-by-clause risk review with quotes",
+            "Personal-data checks (GDPR, 152-FZ)",
+            "Edit list and questions for the counterparty",
+            "Deadlines, penalties and auto-renewal in one list"
+          ]
+        }
+      },
+      "version": "0.1.0",
+      "createdAt": "2026-11-10T20:21:15.118283+00:00",
+      "updatedAt": "2026-11-10T20:21:15.118283+00:00",
+      "tiers": [
+        {
+          "id": "601b00d3-9336-4d84-be30-e0ae6b5b527a",
+          "productId": "d1e6afb8-c529-48cb-af24-3909d84b10e8",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 199,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 4,
+            "creditsPerMonth": 10,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 6,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [
+              "contract"
+            ],
+            "maxOutputTokens": 2400
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "ccd2ee45-2407-4535-a6c6-35d94964225f",
+          "productId": "d1e6afb8-c529-48cb-af24-3909d84b10e8",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 696.5,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 10,
+            "creditsPerMonth": 40,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 8,
+            "safetyRunsPerDay": 60,
+            "maxPagesPerRun": 2,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 3200
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "9f6d8c3c-c549-4bf1-8a59-496206e979a2",
+          "productId": "d1e6afb8-c529-48cb-af24-3909d84b10e8",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 30,
+            "creditsPerMonth": 100,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 12,
+            "safetyRunsPerDay": 120,
+            "maxPagesPerRun": 3,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 4800
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "139a3636-7b1f-4f31-9dc7-177b328bf21a",
+      "slug": "omnichannel-support",
+      "agentId": "4a87189b-b2da-442f-a13f-6d42a107d4e5",
+      "agentSlug": "omnichannel-support",
+      "kind": "agent",
+      "deliveryMode": "self-serve",
+      "category": "support",
+      "status": "live",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 140,
+      "icon": "life-buoy",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "Омниканальная поддержка",
+          "summary": "Единый AI-агент поддержки для Telegram, WhatsApp и Email. Снимет 70% нагрузки с первой линии.",
+          "description": "Отвечает клиентам в Telegram, WhatsApp и на почте по одной базе знаний: не теряет историю при переходе между каналами, задаёт уточняющие вопросы и передаёт диалог человеку, когда тема выходит за рамки регламента. Типовые вопросы закрывает сам, а повторяющиеся ответы обновляет в базе знаний.",
+          "features": [
+            "Один агент на Telegram, WhatsApp и Email",
+            "Единая база знаний и история диалога",
+            "Передача человеку с контекстом и причиной",
+            "Ответы по регламенту — без выдуманных фактов"
+          ]
+        },
+        "en": {
+          "name": "Omnichannel Support",
+          "summary": "One AI support agent for Telegram, WhatsApp and Email. Takes 70% of the first-line load.",
+          "description": "Answers customers in Telegram, WhatsApp and email from a single knowledge base: keeps the history across channels, asks clarifying questions and hands the dialog to a human when the topic is outside the playbook. Routine questions are closed by the agent, and repeated answers update the knowledge base.",
+          "features": [
+            "One agent for Telegram, WhatsApp and Email",
+            "Single knowledge base and dialog history",
+            "Human handoff with context and reason",
+            "Playbook-bound answers, no invented facts"
+          ]
+        }
+      },
+      "version": "0.1.0",
+      "createdAt": "2026-11-10T20:21:15.118283+00:00",
+      "updatedAt": "2026-11-10T20:21:15.118283+00:00",
+      "tiers": [
+        {
+          "id": "fbab8d07-b31e-4e63-be04-f6afd2ac901e",
+          "productId": "139a3636-7b1f-4f31-9dc7-177b328bf21a",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 149,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 4,
+            "creditsPerMonth": 7,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 6,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [
+              "contract"
+            ],
+            "maxOutputTokens": 2400
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "95877585-517e-4aa5-95cc-42d714ad8ddd",
+          "productId": "139a3636-7b1f-4f31-9dc7-177b328bf21a",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 521.5,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 10,
+            "creditsPerMonth": 28,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 8,
+            "safetyRunsPerDay": 60,
+            "maxPagesPerRun": 2,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 3200
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "ac6c1843-8152-42a7-944b-e187b48014b0",
+          "productId": "139a3636-7b1f-4f31-9dc7-177b328bf21a",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 30,
+            "creditsPerMonth": 70,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 12,
+            "safetyRunsPerDay": 120,
+            "maxPagesPerRun": 3,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 4800
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "02f88d9b-9068-498a-a027-08ec8e2d0fa6",
+      "slug": "outbound-sales-hunter",
+      "agentId": "9121a106-b1d8-4264-be84-ce346e19410b",
+      "agentSlug": "outbound-sales-hunter",
+      "kind": "agent",
+      "deliveryMode": "self-serve",
+      "category": "sales",
+      "status": "live",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 150,
+      "icon": "trending-up",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "Охотник за B2B-лидами",
+          "summary": "Автономный поиск B2B-лидов, квалификация по ICP и генерация первых сообщений.",
+          "description": "Собирает компании и контакты из открытых источников и проверяет их по вашему ICP: отрасль, размер, география, сигналы роста. Для подходящих лидов готовит первое сообщение по вашему офферу и объясняет, почему компания попала в выборку. Ничего не отправляет без одобрения человека.",
+          "features": [
+            "Поиск лидов из открытых источников",
+            "Квалификация по ICP с объяснением решения",
+            "Первое сообщение под ваш оффер",
+            "Черновики на одобрение — без автоотправки"
+          ]
+        },
+        "en": {
+          "name": "Outbound Sales Hunter",
+          "summary": "Autonomous B2B lead sourcing, ICP qualification and first-message generation.",
+          "description": "Collects companies and contacts from public sources and checks them against your ICP: industry, size, geography, growth signals. For every qualified lead it drafts a first message based on your offer and explains why the company fits. Nothing is sent without human approval.",
+          "features": [
+            "Lead sourcing from public sources",
+            "ICP qualification with reasoning",
+            "First message matched to your offer",
+            "Drafts for approval — never auto-sent"
+          ]
+        }
+      },
+      "version": "0.1.0",
+      "createdAt": "2026-11-10T20:21:15.118283+00:00",
+      "updatedAt": "2026-11-10T20:21:15.118283+00:00",
+      "tiers": [
+        {
+          "id": "ef56defc-2ae7-465f-9251-1a3ca54b9671",
+          "productId": "02f88d9b-9068-498a-a027-08ec8e2d0fa6",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 99,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 4,
+            "creditsPerMonth": 5,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 6,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [
+              "contract"
+            ],
+            "maxOutputTokens": 2400
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "e611943b-2c4d-45a9-bb82-3c130f53b770",
+          "productId": "02f88d9b-9068-498a-a027-08ec8e2d0fa6",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 346.5,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 10,
+            "creditsPerMonth": 20,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 8,
+            "safetyRunsPerDay": 60,
+            "maxPagesPerRun": 2,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 3200
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "41b20845-d5d3-49af-b1bb-22d74d86b75c",
+          "productId": "02f88d9b-9068-498a-a027-08ec8e2d0fa6",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 30,
+            "creditsPerMonth": 50,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 12,
+            "safetyRunsPerDay": 120,
+            "maxPagesPerRun": 3,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 4800
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    }
+  ]
+}
