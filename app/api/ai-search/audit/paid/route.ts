@@ -1,0 +1,237 @@
+/**
+ * Платный B2A/ AEO-сканер по x402 (Phase 2).
+ *
+ * Отличия от бесплатного `/api/ai-search/audit`:
+ *   • ответ содержит полный технический слой (`checks`) — без оплаты его нет;
+ *   • аккаунт не нужен: оплата привязана к вызову (USDC на Base);
+ *   • цена и сеть — из env (`lib/x402/config.ts`), адрес получателя — только env;
+ *   • без `X402_PAY_TO` роут отвечает 503: fail-closed, а не «бесплатно, но
+ *     якобы платно».
+ *
+ * 402/settle делает `withX402` из официального SDK: до вызова handler'а
+ * проверяется подпись, settle — только после успешного ответа (2xx). Поэтому
+ * за 400/502 клиент не платит.
+ */
+import { NextResponse, type NextRequest } from 'next/server';
+import { z } from 'zod';
+import { withX402 } from '@x402/next';
+import type { RouteConfig } from '@x402/core/server';
+
+import { profileById, topIssuesForProfile } from '@/lib/admin/aeo/profiles';
+import { runAeoScan } from '@/lib/aeo-audit/run';
+import type { AuditResponse } from '@/lib/aeo-audit/types';
+import { IntegrationUrlError } from '@/lib/integrations/url';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { normalizeAuditUrl } from '@/lib/site-facts/fetch';
+import { CANONICAL_HOST } from '@/lib/site';
+import { x402Settings } from '@/lib/x402/config';
+import { x402ServerFor } from '@/lib/x402/server';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
+
+const settings = x402Settings();
+
+const requestSchema = z.object({
+  url: z.string().trim().min(3, 'Укажите адрес сайта').max(500, 'Адрес слишком длинный'),
+  profile: z.enum(['aeo', 'web3-trust', 'b2a-readiness']).optional(),
+});
+
+const PAID_BODY_LIMIT = 10_000;
+const PAID_RATE_WINDOW_MS = 60_000;
+const PAID_RATE_MAX = 30;
+
+function json(body: unknown, status = 200, headers: Record<string, string> = {}): NextResponse {
+  return NextResponse.json(body, {
+    status,
+    headers: { 'cache-control': 'no-store', ...headers },
+  });
+}
+
+function ipOf(request: Request): string {
+  const forwarded = request.headers.get('x-forwarded-for');
+  if (forwarded) return forwarded.split(',')[0]?.trim() || 'unknown';
+  return request.headers.get('x-real-ip') ?? 'unknown';
+}
+
+/**
+ * GET — бесплатный discovery: отдаёт тот же 402-челлендж, что и POST, но не
+ * принимает оплату и не запускает скан. Челлендж собирает тот же SDK, поэтому
+ * `accepts` совпадает с платным POST. Фасилитатор нужен только для списка
+ * поддерживаемых сетей; деньги на discovery не списываются.
+ */
+async function discovery(): Promise<NextResponse> {
+  if (!settings) return unavailable();
+
+  const server = x402ServerFor(settings);
+  try {
+    // Без initialize() SDK не знает, какие scheme/network поддерживает
+    // фасилитатор, и не соберёт requirements. Это единственный сетевой вызов
+    // discovery; при недоступности фасилитатора честно отдаём 503.
+    await server.initialize();
+  } catch {
+    return json({ ok: false, error: 'x402-фасилитатор недоступен.' }, 503);
+  }
+  const requirements = await server.buildPaymentRequirementsFromOptions(
+    [
+      {
+        scheme: 'exact',
+        price: settings.price,
+        network: settings.network,
+        payTo: settings.payTo,
+      },
+    ],
+    {},
+  );
+  const paymentRequired = await server.createPaymentRequiredResponse(
+    requirements,
+    {
+      url: `${CANONICAL_HOST}/api/ai-search/audit/paid/`,
+      description:
+        'mono. AI search audit: full 24-check JSON and B2A readiness report. POST the same body with PAYMENT-SIGNATURE to run it.',
+      mimeType: 'application/json',
+      serviceName: 'mono. AI Search Audit',
+      tags: ['audit', 'aeo', 'b2a'],
+    },
+    'Payment required',
+  );
+
+  return NextResponse.json(
+    { error: 'Payment required' },
+    {
+      status: 402,
+      headers: {
+        'cache-control': 'no-store',
+        'payment-required': Buffer.from(JSON.stringify(paymentRequired)).toString('base64'),
+      },
+    },
+  );
+}
+
+/** POST — платный скан. Вызывается только после успешного verify. */
+async function paidAudit(request: NextRequest): Promise<NextResponse> {
+  if (Number(request.headers.get('content-length') ?? 0) > PAID_BODY_LIMIT) {
+    return json({ ok: false, error: 'Слишком большой запрос.' }, 413);
+  }
+
+  const body = (await request.json().catch(() => null)) as unknown;
+  const parsed = requestSchema.safeParse(body);
+  if (!parsed.success) {
+    return json({ ok: false, error: parsed.error.issues[0]?.message ?? 'Некорректный запрос.' }, 400);
+  }
+
+  let normalized: string;
+  try {
+    normalized = normalizeAuditUrl(parsed.data.url);
+  } catch (error) {
+    const message = error instanceof IntegrationUrlError ? error.message : 'Некорректный адрес.';
+    return json({ ok: false, error: message }, 400);
+  }
+
+  const limit = await checkRateLimit(`x402-audit:${ipOf(request)}`, {
+    windowMs: PAID_RATE_WINDOW_MS,
+    max: PAID_RATE_MAX,
+  });
+  if (limit.limited) {
+    return json(
+      { ok: false, error: 'Слишком много запросов. Попробуйте через минуту.' },
+      429,
+      { 'retry-after': String(limit.retryAfter) },
+    );
+  }
+
+  const profile = profileById(parsed.data.profile);
+
+  try {
+    const scan = await runAeoScan(normalized, { b2a: profile.id === 'b2a-readiness' });
+    let payload: AuditResponse = scan.response;
+    // Тот же accent, что в бесплатном роуте: профиль меняет порядок топ-3, но
+    // не балл и не состав проверок.
+    if (profile.rerank) {
+      payload = { ...payload, topIssues: topIssuesForProfile(payload.checks, profile) };
+    }
+    return json(payload);
+  } catch (error) {
+    if (error instanceof IntegrationUrlError) {
+      return json({ ok: false, error: error.message }, 400);
+    }
+    return json({ ok: false, error: 'Не удалось проверить сайт. Попробуйте позже.' }, 502);
+  }
+}
+
+async function unavailable(): Promise<NextResponse> {
+  return json(
+    {
+      ok: false,
+      error: 'Приём x402-платежей не настроен. Укажите X402_PAY_TO в окружении сервера.',
+    },
+    503,
+  );
+}
+
+/**
+ * Конфиг платежа. `accepts` описывает ровно то, что проверяет SDK: схему exact,
+ * сеть, цену и адрес. `payTo` берётся из env; в коде адреса нет.
+ */
+const routeConfig: RouteConfig | null = settings
+  ? {
+      accepts: [
+        {
+          scheme: 'exact',
+          price: settings.price,
+          network: settings.network,
+          payTo: settings.payTo,
+        },
+      ],
+      description: 'mono. AI search audit: full 24-check JSON and B2A readiness report',
+      mimeType: 'application/json',
+      serviceName: 'mono. AI Search Audit',
+      tags: ['audit', 'aeo', 'b2a'],
+    }
+  : null;
+
+// Один resource server на процесс; withX402 сам инициализирует его и кэширует
+// список возможностей фасилитатора. Обёртки создаём лениво, при первом запросе:
+// иначе `next build` с заданным X402_PAY_TO ходил бы в фасилитатор на этапе
+// сборки, а сборка не должна зависеть от чужого API.
+const resourceServer = settings ? x402ServerFor(settings) : null;
+
+type ProtectedHandler = (request: NextRequest) => Promise<NextResponse>;
+
+let protectedPost: ProtectedHandler | null = null;
+
+function paidPostHandler(): ProtectedHandler | null {
+  if (!routeConfig || !resourceServer) return null;
+  protectedPost ??= withX402(paidAudit, routeConfig, resourceServer);
+  return protectedPost;
+}
+
+/**
+ * Лимит на все POST, включая неоплаченные: 402-запросы тоже не должны
+ * превращаться в бесплатный способ дёргать фасилитатор.
+ */
+async function paymentRateLimit(request: NextRequest): Promise<NextResponse | null> {
+  const limit = await checkRateLimit(`x402-http:${ipOf(request)}`, {
+    windowMs: PAID_RATE_WINDOW_MS,
+    max: 60,
+  });
+  if (!limit.limited) return null;
+  return json(
+    { ok: false, error: 'Слишком много запросов. Попробуйте через минуту.' },
+    429,
+    { 'retry-after': String(limit.retryAfter) },
+  );
+}
+
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  const handler = paidPostHandler();
+  if (!handler) return unavailable();
+  const limited = await paymentRateLimit(request);
+  if (limited) return limited;
+  return handler(request);
+}
+
+export async function GET(): Promise<NextResponse> {
+  return discovery();
+}

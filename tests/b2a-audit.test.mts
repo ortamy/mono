@@ -262,6 +262,82 @@ check(
       'partial',
 );
 
+/* ----------------------- x402 v2 challenge из OpenAPI ---------------------- */
+
+const x402Spec = {
+  openapi: '3.1.0',
+  servers: [{ url: 'https://example.com' }],
+  paths: {
+    '/api/audit/paid': {
+      get: {
+        responses: {
+          402: {
+            headers: {
+              'PAYMENT-REQUIRED': { schema: { type: 'string' } },
+            },
+          },
+        },
+      },
+    },
+  },
+};
+const x402Header = Buffer.from(
+  JSON.stringify({
+    x402Version: 2,
+    accepts: [
+      {
+        scheme: 'exact',
+        network: 'eip155:8453',
+        amount: '1000000',
+        asset: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+        payTo: '0x0000000000000000000000000000000000000001',
+      },
+    ],
+  }),
+).toString('base64');
+
+const challengeSnapshot = snapshot('<html><body><h1>Clinic</h1></body></html>');
+const challengeFacts = parseSiteFacts(challengeSnapshot);
+const liveChallenge = parseB2aFacts(challengeSnapshot, challengeFacts, {
+  probes: [probe('https://example.com/openapi.json', JSON.stringify(x402Spec))],
+  x402Probe: {
+    url: 'https://example.com/api/audit/paid',
+    status: 402,
+    ok: false,
+    contentType: 'application/json',
+    text: '',
+    error: 'HTTP 402',
+    headers: { 'content-type': 'application/json', 'payment-required': x402Header },
+  },
+});
+check(
+  'x402: OpenAPI 402 + live challenge → pass',
+  liveChallenge.api.spec?.x402DiscoveryUrl === 'https://example.com/api/audit/paid' &&
+    liveChallenge.x402.signal === 'challenge' &&
+    scoreB2aFacts(liveChallenge).checks.find((item) => item.id === 'b2a_x402')?.status ===
+      'pass',
+  liveChallenge.x402.evidence[0],
+);
+
+const fakeChallenge = parseB2aFacts(challengeSnapshot, challengeFacts, {
+  probes: [probe('https://example.com/openapi.json', JSON.stringify(x402Spec))],
+  x402Probe: {
+    url: 'https://example.com/api/audit/paid',
+    status: 402,
+    ok: false,
+    contentType: 'application/json',
+    text: '',
+    error: 'HTTP 402',
+    headers: { 'content-type': 'application/json', 'payment-required': 'not-base64' },
+  },
+});
+check(
+  'x402: bare 402 without a valid challenge → fail',
+  fakeChallenge.x402.signal === 'none' &&
+    scoreB2aFacts(fakeChallenge).checks.find((item) => item.id === 'b2a_x402')?.status ===
+      'fail',
+);
+
 const thousandSnapshot = snapshot(
   '<html><body><h1>Clinic</h1><p>Price: $1,200 per month</p></body></html>',
 );

@@ -41,6 +41,11 @@ export interface B2aResourceProbe {
 /** То, что вернул `fetchB2aFacts` до чистого разбора. */
 export interface B2aFetchResult {
   probes: B2aResourceProbe[];
+  /**
+   * GET-проба x402 discovery-URL из OpenAPI. Ожидаем 402 + `PAYMENT-REQUIRED`;
+   * заголовок проверяется парсером, а не доверием к статусу.
+   */
+  x402Probe?: B2aResourceProbe | null;
 }
 
 export interface B2aApiSpec {
@@ -49,6 +54,12 @@ export interface B2aApiSpec {
   version: string | null;
   paths: number;
   hasJson: boolean;
+  /**
+   * Discovery-URL x402-эндпоинта, если спека документирует `402` с
+   * `PAYMENT-REQUIRED` у GET/HEAD-операции. Сканер делает на неё same-origin
+   * GET и проверяет живой челлендж, а не только строку в спеке.
+   */
+  x402DiscoveryUrl?: string | null;
 }
 
 export interface B2aApiFacts {
@@ -67,8 +78,11 @@ export interface B2aPriceFact {
 }
 
 export interface B2aX402Fact {
-  /** `header` — технический сигнал, `mention` — только упоминание. */
-  signal: 'header' | 'mention' | 'none';
+  /**
+   * `header` — x402-заголовок главной, `challenge` — живой 402-челлендж
+   * (discovery из OpenAPI), `mention` — только упоминание.
+   */
+  signal: 'header' | 'challenge' | 'mention' | 'none';
   evidence: string[];
 }
 
@@ -315,8 +329,8 @@ function evaluateVisiblePrice(facts: B2aFacts): B2aEvaluation {
 }
 
 function evaluateX402(facts: B2aFacts): B2aEvaluation {
-  if (facts.x402.signal === 'header') {
-    return pass(facts.x402.evidence[0] ?? 'x402 header found');
+  if (facts.x402.signal === 'header' || facts.x402.signal === 'challenge') {
+    return pass(facts.x402.evidence[0] ?? 'x402 challenge found');
   }
   if (facts.x402.signal === 'mention') {
     return partial(facts.x402.evidence[0] ?? 'x402 mentioned');

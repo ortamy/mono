@@ -507,6 +507,8 @@ Email клиентов в ответ не входит.
 | POST | `/api/marketplace/waitlist/` | Лист ожидания Agent Marketplace (`/marketplace`, `/en/marketplace`, smoke test) | `email` ≤ 254, `locale` (`ru`/`en`); 5/10 мин; `marketplace_waitlist`, без Telegram |
 | POST | `/api/design-lead/` | Заявки с портфолио `/design` | `name`, `contact`, `task`, `budget`; только Telegram |
 | POST | `/api/ai-search/audit/` | Публичный AEO-аудит сайта (hero, `/ai-search`, карточка AEO-аудитора) | `url`; 5/10 мин и 40/сутки на IP; администратору (`admin_token` или `accounts.role = 'admin'`) лимит не применяется; 24 проверки (`checks`) — только администратору, гостю пустые + `access: 'guest'` (пейволл техотчёта); кэш по origin+тиру 10 мин |
+| GET | `/api/ai-search/audit/paid/` | x402-discovery платного аудита: без платежа отдаёт `402` + base64 `PAYMENT-REQUIRED`, с платежом — метаданные | `X402_PAY_TO` не задан → 503; challenge не запускает скан и не списывает деньги; `PAYMENT-REQUIRED` — x402 v2 PaymentRequired |
+| POST | `/api/ai-search/audit/paid/` | Платный audit API для агентов: тот же сканер + полный `checks` + B2A-отчёт | `url`, `profile?`; `PAYMENT-SIGNATURE` (x402 v2) вместо аккаунта; $1.00 USDC на Base mainnet; verify → скан → settle только после 2xx (за 400/502 не платят); лимит 30/мин на IP; 503 без `X402_PAY_TO` |
 | POST | `/api/parser/` | Поиск чат-виджетов на списке сайтов | Только админ; `{ urls: [...] }`, до 30 запусков/10 мин |
 | POST | `/api/dashboard/knowledge/` | Сохранение базы знаний из кабинета | `client_id`, `content` ≤ 200 000; service_role |
 | POST | `/api/account/register/` | Регистрация self-serve | `email`, `password` (≥ 8), `clinicName?`, `ref?`; создаёт referral по cookie |

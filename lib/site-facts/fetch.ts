@@ -214,7 +214,13 @@ export async function safeFetchText(
       }
 
       if (!response.ok) {
-        return { ...emptyResource(`HTTP ${response.status}`), status: response.status };
+        // Заголовки нужны и на не-2xx: B2A-сканер читает x402-челлендж,
+        // который по стандарту приходит именно с 402.
+        return {
+          ...emptyResource(`HTTP ${response.status}`),
+          status: response.status,
+          headers: pickHeaders(response.headers),
+        };
       }
 
       const contentType = response.headers.get('content-type') ?? '';

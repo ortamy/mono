@@ -81,6 +81,16 @@ services:
         sync: false
       - key: BLOCKBEE_DOMAIN_VERIFICATION
         sync: false
+      # x402 (Phase 2 B2A): платный audit API. Адрес получателя USDC на Base
+      # задаётся в дашборде Render; без него эндпоинт отвечает 503.
+      - key: X402_PAY_TO
+        sync: false
+      - key: X402_NETWORK
+        value: eip155:8453
+      - key: X402_PRICE
+        value: $1.00
+      - key: X402_FACILITATOR_URL
+        value: https://facilitator.payai.network
       # Транзакционные письма Resend (оплата AEO-аудита). EMAIL_ENABLED=0 —
       # доставка выключена, письма ждут в БД и уйдут после включения.
       - key: RESEND_API_KEY

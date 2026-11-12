@@ -30,6 +30,7 @@ import type {
 import type { SiteFacts, SiteResource, SiteSnapshot } from './types';
 
 import { safeFetchText } from './fetch';
+import { describeX402Challenge, parseX402Challenge } from '@/lib/x402/challenge';
 
 const SPEC_PATHS = [
   '/openapi.json',
@@ -41,6 +42,7 @@ const SPEC_PATHS = [
 const MAX_CANDIDATES = 8;
 const MAX_JSON_LINKS = 3;
 const B2A_TIMEOUT_MS = 2_500;
+const B2A_X402_TIMEOUT_MS = 4_000;
 const MAX_VISIBLE_PRICE_CANDIDATES = 5;
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
@@ -293,6 +295,7 @@ function collectX402(
   snapshot: SiteSnapshot,
   html: string,
   probes: B2aResourceProbe[],
+  x402Probe: B2aResourceProbe | null,
 ): B2aX402Fact {
   const evidence: string[] = [];
   const headers = snapshot.home.headers ?? {};
@@ -323,6 +326,23 @@ function collectX402(
     return { signal: 'header', evidence: evidence.slice(0, 3) };
   }
 
+  /**
+   * Живой челлендж сильнее домашних заголовков: OpenAPI документирует 402, а
+   * discovery-URL реально вернул `PAYMENT-REQUIRED` с валидным x402 v2-конвертом.
+   * Голый 402 без заголовка доказательством не считаем.
+   */
+  if (x402Probe && x402Probe.status === 402) {
+    const raw =
+      x402Probe.headers?.['payment-required'] ?? x402Probe.headers?.['x-payment'] ?? null;
+    const challenge = parseX402Challenge(raw);
+    if (challenge) {
+      return {
+        signal: 'challenge',
+        evidence: [`${x402Probe.url}: ${describeX402Challenge(challenge)}`],
+      };
+    }
+  }
+
   const haystacks = [html, snapshot.llms.text, snapshot.robots.text];
   for (const source of haystacks) {
     const match = source.match(/\bx402\b|\bx-payment\b|402 payment required/i);
@@ -341,7 +361,81 @@ function collectX402(
 /* API                                                                        */
 /* -------------------------------------------------------------------------- */
 
-function parseApi(probes: B2aResourceProbe[], linkHeader: string | null): B2aApiFacts {
+/**
+ * Находит discovery-URL x402-эндпоинта в OpenAPI: GET/HEAD-операция с
+ * задокументированным ответом 402 и заголовком `PAYMENT-REQUIRED` (или
+ * расширением `x-x402`). Только same-origin и без path-параметров — сканер
+ * не должен ходить в чужие API и угадывать пути.
+ */
+function x402DiscoveryUrl(record: Record<string, unknown>, origin: string): string | null {
+  const paths = record.paths;
+  if (!paths || typeof paths !== 'object' || Array.isArray(paths)) return null;
+
+  const servers = Array.isArray(record.servers) ? record.servers : [];
+  const firstServer = servers[0];
+  const base =
+    firstServer && typeof firstServer === 'object' && !Array.isArray(firstServer)
+      ? (firstServer as Record<string, unknown>).url
+      : null;
+
+  let originUrl: URL;
+  let baseUrl: URL;
+  try {
+    originUrl = new URL(origin);
+    baseUrl = new URL(typeof base === 'string' && base ? base : origin, origin);
+  } catch {
+    return null;
+  }
+  if (baseUrl.origin !== originUrl.origin) return null;
+
+  for (const [path, rawItem] of Object.entries(paths as Record<string, unknown>)) {
+    if (!path.startsWith('/') || path.includes('{')) continue;
+    if (!rawItem || typeof rawItem !== 'object' || Array.isArray(rawItem)) continue;
+
+    const item = rawItem as Record<string, unknown>;
+    const operation = (item.get ?? item.head) as unknown;
+    if (!operation || typeof operation !== 'object' || Array.isArray(operation)) continue;
+
+    const op = operation as Record<string, unknown>;
+    const responses = op.responses;
+    if (!responses || typeof responses !== 'object' || Array.isArray(responses)) continue;
+
+    const paymentRequired = (responses as Record<string, unknown>)['402'];
+    if (!paymentRequired || typeof paymentRequired !== 'object' || Array.isArray(paymentRequired)) {
+      continue;
+    }
+
+    const responseHeaders = (paymentRequired as Record<string, unknown>).headers;
+    const headerNames =
+      responseHeaders && typeof responseHeaders === 'object' && !Array.isArray(responseHeaders)
+        ? Object.keys(responseHeaders as Record<string, unknown>).map((name) =>
+            name.toLowerCase(),
+          )
+        : [];
+    const documented =
+      headerNames.includes('payment-required') || headerNames.includes('x-payment');
+    const declared = Boolean(op['x-x402'] ?? item['x-x402']);
+    if (!documented && !declared) continue;
+
+    try {
+      const url = new URL(path, baseUrl);
+      if (url.origin !== originUrl.origin) continue;
+      url.hash = '';
+      url.search = '';
+      return url.toString();
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
+}
+
+function parseApi(
+  probes: B2aResourceProbe[],
+  linkHeader: string | null,
+  origin: string,
+): B2aApiFacts {
   let spec: B2aApiSpec | null = null;
   const jsonLinks: B2aResourceProbe[] = [];
 
@@ -391,6 +485,7 @@ function parseApi(probes: B2aResourceProbe[], linkHeader: string | null): B2aApi
           version: openapi ?? swagger,
           paths,
           hasJson: hasJsonContent(record),
+          x402DiscoveryUrl: x402DiscoveryUrl(record, origin),
         };
         continue;
       }
@@ -498,7 +593,29 @@ export async function fetchB2aFacts(
     }),
   );
 
-  return parseB2aFacts(snapshot, facts, { probes });
+  // Спека документирует 402 — проверяем, что челлендж живой. Один same-origin
+  // GET, только для B2A-профиля, с отдельным коротким таймаутом.
+  const linkHeader = snapshot.home.headers?.link ?? null;
+  const api = parseApi(probes, linkHeader, origin);
+  let x402Probe: B2aResourceProbe | null = null;
+  if (api.spec?.x402DiscoveryUrl) {
+    const discoveryUrl = api.spec.x402DiscoveryUrl;
+    try {
+      const resource = await safeFetchText(discoveryUrl, 'json', B2A_X402_TIMEOUT_MS);
+      x402Probe = probeFromResource(discoveryUrl, resource);
+    } catch (error) {
+      x402Probe = {
+        url: discoveryUrl,
+        status: 0,
+        ok: false,
+        contentType: '',
+        text: '',
+        error: error instanceof Error ? error.message.slice(0, 160) : 'fetch failed',
+      };
+    }
+  }
+
+  return parseB2aFacts(snapshot, facts, { probes, x402Probe });
 }
 
 /**
@@ -511,20 +628,21 @@ export function parseB2aFacts(
   fetched: B2aFetchResult,
 ): B2aFacts {
   const html = snapshot.home.ok ? snapshot.home.text : '';
-  const api = parseApi(fetched.probes, snapshot.home.headers?.link ?? null);
+  const origin = facts.origin || snapshot.origin;
+  const api = parseApi(fetched.probes, snapshot.home.headers?.link ?? null, origin);
   const jsonLdPrices = html ? parseJsonLdPrices(html) : [];
   const metaPrices = html ? parseMetaPrices(html) : [];
   const visiblePrices = html ? visiblePriceCandidates(html) : [];
 
   return {
-    origin: facts.origin || snapshot.origin,
+    origin,
     api,
     prices: {
       structured: jsonLdPrices.slice(0, 5),
       meta: metaPrices.slice(0, 5),
       visible: visiblePrices.slice(0, MAX_VISIBLE_PRICE_CANDIDATES),
     },
-    x402: collectX402(snapshot, html, fetched.probes),
+    x402: collectX402(snapshot, html, fetched.probes, fetched.x402Probe ?? null),
     fetchedAt: snapshot.fetchedAt,
     truncated:
       snapshot.home.truncated ||
