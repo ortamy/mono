@@ -1,5 +1,9 @@
 # AI Concierge Wave 1 — Technical Specification
 
+> **Историческое** (сверено 12.11.2026): спецификация волны 1 от 30.10.2026.
+> Канон текущей архитектуры — [CURRENT_ARCHITECTURE.md](CURRENT_ARCHITECTURE.md).
+> Читать как контракт волны, а не как описание текущего состояния.
+
 **Status:** Steps 1–8 are implemented and QA-passed; production rollout is pending. Wave 3 adds real confirmed bookings (`lib/bookings.ts`, migration 024, server-side ICS export). See [WIDGET_WAVE1_QA.md](WIDGET_WAVE1_QA.md).
 **Date:** 30 October 2026.
 **Parent proposal:** [widget-premium-2026-10-30.md](../ux-audit/widget-premium-2026-10-30.md).

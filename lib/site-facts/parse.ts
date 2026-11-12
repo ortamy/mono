@@ -213,8 +213,17 @@ function parseJsonLd(html: string): SiteJsonLd {
     }
 
     if (record.sameAs !== undefined) {
-      hasSameAs = true;
-      for (const url of stringList(record.sameAs)) sameAsUrls.add(url);
+      /*
+       * Флаг честный: `sameAs: []` или строка без схемы не подтверждают
+       * личность продавца. Раньше `hasSameAs` ставился на любой ключ, и
+       * проверка `jsonld_sameas` проходила впустую.
+       */
+      for (const value of stringList(record.sameAs)) {
+        const url = value.trim();
+        if (!/^https?:\/\//i.test(url)) continue;
+        sameAsUrls.add(url);
+        hasSameAs = true;
+      }
     }
 
     // FAQPage.mainEntity и отдельные Question приходят одним walker-ом.

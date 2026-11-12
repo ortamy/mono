@@ -1,5 +1,9 @@
 # NEW CHAT CONTEXT — вход в проект `mono.`
 
+> **Частично устарело** (сверено 12.11.2026). Канон текущей архитектуры —
+> [../02-architecture/CURRENT_ARCHITECTURE.md](../02-architecture/CURRENT_ARCHITECTURE.md).
+> Числа ниже (46 миграций, 71 роут) устарели: сейчас 122 миграции и 137 роутов.
+
 > `mono.` — студия + SaaS: лендинг (RU/KA/EN), AI-консьерж в виджете, кабинет
 > клиента и админка с «Agent OS». Один репозиторий: Next.js App Router +
 > Supabase. Прод — `https://getmono.site`, единственный хост на Render.

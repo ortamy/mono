@@ -119,9 +119,28 @@ export function extractPageText(html: string): string {
   return text.replace(/\n{3,}/g, '\n\n').slice(0, MAX_EXTRACTED);
 }
 
+/**
+ * Хост из origin.
+ *
+ * Вызывающий код передаёт `facts.origin` — полный `https://host`, а тесты и
+ * старые вызовы — bare `host`. Сравнивать `parsed.hostname` со строкой целиком
+ * нельзя: `site.ge` никогда не равно `https://site.ge`, и все страницы молча
+ * отбрасывались. Приводим оба вида к хосту.
+ */
+function hostOf(origin: string): string {
+  const trimmed = origin.trim().toLowerCase();
+  if (!trimmed) return '';
+  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    return new URL(withScheme).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return trimmed.replace(/^www\./, '');
+  }
+}
+
 /** `loc` из sitemap: только same-origin, без query/hash, до 200 адресов. */
 export function parseSitemapUrls(xml: string, origin: string): string[] {
-  const cleanOrigin = origin.toLowerCase().replace(/^www\./, '');
+  const cleanOrigin = hostOf(origin);
   if (!cleanOrigin) return [];
 
   const seen = new Set<string>();
@@ -161,7 +180,7 @@ export function selectPageUrls(
   origin: string,
   max = 3,
 ): string[] {
-  const cleanOrigin = origin.toLowerCase().replace(/^www\./, '');
+  const cleanOrigin = hostOf(origin);
   if (!cleanOrigin || max <= 0) return [];
 
   const scored: Array<{ url: string; score: number }> = [];

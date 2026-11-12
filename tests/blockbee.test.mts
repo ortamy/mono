@@ -420,7 +420,7 @@ check('старый blockbee create удалён (счёт выставляет 
 const callbackRoute = readMaybe('../app/api/payments/blockbee/callback/route.ts');
 check('роут callback существует', callbackRoute.length > 0);
 check('callback проверяет подпись', callbackRoute.includes('verifyBlockbeeSignature'));
-check('callback отвечает ok', callbackRoute.includes('{ ok: true }'));
+check('callback отвечает *ok* (протокол BlockBee)', callbackRoute.includes('*ok*'));
 check('callback поддерживает GET и POST', callbackRoute.includes('export async function GET') && callbackRoute.includes('export async function POST'));
 check('callback сверяет сумму', callbackRoute.includes('isAmountSufficient'));
 check('callback не активирует при недоплате', callbackRoute.includes('underpaid'));

@@ -84,6 +84,22 @@ check(
   !selected.some((url) => url.includes('other.ge')),
 );
 
+/*
+ * Регрессия: в проде `facts.origin` — это полный `https://host`, а не bare
+ * host, как в тестах выше. Раньше сравнение шло со строкой целиком, и все
+ * страницы молча отбрасывались.
+ */
+const sitemapFullOrigin = parseSitemapUrls(sitemap, 'https://competitor.ge');
+check(
+  'sitemap: origin вида https://host тоже работает',
+  sitemapFullOrigin.length === 3,
+  sitemapFullOrigin.join(', '),
+);
+check(
+  'страницы: origin вида https://host тоже работает',
+  selectPageUrls(sitemapFullOrigin, 'https://competitor.ge', 3).length === 3,
+);
+
 const text = extractPageText(
   '<html><head><script>bad()</script><style>.x{}</style></head><body><h1>Hello</h1><p>World &amp; more</p></body></html>',
 );

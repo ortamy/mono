@@ -18,6 +18,7 @@ import {
   attachInvoice,
   countOrdersWithPromo,
   findOrderById,
+  replaceExpiredInvoice,
   updateMarketplaceOrder,
 } from './orders';
 import { resolveAgentPaymentSku, type AgentResolvedSku } from './payments';
@@ -72,6 +73,22 @@ export class CheckoutError extends Error {
 }
 
 const INVOICE_TTL_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Счёт истёк?
+ *
+ * Платить на такой адрес нельзя: токен в callback живёт столько же, и платёж
+ * после срока придёт без возможности сопоставить его с заказом — деньги будут
+ * приняты, а доступ не выдан. Истёкший счёт перевыставляется, а не показывается.
+ */
+export function invoiceExpiredAt(
+  expiresAt: string | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  if (!expiresAt) return false;
+  const at = Date.parse(expiresAt);
+  return Number.isFinite(at) && at <= now;
+}
 
 function roundMoney(value: number): number {
   return Math.round((Number.isFinite(value) ? value : 0) * 100) / 100;
@@ -263,12 +280,14 @@ export async function startAgentCheckout(input: StartCheckoutInput): Promise<Che
   const discountUsd = quoted.quote.discountUsd;
   const promoCode = quoted.quote.promoCode;
 
-  // Счёт уже выставлен и сумма не менялась — возвращаем его.
+  // Счёт уже выставлен, сумма не менялась и срок не вышел — возвращаем его.
+  const invoiceExpired = invoiceExpiredAt(order.providerInvoiceExpiresAt);
   const sameInvoice =
     Boolean(order.providerRef) &&
     order.provider === input.method &&
     Math.abs(order.amountUsd - amountUsd) < 0.01 &&
-    (order.promoCode ?? null) === promoCode;
+    (order.promoCode ?? null) === promoCode &&
+    !invoiceExpired;
 
   if (sameInvoice && order.providerRef) {
     return invoiceFromExisting({
@@ -281,11 +300,13 @@ export async function startAgentCheckout(input: StartCheckoutInput): Promise<Che
     });
   }
 
-  if (order.providerRef) {
+  if (order.providerRef && !invoiceExpired) {
     // Счёт был, но сумма/промокод изменились: старый адрес нельзя переиспользовать,
     // иначе клиент заплатит не ту сумму. Просим новый заказ.
     throw new CheckoutError('METHOD_CONFLICT', 409, 'Счёт уже выставлен — создайте новый заказ');
   }
+
+  // Истёкший blockbee-счёт перевыставим ниже: старый адрес платить уже нельзя.
 
   if (input.method === 'manual') {
     const reference = bankReference(order.id);
@@ -339,23 +360,31 @@ export async function startAgentCheckout(input: StartCheckoutInput): Promise<Che
     throw error;
   }
 
-  const updated = await attachInvoice(order.id, {
-    provider: 'blockbee',
+  const invoicePatch = {
+    provider: 'blockbee' as const,
     providerRef: created.addressIn,
     providerInvoiceExpiresAt: expiresAt,
     amountUsd,
     discountUsd,
     promoCode,
     termDays: sku.termDays,
-  });
+  };
+  const updated = order.providerRef
+    ? await replaceExpiredInvoice(order.id, order.providerRef, invoicePatch)
+    : await attachInvoice(order.id, invoicePatch);
 
   /*
    * Соседний `pay` успел записать свой адрес раньше — показываем его, а не
    * наш осиротевший forwarder. Второй адрес — второй оплачиваемый путь.
+   * Истёкший адрес не показываем никогда: он уже неплатежеспособен.
    */
   if (!updated) {
     const fresh = await findOrderById(order.id);
-    if (fresh?.providerRef && fresh.provider === 'blockbee') {
+    if (
+      fresh?.providerRef &&
+      fresh.provider === 'blockbee' &&
+      !invoiceExpiredAt(fresh.providerInvoiceExpiresAt)
+    ) {
       return invoiceFromExisting({
         order: fresh,
         sku,

@@ -1,5 +1,8 @@
 # Wave 1 QA and Rollout
 
+> **Историческое** (сверено 12.11.2026): приёмка волны 1. Канон текущей
+> архитектуры — [CURRENT_ARCHITECTURE.md](CURRENT_ARCHITECTURE.md).
+
 **Status:** QA complete; production rollout pending.
 **Date:** 30 October 2026.
 **Scope:** Foundation + F6 Handoff Theater + F2 Appointment Pass + F1 Booking Canvas + event taxonomy.

@@ -348,6 +348,13 @@ async function grantAgent(
   const termDays = daysFromOrder(order, tier.termDays);
   const existing = await getInstall(order.accountId, product.id);
 
+  /*
+   * Доступ уже выдан этим же заказом — ретрай вебхука после падения между
+   * установкой и сменой статуса. Второй раз срок не двигаем: иначе клиент
+   * получит два периода за одну оплату.
+   */
+  const alreadyApplied = Boolean(existing && existing.orderId === order.id);
+
   // Продление — от текущего срока, первая покупка — от сейчас.
   const base =
     existing && installIsUsable(existing, now) && existing.expiresAt
@@ -359,7 +366,10 @@ async function grantAgent(
    * account_id, а не entitlement; поэтому установка бессрочная и не отваливается
    * через 30 дней.
    */
-  const expiresAt = isOneTimeProduct(product.slug) ? null : expiryFrom(now, termDays, base);
+  const replayExpiry = alreadyApplied
+    ? (existing?.expiresAt ?? null)
+    : expiryFrom(now, termDays, base);
+  const expiresAt = isOneTimeProduct(product.slug) ? null : replayExpiry;
 
   await updateMarketplaceOrder(order.id, {
     grantExpiresAt: expiresAt,

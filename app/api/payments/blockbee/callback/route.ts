@@ -33,8 +33,18 @@ import { pageUrl } from '@/lib/site';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+/**
+ * Подтверждение провайдеру.
+ *
+ * BlockBee считает уведомление доставленным только по телу `*ok*`; JSON он
+ * игнорирует и продолжает ретраить вебхук. Ошибки, которые должны приводить к
+ * повтору, по-прежнему отдаются через `fail()` как JSON с 5xx.
+ */
 function ack(): NextResponse {
-  return NextResponse.json({ ok: true });
+  return new NextResponse('*ok*', {
+    status: 200,
+    headers: { 'content-type': 'text/plain; charset=utf-8' },
+  });
 }
 
 function fail(status: number, message: string): NextResponse {

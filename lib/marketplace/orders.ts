@@ -361,7 +361,7 @@ export async function createMarketplaceOrder(input: CreateOrderInput): Promise<{
 
   if (error) {
     if (error.code === '23505') {
-      const found = await findOrderByNote(note);
+      const found = await findOrderByNote(note, input.accountId);
       if (found) return { order: found, reused: true };
       const opened = await findOpenOrder(input.accountId, input.productId, input.tier);
       if (opened) return { order: opened, reused: true };
@@ -381,11 +381,22 @@ export async function findOrderById(id: string): Promise<MarketplaceOrder | null
   return data ? orderFromRow(data as OrderRow) : null;
 }
 
-export async function findOrderByNote(note: string): Promise<MarketplaceOrder | null> {
+/**
+ * Заказ по `note` — ключу идемпотентности.
+ *
+ * `note` приходит от клиента, поэтому искать только по нему нельзя: при
+ * коллизии вернулся бы чужой заказ (id, сумма, статус). `accountId` сужает
+ * выборку до владельца.
+ */
+export async function findOrderByNote(
+  note: string,
+  accountId?: string,
+): Promise<MarketplaceOrder | null> {
   const trimmed = note.trim();
   if (!trimmed) return null;
   const client = clientOrThrow();
-  const { data, error } = await client.from('orders').select('*').eq('note', trimmed).maybeSingle();
+  const base = client.from('orders').select('*').eq('note', trimmed);
+  const { data, error } = await (accountId ? base.eq('account_id', accountId) : base).maybeSingle();
   if (error) mapError(error);
   return data ? orderFromRow(data as OrderRow) : null;
 }
@@ -612,6 +623,51 @@ export async function attachInvoice(
     })
     .eq('id', orderId)
     .is('provider_ref', null)
+    .select('*')
+    .maybeSingle();
+
+  if (error) mapError(error);
+  return data ? orderFromRow(data as OrderRow) : null;
+}
+
+/**
+ * Перевыставить истёкший счёт.
+ *
+ * CAS по `provider_ref`: заменяем адрес только у того счёта, который истёк.
+ * Параллельный `pay`, успевший записать свежий адрес, выигрывает — второй
+ * вызов получит `null` и покажет уже существующий счёт.
+ */
+export async function replaceExpiredInvoice(
+  orderId: string,
+  expiredRef: string,
+  patch: AttachInvoicePatch,
+): Promise<MarketplaceOrder | null> {
+  const client = clientOrThrow();
+  const now = new Date().toISOString();
+
+  const { data, error } = await client
+    .from('orders')
+    .update({
+      status: 'pending_payment',
+      provider: patch.provider,
+      provider_ref: patch.providerRef ?? null,
+      provider_invoice_url: patch.providerInvoiceUrl ?? null,
+      provider_invoice_expires_at: patch.providerInvoiceExpiresAt ?? null,
+      amount_usd: roundMoney(patch.amountUsd),
+      promo_code: patch.promoCode ?? null,
+      discount_usd: roundMoney(patch.discountUsd ?? 0),
+      ...(patch.termDays !== undefined
+        ? {
+            grant_expires_at:
+              patch.termDays === null
+                ? null
+                : new Date(Date.now() + patch.termDays * 86_400_000).toISOString(),
+          }
+        : {}),
+      updated_at: now,
+    })
+    .eq('id', orderId)
+    .eq('provider_ref', expiredRef)
     .select('*')
     .maybeSingle();
 

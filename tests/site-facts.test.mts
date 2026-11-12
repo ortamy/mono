@@ -264,5 +264,25 @@ const spa = parseSiteFacts(
 );
 check('empty JS shell is detected as JS-rendered', spa.jsRendered === true);
 
+/* --------------------------- sameAs honesty ------------------------------ */
+
+const emptySameAs = parseSiteFacts(
+  snapshot({
+    home: resource(
+      '<html><head><script type="application/ld+json">{"@type":"Organization","sameAs":[]}</script></head><body><h1>x</h1></body></html>',
+    ),
+  }),
+);
+check('пустой sameAs не считается подтверждением', emptySameAs.jsonLd.hasSameAs === false);
+
+const junkSameAs = parseSiteFacts(
+  snapshot({
+    home: resource(
+      '<html><head><script type="application/ld+json">{"@type":"Organization","sameAs":["telegram","not a url"]}</script></head><body><h1>x</h1></body></html>',
+    ),
+  }),
+);
+check('sameAs без схемы не считается подтверждением', junkSameAs.jsonLd.hasSameAs === false);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

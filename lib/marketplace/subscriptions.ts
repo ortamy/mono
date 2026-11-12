@@ -224,22 +224,35 @@ export async function activateSubscription(input: {
 
   if (existingRow) {
     const existing = existingRow as SubscriptionRow;
-    const base = Math.max(now.getTime(), Date.parse(existing.period_end));
-    periodEnd = new Date(base + days * 86_400_000).toISOString();
-    const { error } = await client
-      .from('subscriptions')
-      .update({
-        status: 'active',
-        plan_id: planId,
-        period_end: periodEnd,
-        trial_ends_at: null,
-        source_order_id: input.orderId,
-        provider: input.provider ?? 'manual',
-        updated_at: now.toISOString(),
-      })
-      .eq('id', existing.id);
-    if (error) throw new Error(`subscription update failed: ${error.message}`);
-    subId = existing.id;
+    /*
+     * Один заказ = одно продление.
+     *
+     * Повторный вебхук или ретрай после падения между записью подписки и сменой
+     * статуса заказа не должен добавлять второй период: `source_order_id` уже
+     * указывает на этот заказ. Пропускаем именно сдвиг срока, но продолжаем
+     * ниже — upsert entitlement идемпотентен и до-завершает проекцию доступа.
+     */
+    if (input.orderId && existing.source_order_id === input.orderId) {
+      subId = existing.id;
+      periodEnd = existing.period_end;
+    } else {
+      const base = Math.max(now.getTime(), Date.parse(existing.period_end));
+      periodEnd = new Date(base + days * 86_400_000).toISOString();
+      const { error } = await client
+        .from('subscriptions')
+        .update({
+          status: 'active',
+          plan_id: planId,
+          period_end: periodEnd,
+          trial_ends_at: null,
+          source_order_id: input.orderId,
+          provider: input.provider ?? 'manual',
+          updated_at: now.toISOString(),
+        })
+        .eq('id', existing.id);
+      if (error) throw new Error(`subscription update failed: ${error.message}`);
+      subId = existing.id;
+    }
   } else {
     periodEnd = new Date(now.getTime() + days * 86_400_000).toISOString();
     const { data, error } = await client
