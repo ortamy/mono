@@ -9,6 +9,7 @@
 - [Каталог AI-агентов](https://getmono.site/agents/): витрина готовых агентов — описание, цены, оплата и выдача доступа. Подписка Standard — от $79 до $299 в месяц; AEO-аудитор продаётся разовым отчётом за $49; тарифы Mindful и Super Smart — по запросу.
 - [AX-дизайнер](https://getmono.site/agents/ax-designer/): проектирует контракт системы для AI-агентов — намерения, действия, состояния и ошибки. Standard — $99 в месяц.
 - [AEO-аудитор](https://getmono.site/agents/aeo-auditor/): проверяет, что сайт говорит AI-краулерам — JSON-LD, llms.txt, robots, sitemap и FAQ. Разовый отчёт — $49 (без подписки).
+- [B2A Readiness Audit](https://getmono.site/agents/b2a-readiness-audit/): проверяет готовность к автономным AI-покупателям — OpenAPI/Swagger, JSON-LD Offer с ценой, видимую цену, x402 и базовые 24 AEO-проверки. Разовый отчёт — $149 (Standard).
 - [CRO-инспектор](https://getmono.site/agents/cro-inspector/): показывает, где лендинг теряет заявки — оффер, CTA, доверие и визуальный шум. Standard — $149 в месяц.
 - [Legal & Compliance](https://getmono.site/agents/legal-compliance/): разбор GDPR, EU AI Act и 152-ФЗ, черновики Privacy Policy и DPA. Standard — $199 в месяц.
 - [Support Quality](https://getmono.site/agents/support-quality/): аудит ответов поддержки по базе знаний — где ответ расходится с фактами и где клиент уходит без решения. Standard — $99 в месяц.

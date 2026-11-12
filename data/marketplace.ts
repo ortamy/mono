@@ -1925,29 +1925,29 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
       ru: {
         name: 'B2A Readiness Audit',
         summary:
-          'Проверяет, готов ли сайт к автономным AI-покупателям: машиночитаемый оффер, сигналы доверия и контактные маршруты.',
+          'Проверяет готовность к автономным AI-покупателям: OpenAPI, структурированная цена, оффер и x402.',
         description:
-          'Аудит на той же базе из 24 проверок, но с акцентом на путь автономного покупателя: видит ли агент оффер (Offer/Service), кто продавец (Organization), можно ли сверить его профили (sameAs), отвечает ли сайт на вопросы (FAQPage), что разрешено цитировать (llms.txt) и как связаться с человеком. Показывает пробелы и три приоритетные правки с готовыми Organization/FAQPage и llms.txt. Не проверяет конкретные цены и API-эндпоинты и не обещает, что агенты начнут покупать: результат — проверяемые машиночитаемые сигналы на сайте.',
+          'Аудит для автономных покупателей: находит OpenAPI/Swagger, читает JSON-LD Offer с ценой и валютой, проверяет видимую цену, x402-сигналы и базовые 24 сигнала AEO. Показывает B2A-score и три главные проблемы; полный отчёт с рекомендациями собирает студия после покупки.',
         features: [
-          'Offer/Service в JSON-LD: объект покупки',
-          'Organization и sameAs: продавец и проверяемые профили',
-          'FAQPage и llms.txt: ответы и правила цитирования',
-          'Контакты и HTML без JS: маршрут к человеку',
-          'Три приоритетные правки с готовыми Organization/FAQPage и llms.txt',
+          'OpenAPI/Swagger: машиночитаемый API',
+          'JSON-LD Offer: цена и валюта',
+          'x402: платежи для агентов',
+          'B2A-score и три главные проблемы',
+          'База из 24 AEO-проверок',
         ],
       },
       en: {
         name: 'B2A Readiness Audit',
         summary:
-          'Checks if your site is ready for autonomous AI buyers: machine-readable offer, trust signals and agent-friendly contact routes.',
+          'Checks readiness for autonomous AI buyers: OpenAPI, structured price, offer and x402.',
         description:
-          'An audit on the same 24-check base, focused on the autonomous buyer journey: can an agent see the offer (Offer/Service), who is the seller (Organization), can it verify the seller profiles (sameAs), does the site answer buying questions (FAQPage), what may be cited (llms.txt), and how to reach a human. Lists the gaps and three priority fixes with ready-to-paste Organization/FAQPage and llms.txt. It does not verify actual prices or API endpoints and does not promise that agents will buy: the deliverable is verifiable machine-readable signals on the site.',
+          'An audit for autonomous buyers: finds OpenAPI/Swagger, reads a JSON-LD Offer with price and currency, checks the visible price, x402 signals and the 24-check AEO foundation. Shows a B2A score and the top three problems; the studio compiles the full report with recommendations after purchase.',
         features: [
-          'Offer/Service JSON-LD: the object to buy',
-          'Organization and sameAs: seller and verifiable profiles',
-          'FAQPage and llms.txt: answers and citation rules',
-          'Contact links and HTML without JS: a route to a human',
-          'Three priority fixes with ready-to-paste Organization/FAQPage and llms.txt',
+          'OpenAPI/Swagger: machine-readable API',
+          'JSON-LD Offer: price and currency',
+          'x402: agent payments',
+          'B2A score and top three problems',
+          '24-check AEO foundation',
         ],
       },
     },
