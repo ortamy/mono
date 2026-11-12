@@ -5,6 +5,8 @@
  * здесь нет ни `node:`, ни сетевых зависимостей.
  */
 
+import type { B2aReport } from './b2a';
+
 export type AuditCategoryId =
   | 'discovery'
   | 'llms'
@@ -178,6 +180,12 @@ export interface AuditResponse extends AuditResult {
    * упоминаний»: UI обязан показать пустое состояние, а не 0%.
    */
   visibility?: AuditVisibility | null;
+  /**
+   * B2A-слой: score, checks и top-3 для автономных покупателей. Поле
+   * аддитивное и заполняется только для профиля `b2a-readiness`; AEO/Web3 и
+   * старые отчёты его не получают.
+   */
+  b2a?: B2aReport | null;
 }
 
 export interface AuditErrorResponse {

@@ -186,6 +186,11 @@ check(
     routeSource.indexOf('topIssuesForProfile(payload.checks, profile)') <
       routeSource.indexOf('withAuditAccess(payload, tier)'),
 );
+check(
+  'B2A overlay runs only for the B2A profile',
+  routeSource.includes('runAeoScan(normalized, {') &&
+    routeSource.includes("b2a: profile.id === 'b2a-readiness'"),
+);
 const typesSource = readFileSync(
   new URL('../lib/aeo-audit/types.ts', import.meta.url),
   'utf8',

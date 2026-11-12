@@ -20,6 +20,11 @@ export interface SiteResource {
   finalUrl: string;
   error: string | null;
   truncated: boolean;
+  /**
+   * Выбранные заголовки ответа (content-type, link, x402/платёжные). Нужны
+   * только B2A-слою; старые фикстуры и сохранённые факты живут без поля.
+   */
+  headers?: Record<string, string>;
 }
 
 /** Сырой снимок четырёх публичных GET-ответов. */

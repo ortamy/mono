@@ -11,9 +11,11 @@
  */
 
 import { fetchSiteSnapshot, normalizeAuditUrl } from '@/lib/site-facts/fetch';
+import { fetchB2aFacts } from '@/lib/site-facts/b2a';
 import { parseSiteFacts } from '@/lib/site-facts/parse';
 import type { SiteFacts } from '@/lib/site-facts/types';
 
+import { scoreB2aFacts } from './b2a';
 import { scoreFacts } from './rubric';
 import type { AuditResponse } from './types';
 
@@ -30,11 +32,40 @@ export interface AeoScanResult {
   facts: SiteFacts;
 }
 
-export async function runAeoScan(rawUrl: string): Promise<AeoScanResult> {
+export interface AeoScanOptions {
+  /**
+   * Дополнительный B2A-слой: OpenAPI/Swagger, цены, x402. Только для профиля
+   * `b2a-readiness`; AEO/Web3 не должны платить за это сетью и временем.
+   */
+  b2a?: boolean;
+}
+
+export async function runAeoScan(
+  rawUrl: string,
+  options: AeoScanOptions = {},
+): Promise<AeoScanResult> {
   const normalized = normalizeAuditUrl(rawUrl);
   const snapshot = await fetchSiteSnapshot(normalized);
   const facts = parseSiteFacts(snapshot);
   const result = scoreFacts(facts);
+
+  /*
+   * B2A-слой запускаем только по флагу и только на прочитанном сайте: без
+   * текста/структуры проверки цен и протоколов бессмысленны. Ошибка B2A не
+   * должна валить базовый скан — это надстройка, а не источник 24-балла.
+   */
+  let b2a = null;
+  if (options.b2a && facts.ok) {
+    try {
+      const b2aFacts = await fetchB2aFacts(snapshot, facts);
+      b2a = scoreB2aFacts(b2aFacts);
+    } catch (error) {
+      console.warn(
+        '[aeo-audit/run] B2A checks failed:',
+        error instanceof Error ? error.message.slice(0, 200) : error,
+      );
+    }
+  }
 
   return {
     facts,
@@ -46,10 +77,14 @@ export async function runAeoScan(rawUrl: string): Promise<AeoScanResult> {
         requested: snapshot.requestedUrl,
         final: snapshot.origin,
       },
+      ...(b2a ? { b2a } : {}),
     },
   };
 }
 
-export async function runAeoAudit(rawUrl: string): Promise<AuditResponse> {
-  return (await runAeoScan(rawUrl)).response;
+export async function runAeoAudit(
+  rawUrl: string,
+  options: AeoScanOptions = {},
+): Promise<AuditResponse> {
+  return (await runAeoScan(rawUrl, options)).response;
 }

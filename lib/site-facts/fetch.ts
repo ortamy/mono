@@ -24,7 +24,7 @@ const HTML_MAX_BYTES = 900_000;
 const TEXT_MAX_BYTES = 200_000;
 const XML_MAX_BYTES = 400_000;
 
-type ResourceKind = 'html' | 'text' | 'xml';
+export type ResourceKind = 'html' | 'text' | 'xml' | 'json';
 
 interface FetchOptions {
   kind: ResourceKind;
@@ -47,6 +47,11 @@ const RESOURCE_OPTIONS: Record<ResourceKind, FetchOptions> = {
     kind: 'xml',
     accept: 'application/xml,text/xml,text/plain',
     maxBytes: XML_MAX_BYTES,
+  },
+  json: {
+    kind: 'json',
+    accept: 'application/json,application/*+json',
+    maxBytes: 256_000,
   },
 };
 
@@ -91,6 +96,11 @@ function contentTypeAllowed(contentType: string, kind: ResourceKind): boolean {
   if (kind === 'html') return type === 'text/html' || type === 'application/xhtml+xml';
   if (kind === 'xml') {
     return type === 'application/xml' || type === 'text/xml' || type === 'text/plain';
+  }
+  if (kind === 'json') {
+    // Некоторые API отдают JSON как text/plain; принимаем, но парсер всё равно
+    // проверит JSON.parse и наличие openapi/swagger.
+    return type === 'application/json' || type.endsWith('+json') || type === 'text/plain';
   }
   // robots.txt/llms.txt — текст. HTML сюда не пускаем: 404-страница с кодом 200
   // не должна выглядеть как существующий llms.txt.
@@ -142,10 +152,39 @@ async function readCapped(
 }
 
 /**
+ * Выбранные заголовки: их читает B2A-слой (content-type, Link, x402). Не
+ * отдаём весь headers — только то, что реально используется.
+ */
+const USED_HEADERS = [
+  'content-type',
+  'link',
+  'www-authenticate',
+  'payment-required',
+  'x-payment',
+  'x-payment-response',
+] as const;
+
+function pickHeaders(headers: Headers): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const name of USED_HEADERS) {
+    const value = headers.get(name);
+    if (value) out[name] = value.slice(0, 2_000);
+  }
+  return out;
+}
+
+/**
  * Один GET с ручными редиректами. Каждый хоп проходит `assertFetchableUrl`,
  * поэтому публичный URL не может увести запрос во внутреннюю сеть.
+ *
+ * `timeoutMs` переопределяет общий 8-секундный лимит: B2A-слой опрашивает
+ * несколько кандидатов параллельно и не должен ждать каждого по 8 секунд.
  */
-async function safeFetchText(startUrl: string, kind: ResourceKind): Promise<SiteResource> {
+export async function safeFetchText(
+  startUrl: string,
+  kind: ResourceKind,
+  timeoutMs = TIMEOUT_MS,
+): Promise<SiteResource> {
   const options = RESOURCE_OPTIONS[kind];
   let current = startUrl;
 
@@ -160,7 +199,7 @@ async function safeFetchText(startUrl: string, kind: ResourceKind): Promise<Site
           'user-agent': AUDIT_USER_AGENT,
           accept: options.accept,
         },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
 
       if (response.status >= 300 && response.status < 400) {
@@ -192,6 +231,7 @@ async function safeFetchText(startUrl: string, kind: ResourceKind): Promise<Site
         finalUrl: current,
         error: null,
         truncated,
+        headers: pickHeaders(response.headers),
       };
     } catch (error) {
       const message = error instanceof Error ? error.message.slice(0, 160) : 'неизвестная ошибка';

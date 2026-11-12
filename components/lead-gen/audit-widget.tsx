@@ -41,6 +41,7 @@ import {
   type AuditLang,
   type AuditPaywallCopy,
 } from '@/data/ai-audit';
+import { B2A_UI } from '@/lib/aeo-audit/b2a';
 import type { AuditAccess, AuditResponse } from '@/lib/aeo-audit/types';
 import { isAdminAccess } from '@/lib/aeo-audit/paywall';
 import { shortDomain } from '@/lib/audit-report-format';
@@ -130,9 +131,14 @@ function ScanReceipt({
   onReset: () => void;
 }) {
   const copy = AUDIT_CARD_UI[lang];
-  const score = result.score ?? 0;
-  const band = result.band ?? auditVisibilityBand(score);
+  const b2a = result.b2a ?? null;
+  const score = b2a ? (b2a.score ?? 0) : (result.score ?? 0);
+  const band = b2a
+    ? (b2a.band ?? auditVisibilityBand(score))
+    : (result.band ?? auditVisibilityBand(score));
   const domain = shortDomain(result.url.final || result.url.requested);
+  const headline = b2a ? B2A_UI[lang].bandHeadlines[band] : AUDIT_BAND_META[band].headline[lang];
+  const issuesCount = b2a ? b2a.topIssues.length : result.topIssues.length;
 
   return (
     <div className="flex flex-col gap-2 border-t border-agentos-line pt-3">
@@ -147,11 +153,11 @@ function ScanReceipt({
           <span className="text-ui font-normal text-agentos-subtle">/100</span>
         </p>
         <p className="line-clamp-2 min-w-0 text-small text-agentos-muted">
-          {AUDIT_BAND_META[band].headline[lang]}
+          {headline}
         </p>
       </div>
 
-      <p className="text-meta text-agentos-subtle">{copy.issues(result.topIssues.length)}</p>
+      <p className="text-meta text-agentos-subtle">{copy.issues(issuesCount)}</p>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
         <button type="button" onClick={onReopen} className={RECEIPT_ACTION}>
@@ -488,7 +494,6 @@ export default function AuditWidget({
           access={access}
           errorText={errorText}
           buy={modalBuy}
-          profile={profile}
           paywall={paywall}
           onOpenChange={handleOpenChange}
           onRetry={handleRetry}

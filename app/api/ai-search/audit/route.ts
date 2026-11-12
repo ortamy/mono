@@ -188,7 +188,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   try {
-    const scan = await runAeoScan(normalized);
+    const scan = await runAeoScan(normalized, {
+      b2a: profile.id === 'b2a-readiness',
+    });
     let payload: AuditResponse = scan.response;
     const { facts } = scan;
 

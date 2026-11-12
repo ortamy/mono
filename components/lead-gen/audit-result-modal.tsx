@@ -69,13 +69,13 @@ import {
   AUDIT_REPORT_UI,
   AUDIT_TECH_UI,
   AUDIT_UI,
-  B2A_CHECK_META,
   auditVisibilityBand,
   type AuditLang,
   type AuditPaywallCopy,
   type AuditUiCopy,
 } from '@/data/ai-audit';
 import type { AuditAccess, AuditResponse } from '@/lib/aeo-audit/types';
+import { B2A_CHECK_META, B2A_UI, type B2aCheckId } from '@/lib/aeo-audit/b2a';
 import { fillAuditTechCopy, auditTechTotals } from '@/lib/audit-tech';
 import { shortDomain } from '@/lib/audit-report-format';
 import { cn } from '@/lib/utils';
@@ -158,11 +158,6 @@ interface AuditResultModalProps {
   onOpenChange: (open: boolean) => void;
   /** Повторный запрос тем же URL, модалка остаётся открытой. */
   onRetry: () => void;
-  /**
-   * Код профиля отчёта. Меняет только подачу: топ-3 уже пересортирован API,
-   * а `jsonld_offer` получает B2A-текст без обещания проверки цены.
-   */
-  profile?: string;
   /**
    * Product-specific пейволл. Без него — общий AEO `AUDIT_PAYWALL_UI`:
    * лендинг и карточки AEO/Web3 не должны продавать B2A.
@@ -289,7 +284,6 @@ export default function AuditResultModal({
   errorText,
   onOpenChange,
   onRetry,
-  profile,
   paywall,
   buy,
 }: AuditResultModalProps) {
@@ -364,16 +358,21 @@ export default function AuditResultModal({
     return () => window.clearTimeout(timer);
   }, [pendingPrint, view, result]);
 
-  const score = result?.score ?? 0;
+  const b2a = result?.b2a ?? null;
+  const b2aUI = b2a ? B2A_UI[lang] : null;
+  const score = b2a ? (b2a.score ?? 0) : (result?.score ?? 0);
   /**
    * Вердикт на языке денег. Полосу берём из ответа API (`result.band`), чтобы
    * модалка и PDF не разошлись; `auditVisibilityBand` — тот же расчёт для
    * состояний без результата и для тестов.
    */
-  const band = result?.band ?? auditVisibilityBand(score);
+  const band = b2a
+    ? (b2a.band ?? auditVisibilityBand(score))
+    : (result?.band ?? auditVisibilityBand(score));
   const visibility = AUDIT_BAND_META[band];
+  const headline = b2aUI ? b2aUI.bandHeadlines[band] : visibility.headline[lang];
   const readable = result?.readable === true;
-  const issues = result?.topIssues.slice(0, 3) ?? [];
+  const issues = b2a ? b2a.topIssues : (result?.topIssues.slice(0, 3) ?? []);
   /**
    * Резюме для руководителя: одна фраза по полосе + реальное число проблем.
    * `{count}` подставляем здесь, чтобы «3 ошибки» не оставались при пустом
@@ -439,10 +438,10 @@ export default function AuditResultModal({
 
     if (result && readable) {
       const voicePart =
-        voice && voiceAsked > 0
+        !b2a && voice && voiceAsked > 0
           ? `. ${copy.visibility.summary(voiceMentioned, voiceAsked, voicePercent)}`
           : '';
-      return `${score} ${copy.scoreSuffix}. ${visibility.headline[lang]}${voicePart}`;
+      return `${score} ${copy.scoreSuffix}. ${headline}${voicePart}`;
     }
 
     return '';
@@ -503,13 +502,23 @@ export default function AuditResultModal({
     ? copy.resultTitle
     : view === 'tech'
       ? techCopy.kicker
-      : copy.badge;
-  const headerTitle = isReport ? reportCopy.title : view === 'tech' ? techCopy.title : copy.modalTitle;
+      : b2aUI
+        ? b2aUI.kicker
+        : copy.badge;
+  const headerTitle = isReport
+    ? reportCopy.title
+    : view === 'tech'
+      ? techCopy.title
+      : b2aUI
+        ? b2aUI.modalTitle
+        : copy.modalTitle;
   const headerDescription = isReport
     ? reportCopy.subtitle
     : view === 'tech'
       ? techCopy.subtitle
-      : copy.modalDescription;
+      : b2aUI
+        ? b2aUI.modalDescription
+        : copy.modalDescription;
 
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
@@ -654,6 +663,11 @@ export default function AuditResultModal({
                     вложенных скроллов в колонке нет. */}
                 <div className="flex h-full flex-col md:min-w-0">
                   <div className="flex flex-col items-center text-center md:items-start md:text-left">
+                    {b2aUI ? (
+                      <p className="mb-1 text-eyebrow uppercase text-agentos-subtle">
+                        {b2aUI.scoreLabel}
+                      </p>
+                    ) : null}
                     <p className="text-h1 font-semibold tabular-nums text-agentos-ink md:text-display">
                       <span className="sr-only">
                         {score} {copy.scoreSuffix}
@@ -667,7 +681,7 @@ export default function AuditResultModal({
                         клиенту важно, кого рекомендует ChatGPT, а не техническое
                         состояние разметки. Полосы — те же четыре, что у рубрики. */}
                     <p className="mt-2 max-w-[440px] text-balance text-ui font-medium text-agentos-ink">
-                      {visibility.headline[lang]}
+                      {headline}
                     </p>
                     {/* Домен — обязательная часть результата: без него человек не
                         понимает, какой сайт он смотрит. `url` — введённый адрес,
@@ -679,6 +693,11 @@ export default function AuditResultModal({
                         <span className="break-all font-mono text-caption">{siteDomain}</span>
                       </p>
                     ) : null}
+                    {b2a && result.score !== null ? (
+                      <p className="mt-1 text-meta tabular-nums text-agentos-subtle">
+                        {b2aUI?.foundationLabel}: {result.score}/100
+                      </p>
+                    ) : null}
                     <p className="mt-2 text-meta text-agentos-subtle">
                       {result.meta.cached
                         ? copy.cachedNote
@@ -686,56 +705,60 @@ export default function AuditResultModal({
                     </p>
                   </div>
 
-                  {/* 1a. Экспорт — сразу под оценкой: человек делится цифрой,
-                      а не списком проблем. PDF/PNG — утилиты, «Поделиться» —
-                      главное действие. Кнопки ниже сгиба на мобильном не
-                      оказываются, в отличие от прежней кнопки в правой колонке. */}
-                  <div className="mt-4 w-full">
-                    <AuditExportActions
-                      lang={lang}
-                      result={result}
-                      domain={siteDomain}
-                      cardRef={exportRef}
-                      onPdf={handlePdf}
-                      locked={!isAdmin}
-                      onLockedClick={openPaywall}
-                    />
-                  </div>
+                  {!b2a ? (
+                    <>
+                      {/* 1a. Экспорт — сразу под оценкой: человек делится цифрой,
+                          а не списком проблем. PDF/PNG — утилиты, «Поделиться» —
+                          главное действие. Для B2A экспорт базового AEO-отчёта
+                          скрыт: бесплатный слой — диагностика, платный отчёт — бэклог. */}
+                      <div className="mt-4 w-full">
+                        <AuditExportActions
+                          lang={lang}
+                          result={result}
+                          domain={siteDomain}
+                          cardRef={exportRef}
+                          onPdf={handlePdf}
+                          locked={!isAdmin}
+                          onLockedClick={openPaywall}
+                        />
+                      </div>
 
-                  {/* 2. Категории: компактная сетка — 3 колонки на десктопе,
-                      2 на мобильном, чтобы 7 подписей не раздували колонку. */}
-                  <div className="mt-5">
-                    <p className="text-eyebrow uppercase text-agentos-subtle">{copy.categoriesTitle}</p>
-                    <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-3">
-                      {AUDIT_CATEGORY_ORDER.map((categoryId) => {
-                        const category = result.categories.find((item) => item.id === categoryId);
-                        if (!category) return null;
-                        const percent =
-                          category.weight > 0 ? Math.round((category.points / category.weight) * 100) : 0;
-                        return (
-                          <li key={categoryId} className="flex min-w-0 flex-col items-center text-center">
-                            <span className="text-meta text-agentos-muted">
-                              {AUDIT_CATEGORY_META[categoryId].label[lang]}
-                            </span>
-                            <span className="mt-0.5 font-mono text-meta tabular-nums text-agentos-ink">
-                              {category.points}/{category.weight}
-                            </span>
-                            <div
-                              className="mt-1.5 h-1 w-full rounded-full bg-agentos-soft"
-                              aria-hidden="true"
-                            >
-                              <div
-                                className="h-full rounded-full bg-agentos-ink"
-                                style={{ width: `${percent}%` }}
-                              />
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
+                      {/* 2. Категории: компактная сетка — 3 колонки на десктопе,
+                          2 на мобильном, чтобы 7 подписей не раздували колонку. */}
+                      <div className="mt-5">
+                        <p className="text-eyebrow uppercase text-agentos-subtle">{copy.categoriesTitle}</p>
+                        <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-3">
+                          {AUDIT_CATEGORY_ORDER.map((categoryId) => {
+                            const category = result.categories.find((item) => item.id === categoryId);
+                            if (!category) return null;
+                            const percent =
+                              category.weight > 0 ? Math.round((category.points / category.weight) * 100) : 0;
+                            return (
+                              <li key={categoryId} className="flex min-w-0 flex-col items-center text-center">
+                                <span className="text-meta text-agentos-muted">
+                                  {AUDIT_CATEGORY_META[categoryId].label[lang]}
+                                </span>
+                                <span className="mt-0.5 font-mono text-meta tabular-nums text-agentos-ink">
+                                  {category.points}/{category.weight}
+                                </span>
+                                <div
+                                  className="mt-1.5 h-1 w-full rounded-full bg-agentos-soft"
+                                  aria-hidden="true"
+                                >
+                                  <div
+                                    className="h-full rounded-full bg-agentos-ink"
+                                    style={{ width: `${percent}%` }}
+                                  />
+                                </div>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    </>
+                  ) : null}
 
-                  {result.meta.cap ? (
+                  {!b2a && result.meta.cap ? (
                     <p className="mt-4 rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-caption text-agentos-muted">
                       {copy.capNote.replace('{cap}', String(result.meta.cap))}
                     </p>
@@ -754,29 +777,31 @@ export default function AuditResultModal({
                     ChatGPT отвечает про этот бизнес, — до оценки рубрики.
                     Резюме — вывод владельца, боли — список находок. */}
                 <div className="flex min-h-0 min-w-0 flex-col md:border-l md:border-agentos-line md:pl-6">
-                  {/* Проба видимости: `visibility == null` — честное «не
-                      измерена», компонент сам решает, что показать. */}
-                  <div className="mb-4">
-                    <AuditVisibility lang={lang} visibility={result.visibility} />
-                  </div>
+                  {!b2a ? (
+                    <>
+                      {/* Проба видимости: `visibility == null` — честное «не
+                          измерена», компонент сам решает, что показать. */}
+                      <div className="mb-4">
+                        <AuditVisibility lang={lang} visibility={result.visibility} />
+                      </div>
 
-                  <div className="mb-4 rounded-control border border-agentos-line border-l-2 border-l-agentos-ink bg-agentos-soft px-3.5 py-3">
-                    <p className="text-eyebrow uppercase text-agentos-subtle">{execCopy.title}</p>
-                    <p className="mt-1.5 text-small text-agentos-ink">{execText}</p>
-                  </div>
+                      <div className="mb-4 rounded-control border border-agentos-line border-l-2 border-l-agentos-ink bg-agentos-soft px-3.5 py-3">
+                        <p className="text-eyebrow uppercase text-agentos-subtle">{execCopy.title}</p>
+                        <p className="mt-1.5 text-small text-agentos-ink">{execText}</p>
+                      </div>
+                    </>
+                  ) : null}
 
                   {issues.length > 0 ? (
                     <>
-                      <p className="text-eyebrow uppercase text-agentos-subtle">{copy.issuesTitle}</p>
+                      <p className="text-eyebrow uppercase text-agentos-subtle">
+                        {b2aUI ? b2aUI.issuesTitle : copy.issuesTitle}
+                      </p>
                       <ul className="mt-2 space-y-1.5">
                         {issues.map((issue) => {
-                          const base = AUDIT_CHECK_META[issue.id];
-                          // B2A: Offer — первый топ-3, но скан проверяет тип
-                          // схемы, а не цену. Общий AEO-текст здесь обещал бы
-                          // больше, чем проверено.
-                          const override =
-                            profile === 'b2a-readiness' ? B2A_CHECK_META[issue.id] : undefined;
-                          const meta = override ? { ...base, ...override } : base;
+                          const meta = b2a
+                            ? B2A_CHECK_META[issue.id as B2aCheckId]
+                            : AUDIT_CHECK_META[issue.id as keyof typeof AUDIT_CHECK_META];
                           return (
                             <li
                               key={issue.id}

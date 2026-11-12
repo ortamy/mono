@@ -134,7 +134,7 @@ check(
   cardScan.includes("product.slug === 'b2a-readiness-audit'") &&
     cardScan.includes("profile={isB2A ? 'b2a-readiness' : undefined}") &&
     cardScan.includes('paywall={paywall}') &&
-    cardScan.includes('ready-to-paste fixes') &&
+    cardScan.includes('The studio will compile all B2A checks and findings') &&
     cardScan.includes('priceNote'),
 );
 check(
@@ -142,7 +142,6 @@ check(
   widget.includes('profile?: string') &&
     widget.includes('paywall?: AuditPaywallCopy') &&
     widget.includes('...(profile ? { profile } : {})') &&
-    widget.includes('profile={profile}') &&
     widget.includes('paywall={paywall}'),
 );
 check(
@@ -152,7 +151,23 @@ check(
     modal.includes('copy={paywallCopy}') &&
     modal.includes('!isAdmin && paywall') &&
     modal.includes('B2A_CHECK_META') &&
-    modal.includes("profile === 'b2a-readiness'"),
+    modal.includes('const b2a = result?.b2a'),
+);
+check(
+  'the B2A result leads with its own score, top-3 and foundation',
+  modal.includes('B2A_UI') &&
+    modal.includes('const score = b2a ?') &&
+    modal.includes('const issues = b2a ?') &&
+    modal.includes('b2aUI.scoreLabel') &&
+    modal.includes('b2aUI?.foundationLabel') &&
+    modal.includes('b2aUI ? b2aUI.issuesTitle : copy.issuesTitle'),
+);
+check(
+  'the receipt keeps the B2A score and top-3 count after closing',
+  widget.includes('const b2a = result.b2a') &&
+    widget.includes('b2a.score') &&
+    widget.includes('b2a.topIssues.length') &&
+    widget.includes('B2A_UI[lang].bandHeadlines'),
 );
 check(
   'the scanner is gated by one-time SKUs and hidden for stubs',

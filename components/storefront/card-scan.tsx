@@ -54,14 +54,14 @@ export function CardScan({
     ? lang === 'ru'
       ? {
           title: 'Получите полный отчёт B2A Readiness',
-          text: '24 проверки и готовые к вставке правки — в PDF-отчёте после покупки.',
+          text: 'Студия соберёт все B2A-проверки и находки в один отчёт после покупки.',
           cta: 'Купить',
           priceNote,
           ariaLabel: 'Полный отчёт B2A Readiness доступен после покупки',
         }
       : {
           title: 'Get the full B2A Readiness report',
-          text: '24 checks and ready-to-paste fixes — in the PDF report after purchase.',
+          text: 'The studio will compile all B2A checks and findings into one report after purchase.',
           cta: 'Buy',
           priceNote,
           ariaLabel: 'The full B2A Readiness report is available after purchase',
