@@ -109,14 +109,25 @@ function ArticleToc({ headings, title }: { headings: MarkdownHeading[]; title: s
   if (headings.length < 2) return null;
 
   return (
-    <nav aria-label={title} className="sticky top-24">
+    /*
+     * `block` здесь обязателен, а не украшение: в globals.css живёт глобальное
+     * `nav { display:flex; gap:32px }` для шапки и подвала. Элементный селектор
+     * превращал оглавление в flex-строку: заголовок растягивался на всю высоту
+     * блока, список сжимался до ~85 px, а его текст заезжал в колонку статьи.
+     * display классом перебивает `nav` по специфичности.
+     *
+     * `leading-relaxed` и `space-y-2` — воздух между пунктами: в колонке 168 px
+     * заголовки переносятся на 2 строки, и при плотном интерлиньяже строки
+     * склеивались в одно пятно.
+     */
+    <nav aria-label={title} className="block">
       <p className="text-eyebrow uppercase text-agentos-faint">{title}</p>
-      <ul className="mt-3 space-y-2.5 border-l border-agentos-line">
+      <ul className="mt-3 space-y-2 border-l border-agentos-line">
         {headings.map((heading) => (
           <li key={heading.id}>
             <a
               href={`#${heading.id}`}
-              className="block pl-3 text-small leading-snug text-agentos-muted transition-colors hover:text-agentos-ink"
+              className="block pl-3 text-small leading-relaxed text-agentos-muted transition-colors hover:text-agentos-ink"
             >
               {heading.text}
             </a>
@@ -180,7 +191,10 @@ export function BlogArticle({
         className="mx-auto w-full max-w-[1500px] px-5 pb-14 pt-8 sm:px-8 sm:pb-20 sm:pt-10"
       >
         <div className="xl:grid xl:grid-cols-[168px_minmax(0,1fr)_220px] xl:items-start xl:gap-8 2xl:grid-cols-[184px_minmax(0,1fr)_240px] 2xl:gap-10">
-          <div className="hidden xl:block">
+          {/* Липкость — на самом grid-item: у него высота колонки статьи,
+              и sticky есть где «ехать». Внутри обёртки с высотой по контенту
+              (как было раньше) sticky не срабатывал вообще. */}
+          <div className="hidden xl:sticky xl:top-24 xl:block">
             <ArticleToc headings={headings} title={copy.tocTitle} />
           </div>
 
