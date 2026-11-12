@@ -9,7 +9,7 @@ import RoleScenarios from '@/components/home/role-scenarios';
 import AgentSearch from '@/components/marketplace/agent-search';
 import FeaturedAgents from '@/components/marketplace/featured-agents';
 import FounderBlock from '@/components/marketing/founder-block';
-import { FaqJsonLd } from '@/components/seo/json-ld';
+import { B2aOfferJsonLd, FaqJsonLd } from '@/components/seo/json-ld';
 import SiteFooter from '@/components/site-footer';
 import SiteHeader from '@/components/site-header-server';
 import { buildMetadata } from '@/lib/meta';
@@ -202,6 +202,10 @@ export default async function EnHomePage() {
             </div>
 
             <FaqJsonLd items={FAQ_ITEMS} id="mono-faq-jsonld-en" />
+            {/* Same B2A readiness offer as the RU home, in English: the B2A
+                scanner reads the price from the home page JSON-LD, so the two
+                locales must not diverge (lib/b2a-offer.ts). */}
+            <B2aOfferJsonLd lang="en" id="mono-b2a-offer-jsonld-en" />
           </div>
         </section>
       </main>

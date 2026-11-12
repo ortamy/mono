@@ -1,4 +1,5 @@
 import { CANONICAL_HOST } from '@/lib/site';
+import { b2aAuditJsonLd, type B2aLang } from '@/lib/b2a-offer';
 import { ogImageUrl, SITE_DESCRIPTION_DEFAULT } from '@/lib/meta';
 import { EMAIL, TELEGRAM, WHATSAPP } from '@/lib/header-nav';
 import { leadGenCopy, type LeadGenLang } from '@/data/lead-gen';
@@ -115,6 +116,22 @@ export function FaqJsonLd({ items, id = 'mono-faq-jsonld' }: { items: readonly F
       acceptedAnswer: { '@type': 'Answer', text: item.a },
     })),
   });
+}
+
+/**
+ * Оффер B2A Readiness Audit на главной: Service + Offer 149 USD.
+ *
+ * Зачем отдельный блок, а не поле в глобальном Service из layout: сканер B2A
+ * (lib/site-facts/b2a.ts) читает цену из JSON-LD главной и берёт первый Offer
+ * документа. Глобальный Service рекламирует сборку агентов ($600–$4,000), и
+ * автономный покупатель принял бы $600 за цену аудита. Здесь — оффер именно
+ * B2A-аудита; цена и продукт описаны в lib/b2a-offer.ts.
+ *
+ * EN-страница рендерит тот же блок с `lang="en"`, чтобы разметка не отставала
+ * от локали.
+ */
+export function B2aOfferJsonLd({ lang = 'ru', id }: { lang?: B2aLang; id?: string }) {
+  return renderJsonLd(id ?? `mono-b2a-offer-jsonld-${lang}`, b2aAuditJsonLd(lang));
 }
 
 /**

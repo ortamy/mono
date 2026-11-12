@@ -10,8 +10,10 @@
 //   5. веса новых проверок дают ровно 100.
 //
 // Сеть не нужна: `parseB2aFacts` — чистая функция по снимку/пробам.
+import { readFileSync } from 'node:fs';
 import { parseSiteFacts } from '../lib/site-facts/parse.ts';
 import { parseB2aFacts } from '../lib/site-facts/b2a.ts';
+import { b2aAuditJsonLd } from '../lib/b2a-offer.ts';
 import {
   B2A_CHECKS,
   B2A_CHECK_META,
@@ -269,6 +271,75 @@ check(
   'visible price parses thousands, not 1.2',
   thousand.prices.visible[0]?.amount === 1200,
   String(thousand.prices.visible[0]?.amount),
+);
+
+// `\b` в JS не видит кириллицу: «Стоимость» раньше не давала контекст, и
+// русская цена на главной getmono.site не находилась вовсе.
+const cyrillicContextSnapshot = snapshot(
+  '<html><body><h1>Clinic</h1><p>Стоимость проекта: 5 000 ₾</p></body></html>',
+);
+const cyrillicContextFacts = parseSiteFacts(cyrillicContextSnapshot);
+const cyrillicContext = parseB2aFacts(cyrillicContextSnapshot, cyrillicContextFacts, {
+  probes: [],
+});
+check(
+  'visible price: Cyrillic context «Стоимость» works',
+  cyrillicContext.prices.visible[0]?.amount === 5000 &&
+    cyrillicContext.prices.visible[0]?.currency === 'GEL',
+  String(cyrillicContext.prices.visible[0]?.evidence),
+);
+
+/* -------------------- опубликованные артефакты getmono.site ---------------- */
+//
+// Сканер B2A читает главную страницу и /openapi.json. Оба артефакта лежат в
+// репозитории (public/openapi.json, lib/b2a-offer.ts), поэтому проверяем их без
+// сети: спека должна дать pass по API, оффер — structured price 149 USD.
+// x402 намеренно остаётся «none»: платёжного челленджа у нас нет, а фейковый
+// заголовок обещал бы оплату, которой не существует (BACKLOG Phase 2 lock).
+const publishedSpec = readFileSync(new URL('../public/openapi.json', import.meta.url), 'utf8');
+const specRecord = JSON.parse(publishedSpec) as {
+  openapi?: unknown;
+  paths?: Record<string, unknown>;
+};
+check(
+  'published openapi.json is OpenAPI 3 with the audit path',
+  typeof specRecord.openapi === 'string' &&
+    specRecord.openapi.startsWith('3.') &&
+    Boolean(specRecord.paths?.['/api/ai-search/audit']),
+  String(specRecord.openapi),
+);
+
+const ownSnapshot = snapshot(
+  `<html><head><script type="application/ld+json">${JSON.stringify(
+    b2aAuditJsonLd('ru'),
+  )}</script></head><body><h1>Каталог AI-агентов</h1><p>Агенты — от $49/мес</p></body></html>`,
+);
+const ownFacts = parseSiteFacts(ownSnapshot);
+const own = parseB2aFacts(ownSnapshot, ownFacts, {
+  probes: [probe('https://getmono.site/openapi.json', publishedSpec)],
+});
+const ownReport = scoreB2aFacts(own);
+check(
+  'own artifacts: API spec and JSON contract pass',
+  own.api.spec?.kind === 'openapi' &&
+    ownReport.checks.find((item) => item.id === 'b2a_api_spec')?.status === 'pass' &&
+    ownReport.checks.find((item) => item.id === 'b2a_api_json')?.status === 'pass',
+  ownReport.checks.map((item) => `${item.id}:${item.status}`).join(','),
+);
+check(
+  'own artifacts: $149 USD offer is a structured price',
+  own.prices.structured[0]?.amount === 149 &&
+    own.prices.structured[0]?.currency === 'USD' &&
+    ownReport.checks.find((item) => item.id === 'b2a_price_structured')?.status === 'pass',
+  own.prices.structured[0]?.evidence,
+);
+check(
+  'own artifacts: readiness is strong without a fake x402 signal',
+  ownReport.band === 'strong' &&
+    ownReport.score !== null &&
+    ownReport.score >= 80 &&
+    own.x402.signal === 'none',
+  `${ownReport.score}/${ownReport.band}`,
 );
 
 console.log(`\n${pass} passed, ${fail} failed`);

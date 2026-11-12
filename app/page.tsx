@@ -10,7 +10,7 @@ import AgentSearch from '@/components/marketplace/agent-search';
 import FeaturedAgents from '@/components/marketplace/featured-agents';
 import FounderBlock from '@/components/marketing/founder-block';
 import RefCapture from '@/components/partners/ref-capture';
-import { FaqJsonLd } from '@/components/seo/json-ld';
+import { B2aOfferJsonLd, FaqJsonLd } from '@/components/seo/json-ld';
 import ShopFooter from '@/components/shop/shop-footer';
 import SiteHeader from '@/components/site-header-server';
 import { buildMetadata } from '@/lib/meta';
@@ -224,6 +224,10 @@ export default async function HomePage() {
             </div>
 
             <FaqJsonLd items={FAQ_ITEMS} />
+            {/* Оффер B2A-аудита ($149, USD) для автономных покупателей: сканер
+                B2A читает цену из JSON-LD главной. Цена и URL товара —
+                lib/b2a-offer.ts, чтобы разметка не расходилась с продуктом. */}
+            <B2aOfferJsonLd />
           </div>
         </section>
       </main>

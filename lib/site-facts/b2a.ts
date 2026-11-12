@@ -239,9 +239,16 @@ function parseMetaPrices(html: string): B2aPriceFact[] {
 /* Visible prices                                                             */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Контекст цены. `\b` в JavaScript работает только с ASCII, поэтому после
+ * русских «от», «цена», «стоимость» граница не срабатывала: на главной
+ * getmono.site ни одна цена не находилась, хотя «Агенты — от $49/мес» видно.
+ * Граница — negative lookahead по ASCII-слову и кириллическому блоку.
+ */
 const PRICE_CONTEXT =
-  /(?:price|pricing|from|starting|cost|fee|month|project|hour|тариф|цена|стоимость|от)\b/i;
-const PRICE_FALSE_CONTEXT = /(?:tel|phone|call|позвон|whatsapp|telegram|date|год|year)\b/i;
+  /(?:price|pricing|from|starting|cost|fee|month|project|hour|тариф|цена|стоимость|от)(?![\w\u0400-\u04FF])/i;
+const PRICE_FALSE_CONTEXT =
+  /(?:tel|phone|call|позвон|whatsapp|telegram|date|год|year)(?![\w\u0400-\u04FF])/i;
 
 function visiblePriceCandidates(html: string): B2aPriceFact[] {
   const text = textValue(html).slice(0, 200_000);
