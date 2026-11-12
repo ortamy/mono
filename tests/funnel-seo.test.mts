@@ -1,9 +1,18 @@
 // Воронка и SEO: канон на Render, цены из пакетов, форма на /contact, 152-ФЗ, цели Метрики.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { contactFormSchema } from '../lib/validation.ts';
 import { AGENT_PACKAGES } from '../data/agent-packages.ts';
 import { markdownToHtml, ARTICLE_MARKDOWN_STYLES, tableOfContents } from '../lib/markdown.ts';
 import { getPostBySlug } from '../lib/blog.ts';
+import {
+  getPublicDoc,
+  getPublicDocs,
+  isPublicDocSlug,
+  PUBLIC_DOCS,
+  PUBLIC_DOC_SLUGS,
+  publicDocHref,
+} from '../lib/public-docs.ts';
 
 let pass = 0;
 let fail = 0;
@@ -42,24 +51,146 @@ check('site.ts exports canonicalPageUrl', siteSrc.includes('canonicalPageUrl'));
 
 check('buildMetadata uses canonicalPageUrl', metaSrc.includes('canonicalPageUrl'));
 check('robots points at the canonical host', robotsSrc.includes('CANONICAL_HOST'));
+// Публичная документация /docs индексируется: закрыта от обхода только админка
+// (внутренняя документация команды живёт в /admin/docs).
 check(
-  'robots disallows internal routes',
-  robotsSrc.includes("'/agentos'") && robotsSrc.includes("'/api/'") && robotsSrc.includes("'/docs'"),
-);
-check('sitemap excludes internal docs', !sitemapSrc.includes("'/docs'"));
-check(
-  'proxy permanently redirects the old docs address',
-  proxySrc.includes('isDocsPath(pathname)') &&
-    proxySrc.includes("adminRedirectUrl(request, '/admin/docs/'") &&
-    proxySrc.includes('NextResponse.redirect(url, 301)'),
+  'robots disallows /admin and /api but not public docs',
+  robotsSrc.includes("'/admin'") &&
+    robotsSrc.includes("'/api/'") &&
+    !robotsSrc.includes("'/docs'"),
 );
 check(
-  'the docs redirect runs before the RSC bypass',
-  proxySrc.indexOf('if (isDocsPath(pathname))') >= 0 &&
-    proxySrc.indexOf('if (isDocsPath(pathname))') < proxySrc.indexOf("has('_rsc')"),
+  'sitemap lists the public docs index and every whitelisted doc',
+  sitemapSrc.includes("canonicalPageUrl('/docs')") && sitemapSrc.includes('PUBLIC_DOC_SLUGS'),
 );
-check('next config marks docs noindex', configSrc.includes("source: '/docs/:path*'"));
+// Старого 301 /docs → /admin/docs больше нет: публичный раздел доходит до
+// приложения. Админ-вход с next=/docs ведёт на публичную страницу.
+check(
+  'proxy no longer redirects public docs to the admin panel',
+  !proxySrc.includes("adminRedirectUrl(request, '/admin/docs/'") &&
+    !proxySrc.includes('if (isDocsPath(pathname))'),
+);
+check(
+  'admin login returns to the public docs address',
+  proxySrc.includes("if (isDocsPath(path)) return '/docs/';"),
+);
+check('next config does not mark public docs noindex', !configSrc.includes("source: '/docs/:path*'"));
 check('sitemap emits canonical URLs', sitemapSrc.includes('canonicalPageUrl') || sitemapSrc.includes('CANONICAL_HOST'));
+
+/* ---------------------------- ПУБЛИЧНАЯ ДОКУМЕНТАЦИЯ ---------------------- */
+// Публичный /docs собирается только из public-docs/ и только по whitelist
+// lib/public-docs.ts. Проверяем, что залистан ровно опубликованный набор, что
+// «забыл whitelist» ловится сразу и что в публичный контент не протёк
+// внутренний контур (пути docs/, имена секретов, ключи).
+
+const publicDocsRoot = join(process.cwd(), 'public-docs');
+const publicDocFiles = readdirSync(publicDocsRoot).filter((file) => /\.md$/i.test(file));
+
+const publicFiles = PUBLIC_DOCS.map((doc) => doc.file);
+check(
+  'public docs whitelist lists exactly the three published files in order',
+  publicFiles.join(',') === 'API_REFERENCE.md,AEO_GUIDE.md,B2A_GUIDE.md',
+  publicFiles.join(' '),
+);
+check('public doc slugs are unique', new Set(PUBLIC_DOC_SLUGS).size === PUBLIC_DOC_SLUGS.length);
+check(
+  'public doc files are plain markdown basenames',
+  PUBLIC_DOCS.every(
+    (doc) =>
+      doc.file.endsWith('.md') &&
+      !doc.file.includes('/') &&
+      !doc.file.includes('\\') &&
+      !doc.file.includes('..'),
+  ),
+);
+check(
+  'every markdown file in public-docs is whitelisted',
+  publicDocFiles.every((file) => PUBLIC_DOCS.some((doc) => doc.file === file)),
+  publicDocFiles.filter((file) => !PUBLIC_DOCS.some((doc) => doc.file === file)).join(' '),
+);
+
+const publicGroups = getPublicDocs();
+const publicDocs = publicGroups.flatMap((group) => group.docs);
+check(
+  'getPublicDocs returns three non-empty documents',
+  publicDocs.length === 3 && publicDocs.every((doc) => doc.html.trim().length > 0),
+  String(publicDocs.length),
+);
+check(
+  'public docs are grouped api then guides',
+  publicGroups.map((group) => group.id).join(',') === 'api,guides',
+  publicGroups.map((group) => group.id).join(','),
+);
+check(
+  'getPublicDoc serves every whitelisted slug',
+  PUBLIC_DOC_SLUGS.every((slug) => getPublicDoc(slug)?.slug === slug),
+);
+check(
+  'getPublicDoc rejects non-whitelisted slugs',
+  getPublicDoc('SECURITY_AUDIT.md') === null && getPublicDoc('01-product/BACKLOG.md') === null,
+);
+check('public doc href has a trailing slash', publicDocHref('aeo-guide') === '/docs/aeo-guide/');
+check(
+  'isPublicDocSlug rejects paths and non-whitelisted files',
+  !['01-product/BACKLOG.md', '../.env', 'admin/SECRET.md', 'SECURITY_AUDIT.md'].some((value) =>
+    isPublicDocSlug(value),
+  ) && isPublicDocSlug('api-reference'),
+);
+
+const LEAK_STRINGS = [
+  'api/admin',
+  'ADMIN_PASSWORD',
+  'ADMIN_LOGIN',
+  'SUPABASE_SERVICE',
+  'SERVICE_ROLE',
+  'TELEGRAM_BOT_TOKEN',
+  'TELEGRAM_CHAT_ID',
+  'X402_PAY_TO',
+  'BEGIN PRIVATE KEY',
+  '01-product/',
+  '02-architecture/',
+  'STRATEGIC_REPORT',
+  'BACKLOG',
+  'SECURITY_AUDIT',
+  'mono-79im.onrender.com',
+];
+const LEAK_PATTERNS = [/sk_live_[A-Za-z0-9]{8,}/, /sk-or-v1-/, /0x[a-fA-F0-9]{40}/];
+const leakedFiles = publicDocFiles.filter((file) => {
+  const source = readFileSync(join(publicDocsRoot, file), 'utf8');
+  return (
+    LEAK_STRINGS.some((needle) => source.includes(needle)) ||
+    LEAK_PATTERNS.some((pattern) => pattern.test(source))
+  );
+});
+check('public docs leak no internal paths, env names or keys', leakedFiles.length === 0, leakedFiles.join(' '));
+
+const PUBLIC_DOC_UI_FILES = [
+  'app/docs/page.tsx',
+  'app/docs/[slug]/page.tsx',
+  'components/docs/PublicDocsLayout.tsx',
+];
+/**
+ * Внутренний сборщик (`lib/docs.ts`, читает docs/) публичному разделу запрещён.
+ * `lib/docs-types.ts` — чистый модуль типов без fs, общий для обоих сайдбаров,
+ * поэтому разрешён: регэксп требует кавычку сразу после `docs`, и `docs-types'`
+ * под него не попадает.
+ */
+const internalCollectorRe = /\/lib\/docs(?:\.ts)?['"]/;
+const publicDocsUiViolations = PUBLIC_DOC_UI_FILES.filter((file) => {
+  const source = readFileSync(join(process.cwd(), file), 'utf8');
+  return (
+    internalCollectorRe.test(source) ||
+    source.includes('AdminDashboard') ||
+    source.includes('DocsReader') ||
+    source.includes('Редактировать') ||
+    source.includes('admin/')
+  );
+});
+check(
+  'public docs UI has no internal docs or admin coupling',
+  publicDocsUiViolations.length === 0,
+  publicDocsUiViolations.join(' '),
+);
 
 check('packages export AGENT_PRICE_RANGE', packagesSrc.includes('export const AGENT_PRICE_RANGE'));
 const ru = AGENT_PACKAGES.ru;

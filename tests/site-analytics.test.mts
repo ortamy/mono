@@ -92,7 +92,9 @@ const longPath = '/' + 'a'.repeat(300);
 const normalizedLong = normalizePath(longPath) ?? '';
 check('long path capped', normalizedLong.length <= MAX_PATH_LENGTH, String(normalizedLong.length));
 check('/admin excluded', isExcludedPath('/admin') && isExcludedPath('/admin/leads'));
-check('/docs excluded', isExcludedPath('/docs'));
+// /docs — публичная документация, обычный трафик сайта. Внутренние документы
+// команды живут в /admin/docs и отсекаются префиксом /admin.
+check('/docs is public traffic', !isExcludedPath('/docs') && !isExcludedPath('/docs/api-reference'));
 check('/dashboard excluded', isExcludedPath('/dashboard/overview'));
 check('/partners excluded', isExcludedPath('/partners'));
 check('/api excluded', isExcludedPath('/api/health'));
@@ -135,6 +137,11 @@ check('trailing slash in payload', pageViewFor(request({ pathname: '/pricing/' }
 check('POST not counted', pageViewFor(request({ method: 'POST' })) === null);
 check('admin cookie not counted', pageViewFor(request({ hasAdminCookie: true })) === null);
 check('/admin not counted', pageViewFor(request({ pathname: '/admin' })) === null);
+check(
+  '/docs is counted as a page view',
+  pageViewFor(request({ pathname: '/docs' })) !== null &&
+    pageViewFor(request({ pathname: '/docs/api-reference/' }))?.path === '/docs/api-reference',
+);
 check('/dashboard not counted', pageViewFor(request({ pathname: '/dashboard/leads' })) === null);
 check('/api not counted', pageViewFor(request({ pathname: '/api/health' })) === null);
 check('_next asset not counted', pageViewFor(request({ pathname: '/_next/static/chunk.js' })) === null);

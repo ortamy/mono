@@ -40,8 +40,12 @@ export const SITE_ANALYTICS_RETENTION_DAYS = 180;
 /**
  * Префиксы служебных разделов. Всё, что здесь, — не «трафик сайта»:
  * админка и кабинет — это мы сами, /api и /_next — не документы.
+ *
+ * /docs сюда не входит: публичная документация — обычный трафик сайта, её
+ * читают клиенты и разработчики. Внутренняя документация команды живёт в
+ * /admin/docs и отсекается префиксом /admin.
  */
-const EXCLUDED_PREFIXES = ['/admin', '/docs', '/dashboard', '/partners', '/api', '/_next', '/.well-known'];
+const EXCLUDED_PREFIXES = ['/admin', '/dashboard', '/partners', '/api', '/_next', '/.well-known'];
 
 const STATIC_PATH_RE =
   /\.(?:png|jpe?g|webp|avif|gif|svg|ico|css|js|mjs|map|txt|xml|json|webmanifest|woff2?|ttf|otf|pdf|zip)$/i;

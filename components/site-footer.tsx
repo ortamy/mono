@@ -68,6 +68,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'Обо мне', href: '/about' },
         { label: 'Сценарии', href: '/cases' },
         { label: 'Блог', href: '/blog' },
+        { label: 'Документация', href: '/docs' },
         { label: 'Партнёрам', href: '/partners' },
         { label: 'Контакты', href: '/contact' },
       ],
@@ -99,6 +100,10 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'About', href: '/en/about' },
         { label: 'Scenarios', href: '/en/cases' },
         { label: 'Blog', href: '/en/blog' },
+        // Английской версии документов пока нет: переведена только подпись, а
+        // ссылка ведёт на русскую /docs — та же оговорка, что у отраслевых
+        // лендингов, где EN-ярлык открывает русскую страницу.
+        { label: 'Documentation', href: '/docs' },
         { label: 'Partners', href: '/en/partners' },
         { label: 'Contact', href: '/en/contact' },
       ],

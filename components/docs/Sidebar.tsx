@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { X } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -9,7 +10,15 @@ import type { DocGroup } from '@/lib/docs-types';
 interface SidebarProps {
   groups: DocGroup[];
   activeSlug: string;
-  onSelect: (slug: string) => void;
+  /** Выбор документа без перехода: режим админки (один маршрут + hash). */
+  onSelect?: (slug: string) => void;
+  /**
+   * Префикс адреса документа, например `/docs`. Задан — пункт становится
+   * ссылкой на отдельную страницу (публичный /docs), не задан — прежней кнопкой
+   * с onSelect (админка). Именно строка, а не функция: Sidebar — клиентский
+   * компонент, и функцию из серверного layout'а передать нельзя.
+   */
+  hrefBase?: string;
   /** Закрыть мобильную шторку. На десктопе не нужен. */
   onClose?: () => void;
   className?: string;
@@ -25,8 +34,17 @@ interface SidebarProps {
  * группы с подписями, активный пункт подсвечен. Скроллится только список,
  * шапка и подвал остаются на месте.
  */
-const Sidebar: React.FC<SidebarProps> = ({ groups, activeSlug, onSelect, onClose, className, id }) => {
+const Sidebar: React.FC<SidebarProps> = ({
+  groups,
+  activeSlug,
+  onSelect,
+  hrefBase,
+  onClose,
+  className,
+  id,
+}) => {
   const total = groups.reduce((sum, group) => sum + group.docs.length, 0);
+  const linkBase = hrefBase ? `${hrefBase.replace(/\/+$/, '')}/` : null;
 
   return (
     <aside
@@ -67,21 +85,32 @@ const Sidebar: React.FC<SidebarProps> = ({ groups, activeSlug, onSelect, onClose
             <ul className="mt-2 space-y-0.5">
               {group.docs.map((doc) => {
                 const active = doc.slug === activeSlug;
+                const itemClass = cn(
+                  'flex w-full items-start gap-2 rounded-control border-l-2 px-2.5 py-1.5 text-left text-[13px] leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
+                  active
+                    ? 'border-agentos-ink bg-agentos-soft font-medium text-agentos-ink'
+                    : 'border-transparent text-agentos-muted hover:bg-agentos-soft/70 hover:text-agentos-ink',
+                );
                 return (
                   <li key={doc.slug}>
-                    <button
-                      type="button"
-                      onClick={() => onSelect(doc.slug)}
-                      aria-current={active ? 'page' : undefined}
-                      className={cn(
-                        'flex w-full items-start gap-2 rounded-control border-l-2 px-2.5 py-1.5 text-left text-[13px] leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
-                        active
-                          ? 'border-agentos-ink bg-agentos-soft font-medium text-agentos-ink'
-                          : 'border-transparent text-agentos-muted hover:bg-agentos-soft/70 hover:text-agentos-ink',
-                      )}
-                    >
-                      {doc.title}
-                    </button>
+                    {linkBase ? (
+                      <Link
+                        href={`${linkBase}${doc.slug}/`}
+                        aria-current={active ? 'page' : undefined}
+                        className={itemClass}
+                      >
+                        {doc.title}
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onSelect?.(doc.slug)}
+                        aria-current={active ? 'page' : undefined}
+                        className={itemClass}
+                      >
+                        {doc.title}
+                      </button>
+                    )}
                   </li>
                 );
               })}

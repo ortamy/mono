@@ -12,7 +12,8 @@
 //    клиентской куки;
 //  - выход из меню шапки стирает обе куки: mono_account и admin_token;
 //  - в бургер-меню авторизованного есть имя/почта, настройки и «Выйти»;
-//  - клиентская шапка осталась только у docs (статический шелл).
+//  - клиентская шапка осталась только у публичной документации /docs
+//    (статический шелл, где cookies() недоступны).
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { adminHeaderUser, displayNameOf, headerUserOf, initialsOf } from '../lib/accounts/header-user.ts';
@@ -244,7 +245,16 @@ function walk(dir: string): string[] {
 }
 
 const sources = [...walk('app'), ...walk('components')];
-const clientHeaderFiles = sources.filter((file) => read(file).includes("from '@/components/site-header'"));
+/**
+ * Публичная документация — единственное исключение: страницы /docs помечены
+ * force-static, а серверная шапка читает cookies() и запретила бы статический
+ * рендер. У всех остальных страниц клиентская шапка по-прежнему запрещена:
+ * состояние входа должно приходить с сервера, без «мигания» кнопок.
+ */
+const CLIENT_HEADER_ALLOWED = new Set(['components/docs/PublicDocsLayout.tsx']);
+const clientHeaderFiles = sources.filter(
+  (file) => !CLIENT_HEADER_ALLOWED.has(file) && read(file).includes("from '@/components/site-header'"),
+);
 check(
   'no page renders the client site header',
   clientHeaderFiles.length === 0,
@@ -261,7 +271,14 @@ check(
   'developer page no longer forces static rendering',
   !developerSrc.includes("dynamic = 'force-static'") && developerSrc.includes('site-header-server'),
 );
-check('the old standalone docs page is retired', !exists('app/docs/page.tsx'));
+const publicDocsPage = exists('app/docs/page.tsx') ? read('app/docs/page.tsx') : '';
+check(
+  'the public docs page is a static shell, not the admin panel',
+  publicDocsPage.length > 0 &&
+    publicDocsPage.includes('PublicDocsLayout') &&
+    publicDocsPage.includes("dynamic = 'force-static'") &&
+    !publicDocsPage.includes('AdminDashboard'),
+);
 check(
   'the admin docs route keeps the static build-time shell',
   read('app/admin/(panel)/docs/page.tsx').includes("dynamic = 'force-static'"),

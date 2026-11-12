@@ -174,6 +174,11 @@ const PAGES = [
   'app/en/enterprise-os/page.tsx',
   'components/auth/auth-screen.tsx',
   'components/docs/DocsReader.tsx',
+  // Публичная документация /docs следует общему переключателю темы: своих
+  // data-theme ни индекс, ни страница документа, ни каркас не задают.
+  'app/docs/page.tsx',
+  'app/docs/[slug]/page.tsx',
+  'components/docs/PublicDocsLayout.tsx',
   'components/design/design-shell.tsx',
 ];
 const withOwnTheme = PAGES.filter((file) => /data-theme=/.test(read(file)));

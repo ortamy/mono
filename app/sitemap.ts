@@ -3,6 +3,7 @@ import { AGENT_CASES } from '@/data/agent-cases';
 import { DESIGN_CASES } from '@/data/design-cases';
 import { getAllPosts } from '@/lib/blog';
 import { listCatalog } from '@/lib/marketplace/catalog';
+import { PUBLIC_DOC_SLUGS } from '@/lib/public-docs';
 import { canonicalPageUrl } from '@/lib/site';
 
 // См. комментарий в app/robots.ts: в статическом экспорте директива обязательна,
@@ -223,6 +224,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // «Стек» на /ai-agents, поэтому страница индексируется вместе с услугой.
     { url: canonicalPageUrl('/stack'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
     { url: canonicalPageUrl('/developer/'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
+    // Публичная документация: индекс раздела и документы из белого списка
+    // (lib/public-docs.ts). Страницы собираются на сборке, поэтому записи
+    // всегда совпадают с тем, что реально открывается. hreflang не задаём:
+    // перевода у раздела пока нет, выдумывать /en/docs нельзя.
+    { url: canonicalPageUrl('/docs'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
+    ...PUBLIC_DOC_SLUGS.map(
+      (slug): MetadataRoute.Sitemap[number] => ({
+        url: canonicalPageUrl(`/docs/${slug}`),
+        lastModified,
+        changeFrequency: 'monthly',
+        priority: 0.6,
+      }),
+    ),
     // /voice — лендинг голосового AI-администратора для B2B. Стоит в главном
     // меню и в подвале (RU и EN), поэтому объявлен парой RU ↔ EN в TRANSLATED
     // выше, а не отдельной записью: иначе обе версии выпали бы из hreflang.

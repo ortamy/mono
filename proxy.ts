@@ -39,7 +39,9 @@ import { pageViewFor, recordPageView } from '@/lib/site-analytics';
  * components под ним (например, «Обучение» и «Документация» с markdown)
  * уже попали бы в HTML и RSC-payload. Проверка на входе не даёт запросу дойти
  * до рендера страницы. `/admin/login` остаётся открытым — иначе до формы входа
- * было бы не добраться. Старый `/docs` отдаёт 301 на `/admin/docs`.
+ * было бы не добраться. Публичная документация `/docs` живёт вне админки:
+ * раздел открыт гостю и индексируется, а внутренние документы команды — в
+ * `/admin/docs`, под этой же проверкой.
  *
  * Кука admin_token подписана HMAC (lib/admin/auth.ts) и HttpOnly: браузер не
  * может нарисовать себе сессию, а смена ADMIN_PASSWORD инвалидирует старые
@@ -111,8 +113,9 @@ function isAdminPath(pathname: string): boolean {
 }
 
 /**
- * Старый адрес документации. Сама документация теперь живёт в админке
- * (`/admin/docs`), а `/docs` нужен только для 301 — закладок и внешних ссылок.
+ * Публичная документация. Нужна только `resolveAdminNext`: после входа
+ * `next=/docs` должен вести на публичную страницу, а не во внутренний раздел
+ * админки. Сама проверка доступа `/docs` не трогает — раздел открыт гостю.
  */
 function isDocsPath(pathname: string): boolean {
   return pathname === '/docs' || pathname.startsWith('/docs/');
@@ -130,8 +133,8 @@ function isAdminLoginPath(pathname: string): boolean {
 
 /**
  * Куда вернуть администратора после входа. Берём `next` из query, но только
- * если это адрес внутри /admin или /docs (старый адрес документации тоже
- * ведём на новый). Иначе получаются дыры:
+ * если это адрес внутри /admin или /docs (публичная документация принимает
+ * `next` из старых закладок). Иначе получаются дыры:
  *   - `?next=https://evil.example` — открытый редирект: форма входа выглядит
  *     «своей», а уводит на чужой домен;
  *   - `?next=//evil.example` — браузер считает `//` protocol-relative URL;
@@ -147,9 +150,9 @@ function resolveAdminNext(request: NextRequest): string {
   if (!isAdminPath(path) && !isDocsPath(path)) return '/admin';
   if (isAdminLoginPath(path)) return '/admin';
 
-  // Старый адрес документации: после входа ведём сразу на новый маршрут,
-  // чтобы не делать лишний редирект через /docs.
-  if (isDocsPath(path)) return '/admin/docs/';
+  // Документация теперь публичная: после входа `next=/docs` ведём на неё, а не
+  // во внутренний раздел админки.
+  if (isDocsPath(path)) return '/docs/';
 
   return raw;
 }
@@ -208,8 +211,9 @@ function redirectToAdminPanel(request: NextRequest, target: string, refCode: str
  * отправки ответа: на TTFB это не влияет, а запись не теряется (на Node-рантайме
  * Next собирает такие промисы через getWaitUntilPromiseFromEvent). Решение
  * «считать ли» принимает `pageViewFor` — чистая функция из lib/site-analytics.ts:
- * она отсекает ботов, prefetch и RSC-навигации, API, /admin, /docs и остальные
- * служебные разделы. Визит вошедшего администратора тоже не считается — иначе
+ * она отсекает ботов, prefetch и RSC-навигации, API, /admin и остальные
+ * служебные разделы. Публичная документация /docs считается обычным трафиком.
+ * Визит вошедшего администратора тоже не считается — иначе
  * свои же проверки раздували бы цифры.
  *
  * Ошибка записи не влияет на ответ: recordPageView не бросает и не ждёт.
@@ -233,28 +237,6 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
   const refCode = normalizeReferralCodeOrNull(request.nextUrl.searchParams.get(REFERRAL_PARAM));
 
   const { pathname } = request.nextUrl;
-
-  /**
-   * /docs — внутренняя документация: стратегический отчёт, слабые места и
-   * дыры безопасности. Проверяем её ДО общего RSC-обхода: иначе `?_rsc=`
-   * вернул бы server-rendered payload страницы анонимному запросу.
-   *
-   * Редирект на /admin/login, а не 404: администратор возвращается к документу
-   * после входа, внешний посетитель не видит даже оглавления.
-   */
-  /**
-   * /docs переехал внутрь админки: 301 на /admin/docs, где документация
-   * открывается в общем лейауте (сайдбар, топ-бар, Vercel-палитра).
-   *
-   * Редирект стоит до проверки сессии: старую закладку получает и аноним —
-   * /admin/docs сам уведёт на форму входа с `next=/admin/docs`. Хвостовой слэш
-   * задаём явно (trailingSlash: true), иначе был бы лишний 308-хоп.
-   */
-  if (isDocsPath(pathname)) {
-    const url = adminRedirectUrl(request, '/admin/docs/', request.nextUrl.search);
-    return applyReferralCookie(NextResponse.redirect(url, 301), refCode);
-  }
-
   /**
    * Старый «Блог» слился с Контент-центром. 308, а не 301: метод и тело
    * сохраняются, а сам редирект не прибивается к браузеру навсегда. В
@@ -268,8 +250,8 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
 
   // Пропускаем RSC-запросы мягкой навигации: если завернуть их в редирект,
   // клиентский роутер получает вместо flight-данных HTML-страницу и
-  // зацикливается (ERR_TOO_MANY_REDIRECTS). /docs проверен выше, поэтому
-  // обход не может слить внутренние документы.
+  // зацикливается (ERR_TOO_MANY_REDIRECTS). Исключения для /docs больше нет:
+  // публичный раздел доходит до приложения на общих правилах.
   //
   // Побочный эффект: RSC-запрос к /admin без куки тоже проходит мимо проверки.
   // Сейчас это не сливает данные — server components админки получают только

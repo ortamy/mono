@@ -636,6 +636,14 @@ check(
   footerColumn('Компания').includes("href: '/cases'") &&
     footerColumn('Company').includes("href: '/en/cases'"),
 );
+// Публичная документация — общий вход для клиентов и разработчиков, поэтому
+// стоит в «Компании» на обоих языках. Английской версии документов пока нет:
+// EN-подпись ведёт на русскую /docs — та же оговорка, что у отраслевых лендингов.
+check(
+  'footer puts public docs in the company column',
+  footerColumn('Компания').includes("href: '/docs'") &&
+    footerColumn('Company').includes("href: '/docs'"),
+);
 // Agent store — SMB-продукт: в шапке без бейджа (магазин открыт), в подвале —
 // обычная ссылка в «Маркетплейсе» (подвал статусы не печатает).
 check(
