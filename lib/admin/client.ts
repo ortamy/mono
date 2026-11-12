@@ -22,7 +22,7 @@ import type { PipelineSnapshot } from '@/lib/agents/pipeline';
 // Только типы: контракт бэклога чистый, без node:* и без чтения файла.
 import type { BacklogItemView, BacklogMeta } from '@/lib/backlog/types';
 // Только тип: lib/admin/chat.ts поднимает Supabase и LLM-лестницу — в бандл нельзя.
-import type { AdminChatEntry } from './chat';
+import type { AdminChatEntry, AdminChatThread } from './chat';
 import type {
   AdminChatMessage,
   AdminDialogRow,
@@ -513,7 +513,7 @@ export async function payoutPartner(partnerId: string): Promise<PartnerPayoutRes
 type RequestResult<T> =
   | { kind: 'ok'; data: T }
   | { kind: 'offline' }
-  | { kind: 'error'; status: number; error: string };
+  | { kind: 'error'; status: number; error: string; code?: string };
 
 async function request<T>(
   path: string,
@@ -541,9 +541,14 @@ async function request<T>(
   const contentType = response.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) return { kind: 'offline' };
 
-  const payload = (await response.json().catch(() => ({}))) as { error?: string };
+  const payload = (await response.json().catch(() => ({}))) as { error?: string; code?: string };
   if (!response.ok) {
-    return { kind: 'error', status: response.status, error: payload.error || 'Не удалось выполнить запрос' };
+    return {
+      kind: 'error',
+      status: response.status,
+      error: payload.error || 'Не удалось выполнить запрос',
+      ...(payload.code ? { code: payload.code } : {}),
+    };
   }
   return { kind: 'ok', data: payload as T };
 }
@@ -1591,20 +1596,21 @@ export async function fetchAdminBacklog(): Promise<AdminBacklogResult> {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Чат с ИИ                                                                   */
+/* Чат с ИИ: комнаты                                                          */
 /* -------------------------------------------------------------------------- */
 
-export type AdminChatHistoryResult =
-  | { ok: true; messages: AdminChatEntry[] }
-  | { ok: false; error: string; status?: number; unavailable?: boolean };
+/** Машинный код отказа (`llm_credits`, `budget`, `duo_not_ready`), который UI переводит. */
+type AdminChatFailure = {
+  ok: false;
+  error: string;
+  code?: string;
+  status?: number;
+  unavailable?: boolean;
+};
 
-/** История переписки. Читается при открытии вкладки и после каждого хода. */
-export async function fetchAdminChatHistory(limit = 80): Promise<AdminChatHistoryResult> {
-  const result = await request<{ ok: true; messages: AdminChatEntry[] }>(
-    `/chat?limit=${encodeURIComponent(String(limit))}`,
-    'GET',
-  );
-
+function chatFailure(
+  result: { kind: 'offline' } | { kind: 'error'; status: number; error: string; code?: string },
+): AdminChatFailure {
   if (result.kind === 'offline') {
     return {
       ok: false,
@@ -1612,55 +1618,124 @@ export async function fetchAdminChatHistory(limit = 80): Promise<AdminChatHistor
       error: 'API админки недоступен. Откройте серверную версию сайта.',
     };
   }
-  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
-  return { ok: true, messages: result.data.messages ?? [] };
+  return {
+    ok: false,
+    status: result.status,
+    error: result.error,
+    ...(result.code ? { code: result.code } : {}),
+  };
 }
 
-export type AdminChatSendResult =
-  | { ok: true; user: AdminChatEntry; reply: AdminChatEntry }
-  | { ok: false; error: string; status?: number; unavailable?: boolean };
+export type AdminChatThreadsResult = { ok: true; threads: AdminChatThread[] } | AdminChatFailure;
+
+/** Список комнат для рейла: свежие сверху, с превью последней реплики. */
+export async function fetchAdminChatThreads(): Promise<AdminChatThreadsResult> {
+  const result = await request<{ ok: true; threads: AdminChatThread[] }>('/chat/threads', 'GET');
+  if (result.kind !== 'ok') return chatFailure(result);
+  return { ok: true, threads: result.data.threads ?? [] };
+}
+
+export type AdminChatThreadResult = { ok: true; thread: AdminChatThread } | AdminChatFailure;
 
 /**
- * Один ход чата. Без стриминга: ждём полный ответ.
- *
- * Тело — только новая реплика. Историю сервер читает сам, поэтому клиент не
- * может подсунуть в контекст чужие сообщения или раздуть запрос.
+ * Создать комнату. Режим пока всегда `direct`: duo отклоняет сервер, но
+ * контракт уже принимает mode — этап 3 не будет ломать клиент.
  */
-export async function sendAdminChatMessage(message: string): Promise<AdminChatSendResult> {
-  const result = await request<{ ok: true; user: AdminChatEntry; reply: AdminChatEntry }>(
-    '/chat',
-    'POST',
-    { message },
-  );
-
-  if (result.kind === 'offline') {
-    return {
-      ok: false,
-      unavailable: true,
-      error: 'API админки недоступен. Откройте серверную версию сайта.',
-    };
-  }
-  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
-  return { ok: true, user: result.data.user, reply: result.data.reply };
+export async function createAdminChatThread(
+  input: { title?: string } = {},
+): Promise<AdminChatThreadResult> {
+  const result = await request<{ ok: true; thread: AdminChatThread }>('/chat/threads', 'POST', {
+    mode: 'direct',
+    ...(input.title ? { title: input.title } : {}),
+  });
+  if (result.kind !== 'ok') return chatFailure(result);
+  return { ok: true, thread: result.data.thread };
 }
 
-export type AdminChatClearResult =
-  | { ok: true }
-  | { ok: false; error: string; status?: number; unavailable?: boolean };
+export async function updateAdminChatThread(
+  id: string,
+  patch: { title?: string; archived?: boolean },
+): Promise<AdminChatThreadResult> {
+  const result = await request<{ ok: true; thread: AdminChatThread }>(
+    `/chat/threads/${encodeURIComponent(id)}`,
+    'PATCH',
+    patch,
+  );
+  if (result.kind !== 'ok') return chatFailure(result);
+  return { ok: true, thread: result.data.thread };
+}
 
-/** Очистка переписки. Подтверждение — в UI, роут не спрашивает. */
-export async function clearAdminChatMessages(): Promise<AdminChatClearResult> {
-  const result = await request<{ ok: true }>('/chat', 'DELETE');
+export type AdminChatOkResult = { ok: true } | AdminChatFailure;
 
-  if (result.kind === 'offline') {
-    return {
-      ok: false,
-      unavailable: true,
-      error: 'API админки недоступен. Откройте серверную версию сайта.',
-    };
-  }
-  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+export async function deleteAdminChatThread(id: string): Promise<AdminChatOkResult> {
+  const result = await request<{ ok: true }>(`/chat/threads/${encodeURIComponent(id)}`, 'DELETE');
+  if (result.kind !== 'ok') return chatFailure(result);
   return { ok: true };
+}
+
+export type AdminChatMessagesResult =
+  | { ok: true; thread: AdminChatThread; messages: AdminChatEntry[] }
+  | AdminChatFailure;
+
+/** История комнаты. Читается при выборе комнаты и после каждого хода. */
+export async function fetchAdminChatMessages(
+  threadId: string,
+  limit = 80,
+): Promise<AdminChatMessagesResult> {
+  const result = await request<{
+    ok: true;
+    thread: AdminChatThread;
+    messages: AdminChatEntry[];
+  }>(`/chat/threads/${encodeURIComponent(threadId)}/messages?limit=${limit}`, 'GET');
+  if (result.kind !== 'ok') return chatFailure(result);
+  return {
+    ok: true,
+    thread: result.data.thread,
+    messages: result.data.messages ?? [],
+  };
+}
+
+export async function clearAdminChatThread(threadId: string): Promise<AdminChatOkResult> {
+  const result = await request<{ ok: true }>(
+    `/chat/threads/${encodeURIComponent(threadId)}/messages`,
+    'DELETE',
+  );
+  if (result.kind !== 'ok') return chatFailure(result);
+  return { ok: true };
+}
+
+export type AdminChatTurnResult =
+  | {
+      ok: true;
+      user: AdminChatEntry;
+      reply: AdminChatEntry;
+      meta: { provider: string; model: string; costUsd: number | null };
+    }
+  | AdminChatFailure;
+
+/**
+ * Один ход комнаты. Без стриминга: ждём полный ответ.
+ *
+ * Тело — id комнаты и новая реплика. Историю сервер читает сам, поэтому клиент
+ * не может подсунуть в контекст чужие сообщения или раздуть запрос.
+ */
+export async function sendAdminChatTurn(input: {
+  threadId: string;
+  text: string;
+}): Promise<AdminChatTurnResult> {
+  const result = await request<{
+    ok: true;
+    user: AdminChatEntry;
+    reply: AdminChatEntry;
+    meta: { provider: string; model: string; costUsd: number | null };
+  }>('/chat/turn', 'POST', { threadId: input.threadId, text: input.text });
+  if (result.kind !== 'ok') return chatFailure(result);
+  return {
+    ok: true,
+    user: result.data.user,
+    reply: result.data.reply,
+    meta: result.data.meta,
+  };
 }
 
 /* -------------------------------------------------------------------------- */

@@ -69,3 +69,33 @@ export function withAdmin(handler: AdminHandler): (request: NextRequest) => Prom
 export function withAdminPost(handler: AdminHandler): (request: NextRequest) => Promise<Response> {
   return withAdmin(handler);
 }
+
+/** Параметры динамического роута Next: `params` — Promise (Next 15+). */
+export interface AdminRouteParams<P> {
+  params: Promise<P>;
+}
+
+export type AdminParamsHandler<P> = (
+  request: NextRequest,
+  login: string,
+  params: P,
+) => Promise<Response>;
+
+/**
+ * `withAdmin` для динамических роутов (`/api/admin/chat/threads/[id]`).
+ *
+ * Next передаёт params вторым аргументом, а `withAdmin` занимает его логином.
+ * Отдавать роуту `any` и разбирать params внутри обработчика было бы проще, но
+ * тогда `id` приходит невалидированным из URL и каждый роут обязан помнить про
+ * `await params` — забывается ровно один раз.
+ */
+export function withAdminParams<P>(
+  handler: AdminParamsHandler<P>,
+): (request: NextRequest, context: AdminRouteParams<P>) => Promise<Response> {
+  return async function adminGuardedParams(request, context) {
+    const login = adminRequestLogin(request);
+    if (!login) return unauthorized();
+    const params = await context.params;
+    return handler(request, login, params);
+  };
+}

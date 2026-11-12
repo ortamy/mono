@@ -1765,7 +1765,7 @@ export interface AdminMessages {
     };
   };
   /**
-   * Вкладка «AI Chat»: переписка основателя с моделью, история в Supabase.
+   * Вкладка «AI Chat»: комнаты переписки с моделью, история в Supabase.
    *
    * Отдельная секция, а не часть `shell`: строки нужны одной панели
    * (`components/admin/chat-panel.tsx`). Заглушек будущего здесь нет — только
@@ -1774,18 +1774,36 @@ export interface AdminMessages {
   chat: {
     heading: string;
     subtitle: string;
+    rooms: string;
+    newRoom: string;
+    roomEmptyPreview: string;
+    noRoomSelected: string;
+    emptyRooms: string;
+    emptyRoomsHint: string;
+    emptyRoom: string;
+    emptyRoomHint: string;
+    loadingRooms: string;
+    loadingMessages: string;
     placeholder: string;
     send: string;
     sending: string;
+    /** «Думает… 12 с»: видно, что запрос жив, а не завис. */
+    sendingSeconds: (seconds: number) => string;
     clear: string;
     clearConfirm: string;
-    empty: string;
-    emptyHint: string;
-    loading: string;
+    deleteRoom: string;
+    deleteConfirm: string;
+    rename: string;
+    renamePrompt: string;
     hint: string;
     userLabel: string;
     assistantLabel: string;
-    error: string;
+    errorGeneric: string;
+    /** 402 у провайдеров: показываем причину сразу, а не ждём таймаут. */
+    errorBalance: string;
+    errorTimeout: string;
+    errorBudget: string;
+    errorDuo: string;
     unavailable: string;
     note: string;
     noteLink: string;
@@ -2260,7 +2278,7 @@ const ru: AdminMessages = {
         label: 'AI Chat',
         title: 'AI Chat',
         description:
-          'Переписка с ИИ: история в Supabase, без комнат и участников. Для решений по архитектуре между сессиями.',
+          'Комнаты переписки с ИИ: история в Supabase, у каждой комнаты свой контекст. Режим двух агентов — следующим шагом.',
       },
       competitors: {
         label: 'Конкуренты',
@@ -4087,21 +4105,38 @@ const ru: AdminMessages = {
   chat: {
     heading: 'AI Chat',
     subtitle:
-      'Переписка с моделью: история хранится в Supabase и переживает перезагрузку. Модель та же, что у агентов, с резервом на gpt-4o-mini.',
+      'Комнаты переписки с моделью. История хранится в Supabase и переживает перезагрузку; у каждой комнаты свой контекст. Режим двух агентов — следующим шагом.',
+    rooms: 'Комнаты',
+    newRoom: 'Новая',
+    roomEmptyPreview: 'Пусто',
+    noRoomSelected: 'Выберите комнату',
+    emptyRooms: 'Комнат пока нет',
+    emptyRoomsHint: 'Создайте комнату и начните переписку. Каждая комната хранит свой контекст.',
+    emptyRoom: 'Комната пуста',
+    emptyRoomHint: 'Первое сообщение начинает контекст этой комнаты.',
+    loadingRooms: 'Загружаем комнаты…',
+    loadingMessages: 'Загружаем историю…',
     placeholder: 'Спросите про архитектуру, решение или следующий шаг…',
     send: 'Отправить',
     sending: 'Думает…',
+    sendingSeconds: (seconds) => `Думает… ${seconds} с`,
     clear: 'Очистить',
-    clearConfirm: 'Удалить всю переписку? Действие необратимо.',
-    empty: 'Переписка пуста',
-    emptyHint: 'Первое сообщение начинает контекст. История не теряется между сессиями.',
-    loading: 'Загружаем историю…',
+    clearConfirm: 'Очистить переписку этой комнаты? Комната и её заголовок останутся.',
+    deleteRoom: 'Удалить',
+    deleteConfirm: 'Удалить комнату вместе с перепиской? Действие необратимо.',
+    rename: 'Переименовать',
+    renamePrompt: 'Название комнаты',
     hint: 'Enter — отправить, Shift+Enter — новая строка.',
     userLabel: 'Вы',
     assistantLabel: 'ИИ',
-    error: 'Не удалось выполнить запрос',
+    errorGeneric: 'Не удалось выполнить запрос',
+    errorBalance:
+      'Нет баланса у LLM-провайдеров: пополните OpenRouter или DeepSeek и повторите. Сообщение сохранено.',
+    errorTimeout: 'Модель не ответила за минуту. Сообщение сохранено — повторите отправку.',
+    errorBudget: 'Бюджет комнаты исчерпан. Создайте новую комнату или очистите эту.',
+    errorDuo: 'Режим двух агентов ещё не включён.',
     unavailable: 'API админки недоступен. Откройте серверную версию сайта.',
-    note: 'Комнаты, участники и стриминг — Phase 5, только в бэклоге.',
+    note: 'Обсуждение двух агентов и Phase 5 — только в бэклоге.',
     noteLink: 'Бэклог',
   },
   featureLog: {
@@ -4685,7 +4720,7 @@ const en: AdminMessages = {
         label: 'AI Chat',
         title: 'AI Chat',
         description:
-          'A conversation with the AI: history in Supabase, no rooms or participants. For architecture decisions between sessions.',
+          'AI chat rooms: history in Supabase with separate context per room. Two-agent mode comes next.',
       },
       competitors: {
         label: 'Competitors',
@@ -6473,21 +6508,38 @@ const en: AdminMessages = {
   chat: {
     heading: 'AI Chat',
     subtitle:
-      'A conversation with the model: history lives in Supabase and survives a reload. Same model as the agents, with a gpt-4o-mini fallback.',
+      'Chat rooms with the model. History lives in Supabase and survives a reload; every room has its own context. Two-agent mode comes next.',
+    rooms: 'Rooms',
+    newRoom: 'New',
+    roomEmptyPreview: 'Empty',
+    noRoomSelected: 'Select a room',
+    emptyRooms: 'No rooms yet',
+    emptyRoomsHint: 'Create a room and start talking. Each room keeps its own context.',
+    emptyRoom: 'Room is empty',
+    emptyRoomHint: 'The first message starts this room’s context.',
+    loadingRooms: 'Loading rooms…',
+    loadingMessages: 'Loading history…',
     placeholder: 'Ask about architecture, a decision or the next step…',
     send: 'Send',
     sending: 'Thinking…',
+    sendingSeconds: (seconds) => `Thinking… ${seconds}s`,
     clear: 'Clear',
-    clearConfirm: 'Delete the whole conversation? This cannot be undone.',
-    empty: 'No messages yet',
-    emptyHint: 'The first message starts the context. History is kept between sessions.',
-    loading: 'Loading history…',
+    clearConfirm: 'Clear this room’s conversation? The room and its title stay.',
+    deleteRoom: 'Delete',
+    deleteConfirm: 'Delete the room together with its conversation? This cannot be undone.',
+    rename: 'Rename',
+    renamePrompt: 'Room title',
     hint: 'Enter — send, Shift+Enter — new line.',
     userLabel: 'You',
     assistantLabel: 'AI',
-    error: 'Could not complete the request',
+    errorGeneric: 'Could not complete the request',
+    errorBalance:
+      'LLM providers are out of credits. Top up OpenRouter or DeepSeek and retry. The message is saved.',
+    errorTimeout: 'The model did not answer within a minute. The message is saved — send it again.',
+    errorBudget: 'This room’s budget is exhausted. Create a new room or clear this one.',
+    errorDuo: 'Two-agent mode is not enabled yet.',
     unavailable: 'Admin API is unavailable. Open the server version of the site.',
-    note: 'Rooms, participants and streaming — Phase 5, backlog only.',
+    note: 'Two-agent discussion and Phase 5 — backlog only.',
     noteLink: 'Backlog',
   },
   featureLog: {

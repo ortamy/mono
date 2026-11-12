@@ -8,18 +8,17 @@ import { useAdminI18n } from './i18n';
 import { useAdminChat } from './use-admin-chat';
 
 /**
- * «AI Chat» — переписка основателя с моделью.
+ * «AI Chat» — комнаты: несколько переписок с моделью, история в Supabase.
  *
- * MVP, а не War Room: один тред, никаких комнат, участников и стриминга. Чего
- * здесь сознательно нет — фейковых кнопок «добавить агента» и перечёркнутых
- * аватаров: неработающий контрол в интерфейсе врёт сильнее, чем его отсутствие.
- * Будущая фаза обозначена одной честной строкой со ссылкой на бэклог.
+ * MVP-структура: рейл комнат + тред. Режим двух агентов (duo) пока выключен на
+ * сервере, поэтому здесь нет выбора агентов — только честная строка о том, что
+ * обсуждение двух ролей придёт следующим этапом.
  *
  * Источник правды — база: реплики не живут в localStorage и не «дорисовываются»
  * после перезагрузки. Поэтому F5 показывает ровно то, что сохранилось.
  *
- * Пока ответа нет, в треде видны две вещи: своя реплика (приглушённая) и
- * «Думает…». Это честнее спиннера: человек видит, что именно улетело в модель.
+ * Пока ответа нет, видны своя реплика, «Думает…» и счётчик секунд: при мёртвых
+ * провайдерах ход идёт до таймаута, и без счётчика интерфейс выглядит зависшим.
  */
 
 /** Зеркало ADMIN_CHAT_MAX_MESSAGE_CHARS: сервер всё равно проверит длину. */
@@ -56,11 +55,32 @@ function ChatBubble({
   );
 }
 
+const GHOST_BUTTON =
+  'inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2 text-meta font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60';
+
 export default function ChatPanel({ active }: { active: boolean }) {
   const { t } = useAdminI18n();
   const copy = t.chat;
-  const { messages, loading, sending, clearing, error, unavailable, send, clear } =
-    useAdminChat(active);
+  const {
+    threads,
+    activeThread,
+    messages,
+    loadingRooms,
+    loadingMessages,
+    sending,
+    clearing,
+    deleting,
+    error,
+    errorCode,
+    unavailable,
+    elapsedSeconds,
+    selectThread,
+    createThread,
+    renameThread,
+    deleteThread,
+    clearActive,
+    send,
+  } = useAdminChat(active);
 
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState('');
@@ -71,13 +91,21 @@ export default function ChatPanel({ active }: { active: boolean }) {
   useEffect(() => {
     const node = threadRef.current;
     if (node) node.scrollTop = node.scrollHeight;
-  }, [messages.length, pending, sending]);
+  }, [messages.length, pending, sending, activeThread?.id]);
+
+  function errorText(): string {
+    if (errorCode === 'llm_credits') return copy.errorBalance;
+    if (errorCode === 'llm_timeout') return copy.errorTimeout;
+    if (errorCode === 'budget') return copy.errorBudget;
+    if (errorCode === 'duo_not_ready') return copy.errorDuo;
+    return error || copy.errorGeneric;
+  }
 
   async function submit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
 
     const text = draft.trim();
-    if (!text || sending) return;
+    if (!text || sending || !activeThread) return;
 
     setDraft('');
     setPending(text);
@@ -97,13 +125,30 @@ export default function ChatPanel({ active }: { active: boolean }) {
     void submit();
   }
 
-  async function handleClear() {
-    if (sending || clearing) return;
-    if (typeof window !== 'undefined' && !window.confirm(copy.clearConfirm)) return;
-    await clear();
+  async function handleCreate() {
+    await createThread();
   }
 
-  const emptyThread = !loading && messages.length === 0 && !pending && !sending;
+  async function handleRename() {
+    if (!activeThread) return;
+    const next = window.prompt(copy.renamePrompt, activeThread.title);
+    if (next === null) return;
+    await renameThread(activeThread.id, next);
+  }
+
+  async function handleDelete() {
+    if (!activeThread || deleting) return;
+    if (!window.confirm(copy.deleteConfirm)) return;
+    await deleteThread(activeThread.id);
+  }
+
+  async function handleClear() {
+    if (!activeThread || sending || clearing) return;
+    if (!window.confirm(copy.clearConfirm)) return;
+    await clearActive();
+  }
+
+  const emptyThread = !loadingMessages && messages.length === 0 && !pending && !sending;
 
   return (
     <section aria-labelledby="admin-heading-chat">
@@ -119,7 +164,7 @@ export default function ChatPanel({ active }: { active: boolean }) {
           role="alert"
           className="mb-3 max-w-[860px] rounded-agentos border border-agentos-down/30 bg-agentos-down/5 px-4 py-3 text-caption leading-relaxed text-agentos-down"
         >
-          {error}
+          {errorText()}
         </p>
       )}
 
@@ -129,95 +174,175 @@ export default function ChatPanel({ active }: { active: boolean }) {
         </p>
       )}
 
-      <div className="flex max-w-[860px] flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card">
-        <div
-          ref={threadRef}
-          role="log"
-          aria-live="polite"
-          aria-label={copy.heading}
-          className="flex max-h-[52vh] min-h-[320px] flex-col gap-3 overflow-y-auto px-4 py-4"
-        >
-          {loading && messages.length === 0 && (
-            <p className="text-caption text-agentos-muted">{copy.loading}</p>
-          )}
+      <div className="grid max-w-[1100px] gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <aside className="flex min-h-0 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card">
+          <div className="flex items-center justify-between gap-2 border-b border-agentos-line px-3 py-2">
+            <span className="text-meta font-medium uppercase text-agentos-subtle">
+              {copy.rooms}
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleCreate()}
+              disabled={loadingRooms}
+              className={GHOST_BUTTON}
+            >
+              {copy.newRoom}
+            </button>
+          </div>
 
-          {emptyThread && (
-            <div className="flex flex-1 flex-col items-center justify-center gap-1 text-center">
-              <p className="text-small font-medium text-agentos-ink">{copy.empty}</p>
-              <p className="max-w-[420px] text-caption text-agentos-muted">{copy.emptyHint}</p>
-            </div>
-          )}
+          <div className="max-h-[46vh] flex-1 overflow-y-auto p-1.5 lg:max-h-[52vh]">
+            {loadingRooms && threads.length === 0 && (
+              <p className="px-2 py-3 text-caption text-agentos-muted">{copy.loadingRooms}</p>
+            )}
 
-          {messages.map((message) => (
-            <ChatBubble
-              key={message.id}
-              role={message.role}
-              text={message.content}
-              label={message.role === 'user' ? copy.userLabel : copy.assistantLabel}
-            />
-          ))}
+            {!loadingRooms && threads.length === 0 && (
+              <div className="px-2 py-3">
+                <p className="text-small font-medium text-agentos-ink">{copy.emptyRooms}</p>
+                <p className="mt-1 text-meta text-agentos-muted">{copy.emptyRoomsHint}</p>
+              </div>
+            )}
 
-          {pending && (
-            <ChatBubble
-              role="user"
-              text={pending}
-              label={copy.userLabel}
-              muted
-            />
-          )}
+            <ul className="space-y-1">
+              {threads.map((thread) => {
+                const isActive = thread.id === activeThread?.id;
+                return (
+                  <li key={thread.id}>
+                    <button
+                      type="button"
+                      onClick={() => void selectThread(thread.id)}
+                      aria-current={isActive ? 'true' : undefined}
+                      className={cn(
+                        'w-full rounded-control px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
+                        isActive
+                          ? 'bg-agentos-soft text-agentos-ink'
+                          : 'text-agentos-ink hover:bg-agentos-soft',
+                      )}
+                    >
+                      <span className="block truncate text-small font-medium">{thread.title}</span>
+                      <span className="mt-0.5 block truncate text-meta text-agentos-muted">
+                        {thread.lastMessage
+                          ? thread.lastMessage.content
+                          : copy.roomEmptyPreview}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </aside>
 
-          {sending && (
-            <ChatBubble
-              role="assistant"
-              text={copy.sending}
-              label={copy.assistantLabel}
-              muted
-            />
-          )}
-        </div>
-
-        <form
-          onSubmit={(event) => void submit(event)}
-          className="border-t border-agentos-line px-4 py-3"
-        >
-          <label htmlFor="admin-chat-input" className="sr-only">
-            {copy.placeholder}
-          </label>
-          <textarea
-            id="admin-chat-input"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={handleKeyDown}
-            rows={3}
-            maxLength={MAX_MESSAGE_LENGTH}
-            placeholder={copy.placeholder}
-            disabled={sending}
-            className="w-full resize-y rounded-control border border-agentos-line bg-agentos-card px-3 py-2 text-small text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
-          />
-
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-meta text-agentos-subtle">{copy.hint}</span>
-
-            <div className="flex items-center gap-2">
+        <div className="flex min-h-0 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-agentos-line px-3 py-2">
+            <span className="min-w-0 truncate text-small font-medium text-agentos-ink">
+              {activeThread ? activeThread.title : copy.noRoomSelected}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => void handleRename()}
+                disabled={!activeThread}
+                className={GHOST_BUTTON}
+              >
+                {copy.rename}
+              </button>
               <button
                 type="button"
                 onClick={() => void handleClear()}
-                disabled={sending || clearing || messages.length === 0}
-                className="inline-flex h-8 items-center whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-3 text-meta font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
+                disabled={!activeThread || sending || clearing || messages.length === 0}
+                className={GHOST_BUTTON}
               >
                 {copy.clear}
               </button>
+              <button
+                type="button"
+                onClick={() => void handleDelete()}
+                disabled={!activeThread || deleting}
+                className={GHOST_BUTTON}
+              >
+                {copy.deleteRoom}
+              </button>
+            </div>
+          </div>
+
+          <div
+            ref={threadRef}
+            role="log"
+            aria-live="polite"
+            aria-label={copy.heading}
+            className="flex max-h-[52vh] min-h-[320px] flex-col gap-3 overflow-y-auto px-4 py-4"
+          >
+            {!activeThread && !loadingRooms && (
+              <div className="flex flex-1 flex-col items-center justify-center gap-1 text-center">
+                <p className="text-small font-medium text-agentos-ink">{copy.emptyRooms}</p>
+                <p className="max-w-[420px] text-caption text-agentos-muted">{copy.emptyRoomsHint}</p>
+              </div>
+            )}
+
+            {activeThread && loadingMessages && messages.length === 0 && (
+              <p className="text-caption text-agentos-muted">{copy.loadingMessages}</p>
+            )}
+
+            {activeThread && emptyThread && (
+              <div className="flex flex-1 flex-col items-center justify-center gap-1 text-center">
+                <p className="text-small font-medium text-agentos-ink">{copy.emptyRoom}</p>
+                <p className="max-w-[420px] text-caption text-agentos-muted">{copy.emptyRoomHint}</p>
+              </div>
+            )}
+
+            {messages.map((message) => (
+              <ChatBubble
+                key={message.id}
+                role={message.role}
+                text={message.content}
+                label={message.role === 'user' ? copy.userLabel : copy.assistantLabel}
+              />
+            ))}
+
+            {pending && <ChatBubble role="user" text={pending} label={copy.userLabel} muted />}
+
+            {sending && (
+              <ChatBubble
+                role="assistant"
+                text={copy.sendingSeconds(elapsedSeconds)}
+                label={copy.assistantLabel}
+                muted
+              />
+            )}
+          </div>
+
+          <form
+            onSubmit={(event) => void submit(event)}
+            className="border-t border-agentos-line px-4 py-3"
+          >
+            <label htmlFor="admin-chat-input" className="sr-only">
+              {copy.placeholder}
+            </label>
+            <textarea
+              id="admin-chat-input"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={handleKeyDown}
+              rows={3}
+              maxLength={MAX_MESSAGE_LENGTH}
+              placeholder={activeThread ? copy.placeholder : copy.noRoomSelected}
+              disabled={sending || !activeThread}
+              className="w-full resize-y rounded-control border border-agentos-line bg-agentos-card px-3 py-2 text-small text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
+            />
+
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-meta text-agentos-subtle">{copy.hint}</span>
 
               <button
                 type="submit"
-                disabled={sending || draft.trim().length === 0}
+                disabled={sending || !activeThread || draft.trim().length === 0}
                 className="inline-flex h-8 items-center whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-meta font-medium text-agentos-bg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
               >
                 {sending ? copy.sending : copy.send}
               </button>
             </div>
-          </div>
-        </form>
+          </form>
+        </div>
       </div>
 
       {/*
