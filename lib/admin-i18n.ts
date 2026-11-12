@@ -1787,7 +1787,7 @@ export interface AdminMessages {
     placeholder: string;
     send: string;
     sending: string;
-    /** «Думает… 12 с»: видно, что запрос жив, а не завис. */
+    /** Секунды ожидания рядом с орбом: «12 с» / «12s». */
     sendingSeconds: (seconds: number) => string;
     clear: string;
     clearConfirm: string;
@@ -4119,7 +4119,7 @@ const ru: AdminMessages = {
     placeholder: 'Спросите про архитектуру, решение или следующий шаг…',
     send: 'Отправить',
     sending: 'Думает…',
-    sendingSeconds: (seconds) => `Думает… ${seconds} с`,
+    sendingSeconds: (seconds) => `${seconds} с`,
     clear: 'Очистить',
     clearConfirm: 'Очистить переписку этой комнаты? Комната и её заголовок останутся.',
     deleteRoom: 'Удалить',
@@ -6522,7 +6522,7 @@ const en: AdminMessages = {
     placeholder: 'Ask about architecture, a decision or the next step…',
     send: 'Send',
     sending: 'Thinking…',
-    sendingSeconds: (seconds) => `Thinking… ${seconds}s`,
+    sendingSeconds: (seconds) => `${seconds}s`,
     clear: 'Clear',
     clearConfirm: 'Clear this room’s conversation? The room and its title stay.',
     deleteRoom: 'Delete',

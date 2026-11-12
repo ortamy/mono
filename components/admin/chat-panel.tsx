@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
+import { ThinkingOrb } from './ThinkingOrb';
 import { useAdminChat } from './use-admin-chat';
 
 /**
@@ -17,8 +18,10 @@ import { useAdminChat } from './use-admin-chat';
  * Источник правды — база: реплики не живут в localStorage и не «дорисовываются»
  * после перезагрузки. Поэтому F5 показывает ровно то, что сохранилось.
  *
- * Пока ответа нет, видны своя реплика, «Думает…» и счётчик секунд: при мёртвых
+ * Пока ответа нет, видны своя реплика, орб ожидания и счётчик секунд: при мёртвых
  * провайдерах ход идёт до таймаута, и без счётчика интерфейс выглядит зависшим.
+ * Орб — стандарт загрузки проекта (`ThinkingOrb`), текст статуса остаётся только
+ * для скринридера: визуально ожидание показывает анимация, а не слово.
  */
 
 /** Зеркало ADMIN_CHAT_MAX_MESSAGE_CHARS: сервер всё равно проверит длину. */
@@ -302,12 +305,20 @@ export default function ChatPanel({ active }: { active: boolean }) {
             {pending && <ChatBubble role="user" text={pending} label={copy.userLabel} muted />}
 
             {sending && (
-              <ChatBubble
-                role="assistant"
-                text={copy.sendingSeconds(elapsedSeconds)}
-                label={copy.assistantLabel}
-                muted
-              />
+              <div className="flex justify-start">
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="inline-flex items-center gap-2 rounded-agentos border border-agentos-line bg-agentos-soft px-3.5 py-2.5 text-small text-agentos-muted"
+                >
+                  <ThinkingOrb state="working" size={20} label={copy.sending} decorative />
+                  {/* Секунды тикают каждую секунду: скринридеру — один статус, не счётчик. */}
+                  <span aria-hidden="true" className="tabular-nums">
+                    {copy.sendingSeconds(elapsedSeconds)}
+                  </span>
+                  <span className="sr-only">{copy.sending}</span>
+                </div>
+              </div>
             )}
           </div>
 
@@ -336,9 +347,23 @@ export default function ChatPanel({ active }: { active: boolean }) {
               <button
                 type="submit"
                 disabled={sending || !activeThread || draft.trim().length === 0}
-                className="inline-flex h-8 items-center whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-meta font-medium text-agentos-bg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
+                className={cn(
+                  'inline-flex h-8 items-center justify-center gap-2 whitespace-nowrap rounded-control px-3.5 text-meta font-medium transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60',
+                  // Пока ответа нет, главный акцент уходит в тред: кнопка становится
+                  // нейтральной поверхностью, на которой орб читается в обеих темах.
+                  sending
+                    ? 'border border-agentos-line bg-agentos-card'
+                    : 'bg-agentos-ink text-agentos-bg hover:opacity-90',
+                )}
               >
-                {sending ? copy.sending : copy.send}
+                {sending ? (
+                  <>
+                    <span className="sr-only">{copy.sending}</span>
+                    <ThinkingOrb state="working" size={20} label={copy.sending} decorative />
+                  </>
+                ) : (
+                  copy.send
+                )}
               </button>
             </div>
           </form>

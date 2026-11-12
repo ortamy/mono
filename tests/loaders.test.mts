@@ -36,12 +36,19 @@ const loaders = hits(/\bLoader2\b|\bLoaderCircle\b/);
 const spins = hits(/animate-spin/);
 const orb = readFileSync('components/admin/ThinkingOrb.tsx', 'utf8');
 const wrapper = readFileSync('components/ui/loading-state.tsx', 'utf8');
+const chat = readFileSync('components/admin/chat-panel.tsx', 'utf8');
 const docs = readFileSync('docs/ui/COMPONENTS.md', 'utf8');
 
 check('no Loader2 / LoaderCircle in app/components', loaders.length === 0, loaders.join(' '));
 check('no animate-spin in app/components', spins.length === 0, spins.join(' '));
 check('ThinkingOrb is the single loader primitive', orb.includes('thinking-orbs') && orb.includes('aria-label'));
 check('LoadingState wraps ThinkingOrb with aria-live', wrapper.includes('role="status"') && wrapper.includes('aria-live="polite"'));
+check(
+  'admin chat waiting state is ThinkingOrb + seconds',
+  chat.includes('<ThinkingOrb') &&
+    chat.includes('copy.sendingSeconds(elapsedSeconds)') &&
+    !chat.includes('text={copy.sendingSeconds(elapsedSeconds)}'),
+);
 check(
   'COMPONENTS.md fixes the loader rule',
   docs.includes('Состояния загрузки') &&
