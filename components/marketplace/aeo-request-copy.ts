@@ -31,7 +31,7 @@ export interface AeoRequestCopy {
 }
 
 const RU: AeoRequestCopy = {
-  title: 'Заявка на AEO-аудит',
+  title: 'Заявка на аудит',
   lead: 'Укажите сайт и конкурентов. Студия прогонит аудит в админке и пришлёт PDF на email аккаунта.',
   urlLabel: 'Сайт',
   urlPlaceholder: 'https://clinic.ge',
@@ -54,7 +54,7 @@ const RU: AeoRequestCopy = {
 };
 
 const EN: AeoRequestCopy = {
-  title: 'Request an AEO audit',
+  title: 'Request an audit',
   lead: 'Add your site and competitors. The studio runs the audit in the admin panel and emails the PDF to the account address.',
   urlLabel: 'Website',
   urlPlaceholder: 'https://clinic.ge',

@@ -1678,8 +1678,12 @@ check(
     repo('app/api/dashboard/aeo/last/route.ts').includes(
       'getLatestCompletedAeoReportForAccount',
     ) &&
-    repo('components/marketplace/my-agents.tsx').includes('lastAeoReportId') &&
-    repo('components/marketplace/my-agents.tsx').includes('openReport') &&
+    repo('app/api/dashboard/aeo/last/route.ts').includes('profile: report.profile') &&
+    repo('components/marketplace/my-agents.tsx').includes('lastAeoReport') &&
+    repo('components/marketplace/my-agents.tsx').includes(
+      'profileForProductSlug(agent.product.slug).id',
+    ) &&
+    repo('components/marketplace/my-agents.tsx').includes('openReportId') &&
     repo('components/marketplace/copy.ts').includes('openReport:'),
 );
 

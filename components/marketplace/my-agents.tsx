@@ -12,11 +12,18 @@ import { useDashboardSession } from '@/components/dashboard/dashboard-session';
 import ProductIcon from '@/components/marketplace/product-icon';
 import { marketplaceCopy, type MarketplaceCopy, type MarketplaceLang } from '@/components/marketplace/copy';
 import { useLanguage } from '@/components/i18n/language-provider';
+import { profileForProductSlug } from '@/lib/admin/aeo/profiles';
 import type { EntitlementDto, EntitlementsResponse } from '@/lib/marketplace/api-types';
 import { daysLeft, formatDate, usageRatio } from '@/lib/marketplace/catalog-ui';
 import { isOneTimeProduct } from '@/lib/marketplace/purchase-mode';
 import { TELEGRAM } from '@/lib/header-nav';
 import { cn } from '@/lib/utils';
+
+/** Последний готовый отчёт аккаунта: id + лицо, чтобы не открыть чужой отчёт. */
+interface LatestAeoReport {
+  id: string;
+  profile: string;
+}
 
 /**
  * «Мои агенты»: купленные и подключённые агенты клиента.
@@ -46,10 +53,10 @@ export default function MyAgentsPage() {
   const [runAgent, setRunAgent] = useState<EntitlementDto | null>(null);
   /** Открытый пакет: null — модалки нет. */
   const [packageAgent, setPackageAgent] = useState<EntitlementDto | null>(null);
-  /** Открытый бриф assisted-товара (AEO): null — модалки нет. */
+  /** Открытый бриф assisted-товара (AEO/Web3/B2A): null — модалки нет. */
   const [requestAgent, setRequestAgent] = useState<EntitlementDto | null>(null);
-  /** Последний готовый AEO-отчёт: заменяет «Оставить заявку» на «Открыть». */
-  const [lastAeoReportId, setLastAeoReportId] = useState<string | null>(null);
+  /** Последний готовый отчёт аккаунта: заменяет «Оставить заявку» на «Открыть». */
+  const [lastAeoReport, setLastAeoReport] = useState<LatestAeoReport | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -90,15 +97,19 @@ export default function MyAgentsPage() {
 
         if (reportsResponse?.ok) {
           const reportPayload = (await reportsResponse.json().catch(() => null)) as
-            | { ok?: boolean; lastReport?: { id?: string } | null }
+            | { ok?: boolean; lastReport?: { id?: string; profile?: string } | null }
             | null;
-          setLastAeoReportId(
+          setLastAeoReport(
             reportPayload?.ok && reportPayload.lastReport?.id
-              ? reportPayload.lastReport.id
+              ? {
+                  id: reportPayload.lastReport.id,
+                  // Старый ответ без профиля читаем как AEO — безопасный дефолт.
+                  profile: reportPayload.lastReport.profile ?? 'aeo',
+                }
               : null,
           );
         } else {
-          setLastAeoReportId(null);
+          setLastAeoReport(null);
         }
 
         setStatus('ready');
@@ -186,7 +197,7 @@ export default function MyAgentsPage() {
                   onRun={setRunAgent}
                   onOpenPackage={setPackageAgent}
                   onRequest={setRequestAgent}
-                  lastReportId={lastAeoReportId}
+                  lastReport={lastAeoReport}
                 />
               ))}
             </ul>
@@ -253,7 +264,7 @@ function AgentCard({
   onRun,
   onOpenPackage,
   onRequest,
-  lastReportId,
+  lastReport,
 }: {
   agent: EntitlementDto;
   copy: MarketplaceCopy;
@@ -261,8 +272,8 @@ function AgentCard({
   onRun: (agent: EntitlementDto) => void;
   onOpenPackage: (agent: EntitlementDto) => void;
   onRequest: (agent: EntitlementDto) => void;
-  /** Последний completed-отчёт аккаунта (только AEO). */
-  lastReportId?: string | null;
+  /** Последний completed-отчёт аккаунта: id + профиль товара. */
+  lastReport?: LatestAeoReport | null;
 }) {
   const text = agent.product.copy[locale] ?? agent.product.copy.ru;
   const ax = axCopy(locale);
@@ -272,14 +283,23 @@ function AgentCard({
   const expired = !agent.usable;
   const status = expired ? 'expired' : statusKey(agent.status);
   /*
-   * Разовые аудиты (AEO-аудитор, Web3 Trust Audit) переведены в assisted:
+   * Разовые аудиты (AEO, Web3 Trust, B2A Readiness) переведены в assisted:
    * self-serve запуска нет. Источник — общий список `isOneTimeProduct`, а не
-   * сравнение слага: второй товар не должен остаться без брифа и отчёта.
+   * сравнение слага: каждый следующий товар не должен остаться без брифа.
    */
   const isOneTimeAudit = isOneTimeProduct(agent.product.slug);
   const isAssisted = agent.product.deliveryMode === 'assisted' || isOneTimeAudit;
-  /** Готовый отчёт важнее брифa: повторная заявка по тому же заказу всё равно 403. */
-  const openReportId = isOneTimeAudit && lastReportId ? lastReportId : null;
+  /*
+   * «Открыть отчёт» — только если последний отчёт аккаунта принадлежит ЭТОМУ
+   * товару. Иначе у клиента с AEO-отчётом карточка B2A открывала бы чужой отчёт
+   * и не давала отправить бриф (потеря продажи).
+   */
+  const openReportId =
+    isOneTimeAudit &&
+    lastReport &&
+    lastReport.profile === profileForProductSlug(agent.product.slug).id
+      ? lastReport.id
+      : null;
   /** У связки/подписки нет собственного runtime — кнопки запуска быть не должно. */
   const isPackaging =
     agent.product.kind === 'bundle' || agent.product.kind === 'subscription';

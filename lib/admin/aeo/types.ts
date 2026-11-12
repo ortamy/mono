@@ -30,9 +30,11 @@ export const AEO_REPORT_VERSION = 'aeo-report-v3';
  * Лицо отчёта. Код, а не текст: RU/EN-подписи живут в `profiles.ts`.
  *
  * `aeo` — прежнее поведение (топ-3 и план из рубрики); `web3-trust` — акцент на
- * Organization/sameAs/FAQ/llms.txt. Балл, бенчмарк и чек-лист у профилей общие.
+ * Organization/sameAs/FAQ/llms.txt; `b2a-readiness` — путь автономного покупателя:
+ * Offer → Organization → Contact и блок «Machine-readable data». Балл, бенчмарк
+ * и чек-лист у профилей общие.
  */
-export type AeoReportProfileId = 'aeo' | 'web3-trust';
+export type AeoReportProfileId = 'aeo' | 'web3-trust' | 'b2a-readiness';
 
 /**
  * Ключ сайта для тренда и идемпотентности: `https://www.Clinic.GE/ru` → `clinic.ge`.
@@ -412,7 +414,7 @@ export interface AeoReport {
   band: AuditBand | null;
   rubricVersion: string;
   reportVersion: string;
-  /** Лицо отчёта: `aeo` или `web3-trust`. Старые строки читаются как `aeo`. */
+  /** Лицо отчёта: `aeo`, `web3-trust` или `b2a-readiness`. Старые строки читаются как `aeo`. */
   profile: AeoReportProfileId;
   competitorUrls: string[];
   clientReport: AeoClientReport | null;
@@ -444,6 +446,11 @@ export interface AeoReportSummary {
   accountId: string | null;
   /** Оплаченный заказ. NULL — студийный прогон. */
   orderId: string | null;
+  /**
+   * Лицо отчёта. Нужно карточке «Мои агенты», чтобы не открыть чужой отчёт:
+   * у аккаунта может быть несколько разовых аудитов (AEO / Web3 / B2A).
+   */
+  profile: AeoReportProfileId;
   status: AeoReportStatus;
   score: number | null;
   band: AuditBand | null;

@@ -74,6 +74,7 @@ function summaryFromPayload(
     clientLabel: payload.clientLabel,
     accountId: payload.accountId ?? null,
     orderId: payload.orderId ?? null,
+    profile: payload.profile ?? 'aeo',
     status: payload.status,
     score: payload.score,
     band: payload.band,

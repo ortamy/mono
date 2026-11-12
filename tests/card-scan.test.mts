@@ -15,7 +15,10 @@ import {
   parseCheckoutResume,
   stripCheckoutResume,
 } from '../lib/marketplace/checkout-return';
-import { isOneTimeProduct } from '../lib/marketplace/purchase-mode';
+import {
+  ONE_TIME_PRODUCT_SLUGS,
+  isOneTimeProduct,
+} from '../lib/marketplace/purchase-mode';
 import { safeNext } from '../lib/safe-next';
 
 let pass = 0;
@@ -165,14 +168,16 @@ const summary = read('components/marketplace/checkout-summary.tsx');
 
 check(
   'one-time SKUs live in one canonical list',
-  purchaseMode.includes(
-    "ONE_TIME_PRODUCT_SLUGS = ['aeo-auditor', 'web3-trust-audit']",
-  ) && purchaseMode.includes('export function isOneTimeProduct'),
+  purchaseMode.includes('ONE_TIME_PRODUCT_SLUGS') &&
+    (ONE_TIME_PRODUCT_SLUGS as readonly string[]).join(',') ===
+      'aeo-auditor,web3-trust-audit,b2a-readiness-audit' &&
+    purchaseMode.includes('export function isOneTimeProduct'),
 );
 check(
-  'both one-time audit SKUs are sold without Agent OS',
+  'all three one-time audit SKUs are sold without Agent OS',
   isOneTimeProduct('aeo-auditor') &&
     isOneTimeProduct('web3-trust-audit') &&
+    isOneTimeProduct('b2a-readiness-audit') &&
     !isOneTimeProduct('ax-designer') &&
     !isOneTimeProduct('os-base') &&
     !isOneTimeProduct(null) &&
@@ -231,8 +236,23 @@ check(
 );
 check(
   'the one-time FAQ answers that no Agent OS subscription is needed',
-  /Нужна ли подписка Agent OS\?[\s\S]{0,200}разовым отчётом/.test(copySrc) &&
-    /Do I need an Agent OS subscription\?[\s\S]{0,200}one-time \$49 report/.test(copySrc),
+  /Нужна ли подписка Agent OS\?[\s\S]{0,200}разово/.test(copySrc) &&
+    /Do I need an Agent OS subscription\?[\s\S]{0,200}one time/.test(copySrc),
+);
+check(
+  'one-time copy is not priced/AEO-specific',
+  !copySrc.includes('$49 за один аудит') &&
+    !copySrc.includes('$49 for one audit') &&
+    !copySrc.includes('AEO-аудитор продаётся разовым отчётом за $49') &&
+    !copySrc.includes('The AEO auditor is sold as a one-time $49 report'),
+);
+const requestCopy = read('components/marketplace/aeo-request-copy.ts');
+check(
+  'the brief title is product-agnostic, not AEO-only',
+  requestCopy.includes("title: 'Заявка на аудит'") &&
+    requestCopy.includes("title: 'Request an audit'") &&
+    !requestCopy.includes('Заявка на AEO') &&
+    !requestCopy.includes('Request an AEO'),
 );
 
 /* --------------------------- возврат после входа ------------------------- */

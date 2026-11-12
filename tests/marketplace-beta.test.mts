@@ -2,7 +2,8 @@
 //
 // Сторожит решение, которое легко откатить незаметно:
 //   • флаг живёт на товаре (`is_beta` / seed), а не литералом в JSX;
-//   • бета — все live-агенты, кроме AEO-аудитора; Agent OS и связки не бета;
+//   • бета — live-агенты, кроме AEO/Web3/B2A (эти три продаются без BETA);
+//   • Agent OS и связки не бета;
 //   • карточка, полка главной, детальная и checkout читают один и тот же флаг;
 //   • тексты плашки и дисклеймера — в словаре RU/EN, а не в компонентах;
 //   • миграция 115 существует и сама регистрируется в журнале.
@@ -32,6 +33,8 @@ const bySlug = new Map(MARKETPLACE_SEED.map((product) => [product.slug, product]
 
 check('every seed product has a boolean isBeta', MARKETPLACE_SEED.every((product) => typeof product.isBeta === 'boolean'));
 check('AEO auditor is not beta', bySlug.get('aeo-auditor')?.isBeta === false);
+check('Web3 Trust Audit is not beta', bySlug.get('web3-trust-audit')?.isBeta === false);
+check('B2A Readiness Audit is not beta', bySlug.get('b2a-readiness-audit')?.isBeta === false);
 
 const BETA_SLUGS = [
   'ax-designer',

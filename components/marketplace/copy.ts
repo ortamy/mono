@@ -731,7 +731,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       ],
       howStepsOneTime: [
         { title: 'Проверьте сайт', text: 'Бесплатный скан покажет оценку и главные правки.' },
-        { title: 'Оплатите отчёт', text: '$49 за один аудит — без подписки и кабинета.' },
+        { title: 'Оплатите отчёт', text: 'Разовый отчёт — без подписки и кабинета.' },
         { title: 'Получите аудит', text: 'Студия пришлёт полный отчёт по вашему сайту.' },
       ],
       bundleTitle: 'Состав связки',
@@ -762,11 +762,11 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
         },
         {
           q: 'Нужна ли подписка Agent OS?',
-          a: 'Нет. AEO-аудитор продаётся разовым отчётом за $49; подписка Agent OS не требуется.',
+          a: 'Нет. Отчёт покупается разово; подписка Agent OS не требуется.',
         },
         {
           q: 'Что входит в отчёт?',
-          a: 'Оценка видимости в AI, технический чек-лист и три главные правки в порядке приоритета.',
+          a: 'Оценка по 24 проверкам, технический чек-лист и три главные правки в порядке приоритета.',
         },
       ],
       relatedTitle: 'Смотрите также',
@@ -1107,7 +1107,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       ],
       howStepsOneTime: [
         { title: 'Check your site', text: 'The free scan shows the score and the main fixes.' },
-        { title: 'Pay for the report', text: '$49 for one audit — no subscription or dashboard needed.' },
+        { title: 'Pay for the report', text: 'A one-time report — no subscription or dashboard needed.' },
         { title: 'Get the audit', text: 'The studio sends the full report for your site.' },
       ],
       bundleTitle: 'Bundle composition',
@@ -1138,11 +1138,11 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
         },
         {
           q: 'Do I need an Agent OS subscription?',
-          a: 'No. The AEO auditor is sold as a one-time $49 report; an Agent OS subscription is not required.',
+          a: 'No. The report is bought one time; an Agent OS subscription is not required.',
         },
         {
           q: 'What is in the report?',
-          a: 'An AI visibility score, the technical checklist and the three most important fixes in priority order.',
+          a: 'A score across 24 checks, the technical checklist and the three most important fixes in priority order.',
         },
       ],
       relatedTitle: 'See also',

@@ -162,6 +162,7 @@ type AeoSummaryRow = Pick<
   | 'client_label'
   | 'account_id'
   | 'order_id'
+  | 'profile'
   | 'status'
   | 'score'
   | 'band'
@@ -175,7 +176,7 @@ type AeoSummaryRow = Pick<
 >;
 
 const SUMMARY_COLUMNS =
-  'id, site_origin, client_label, account_id, order_id, status, score, band, progress, attempts, started_at, created_at, completed_at, error_code, error_message';
+  'id, site_origin, client_label, account_id, order_id, profile, status, score, band, progress, attempts, started_at, created_at, completed_at, error_code, error_message';
 
 function numberOrNull(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null;
@@ -340,6 +341,8 @@ function summaryFromRow(row: AeoSummaryRow): AeoReportSummary {
     clientLabel: row.client_label ?? '',
     accountId: row.account_id ?? null,
     orderId: row.order_id ?? null,
+    // Незнакомое значение — безопасный AEO, как и у полной строки.
+    profile: profileById(row.profile).id,
     status: isStatus(row.status) ? row.status : 'pending',
     score: numberOrNull(row.score),
     band: parseBand(row.band),

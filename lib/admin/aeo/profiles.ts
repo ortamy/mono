@@ -14,6 +14,10 @@
  * Профиль `aeo` — поведение по умолчанию (rerank: false): сборка отчёта берёт
  * `audit.topIssues` и старую сортировку плана, то есть старые отчёты и тесты
  * не меняются.
+ *
+ * Профили `web3-trust` и `b2a-readiness` — тот же сканер и тот же балл, но
+ * разные акценты: инвестор (Organization/sameAs/FAQ/llms.txt) и автономный
+ * покупатель (Offer → Organization → Contact, машиночитаемые данные).
  */
 
 import type { AuditCheckId, AuditCheckResult } from '@/lib/aeo-audit/types';
@@ -88,6 +92,51 @@ const WEB3_TRUST_CHECKS: readonly AuditCheckId[] = [
   'reviews',
 ];
 
+/**
+ * Акцент B2A Readiness Audit: Offer → Organization → Contact.
+ *
+ * Это путь автономного покупателя, а не инвестора: сначала «есть ли объект
+ * покупки» (`jsonld_offer`), затем «кто продавец» (`jsonld_organization`),
+ * затем «как связаться» (`contact`). `sameAs` идёт сразу после Contact, чтобы
+ * доверие не вытесняло контакт, но и не терялось; `robots_ai_access` — пятым,
+ * потому что заблокированный агент не увидит даже идеальный оффер.
+ *
+ * `priorityChecks` длиннее топ-3 намеренно: он же задаёт порядок плана действий
+ * (5 правок), поэтому сюда включены discovery/technical-проверки, без которых
+ * машиночитаемый оффер некому прочитать.
+ */
+const B2A_PRIORITY_CHECKS: readonly AuditCheckId[] = [
+  'jsonld_offer',
+  'jsonld_organization',
+  'contact',
+  'jsonld_sameas',
+  'robots_ai_access',
+  'jsonld_faq',
+  'llms_txt',
+  'jsonld_valid',
+  'transport',
+  'not_js_rendered',
+];
+
+/**
+ * Блок «Machine-readable data»: что агент реально может прочитать и проверить.
+ *
+ * Offer — предмет покупки, Organization — продавец, sameAs — независимая сверка
+ * личности, FAQPage — ответы на блокирующие вопросы, llms.txt — правила
+ * цитирования, `jsonld_valid` — парсится ли это вообще, contact — маршрут к
+ * человеку, если сделку не завершить автоматически. Social/reviews сюда не
+ * входят: это сигналы доверия Web3-профиля, а не машиночитаемые данные.
+ */
+const B2A_TRUST_CHECKS: readonly AuditCheckId[] = [
+  'jsonld_offer',
+  'jsonld_organization',
+  'jsonld_sameas',
+  'jsonld_faq',
+  'llms_txt',
+  'jsonld_valid',
+  'contact',
+];
+
 export const AEO_PROFILE_AEO: AeoReportProfile = {
   id: 'aeo',
   productSlugs: ['aeo-auditor'],
@@ -155,10 +204,65 @@ export const AEO_PROFILE_WEB3_TRUST: AeoReportProfile = {
   },
 };
 
+export const AEO_PROFILE_B2A_READINESS: AeoReportProfile = {
+  id: 'b2a-readiness',
+  productSlugs: ['b2a-readiness-audit'],
+  name: { ru: 'B2A Readiness Audit', en: 'B2A Readiness Audit' },
+  kickerUi: { ru: 'B2A Readiness Audit · mono.', en: 'B2A Readiness Audit · mono.' },
+  kickerPrint: { ru: 'B2A Readiness Audit · mono.', en: 'B2A Readiness Audit · mono.' },
+  rerank: true,
+  priorityChecks: B2A_PRIORITY_CHECKS,
+  trustChecks: B2A_TRUST_CHECKS,
+  trustTitle: { ru: 'Машиночитаемые данные', en: 'Machine-readable data' },
+  trustLead: {
+    ru: 'Что автономный AI-покупатель может прочитать и проверить до контакта',
+    en: 'What an autonomous AI buyer can read and verify before contacting you',
+  },
+  trustScoreLabel: {
+    ru: 'Готовность машиночитаемых данных',
+    en: 'Machine-readable readiness',
+  },
+  trustNote: {
+    ru: 'Это акцент отчёта, а не второй балл: те же 24 проверки, общий балл не меняется.',
+    en: 'This is the report accent, not a second score: the same 24 checks, the overall score is unchanged.',
+  },
+  trustWhy: {
+    jsonld_offer: {
+      ru: 'Offer, Service или Product в JSON-LD — узел, который агент ищет, чтобы понять, что у вас можно купить. Проверка подтверждает наличие типа, но не валидирует цену и условия: PriceSpecification в общий сканер не входит. Пас означает «оффер заявлен», а не «цену можно прочитать автоматически».',
+      en: 'An Offer, Service or Product node in JSON-LD is where an agent looks for something to buy. This check confirms the type is present; it does not validate the price or terms. PriceSpecification is outside the shared scanner, so a pass means "the offer is declared", not "the price is machine-readable".',
+    },
+    jsonld_organization: {
+      ru: 'Агент должен видеть, кто продавец. Organization или LocalBusiness связывает оффер с ответственной компанией — без этого предложение выглядит анонимным.',
+      en: 'An agent needs to see who the seller is. Organization or LocalBusiness ties the offer to an accountable company; without it the offer looks anonymous.',
+    },
+    jsonld_sameas: {
+      ru: 'sameAs связывает домен с проверяемыми профилями. Это независимая сверка личности продавца — условие доверия к машиночитаемому офферу.',
+      en: 'sameAs links the domain to verifiable profiles. It is independent verification of the seller identity — a precondition for trusting a machine-readable offer.',
+    },
+    jsonld_faq: {
+      ru: 'FAQPage отдаёт агенту ответы на вопросы, которые блокируют покупку: цена, сроки, география, условия. Без него агент угадывает или уходит к конкуренту.',
+      en: 'FAQPage gives the agent answers to the questions that block a purchase: price, timing, geography, terms. Without it the agent guesses or leaves.',
+    },
+    llms_txt: {
+      ru: 'llms.txt объясняет агенту, что можно читать и цитировать. Без правил он либо не цитирует, либо цитирует пересказ.',
+      en: 'llms.txt tells the agent what it may read and cite. Without rules it either does not cite you or cites a retelling.',
+    },
+    jsonld_valid: {
+      ru: 'Битый JSON-LD невидим агенту: одна синтаксическая ошибка — и Organization, Offer и FAQ не парсятся вообще.',
+      en: 'Broken JSON-LD is invisible to an agent: one syntax error and Organization, Offer and FAQ are not parsed at all.',
+    },
+    contact: {
+      ru: 'Если агент не может завершить покупку, ему нужен маршрут к человеку: tel:, mailto: или ссылка на контакты. Проверка считает ссылки, а не API-эндпоинт.',
+      en: 'If the agent cannot complete the purchase, it needs a route to a human: tel:, mailto: or a contact page link. The check counts links, not an API endpoint.',
+    },
+  },
+};
+
 /** Все профили. Порядок не важен: поиск идёт по id и товару. */
 export const AEO_REPORT_PROFILES: readonly AeoReportProfile[] = [
   AEO_PROFILE_AEO,
   AEO_PROFILE_WEB3_TRUST,
+  AEO_PROFILE_B2A_READINESS,
 ];
 
 /** Профиль по коду из отчёта. Неизвестный/пустой код — безопасный AEO. */

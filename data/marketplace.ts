@@ -9,7 +9,7 @@ import type { MarketplaceCatalogItem } from '@/lib/marketplace/types';
  * форме, которую можно прочитать без Supabase. Если строки в БД есть, они
  * приоритетнее.
  *
- * Пятнадцать товаров — полка «готовые агенты», а не весь ростер ролей: у каждого есть
+ * Семнадцать товаров — полка «готовые агенты», а не весь ростер ролей: у каждого есть
  * runtime-роль (`agentSlug`) и карточка в 085/086/098. Исполняемого рантайма пока нет
  * у большинства из них, поэтому они продаются заявкой; `kind` отвечает на вопрос
  * «что продаём», а не «что уже запускается кнопкой». Исключения: анонсы в статусе
@@ -17,6 +17,10 @@ import type { MarketplaceCatalogItem } from '@/lib/marketplace/types';
  * и три анонса вертикалей (`legal-doc-analyzer`, `omnichannel-support`,
  * `outbound-sales-hunter`) — они `live`, потому что стоят в публичном каталоге, но
  * не продаются: их слаги лежат в `STUB_AGENT_SLUGS`.
+ *
+ * Три разовых аудита (AEO, Web3 Trust, B2A Readiness) делят один сканер 24
+ * проверок и отличаются только профилем отчёта: порядком топ-3, trust-блоком и
+ * текстами. Это упаковка, а не второй рантайм.
  *
  * Цены (этап 3): Standard — утверждённая цена (от $49); Mindful — Standard ×
  * 3.5 (`$49 → $171.50`, `$99 → $346.50`); Super Smart — 0, то есть Custom /
@@ -1868,6 +1872,131 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
       {
         id: '9f1a0000-0000-4000-8000-0000000000163',
         productId: '9f1a0000-0000-4000-8000-000000000016',
+        tier: 'super-smart',
+        title: 'Super Smart',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 120,
+          maxPagesPerRun: 3,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 4800,
+        },
+        features: [],
+        isActive: true,
+        sortOrder: 30,
+      },
+    ],
+  },
+  /*
+   * B2A Readiness Audit — третий разовый аудит на том же исполнителе.
+   *
+   * Роль — код, товар — упаковка: `agent_id` указывает на `client-aeo-auditor`,
+   * а лицо отчёта выбирается по слагу в `profileForProductSlug`. Сканер и
+   * рубрика не меняются: профиль `b2a-readiness` переставляет топ-3
+   * (Offer → Organization → Contact), добавляет блок «Machine-readable data» и
+   * честно говорит, что проверка Offer подтверждает тип схемы, а не цену.
+   *
+   * Standard $149 — утверждённая цена; Mindful/Super Smart пересчитает
+   * `applyStage3Pricing` (521.50 и «по запросу»), как у остальных товаров.
+   * `sort_order: 26` держит аудитную семью рядом: AEO 20, Web3 25, B2A 26.
+   */
+  {
+    id: '9f1a0000-0000-4000-8000-000000000017',
+    slug: 'b2a-readiness-audit',
+    isBeta: false,
+    agentId: null,
+    agentSlug: 'client-aeo-auditor',
+    kind: 'agent',
+    deliveryMode: 'assisted',
+    category: 'audit',
+    status: 'live',
+    featured: false,
+    sortOrder: 26,
+    icon: 'cpu',
+    coverUrl: null,
+    version: '1.0.0',
+    createdAt: '2026-11-12T00:00:00.000Z',
+    updatedAt: '2026-11-12T00:00:00.000Z',
+    copy: {
+      ru: {
+        name: 'B2A Readiness Audit',
+        summary:
+          'Проверяет, готов ли сайт к автономным AI-покупателям: машиночитаемый оффер, сигналы доверия и контактные маршруты.',
+        description:
+          'Аудит на той же базе из 24 проверок, но с акцентом на путь автономного покупателя: видит ли агент оффер (Offer/Service), кто продавец (Organization), можно ли сверить его профили (sameAs), отвечает ли сайт на вопросы (FAQPage), что разрешено цитировать (llms.txt) и как связаться с человеком. Показывает пробелы и три приоритетные правки с готовыми Organization/FAQPage и llms.txt. Не проверяет конкретные цены и API-эндпоинты и не обещает, что агенты начнут покупать: результат — проверяемые машиночитаемые сигналы на сайте.',
+        features: [
+          'Offer/Service в JSON-LD: объект покупки',
+          'Organization и sameAs: продавец и проверяемые профили',
+          'FAQPage и llms.txt: ответы и правила цитирования',
+          'Контакты и HTML без JS: маршрут к человеку',
+          'Три приоритетные правки с готовыми Organization/FAQPage и llms.txt',
+        ],
+      },
+      en: {
+        name: 'B2A Readiness Audit',
+        summary:
+          'Checks if your site is ready for autonomous AI buyers: machine-readable offer, trust signals and agent-friendly contact routes.',
+        description:
+          'An audit on the same 24-check base, focused on the autonomous buyer journey: can an agent see the offer (Offer/Service), who is the seller (Organization), can it verify the seller profiles (sameAs), does the site answer buying questions (FAQPage), what may be cited (llms.txt), and how to reach a human. Lists the gaps and three priority fixes with ready-to-paste Organization/FAQPage and llms.txt. It does not verify actual prices or API endpoints and does not promise that agents will buy: the deliverable is verifiable machine-readable signals on the site.',
+        features: [
+          'Offer/Service JSON-LD: the object to buy',
+          'Organization and sameAs: seller and verifiable profiles',
+          'FAQPage and llms.txt: answers and citation rules',
+          'Contact links and HTML without JS: a route to a human',
+          'Three priority fixes with ready-to-paste Organization/FAQPage and llms.txt',
+        ],
+      },
+    },
+    tiers: [
+      {
+        id: '9f1a0000-0000-4000-8000-0000000000171',
+        productId: '9f1a0000-0000-4000-8000-000000000017',
+        tier: 'standard',
+        title: 'Standard',
+        priceUsd: 149,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: 4,
+          safetyRunsPerDay: 20,
+          maxPagesPerRun: 1,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 2000,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, а
+        // фичи продукта уже переведены в copy.ru.features / copy.en.features.
+        features: [],
+        isActive: true,
+        sortOrder: 10,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-0000000000172',
+        productId: '9f1a0000-0000-4000-8000-000000000017',
+        tier: 'mindful',
+        title: 'Mindful',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 60,
+          maxPagesPerRun: 2,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 3200,
+        },
+        features: [],
+        isActive: true,
+        sortOrder: 20,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-0000000000173',
+        productId: '9f1a0000-0000-4000-8000-000000000017',
         tier: 'super-smart',
         title: 'Super Smart',
         priceUsd: 0,

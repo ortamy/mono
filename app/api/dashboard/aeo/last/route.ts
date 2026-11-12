@@ -33,6 +33,10 @@ export async function GET(request: NextRequest) {
             id: report.id,
             siteOrigin: report.siteOrigin,
             completedAt: report.completedAt,
+            // Карточка «Мои агенты» сравнивает профиль с товаром: у аккаунта
+            // может быть несколько разовых аудитов, и «Открыть» не должен
+            // вести на отчёт другого продукта.
+            profile: report.profile,
           }
         : null,
     });

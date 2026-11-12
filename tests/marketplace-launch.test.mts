@@ -37,9 +37,9 @@ const live = MARKETPLACE_SEED.filter((product) => product.status === 'live')
   .sort();
 
 check(
-  'live seed is AX, AEO, Web3 Trust and the three announced stubs',
+  'live seed is AX, AEO, Web3 Trust, B2A and the three announced stubs',
   live.join(',') ===
-    'aeo-auditor,ax-designer,legal-doc-analyzer,omnichannel-support,outbound-sales-hunter,web3-trust-audit',
+    'aeo-auditor,ax-designer,b2a-readiness-audit,legal-doc-analyzer,omnichannel-support,outbound-sales-hunter,web3-trust-audit',
   live.join(','),
 );
 

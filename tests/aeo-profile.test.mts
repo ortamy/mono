@@ -1,13 +1,15 @@
-// Профиль отчёта «Web3 Trust Audit»: акцент без изменения рубрики.
+// Профили отчётов «Web3 Trust Audit» и «B2A Readiness Audit»: акцент без
+// изменения рубрики.
 //
-// Сторожит ровно обещание продукта и запрет из ТЗ:
-//   1. приоритет профиля — Organization → sameAs → FAQPage → llms.txt;
-//   2. топ-3 и план действий Web3 начинаются с Organization/sameAs, даже если
+// Сторожит ровно обещание продуктов и запрет из ТЗ:
+//   1. приоритет Web3 — Organization → sameAs → FAQPage → llms.txt;
+//   2. приоритет B2A — Offer → Organization → Contact, затем sameAs;
+//   3. топ-3 и план действий профиля начинаются с его приоритетов, даже если
 //      H1 потерял больше баллов;
-//   3. AEO-профиль остаётся прежним: топ-3 — из `audit.topIssues`, план — по
+//   4. AEO-профиль остаётся прежним: топ-3 — из `audit.topIssues`, план — по
 //      потерянным баллам (старые отчёты не меняются);
-//   4. балл, чек-лист и trust-сводка не подменяют общий скор;
-//   5. миграция 120 и файловый сид описывают один и тот же товар.
+//   5. балл, чек-лист и trust-сводка не подменяют общий скор;
+//   6. миграции 120/123 и файловый сид описывают те же товары.
 //
 // Тест статический и без БД: Supabase здесь не нужен.
 import { readFileSync } from 'node:fs';
@@ -182,6 +184,103 @@ check(
   web3.trustNote.ru.includes('не второй балл') && Boolean(web3.trustTitle.en),
 );
 
+/* --------------------------- B2A Readiness Audit --------------------------- */
+
+const offer = result(
+  { id: 'jsonld_offer', category: 'schema', weight: 4, points: 0, status: 'fail' },
+  'schema: no Service/Offer',
+);
+const jsonldValid = result(
+  { id: 'jsonld_valid', category: 'schema', weight: 3, points: 3, status: 'pass' },
+  'JSON-LD: 3 blocks',
+);
+const contactFail = result(
+  { id: 'contact', category: 'trust', weight: 6, points: 0, status: 'fail' },
+  'contact: not found',
+);
+
+const b2a = profileForProductSlug('b2a-readiness-audit');
+check(
+  'b2a-readiness привязан к товару b2a-readiness-audit',
+  b2a.id === 'b2a-readiness',
+);
+check(
+  'приоритет B2A: Offer → Organization → Contact',
+  b2a.priorityChecks.slice(0, 3).join(',') === 'jsonld_offer,jsonld_organization,contact',
+  b2a.priorityChecks.slice(0, 3).join(','),
+);
+check(
+  'trust-блок B2A — machine-readable data',
+  b2a.trustChecks.join(',') ===
+    'jsonld_offer,jsonld_organization,jsonld_sameas,jsonld_faq,llms_txt,jsonld_valid,contact',
+  b2a.trustChecks.join(','),
+);
+
+// Для ранжирования Contact должен быть провален: иначе он отфильтруется как pass.
+const b2aRanked = rankFailedChecks(
+  [h1, offer, organization, sameAs, faq, llms, jsonldValid, contactFail],
+  b2a,
+);
+check(
+  'B2A: топ-3 — Offer, Organization, Contact',
+  b2aRanked.slice(0, 3).map((item) => item.id).join(',') ===
+    'jsonld_offer,jsonld_organization,contact',
+  b2aRanked.map((item) => item.id).join(','),
+);
+check(
+  'B2A: sameAs идёт сразу после Contact',
+  b2aRanked[3]?.id === 'jsonld_sameas',
+  b2aRanked.map((item) => item.id).join(','),
+);
+
+const b2aSummary = trustSignalSummary(
+  [h1, offer, organization, sameAs, faq, llms, jsonldValid, contact],
+  b2a,
+);
+check(
+  'B2A trust-сводка: 7 сигналов, 17/32 = 53',
+  b2aSummary.rows.length === 7 &&
+    b2aSummary.weight === 32 &&
+    b2aSummary.points === 17 &&
+    b2aSummary.percent === 53 &&
+    b2aSummary.passed === 3,
+  `${b2aSummary.points}/${b2aSummary.weight} = ${b2aSummary.percent}`,
+);
+
+const b2aAudit = audit([h1, offer, organization, sameAs, faq, llms, jsonldValid, contactFail], topIssues);
+const b2aReport = buildClientReport({
+  audit: b2aAudit,
+  profile: 'b2a-readiness' satisfies AeoReportProfileId,
+});
+check(
+  'B2A: топ-3 начинается с Offer, Organization, Contact',
+  b2aReport.impact.items.map((item) => item.checkId).join(',') ===
+    'jsonld_offer,jsonld_organization,contact',
+  b2aReport.impact.items.map((item) => item.checkId).join(','),
+);
+check(
+  'B2A: план действий начинается с Offer',
+  b2aReport.actionPlan[0]?.checkId === 'jsonld_offer',
+  b2aReport.actionPlan.map((item) => item.checkId).join(','),
+);
+check('B2A: профиль в отчёте — b2a-readiness', b2aReport.profile === 'b2a-readiness');
+const b2aBase = buildClientReport({ audit: b2aAudit });
+check(
+  'B2A: акцент не меняет общий балл и чек-лист',
+  b2aReport.score === b2aBase.score &&
+    b2aReport.checks.length === b2aBase.checks.length &&
+    b2aReport.impact.headlineUsd?.high === b2aBase.impact.headlineUsd?.high,
+);
+check(
+  'B2A: trustWhy честно говорит про PriceSpecification',
+  Boolean(b2a.trustWhy.jsonld_offer?.ru.includes('PriceSpecification')) &&
+    Boolean(b2a.trustWhy.jsonld_offer?.en.includes('PriceSpecification')),
+);
+check(
+  'B2A: trustTitle — Machine-readable data',
+  b2a.trustTitle.en === 'Machine-readable data' && b2a.trustTitle.ru === 'Машиночитаемые данные',
+);
+
 /* ------------------------- миграция, сид, оплата --------------------------- */
 
 const migration = read('supabase/migrations/120_web3_trust_audit.sql');
@@ -216,10 +315,61 @@ check(
     seedProduct?.tiers.map((tier) => `${tier.tier}:${tier.priceUsd}`),
   ),
 );
+const b2aMigration = read('supabase/migrations/123_b2a_readiness_audit.sql');
 check(
-  'оба разовых SKU продаются без Agent OS',
-  (ONE_TIME_PRODUCT_SLUGS as readonly string[]).includes('web3-trust-audit') &&
-    (ONE_TIME_PRODUCT_SLUGS as readonly string[]).includes('aeo-auditor'),
+  'миграция 123 создаёт товар B2A и цену $149',
+  b2aMigration.includes("'b2a-readiness-audit'") &&
+    b2aMigration.includes("'client-aeo-auditor'") &&
+    b2aMigration.includes("'standard', 'Standard', 149") &&
+    b2aMigration.includes("'mindful', 'Mindful', 521.50"),
+);
+check(
+  'миграция 123 объясняет, почему номер 123, а не 122',
+  b2aMigration.includes('122_admin_chat_threads') &&
+    b2aMigration.includes('Почему 123, а не 122'),
+);
+check(
+  'миграция 123 саморегистрируется в журнале',
+  /values \('123', '123_b2a_readiness_audit'\)/.test(b2aMigration),
+);
+
+const b2aSeed = MARKETPLACE_SEED.find((item) => item.slug === 'b2a-readiness-audit');
+check(
+  'сид B2A: assisted, без беты, cpu, Standard $149 / Mindful $521.50 / Super 0',
+  Boolean(b2aSeed) &&
+    b2aSeed?.deliveryMode === 'assisted' &&
+    b2aSeed?.isBeta === false &&
+    b2aSeed?.icon === 'cpu' &&
+    b2aSeed?.sortOrder === 26 &&
+    b2aSeed?.tiers.find((tier) => tier.tier === 'standard')?.priceUsd === 149 &&
+    b2aSeed?.tiers.find((tier) => tier.tier === 'mindful')?.priceUsd === 521.5 &&
+    b2aSeed?.tiers.find((tier) => tier.tier === 'super-smart')?.priceUsd === 0,
+  JSON.stringify(b2aSeed?.tiers.map((tier) => `${tier.tier}:${tier.priceUsd}`)),
+);
+check(
+  'все три разовых SKU продаются без Agent OS',
+  (ONE_TIME_PRODUCT_SLUGS as readonly string[]).includes('aeo-auditor') &&
+    (ONE_TIME_PRODUCT_SLUGS as readonly string[]).includes('web3-trust-audit') &&
+    (ONE_TIME_PRODUCT_SLUGS as readonly string[]).includes('b2a-readiness-audit'),
+);
+
+/* ------------------- отчёт привязан к товару, а не к аккаунту -------------- */
+
+const lastRoute = read('app/api/dashboard/aeo/last/route.ts');
+const myAgents = read('components/marketplace/my-agents.tsx');
+const reportsSource = read('lib/admin/aeo/reports.ts');
+check(
+  'last-report API отдаёт профиль отчёта',
+  lastRoute.includes('profile: report.profile'),
+);
+check(
+  '«Мои агенты» сравнивают профиль отчёта с товаром',
+  myAgents.includes('profileForProductSlug(agent.product.slug).id') &&
+    myAgents.includes('lastReport.profile ==='),
+);
+check(
+  'узкая выборка отчётов тянет profile',
+  reportsSource.includes("'id, site_origin, client_label, account_id, order_id, profile, status"),
 );
 
 console.log(`\n${pass} passed, ${fail} failed`);
