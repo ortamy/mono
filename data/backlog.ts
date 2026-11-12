@@ -12,7 +12,7 @@ import type { BacklogItemMeta, BacklogStatus, BacklogTag } from '../lib/backlog/
  */
 
 export const BACKLOG_SOURCE = 'docs/01-product/BACKLOG.md';
-export const BACKLOG_UPDATED_AT = '2026-11-11';
+export const BACKLOG_UPDATED_AT = '2026-11-12';
 
 /** Порядок групп в списке: сначала то, что требует внимания. */
 export const BACKLOG_STATUS_ORDER: BacklogStatus[] = ['in_progress', 'todo', 'done', 'icebox'];

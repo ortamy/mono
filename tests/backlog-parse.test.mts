@@ -32,7 +32,7 @@ try {
 
   check('source exists', markdown.length > 1000);
   check('source has the H1 header', markdown.startsWith('# Бэклог'));
-  check('source date is parsed', result.meta.updatedAt === '2026-11-11', String(result.meta.updatedAt));
+  check('source date is parsed', result.meta.updatedAt === '2026-11-12', String(result.meta.updatedAt));
   check('no extraction warnings', result.meta.warnings.length === 0, result.meta.warnings.join(' | '));
   check('item count matches the index', result.items.length === BACKLOG_ITEMS.length);
   check('ids are unique', new Set(result.items.map((item) => item.id)).size === result.items.length);
