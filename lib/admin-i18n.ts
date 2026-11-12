@@ -76,6 +76,7 @@ export type AdminTabKey =
   | 'promptbooks'
   | 'roadmap'
   | 'backlog'
+  | 'chat'
   | 'competitors'
   | 'blog'
   | 'content'
@@ -1764,6 +1765,32 @@ export interface AdminMessages {
     };
   };
   /**
+   * Вкладка «AI Chat»: переписка основателя с моделью, история в Supabase.
+   *
+   * Отдельная секция, а не часть `shell`: строки нужны одной панели
+   * (`components/admin/chat-panel.tsx`). Заглушек будущего здесь нет — только
+   * честная ссылка на Phase 5 в бэклоге, чтобы не рисовать неработающие кнопки.
+   */
+  chat: {
+    heading: string;
+    subtitle: string;
+    placeholder: string;
+    send: string;
+    sending: string;
+    clear: string;
+    clearConfirm: string;
+    empty: string;
+    emptyHint: string;
+    loading: string;
+    hint: string;
+    userLabel: string;
+    assistantLabel: string;
+    error: string;
+    unavailable: string;
+    note: string;
+    noteLink: string;
+  };
+  /**
    * «Журнал фич»: статическая лента релизов UI/AI/Sales.
    *
    * Тексты записей живут здесь, а не в data/changelog.ts: так пропущенный
@@ -2228,6 +2255,12 @@ const ru: AdminMessages = {
         title: 'Бэклог продукта',
         description:
           'Только чтение: бэклог из docs/01-product/BACKLOG.md — что в работе, что дальше и что отложено.',
+      },
+      chat: {
+        label: 'AI Chat',
+        title: 'AI Chat',
+        description:
+          'Переписка с ИИ: история в Supabase, без комнат и участников. Для решений по архитектуре между сессиями.',
       },
       competitors: {
         label: 'Конкуренты',
@@ -4051,6 +4084,26 @@ const ru: AdminMessages = {
       emptyHint: 'Добавьте пункт в docs/01-product/BACKLOG.md.',
     },
   },
+  chat: {
+    heading: 'AI Chat',
+    subtitle:
+      'Переписка с моделью: история хранится в Supabase и переживает перезагрузку. Модель та же, что у агентов, с резервом на gpt-4o-mini.',
+    placeholder: 'Спросите про архитектуру, решение или следующий шаг…',
+    send: 'Отправить',
+    sending: 'Думает…',
+    clear: 'Очистить',
+    clearConfirm: 'Удалить всю переписку? Действие необратимо.',
+    empty: 'Переписка пуста',
+    emptyHint: 'Первое сообщение начинает контекст. История не теряется между сессиями.',
+    loading: 'Загружаем историю…',
+    hint: 'Enter — отправить, Shift+Enter — новая строка.',
+    userLabel: 'Вы',
+    assistantLabel: 'ИИ',
+    error: 'Не удалось выполнить запрос',
+    unavailable: 'API админки недоступен. Откройте серверную версию сайта.',
+    note: 'Комнаты, участники и стриминг — Phase 5, только в бэклоге.',
+    noteLink: 'Бэклог',
+  },
   featureLog: {
     heading: 'Журнал фич',
     subtitle:
@@ -4627,6 +4680,12 @@ const en: AdminMessages = {
         title: 'Product backlog',
         description:
           'Read-only: the backlog from docs/01-product/BACKLOG.md — what is in progress, what is next and what is parked.',
+      },
+      chat: {
+        label: 'AI Chat',
+        title: 'AI Chat',
+        description:
+          'A conversation with the AI: history in Supabase, no rooms or participants. For architecture decisions between sessions.',
       },
       competitors: {
         label: 'Competitors',
@@ -6410,6 +6469,26 @@ const en: AdminMessages = {
       errorTitle: 'Could not load',
       emptyHint: 'Add an item to docs/01-product/BACKLOG.md.',
     },
+  },
+  chat: {
+    heading: 'AI Chat',
+    subtitle:
+      'A conversation with the model: history lives in Supabase and survives a reload. Same model as the agents, with a gpt-4o-mini fallback.',
+    placeholder: 'Ask about architecture, a decision or the next step…',
+    send: 'Send',
+    sending: 'Thinking…',
+    clear: 'Clear',
+    clearConfirm: 'Delete the whole conversation? This cannot be undone.',
+    empty: 'No messages yet',
+    emptyHint: 'The first message starts the context. History is kept between sessions.',
+    loading: 'Loading history…',
+    hint: 'Enter — send, Shift+Enter — new line.',
+    userLabel: 'You',
+    assistantLabel: 'AI',
+    error: 'Could not complete the request',
+    unavailable: 'Admin API is unavailable. Open the server version of the site.',
+    note: 'Rooms, participants and streaming — Phase 5, backlog only.',
+    noteLink: 'Backlog',
   },
   featureLog: {
     heading: 'Feature Log',

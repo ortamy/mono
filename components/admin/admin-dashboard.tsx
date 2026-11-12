@@ -32,6 +32,7 @@ import {
   Send,
   Settings as SettingsIcon,
   ShieldCheck,
+  Sparkles,
   Users,
   Workflow,
 } from 'lucide-react';
@@ -54,7 +55,7 @@ import { getAdminSettings, updateAdminSettings, useAdminSettings } from '@/lib/a
 import { AdminTopBar } from './admin-top-bar';
 import SettingsPanel from './settings-panel';
 import { AnalyticsPanel } from './analytics-panel';
-import { ActionQueue } from './action-queue';import BacklogPanel from './backlog-panel';
+import { ActionQueue } from './action-queue';import BacklogPanel from './backlog-panel';import ChatPanel from './chat-panel';
 import ContentCenterPanel from './content-center-panel';
 import { ClientsPanel } from './clients-panel';
 import CrmPanel from './crm-panel';
@@ -116,6 +117,7 @@ export type AdminTabId =
   | 'promptbooks'
   | 'roadmap'
   | 'backlog'
+  | 'chat'
   | 'competitors'
   | 'blog'
   | 'content'
@@ -161,6 +163,9 @@ const TABS: TabDefinition[] = [
   { id: 'promptbooks', icon: NotebookPen },
   { id: 'roadmap', icon: MapIcon },
   { id: 'backlog', icon: ListTodo },
+  // Чат — рабочий инструмент основателя, а не справочный раздел: стоит рядом
+  // с бэклогом, чтобы решения и их обсуждение открывались в одном месте.
+  { id: 'chat', icon: Sparkles },
   { id: 'competitors', icon: Radar },
   // «Блог» больше не отдельный пункт меню: Контент-центр объединил его с
   // календарём. Строка остаётся скрытой, чтобы deep links и i18n-ключи не
@@ -194,6 +199,7 @@ function tabPath(tab: AdminTabId): string {
   if (tab === 'settings') return '/admin/settings/';
   if (tab === 'docs') return '/admin/docs/';
   if (tab === 'backlog') return '/admin/backlog/';
+  if (tab === 'chat') return '/admin/chat/';
   if (tab === 'competitors') return '/admin/competitors/';
   if (tab === 'content') return '/admin/content/';
   // Старый «Блог» слился с Контент-центром; ссылки ведут на новый адрес.
@@ -228,6 +234,7 @@ const TAB_FROM_PATH: Record<string, AdminTabId> = {
   '/admin/promptbooks': 'promptbooks',
   '/admin/roadmap': 'roadmap',
   '/admin/backlog': 'backlog',
+  '/admin/chat': 'chat',
   '/admin/competitors': 'competitors',
   '/admin/blog': 'content',
   '/admin/content': 'content',
@@ -266,6 +273,7 @@ function adminNextPath(path: string): string {
   if (path.startsWith('/admin/promptbooks')) return withSearch('/admin/promptbooks');
   if (path.startsWith('/admin/roadmap')) return withSearch('/admin/roadmap');
   if (path.startsWith('/admin/backlog')) return `/admin/backlog${search}`;
+  if (path.startsWith('/admin/chat')) return withSearch('/admin/chat');
   if (path.startsWith('/admin/competitors')) return `/admin/competitors${search}`;
   if (path.startsWith('/admin/blog')) return withSearch('/admin/blog');
   if (path.startsWith('/admin/content')) return withSearch('/admin/content');
@@ -948,6 +956,18 @@ export default function AdminDashboard({
           >
             {/* Read-only roadmap: запрос уходит только при открытии вкладки. */}
             <BacklogPanel active={activeTab === 'backlog'} />
+          </div>
+
+          <div
+            id="admin-panel-chat"
+            role="tabpanel"
+            aria-labelledby="admin-tab-chat"
+            tabIndex={-1}
+            hidden={activeTab !== 'chat'}
+            className="outline-none"
+          >
+            {/* История грузится при первом открытии вкладки, не на каждом экране. */}
+            <ChatPanel active={activeTab === 'chat'} />
           </div>
 
           <div

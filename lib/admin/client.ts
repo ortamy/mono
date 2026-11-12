@@ -21,6 +21,8 @@ import type { AgentRunHeader } from '@/lib/agents/store';
 import type { PipelineSnapshot } from '@/lib/agents/pipeline';
 // Только типы: контракт бэклога чистый, без node:* и без чтения файла.
 import type { BacklogItemView, BacklogMeta } from '@/lib/backlog/types';
+// Только тип: lib/admin/chat.ts поднимает Supabase и LLM-лестницу — в бандл нельзя.
+import type { AdminChatEntry } from './chat';
 import type {
   AdminChatMessage,
   AdminDialogRow,
@@ -1586,6 +1588,79 @@ export async function fetchAdminBacklog(): Promise<AdminBacklogResult> {
     items: result.data.items,
     meta: result.data.meta,
   };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Чат с ИИ                                                                   */
+/* -------------------------------------------------------------------------- */
+
+export type AdminChatHistoryResult =
+  | { ok: true; messages: AdminChatEntry[] }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/** История переписки. Читается при открытии вкладки и после каждого хода. */
+export async function fetchAdminChatHistory(limit = 80): Promise<AdminChatHistoryResult> {
+  const result = await request<{ ok: true; messages: AdminChatEntry[] }>(
+    `/chat?limit=${encodeURIComponent(String(limit))}`,
+    'GET',
+  );
+
+  if (result.kind === 'offline') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'API админки недоступен. Откройте серверную версию сайта.',
+    };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, messages: result.data.messages ?? [] };
+}
+
+export type AdminChatSendResult =
+  | { ok: true; user: AdminChatEntry; reply: AdminChatEntry }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Один ход чата. Без стриминга: ждём полный ответ.
+ *
+ * Тело — только новая реплика. Историю сервер читает сам, поэтому клиент не
+ * может подсунуть в контекст чужие сообщения или раздуть запрос.
+ */
+export async function sendAdminChatMessage(message: string): Promise<AdminChatSendResult> {
+  const result = await request<{ ok: true; user: AdminChatEntry; reply: AdminChatEntry }>(
+    '/chat',
+    'POST',
+    { message },
+  );
+
+  if (result.kind === 'offline') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'API админки недоступен. Откройте серверную версию сайта.',
+    };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, user: result.data.user, reply: result.data.reply };
+}
+
+export type AdminChatClearResult =
+  | { ok: true }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/** Очистка переписки. Подтверждение — в UI, роут не спрашивает. */
+export async function clearAdminChatMessages(): Promise<AdminChatClearResult> {
+  const result = await request<{ ok: true }>('/chat', 'DELETE');
+
+  if (result.kind === 'offline') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'API админки недоступен. Откройте серверную версию сайта.',
+    };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true };
 }
 
 /* -------------------------------------------------------------------------- */

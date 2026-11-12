@@ -105,6 +105,22 @@ const DEFAULT_TEMPERATURE = 0.6;
 
 export type AgentLlmProvider = 'openrouter' | 'deepseek' | 'openai' | 'local' | 'vibecode';
 
+/** Роль реплики в истории чата — тот же набор, что в OpenAI-контракте. */
+export type AgentChatRole = 'system' | 'user' | 'assistant';
+
+/**
+ * Одна реплика готовой истории.
+ *
+ * Отдельный тип, а не строка промпта: история чата — это последовательность
+ * ролей, и склеивание её в один `user`-текст ломает и чередование, и смысл
+ * («кто это сказал»). Лестница провайдеров получает уже нормализованный массив
+ * и не знает, откуда он взялся: одиночный агент или интерактивный чат.
+ */
+export interface AgentChatMessage {
+  role: AgentChatRole;
+  content: string;
+}
+
 /**
  * Мягкий дедлайн вызывающей стороны.
  *
@@ -186,6 +202,15 @@ export class AgentLlmFailureError extends Error {
 export interface AgentLlmRequest {
   system: string;
   user: string;
+  /**
+   * Готовая история чата. Если задана и после нормализации не пуста, уходит в
+   * модель как есть, а `system`/`user` игнорируются.
+   *
+   * Зачем поле, а не отдельный вызов провайдера: лестница, повторы, здоровье
+   * провайдеров и учёт токенов — общая инфраструктура. Второй транспорт для
+   * чата разошёлся бы с ней на первом же новом 402-тексте.
+   */
+  messages?: readonly AgentChatMessage[];
   /** По умолчанию 0.6 — как у executive-отчётов. Для JSON-планов ниже. */
   temperature?: number;
   maxTokens?: number;
@@ -237,12 +262,46 @@ type MessageContent = string | Array<TextContentPart | ImageContentPart>;
 
 interface ProviderBody {
   model: string;
-  messages: Array<{ role: 'system' | 'user'; content: MessageContent }>;
+  messages: Array<{ role: AgentChatRole; content: MessageContent }>;
   temperature: number;
   max_tokens: number;
 }
 
+/**
+ * Нормализовать историю чата в формат провайдера.
+ *
+ * `null` — истории нет, и вызывающая сторона осталась на `system`/`user`.
+ * Пустые реплики и неизвестные роли отбрасываются: провайдер ответит 400 на
+ * одно кривое сообщение, и вся лестница уйдёт в фолбэк из-за опечатки, а не
+ * из-за отказа модели.
+ */
+function chatHistory(request: AgentLlmRequest): ProviderBody['messages'] | null {
+  if (!request.messages?.length) return null;
+
+  const messages: ProviderBody['messages'] = [];
+  for (const message of request.messages) {
+    const role = message?.role;
+    if (role !== 'system' && role !== 'user' && role !== 'assistant') continue;
+    const content = typeof message.content === 'string' ? message.content : '';
+    if (!content.trim()) continue;
+    messages.push({ role, content });
+  }
+
+  return messages.length > 0 ? messages : null;
+}
+
 function body(request: AgentLlmRequest, model: string, imageUrls?: string[]): ProviderBody {
+  const history = chatHistory(request);
+  const temperature = request.temperature ?? DEFAULT_TEMPERATURE;
+  const maxTokens = request.maxTokens ?? DEFAULT_MAX_TOKENS;
+
+  // История и картинки не сочетаются: vision-вызовы идут одиночным промптом.
+  // Если пришли оба, приоритет у истории, а картинки игнорируются осознанно —
+  // так чат не может случайно отправить скриншот в текстовую модель.
+  if (history) {
+    return { model, messages: history, temperature, max_tokens: maxTokens };
+  }
+
   const images = (imageUrls ?? []).filter((url) => url.trim().length > 0);
   const userContent: MessageContent = images.length
     ? [
@@ -257,8 +316,8 @@ function body(request: AgentLlmRequest, model: string, imageUrls?: string[]): Pr
       { role: 'system', content: request.system },
       { role: 'user', content: userContent },
     ],
-    temperature: request.temperature ?? DEFAULT_TEMPERATURE,
-    max_tokens: request.maxTokens ?? DEFAULT_MAX_TOKENS,
+    temperature,
+    max_tokens: maxTokens,
   };
 }
 
@@ -805,6 +864,36 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
     emptyResponseMessage: 'Модель вернула пустой ответ',
     failurePrefix: 'All LLM providers failed',
   });
+}
+
+/**
+ * Запрос чата: та же лестница, но вместо пары `system`/`user` — история.
+ *
+ * `Omit` не случаен: держать в типе одновременно обязательные `system`/`user`
+ * и `messages` значило бы разрешать противоречивый запрос, где непонятно, что
+ * именно уйдёт в модель. Здесь история — единственный вход.
+ */
+export type AgentChatRequest = Omit<AgentLlmRequest, 'system' | 'user'> & {
+  messages: readonly AgentChatMessage[];
+};
+
+/**
+ * Сгенерировать ответ на историю чата через общую лестницу провайдеров.
+ *
+ * Отдельная функция, а не флаг у `callAgentText`, чтобы у чата был один
+ * очевидный вход и не появлялось «почти пустых» `system`/`user` у вызывающих.
+ * Повторы, здоровье провайдеров, дедлайн и учёт токенов — те же, что у агентов:
+ * второй транспорт для чата разошёлся бы с лестницей на первом новом 402.
+ */
+export async function callAgentChat(request: AgentChatRequest): Promise<AgentLlmResult> {
+  const hasContent = request.messages.some(
+    (message) => typeof message?.content === 'string' && message.content.trim().length > 0,
+  );
+  if (!hasContent) {
+    throw new Error('Пустая история чата: нечего отправлять в модель');
+  }
+
+  return callAgentText({ ...request, system: '', user: '' });
 }
 
 /**
