@@ -3,10 +3,10 @@
  *
  * - siteUrl — публичный корень, ГДЕ ЛЕЖИТ ЭТА СБОРКА, вместе с подкаталогом
  *   деплоя (если он есть). Значение приходит из NEXT_PUBLIC_SITE_URL на сборке,
- *   по умолчанию — канон на Render.
+ *   по умолчанию — канон https://getmono.site.
  *
- * - CANONICAL_HOST — единственный индексный хост. По умолчанию Render; при
- *   переезде на свой домен задаётся NEXT_PUBLIC_CANONICAL_URL на сборке.
+ * - CANONICAL_HOST — единственный индексный хост. По умолчанию getmono.site;
+ *   другой домен задаётся через NEXT_PUBLIC_CANONICAL_URL на сборке.
  *   Canonical и sitemap всегда указывают на него.
  *
  * ⚠️ Подкаталог должен быть уже внутри siteUrl. Раньше assetUrl() добавлял к
@@ -17,12 +17,12 @@
  * в metadata.
  */
 
-/** Канонический хост по умолчанию (пока свой домен не подключён). */
-const DEFAULT_CANONICAL_HOST = 'https://mono-79im.onrender.com';
+/** Канонический хост по умолчанию — боевой домен на Fly.io. */
+const DEFAULT_CANONICAL_HOST = 'https://getmono.site';
 
 /**
  * Переменная публичная (NEXT_PUBLIC_*), потому что CANONICAL_HOST использует
- * и клиентский сниппет виджета в кабинете. Пустое значение — канон на Render.
+ * и клиентский сниппет виджета в кабинете. Пустое значение — канон getmono.site.
  */
 export const CANONICAL_HOST =
   (process.env.NEXT_PUBLIC_CANONICAL_URL || '').replace(/\/+$/, '') || DEFAULT_CANONICAL_HOST;
@@ -59,7 +59,7 @@ export function assetUrl(assetPath: string): string {
  * Для обычных ссылок (next/link) Next сам добавляет basePath, но голый <a href>
  * он не переписывает: при деплое в подкаталог (например, /mono) «/templates/x.txt»
  * ведёт в 404. Поэтому для скачиваемых файлов собираем путь здесь.
- * Пустой NEXT_PUBLIC_BASE_PATH (Render, локальная сборка) даёт обычный «/...».
+ * Пустой NEXT_PUBLIC_BASE_PATH (Fly, локальная сборка) даёт обычный «/...».
  */
 export function publicPath(filePath: string): string {
   const clean = filePath.startsWith('/') ? filePath : `/${filePath}`;

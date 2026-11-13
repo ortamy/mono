@@ -4,8 +4,6 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 're
 import {
   Bot,
   Info,
-  LayoutGrid,
-  Network,
   ScrollText,
   Users,
 } from 'lucide-react';
@@ -14,6 +12,13 @@ import { fetchAdminAgents, runAdminAgent, runAdminCrawler } from '@/lib/admin/cl
 import type { AdminMessages } from '@/lib/admin-i18n';
 import { AEO_AUDITOR_SLUG } from '@/lib/admin/aeo/types';
 import { sortAgentsForAdmin } from '@/lib/agents/order';
+import {
+  matchesAgentSearch,
+  matchesAgentStatus,
+  matchesAgentTrigger,
+  type AgentStatusFilter,
+  type AgentTriggerFilter,
+} from '@/lib/agents/filters';
 import {
   CRAWLER_SLUG,
   isStubAgent,
@@ -38,6 +43,7 @@ import AgentCard, {
 import AgentPassportModal from './agents/agent-passport-modal';
 import AgentResultModal from './agents/agent-result-modal';
 import AgentRunProgressModal, { type RunProgressPhase } from './agents/agent-run-progress-modal';
+import AgentsFilterBar, { type AgentViewMode } from './agents/agents-filter-bar';
 import AuditLog from './agents/audit-log';
 import LeadManager from './outreach/lead-manager';
 import OrchestratorPanel from './agents/orchestrator-panel';
@@ -52,26 +58,19 @@ function formatDate(value: string | null, lang: Language, t: AdminMessages): str
   return formatAgentMoment(value, lang);
 }
 
-const PRIORITY_FILTERS: Array<'all' | AgentPriority> = ['all', 'critical', 'routine', 'on-demand'];
-
 /** Аутрич-агент: у него одного есть второй вход «следующий шаг». */
 const FOLLOW_UP_SLUG = 'outreach-hunter';
 
 /**
- * Фильтр по категории (миграция 041).
+ * Мультивыбор фильтра: повторный клик снимает значение.
  *
- * Внутренние агенты работают на студию, клиентские — на бизнес клиента и видны
- * в его кабинете. Админке нужны обе категории: это её полная армия.
+ * Фильтры применяются сразу, поэтому состояние — обычные массивы в панели, а
+ * не черновик в поповере с кнопкой «Применить». Так закрытие меню не теряет
+ * выбор, как и обещает тег рядом с кнопкой.
  */
-const CATEGORY_FILTERS: Array<'all' | AgentCategory> = ['all', 'internal', 'client'];
-
-/** Две визуализации совета: сетка карточек и граф связей «Agent Network». */
-type AgentViewMode = 'grid' | 'network';
-
-const VIEW_MODES: Array<{ id: AgentViewMode; icon: typeof LayoutGrid }> = [
-  { id: 'grid', icon: LayoutGrid },
-  { id: 'network', icon: Network },
-];
+function toggleFilterValue<T>(values: T[], value: T): T[] {
+  return values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
+}
 
 /**
  * Три подвкладки раздела «Агенты»: карточки, журнал аудита и лид-менеджер.
@@ -112,10 +111,20 @@ export default function AgentsPanel({
   const [passportAgent, setPassportAgent] = useState<AgentSummary | null>(null);
   /** Открытый Pre-Flight: null — модалки нет. Один диалог на все роли. */
   const [preflightAgent, setPreflightAgent] = useState<AgentSummary | null>(null);
-  /** Фильтр по важности: 'all' — показываем весь совет. */
+  /** Поиск по названию, слагу и описанию: фильтруется на клиенте, без запросов. */
+  const [search, setSearch] = useState('');
+  /**
+   * Мультивыбор статусов: активные / в разработке / свободен / занят.
+   * `active`/`development` отвечают за жизненный цикл, `free`/`busy` — за
+   * занятость; внутри группы они складываются по OR.
+   */
+  const [statusFilters, setStatusFilters] = useState<AgentStatusFilter[]>([]);
+  /** Тип агента: внутренние агенты студии или клиентские (миграция 041). */
+  const [categoryFilters, setCategoryFilters] = useState<AgentCategory[]>([]);
+  /** Триггер запуска: Daily или As needed. */
+  const [triggerFilters, setTriggerFilters] = useState<AgentTriggerFilter[]>([]);
+  /** Приоритет одиночный: 'all' — показываем весь совет. */
   const [priorityFilter, setPriorityFilter] = useState<'all' | AgentPriority>('all');
-  /** Фильтр по категории: внутренние агенты студии или клиентские (миграция 041). */
-  const [categoryFilter, setCategoryFilter] = useState<'all' | AgentCategory>('all');
   /** Визуализация совета: сетка карточек (по умолчанию) или граф связей. */
   const [viewMode, setViewMode] = useState<AgentViewMode>('grid');
   /** Подвкладка: карточки агентов или журнал аудита. */
@@ -367,9 +376,39 @@ export default function AgentsPanel({
     setAeoReportId(reportId);
   }
 
+  /** Мультивыбор статусов/типа/триггера: повторный клик снимает значение. */
+  function toggleStatus(value: AgentStatusFilter) {
+    setStatusFilters((current) => toggleFilterValue(current, value));
+  }
+
+  function toggleCategory(value: AgentCategory) {
+    setCategoryFilters((current) => toggleFilterValue(current, value));
+  }
+
+  function toggleTrigger(value: AgentTriggerFilter) {
+    setTriggerFilters((current) => toggleFilterValue(current, value));
+  }
+
   /**
-   * Видимый совет: фильтры по важности и категории, а внутри — заглушки первыми
-   * (`sortAgentsForAdmin`).
+   * «Сбросить» возвращает экран к исходному совету: поиск, три группы и
+   * приоритет. Список агентов при этом не перезапрашивается — фильтры
+   * локальные, сервер о них не знает.
+   */
+  function resetFilters() {
+    setSearch('');
+    setStatusFilters([]);
+    setCategoryFilters([]);
+    setTriggerFilters([]);
+    setPriorityFilter('all');
+  }
+
+  /**
+   * Видимый совет: поиск и фильтры (важность, тип, статус, триггер), а внутри —
+   * заглушки первыми (`sortAgentsForAdmin`).
+   *
+   * Источник данных один — `agents` из `GET /api/admin/agents`. Поиск и фильтры
+   * живут на клиенте: каталог маленький, и перезапрос на каждую букву был бы
+   * дороже фильтрации в памяти.
    *
    * Порядок из базы (`created_at`) для этой задачи неверный: анонс без рантайма
    * появляется последним и тонет среди рабочих ролей. Заглушка — это обещание
@@ -380,7 +419,12 @@ export default function AgentsPanel({
     agents.filter(
       (agent) =>
         (priorityFilter === 'all' || agent.priority === priorityFilter) &&
-        (categoryFilter === 'all' || agent.category === categoryFilter),
+        (categoryFilters.length === 0 || categoryFilters.includes(agent.category)) &&
+        (statusFilters.length === 0 ||
+          statusFilters.some((value) => matchesAgentStatus(agent, value))) &&
+        (triggerFilters.length === 0 ||
+          triggerFilters.some((value) => matchesAgentTrigger(agent, value))) &&
+        matchesAgentSearch(agent, search),
     ),
   );
 
@@ -554,86 +598,22 @@ export default function AgentsPanel({
             </div>
           ) : (
             <>
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div
-                  className="flex flex-wrap items-center gap-1.5"
-                  role="group"
-                  aria-label={t.agents.filterLabel}
-                >
-                  {PRIORITY_FILTERS.map((value) => {
-                    const isActive = priorityFilter === value;
-                    return (
-                      <button
-                        key={value}
-                        type="button"
-                        onClick={() => setPriorityFilter(value)}
-                        aria-pressed={isActive}
-                        className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[11.5px] transition-colors ${
-                          isActive
-                            ? 'border-agentos-ink bg-agentos-ink text-agentos-inverseInk'
-                            : 'border-agentos-line bg-agentos-card text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink'
-                        }`}
-                      >
-                        {value === 'all' ? t.agents.filterAll : t.agents.priorityNames[value]}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Вторая ось фильтра: чьи это агенты — студии или клиента. */}
-                <div
-                  className="flex flex-wrap items-center gap-1.5"
-                  role="group"
-                  aria-label={t.agents.categoryLabel}
-                >
-                  {CATEGORY_FILTERS.map((value) => {
-                    const isActive = categoryFilter === value;
-                    return (
-                      <button
-                        key={value}
-                        type="button"
-                        onClick={() => setCategoryFilter(value)}
-                        aria-pressed={isActive}
-                        className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[11.5px] transition-colors ${
-                          isActive
-                            ? 'border-agentos-ink bg-agentos-ink text-agentos-inverseInk'
-                            : 'border-agentos-line bg-agentos-card text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink'
-                        }`}
-                      >
-                        {value === 'all' ? t.agents.filterAll : t.agents.categoryNames[value]}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Переключатель визуализации: сетка карточек или граф связей. */}
-                <div
-                  role="group"
-                  aria-label={t.agents.viewModes.label}
-                  className="ml-auto inline-flex items-center gap-0.5 rounded-full border border-agentos-line bg-agentos-card p-0.5"
-                >
-                  {VIEW_MODES.map((mode) => {
-                    const Icon = mode.icon;
-                    const isActive = viewMode === mode.id;
-                    return (
-                      <button
-                        key={mode.id}
-                        type="button"
-                        onClick={() => setViewMode(mode.id)}
-                        aria-pressed={isActive}
-                        className={`inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 ${
-                          isActive
-                            ? 'bg-agentos-ink text-agentos-inverseInk'
-                            : 'text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink'
-                        }`}
-                      >
-                        <Icon size={12} strokeWidth={1.8} aria-hidden="true" />
-                        {t.agents.viewModes[mode.id]}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              <AgentsFilterBar
+                search={search}
+                onSearchChange={setSearch}
+                statuses={statusFilters}
+                onToggleStatus={toggleStatus}
+                categories={categoryFilters}
+                onToggleCategory={toggleCategory}
+                triggers={triggerFilters}
+                onToggleTrigger={toggleTrigger}
+                priority={priorityFilter}
+                onPriorityChange={setPriorityFilter}
+                onReset={resetFilters}
+                viewMode={viewMode}
+                onViewModeChange={setViewMode}
+                resultCount={visibleAgents.length}
+              />
 
               {visibleAgents.length === 0 ? (
                 <div className="rounded-[8px] border border-agentos-line bg-agentos-card px-5 py-10 text-center">

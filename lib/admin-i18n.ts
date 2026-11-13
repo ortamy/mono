@@ -1510,6 +1510,37 @@ export interface AdminMessages {
     filterLabel: string;
     filterAll: string;
     filterEmpty: string;
+    /** Поиск по каталогу агентов: имя, слаг и описание. */
+    searchLabel: string;
+    searchPlaceholder: string;
+    clearSearch: string;
+    /**
+     * Панель фильтров: одна кнопка вместо ряда таблеток. Фильтры живут в
+     * немодальном поповере и применяются сразу; теги рядом с кнопкой показывают
+     * выбор, чтобы он не терялся за закрытой панелью.
+     */
+    filters: {
+      label: string;
+      dialogLabel: string;
+      reset: string;
+      /** aria-label кнопки, когда выбраны параметры: «Фильтры. Выбрано: 3». */
+      activeCount: (count: number) => string;
+      /** aria-live после применения фильтров: сколько агентов осталось. */
+      resultCount: (count: number) => string;
+      /** Заголовки групп внутри панели. */
+      groups: {
+        status: string;
+        category: string;
+        trigger: string;
+        priority: string;
+      };
+      /** Жизненный цикл и занятость: активен, в разработке, свободен, занят. */
+      statusNames: Record<'active' | 'development' | 'free' | 'busy', string>;
+      /** Триггер запуска: ежедневно или по потребности. */
+      triggerNames: Record<'daily' | 'as-needed', string>;
+      /** aria-label крестика на теге выбранного фильтра. */
+      removeFilter: (label: string) => string;
+    };
     /** Переключатель визуализации: сетка карточек или граф связей. */
     viewModes: {
       label: string;
@@ -3896,6 +3927,33 @@ const ru: AdminMessages = {
     filterLabel: 'Фильтр по приоритету',
     filterAll: 'Все',
     filterEmpty: 'С такими фильтрами агентов нет.',
+    searchLabel: 'Поиск агентов',
+    searchPlaceholder: 'Поиск по названию, слагу или описанию',
+    clearSearch: 'Очистить поиск',
+    filters: {
+      label: 'Фильтры',
+      dialogLabel: 'Фильтры агентов',
+      reset: 'Сбросить',
+      activeCount: (count) => `Выбрано: ${count}`,
+      resultCount: (count) => `Найдено агентов: ${count}`,
+      groups: {
+        status: 'Статус',
+        category: 'Тип',
+        trigger: 'Триггер',
+        priority: 'Приоритет',
+      },
+      statusNames: {
+        active: 'Активные',
+        development: 'В разработке',
+        free: 'Свободен',
+        busy: 'Занят',
+      },
+      triggerNames: {
+        daily: 'Daily',
+        'as-needed': 'As needed',
+      },
+      removeFilter: (label) => `Убрать фильтр «${label}»`,
+    },
     viewModes: {
       label: 'Вид раздела',
       grid: 'Сетка',
@@ -3908,7 +3966,7 @@ const ru: AdminMessages = {
       orchestratorFallback: 'Meta-Agent',
       runNode: (name) => `Запустить агента ${name}`,
       runHint: 'Нажмите узел, чтобы запустить',
-      emptyRing: 'С этим приоритетом worker-агентов нет — в центре только оркестратор.',
+      emptyRing: 'С такими фильтрами worker-агентов нет — в центре только оркестратор.',
       lastRunShort: 'Посл.',
       never: 'Никогда',
       descriptionHint: 'Наведите на узел — покажем, что делает агент.',
@@ -6299,6 +6357,33 @@ const en: AdminMessages = {
     filterLabel: 'Filter by priority',
     filterAll: 'All',
     filterEmpty: 'No agents match these filters.',
+    searchLabel: 'Search agents',
+    searchPlaceholder: 'Search by name, slug or description',
+    clearSearch: 'Clear search',
+    filters: {
+      label: 'Filters',
+      dialogLabel: 'Agent filters',
+      reset: 'Reset',
+      activeCount: (count) => `Selected: ${count}`,
+      resultCount: (count) => `Agents found: ${count}`,
+      groups: {
+        status: 'Status',
+        category: 'Type',
+        trigger: 'Trigger',
+        priority: 'Priority',
+      },
+      statusNames: {
+        active: 'Active',
+        development: 'In development',
+        free: 'Free',
+        busy: 'Busy',
+      },
+      triggerNames: {
+        daily: 'Daily',
+        'as-needed': 'As needed',
+      },
+      removeFilter: (label) => `Remove ${label} filter`,
+    },
     viewModes: {
       label: 'View mode',
       grid: 'Grid',
@@ -6311,7 +6396,7 @@ const en: AdminMessages = {
       orchestratorFallback: 'Meta-Agent',
       runNode: (name) => `Run agent ${name}`,
       runHint: 'Click a node to run',
-      emptyRing: 'No worker agents with this priority — only the orchestrator is shown.',
+      emptyRing: 'No worker agents match these filters — only the orchestrator is shown.',
       lastRunShort: 'Last',
       never: 'Never',
       descriptionHint: 'Hover a node to see what the agent does.',

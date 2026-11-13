@@ -1,4 +1,4 @@
-// Публичный хост: канон — Render, canonical всегда ведёт на него.
+// Публичный хост: канон — https://getmono.site, canonical всегда ведёт на него.
 import assert from 'node:assert/strict';
 
 let pass = 0;
@@ -12,21 +12,21 @@ const site = await import('../lib/site.ts');
 
 check('resolveSiteUrl exported', typeof site.resolveSiteUrl === 'function');
 check('canonicalPageUrl exported', typeof site.canonicalPageUrl === 'function');
-check('CANONICAL_HOST is Render', site.CANONICAL_HOST === 'https://mono-79im.onrender.com', String(site.CANONICAL_HOST));
+check('CANONICAL_HOST is getmono.site', site.CANONICAL_HOST === 'https://getmono.site', String(site.CANONICAL_HOST));
 
 if (typeof site.resolveSiteUrl === 'function') {
   check(
-    'empty env falls back to Render',
-    site.resolveSiteUrl(undefined) === 'https://mono-79im.onrender.com',
+    'empty env falls back to getmono.site',
+    site.resolveSiteUrl(undefined) === 'https://getmono.site',
     String(site.resolveSiteUrl(undefined)),
   );
   check(
-    'empty string falls back to Render',
-    site.resolveSiteUrl('') === 'https://mono-79im.onrender.com',
+    'empty string falls back to getmono.site',
+    site.resolveSiteUrl('') === 'https://getmono.site',
   );
   check(
     'strips trailing slash',
-    site.resolveSiteUrl('https://mono-79im.onrender.com/') === 'https://mono-79im.onrender.com',
+    site.resolveSiteUrl('https://getmono.site/') === 'https://getmono.site',
   );
   check(
     'keeps an explicit host',
@@ -35,10 +35,10 @@ if (typeof site.resolveSiteUrl === 'function') {
 }
 
 if (typeof site.canonicalPageUrl === 'function') {
-  check('canonical home', site.canonicalPageUrl('/') === 'https://mono-79im.onrender.com/');
-  check('canonical audit', site.canonicalPageUrl('/audit') === 'https://mono-79im.onrender.com/audit/');
-  check('canonical agents', site.canonicalPageUrl('/ai-agents/') === 'https://mono-79im.onrender.com/ai-agents/');
-  check('canonical ai-audience', site.canonicalPageUrl('/ai-audience') === 'https://mono-79im.onrender.com/ai-audience/');
+  check('canonical home', site.canonicalPageUrl('/') === 'https://getmono.site/');
+  check('canonical audit', site.canonicalPageUrl('/audit') === 'https://getmono.site/audit/');
+  check('canonical agents', site.canonicalPageUrl('/ai-agents/') === 'https://getmono.site/ai-agents/');
+  check('canonical ai-audience', site.canonicalPageUrl('/ai-audience') === 'https://getmono.site/ai-audience/');
 }
 
 try {

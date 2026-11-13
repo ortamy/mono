@@ -43,8 +43,8 @@ const homeSrc = read('../app/page.tsx');
 const aiSearchSrc = read('../app/ai-search/page.tsx');
 
 check(
-  'default host in site.ts is Render',
-  siteSrc.includes('https://mono-79im.onrender.com'),
+  'default host in site.ts is getmono.site',
+  siteSrc.includes('https://getmono.site'),
 );
 check('site.ts exports CANONICAL_HOST', siteSrc.includes('CANONICAL_HOST'));
 check('site.ts exports canonicalPageUrl', siteSrc.includes('canonicalPageUrl'));
@@ -460,13 +460,13 @@ check(
 
 
 check(
-  'site.json points at Render',
-  siteJson.meta.site_url === 'https://mono-79im.onrender.com',
+  'site.json points at getmono.site',
+  siteJson.meta.site_url === 'https://getmono.site',
   String(siteJson.meta.site_url),
 );
 check(
-  '.env.example default is Render',
-  envExample.includes('NEXT_PUBLIC_SITE_URL=https://mono-79im.onrender.com'),
+  '.env.example default is getmono.site',
+  envExample.includes('NEXT_PUBLIC_SITE_URL=https://getmono.site'),
 );
 
 console.log(`\n${pass} passed, ${fail} failed`);

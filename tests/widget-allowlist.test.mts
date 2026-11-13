@@ -22,13 +22,15 @@ const ru = getPilotClient(MONO_MAIN_API_KEY);
 const en = getPilotClient(MONO_MAIN_EN_API_KEY);
 if (!ru || !en) throw new Error('pilot clients mono-main/mono-main-en missing');
 
-// 1. Allowlist: канон, www, старый домен, отказ чужому и пустому Origin.
+// 1. Allowlist: канон, www, отказ чужому и пустому Origin. Старый домен onrender
+//    убран намеренно: после удаления сервиса этот поддомен может занять кто
+//    угодно, и чужой Origin получил бы доступ к публичному api_key виджета.
 check('RU: getmono.site разрешён', isPilotOriginAllowed(ru, 'https://getmono.site', null));
 check('RU: www.getmono.site разрешён', isPilotOriginAllowed(ru, 'https://www.getmono.site', null));
 check('EN: getmono.site разрешён', isPilotOriginAllowed(en, 'https://getmono.site', null));
 check(
-  'старый onrender не сломан',
-  isPilotOriginAllowed(ru, 'https://mono-79im.onrender.com', null),
+  'старый onrender убран из allowlist',
+  !isPilotOriginAllowed(ru, 'https://mono-79im.onrender.com', null),
 );
 check('localhost для локальных проверок', isPilotOriginAllowed(ru, 'http://localhost:3000', null));
 check('чужой Origin отклонён', !isPilotOriginAllowed(ru, 'https://evil.example', null));

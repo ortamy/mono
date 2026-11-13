@@ -1589,6 +1589,51 @@ import { BlogArticle } from '@/components/blog/blog-article';
 (не экспортируются): разметка нужна только этой странице, отдельный файл
 добавил бы импорт ради импорта.
 
+### 3.27 Панель фильтров агентов — `components/admin/agents/agents-filter-bar.tsx`
+
+**stable · client.** Верхняя строка каталога агентов в `/admin?tab=agents`:
+поиск, одна кнопка «Фильтры» вместо ряда таблеток и теги выбранных фильтров.
+Сам список агентов фильтруется в `agents-panel.tsx`; компонент — только
+контролы и их доступность.
+
+| Проп | Контракт |
+|---|---|
+| `search` / `onSearchChange` | поиск по `name`, `slug`, `description`; сброс — крестик в поле |
+| `statuses` / `onToggleStatus` | мультивыбор: `active`, `development`, `free`, `busy` |
+| `categories` / `onToggleCategory` | мультивыбор: клиентские / внутренние (миграция 041) |
+| `triggers` / `onToggleTrigger` | мультивыбор: `Daily` / `As needed` |
+| `priority` / `onPriorityChange` | одиночный выбор `'all' \| AgentPriority` — сохраняет прежний фильтр |
+| `onReset` | сбрасывает поиск, все группы и приоритет |
+| `viewMode` / `onViewModeChange` | сетка карточек или граф связей |
+| `resultCount` | число совпадений для `aria-live`, визуально не показывается |
+
+Поповер немодальный: `role="dialog"`, `aria-modal="false"`, без фокус-трапа;
+закрывается по Esc и `pointerdown` вне, фокус возвращает кнопка-триггер.
+Выбранные значения видны без открытия панели — `Badge`-теги с крестиком
+`aria-label` (подписи из `lib/admin-i18n.ts`, RU/EN). Radix Popover в проекте
+не установлен, поэтому меню собрано тем же приёмом, что
+`dev-mode-appearance.tsx`; новых зависимостей нет. Все цвета — `agentos.*`,
+без HEX и `dark:`.
+
+```tsx
+<AgentsFilterBar
+  search={search}
+  onSearchChange={setSearch}
+  statuses={statusFilters}
+  onToggleStatus={toggleStatus}
+  categories={categoryFilters}
+  onToggleCategory={toggleCategory}
+  triggers={triggerFilters}
+  onToggleTrigger={toggleTrigger}
+  priority={priorityFilter}
+  onPriorityChange={setPriorityFilter}
+  onReset={resetFilters}
+  viewMode={viewMode}
+  onViewModeChange={setViewMode}
+  resultCount={visibleAgents.length}
+/>
+```
+
 ## 4. Презентационные детали кабинета — `components/dashboard/ui.tsx`
 
 **stable · server.** Мини-набор для кабинета, `/pricing` и `/partners`.

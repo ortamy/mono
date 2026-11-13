@@ -5,7 +5,7 @@
 # `mono-site` занято глобально, создайте своё (`fly apps create <имя>`) и
 # замените `app` ниже, либо запустите `fly launch --no-deploy` — он перепишет
 # имя и регион.
-app = "mono-site"
+app = "mono--oa19w"
 primary_region = "fra"
 
 kill_signal = "SIGINT"
@@ -19,10 +19,10 @@ kill_timeout = "5s"
   # Пустой NEXT_PUBLIC_CANONICAL_URL означает «канон = NEXT_PUBLIC_SITE_URL»
   # (lib/site.ts), поэтому для Fly задайте оба одинаково.
   [build.args]
-    NEXT_PUBLIC_SITE_URL = "https://mono-site.fly.dev"
-    NEXT_PUBLIC_CANONICAL_URL = "https://mono-site.fly.dev"
+    NEXT_PUBLIC_SITE_URL = "https://getmono.site"
+    NEXT_PUBLIC_CANONICAL_URL = "https://getmono.site"
     NEXT_PUBLIC_BASE_PATH = ""
-    NEXT_PUBLIC_METRIKA_ID = ""
+    NEXT_PUBLIC_METRIKA_ID = "00000000"
 
 [env]
   NODE_ENV = "production"

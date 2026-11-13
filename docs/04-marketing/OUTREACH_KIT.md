@@ -49,12 +49,12 @@
 
 | Статья | Ссылка для рассылки |
 |---|---|
-| Пропущенные звонки | `https://mono-79im.onrender.com/en/blog/missed-calls-dental-clinic-ai-receptionist/?utm_source=outreach&utm_medium=email&utm_campaign=dental-missed-calls&utm_content=clinic-domain` |
-| Стоимость | `https://mono-79im.onrender.com/en/blog/ai-concierge-cost-2026/?utm_source=outreach&utm_medium=email&utm_campaign=cost&utm_content=clinic-domain` |
-| Сравнение с answering service | `https://mono-79im.onrender.com/en/blog/ai-receptionist-vs-answering-service/?utm_source=outreach&utm_medium=email&utm_campaign=vs-answering&utm_content=clinic-domain` |
-| Guardrails / доверие | `https://mono-79im.onrender.com/en/blog/ai-concierge-guardrails-clinics-hotels/?utm_source=outreach&utm_medium=email&utm_campaign=guardrails&utm_content=clinic-domain` |
-| Отели: прямые брони | `https://mono-79im.onrender.com/en/blog/direct-bookings-vs-booking-com-hotel-commission-ai/?utm_source=outreach&utm_medium=email&utm_campaign=hotel-direct&utm_content=clinic-domain` |
-| Демо (для RU-письма) | `https://mono-79im.onrender.com/demo/dental-house/` |
+| Пропущенные звонки | `https://getmono.site/en/blog/missed-calls-dental-clinic-ai-receptionist/?utm_source=outreach&utm_medium=email&utm_campaign=dental-missed-calls&utm_content=clinic-domain` |
+| Стоимость | `https://getmono.site/en/blog/ai-concierge-cost-2026/?utm_source=outreach&utm_medium=email&utm_campaign=cost&utm_content=clinic-domain` |
+| Сравнение с answering service | `https://getmono.site/en/blog/ai-receptionist-vs-answering-service/?utm_source=outreach&utm_medium=email&utm_campaign=vs-answering&utm_content=clinic-domain` |
+| Guardrails / доверие | `https://getmono.site/en/blog/ai-concierge-guardrails-clinics-hotels/?utm_source=outreach&utm_medium=email&utm_campaign=guardrails&utm_content=clinic-domain` |
+| Отели: прямые брони | `https://getmono.site/en/blog/direct-bookings-vs-booking-com-hotel-commission-ai/?utm_source=outreach&utm_medium=email&utm_campaign=hotel-direct&utm_content=clinic-domain` |
+| Демо (для RU-письма) | `https://getmono.site/demo/dental-house/` |
 
 ---
 
@@ -154,7 +154,7 @@
 >
 > Мы делаем виджет, который отвечает на такие обращения, записывает на приём
 > и передаёт заявку администратору в Telegram. Вот живой пример — можно
-> поговорить с ним прямо сейчас: https://mono-79im.onrender.com/demo/dental-house/
+> поговорить с ним прямо сейчас: https://getmono.site/demo/dental-house/
 >
 > Записать вас на 10-минутный разбор? Покажу, как это выглядело бы на вашем
 > сайте, и посчитаю, сколько сейчас теряется на пропущенных.
@@ -163,7 +163,7 @@
 
 > Здравствуйте! Пишу по {клиника}. Сделали AI-администратора для стоматологии —
 > отвечает на вопросы пациентов круглосуточно и записывает на приём.
-> Демо: https://mono-79im.onrender.com/demo/dental-house/
+> Демо: https://getmono.site/demo/dental-house/
 > Если актуально — покажу за 10 минут, как это работает на вашем сайте.
 
 ---

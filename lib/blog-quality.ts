@@ -140,7 +140,7 @@ export function checkDraftAgainstPlan(
         urls.some((url) => stripTrailingSlash(url).endsWith(stripTrailingSlash(demoUrl)))),
   );
 
-  const allowedHosts = ['mono-79im.onrender.com'];
+  const allowedHosts = ['getmono.site', 'www.getmono.site'];
   const knownSourceUrls = new Set(sourceUrls.map(stripTrailingSlash));
   const unknownExternal = urls.filter((url) => {
     const bare = stripTrailingSlash(url);

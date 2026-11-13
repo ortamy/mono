@@ -25,7 +25,7 @@
 | `{clinic}` | Dental House |
 | `{city}` | Тбилиси |
 | `{name}` | Анна |
-| `{demo_url}` | https://mono-79im.onrender.com/demo/dental-house/ |
+| `{demo_url}` | https://getmono.site/demo/dental-house/ |
 | `{site}` | их сайт |
 
 ## 1. Стоматологии (Dental House)

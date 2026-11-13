@@ -62,8 +62,8 @@ check('main site is not a demo', mainSite?.demo !== true);
 check('main site uses lead scenario', mainSite?.mode === 'lead', `mode=${mainSite?.mode}`);
 check('main site has lead button', mainSite?.leadButton?.label === 'Оставить заявку');
 check(
-  'main site allows render domain',
-  isPilotOriginAllowed(mainSite!, 'https://mono-79im.onrender.com', null) === true,
+  'main site no longer allows the retired render domain',
+  isPilotOriginAllowed(mainSite!, 'https://mono-79im.onrender.com', null) === false,
 );
 check('main site allows localhost', isPilotOriginAllowed(mainSite!, 'http://localhost:3000', null) === true);
 check('main site allows 127.0.0.1', isPilotOriginAllowed(mainSite!, 'http://127.0.0.1:3000', null) === true);
