@@ -3,29 +3,36 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 
+import { fetchAdminAgents } from '@/lib/admin/client';
+import type { AdminChatMode } from '@/lib/admin/chat';
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
 import { ThinkingOrb } from './ThinkingOrb';
 import { useAdminChat } from './use-admin-chat';
 
 /**
- * «AI Chat» — комнаты: несколько переписок с моделью, история в Supabase.
+ * «AI Chat» — комнаты: несколько переписок, история в Supabase.
  *
- * MVP-структура: рейл комнат + тред. Режим двух агентов (duo) пока выключен на
- * сервере, поэтому здесь нет выбора агентов — только честная строка о том, что
- * обсуждение двух ролей придёт следующим этапом.
+ * Два режима: direct (ты ↔ модель) и duo (два агента из каталога + ты).
+ * Роутер детерминированный, поэтому интерфейс честно показывает, кто говорит
+ * следующим, и даёт выбрать адресата вручную.
+ *
+ * Автообмен запускается кнопкой «Обсудить» и длится до восьми реплик: это
+ * инструмент председателя, а не бесконечный фон. «Стоп» прекращает следующие
+ * вызовы после текущего.
  *
  * Источник правды — база: реплики не живут в localStorage и не «дорисовываются»
  * после перезагрузки. Поэтому F5 показывает ровно то, что сохранилось.
- *
- * Пока ответа нет, видны своя реплика, орб ожидания и счётчик секунд: при мёртвых
- * провайдерах ход идёт до таймаута, и без счётчика интерфейс выглядит зависшим.
- * Орб — стандарт загрузки проекта (`ThinkingOrb`), текст статуса остаётся только
- * для скринридера: визуально ожидание показывает анимация, а не слово.
  */
 
 /** Зеркало ADMIN_CHAT_MAX_MESSAGE_CHARS: сервер всё равно проверит длину. */
 const MAX_MESSAGE_LENGTH = 4_000;
+
+const GHOST_BUTTON =
+  'inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2 text-meta font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60';
+
+const FIELD =
+  'h-8 w-full rounded-control border border-agentos-line bg-agentos-card px-2 text-small text-agentos-ink focus:border-agentos-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60';
 
 function ChatBubble({
   role,
@@ -58,9 +65,6 @@ function ChatBubble({
   );
 }
 
-const GHOST_BUTTON =
-  'inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2 text-meta font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60';
-
 export default function ChatPanel({ active }: { active: boolean }) {
   const { t } = useAdminI18n();
   const copy = t.chat;
@@ -73,6 +77,8 @@ export default function ChatPanel({ active }: { active: boolean }) {
     sending,
     clearing,
     deleting,
+    discussing,
+    discussionTurns,
     error,
     errorCode,
     unavailable,
@@ -83,11 +89,42 @@ export default function ChatPanel({ active }: { active: boolean }) {
     deleteThread,
     clearActive,
     send,
+    discuss,
+    stopDiscussion,
   } = useAdminChat(active);
 
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState('');
+  const [target, setTarget] = useState('');
+  const [agents, setAgents] = useState<Array<{ slug: string; name: string }>>([]);
+  const [newRoomOpen, setNewRoomOpen] = useState(false);
+  const [newMode, setNewMode] = useState<AdminChatMode>('direct');
+  const [agentA, setAgentA] = useState('');
+  const [agentB, setAgentB] = useState('');
+  const [creating, setCreating] = useState(false);
   const threadRef = useRef<HTMLDivElement | null>(null);
+  const agentsLoadedRef = useRef(false);
+
+  // Каталог агентов нужен и пикеру комнаты, и подписям участников в треде.
+  useEffect(() => {
+    if (!active || agentsLoadedRef.current) return;
+    agentsLoadedRef.current = true;
+
+    void (async () => {
+      const result = await fetchAdminAgents();
+      if (!result.ok) return;
+      setAgents(
+        result.agents
+          .map((agent) => ({ slug: agent.slug, name: agent.name }))
+          .sort((left, right) => left.name.localeCompare(right.name)),
+      );
+    })();
+  }, [active]);
+
+  // Адресат привязан к комнате: при переключении возвращаемся к «Следующий».
+  useEffect(() => {
+    setTarget('');
+  }, [activeThread?.id]);
 
   // Автоскролл к последней реплике: без него после ответа модели человек
   // продолжает смотреть на середину треда и не понимает, что пришло новое.
@@ -96,11 +133,14 @@ export default function ChatPanel({ active }: { active: boolean }) {
     if (node) node.scrollTop = node.scrollHeight;
   }, [messages.length, pending, sending, activeThread?.id]);
 
+  const agentName = (slug: string) => agents.find((agent) => agent.slug === slug)?.name ?? slug;
+
   function errorText(): string {
     if (errorCode === 'llm_credits') return copy.errorBalance;
     if (errorCode === 'llm_timeout') return copy.errorTimeout;
     if (errorCode === 'budget') return copy.errorBudget;
-    if (errorCode === 'duo_not_ready') return copy.errorDuo;
+    if (errorCode === 'duo_participants') return copy.errorDuoParticipants;
+    if (errorCode === 'continue_direct') return copy.errorContinueDirect;
     return error || copy.errorGeneric;
   }
 
@@ -108,12 +148,12 @@ export default function ChatPanel({ active }: { active: boolean }) {
     event?.preventDefault();
 
     const text = draft.trim();
-    if (!text || sending || !activeThread) return;
+    if (!text || sending || discussing || !activeThread) return;
 
     setDraft('');
     setPending(text);
 
-    const ok = await send(text);
+    const ok = await send(text, target || undefined);
 
     setPending('');
     // Не потеряли текст при сбое: возвращаем его в поле, чтобы не набирать заново.
@@ -128,8 +168,29 @@ export default function ChatPanel({ active }: { active: boolean }) {
     void submit();
   }
 
+  function openNewRoom() {
+    setNewRoomOpen(true);
+    setNewMode('direct');
+    setAgentA(agents[0]?.slug ?? '');
+    setAgentB(agents[1]?.slug ?? '');
+  }
+
   async function handleCreate() {
-    await createThread();
+    if (creating) return;
+    if (newMode === 'duo' && (!agentA || !agentB || agentA === agentB)) return;
+
+    setCreating(true);
+    const ok = await createThread({
+      mode: newMode,
+      participants: newMode === 'duo' ? [agentA, agentB] : [],
+    });
+    setCreating(false);
+
+    if (!ok) return;
+    setNewRoomOpen(false);
+    setNewMode('direct');
+    setAgentA('');
+    setAgentB('');
   }
 
   async function handleRename() {
@@ -151,7 +212,14 @@ export default function ChatPanel({ active }: { active: boolean }) {
     await clearActive();
   }
 
+  async function handleDiscuss() {
+    if (!activeThread || discussing) return;
+    await discuss();
+  }
+
+  const isDuo = activeThread?.mode === 'duo';
   const emptyThread = !loadingMessages && messages.length === 0 && !pending && !sending;
+  const canCreate = newMode === 'direct' || Boolean(agentA && agentB && agentA !== agentB);
 
   return (
     <section aria-labelledby="admin-heading-chat">
@@ -177,7 +245,7 @@ export default function ChatPanel({ active }: { active: boolean }) {
         </p>
       )}
 
-      <div className="grid max-w-[1100px] gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <div className="grid max-w-[1100px] gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
         <aside className="flex min-h-0 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card">
           <div className="flex items-center justify-between gap-2 border-b border-agentos-line px-3 py-2">
             <span className="text-meta font-medium uppercase text-agentos-subtle">
@@ -185,13 +253,83 @@ export default function ChatPanel({ active }: { active: boolean }) {
             </span>
             <button
               type="button"
-              onClick={() => void handleCreate()}
+              onClick={openNewRoom}
               disabled={loadingRooms}
               className={GHOST_BUTTON}
             >
               {copy.newRoom}
             </button>
           </div>
+
+          {newRoomOpen && (
+            <div className="space-y-2 border-b border-agentos-line bg-agentos-soft px-3 py-3">
+              <label className="block text-meta text-agentos-muted">
+                {copy.modeLabel}
+                <select
+                  value={newMode}
+                  onChange={(event) => setNewMode(event.target.value === 'duo' ? 'duo' : 'direct')}
+                  className={cn(FIELD, 'mt-1')}
+                >
+                  <option value="direct">{copy.modeDirect}</option>
+                  <option value="duo">{copy.modeDuo}</option>
+                </select>
+              </label>
+
+              {newMode === 'duo' && (
+                <>
+                  <label className="block text-meta text-agentos-muted">
+                    {copy.agentA}
+                    <select
+                      value={agentA}
+                      onChange={(event) => setAgentA(event.target.value)}
+                      className={cn(FIELD, 'mt-1')}
+                    >
+                      <option value="">{copy.noAgents}</option>
+                      {agents.map((agent) => (
+                        <option key={agent.slug} value={agent.slug}>
+                          {agent.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-meta text-agentos-muted">
+                    {copy.agentB}
+                    <select
+                      value={agentB}
+                      onChange={(event) => setAgentB(event.target.value)}
+                      className={cn(FIELD, 'mt-1')}
+                    >
+                      <option value="">{copy.noAgents}</option>
+                      {agents.map((agent) => (
+                        <option key={agent.slug} value={agent.slug}>
+                          {agent.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              )}
+
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => void handleCreate()}
+                  disabled={!canCreate || creating}
+                  className="inline-flex h-8 items-center whitespace-nowrap rounded-control bg-agentos-ink px-3 text-meta font-medium text-agentos-bg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
+                >
+                  {copy.createRoom}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNewRoomOpen(false)}
+                  className={GHOST_BUTTON}
+                >
+                  {t.common.cancel}
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="max-h-[46vh] flex-1 overflow-y-auto p-1.5 lg:max-h-[52vh]">
             {loadingRooms && threads.length === 0 && (
@@ -221,11 +359,18 @@ export default function ChatPanel({ active }: { active: boolean }) {
                           : 'text-agentos-ink hover:bg-agentos-soft',
                       )}
                     >
-                      <span className="block truncate text-small font-medium">{thread.title}</span>
+                      <span className="flex items-center gap-1.5">
+                        <span className="min-w-0 flex-1 truncate text-small font-medium">
+                          {thread.title}
+                        </span>
+                        {thread.mode === 'duo' && (
+                          <span className="shrink-0 rounded-control border border-agentos-line px-1 text-meta text-agentos-subtle">
+                            {copy.modeDuoShort}
+                          </span>
+                        )}
+                      </span>
                       <span className="mt-0.5 block truncate text-meta text-agentos-muted">
-                        {thread.lastMessage
-                          ? thread.lastMessage.content
-                          : copy.roomEmptyPreview}
+                        {thread.lastMessage ? thread.lastMessage.content : copy.roomEmptyPreview}
                       </span>
                     </button>
                   </li>
@@ -237,10 +382,54 @@ export default function ChatPanel({ active }: { active: boolean }) {
 
         <div className="flex min-h-0 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-agentos-line px-3 py-2">
-            <span className="min-w-0 truncate text-small font-medium text-agentos-ink">
-              {activeThread ? activeThread.title : copy.noRoomSelected}
-            </span>
-            <div className="flex items-center gap-1.5">
+            <div className="min-w-0">
+              <p className="truncate text-small font-medium text-agentos-ink">
+                {activeThread ? activeThread.title : copy.noRoomSelected}
+              </p>
+              {activeThread && activeThread.participants.length > 0 && (
+                <p className="mt-0.5 flex flex-wrap items-center gap-1 text-meta text-agentos-muted">
+                  <span>{copy.participantsLabel}:</span>
+                  {activeThread.participants.map((slug) => (
+                    <span
+                      key={slug}
+                      className="rounded-control border border-agentos-line bg-agentos-soft px-1"
+                    >
+                      {agentName(slug)}
+                    </span>
+                  ))}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {isDuo && (
+                <>
+                  {discussing ? (
+                    <button
+                      type="button"
+                      onClick={stopDiscussion}
+                      className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-control border border-agentos-down/40 bg-agentos-card px-2 text-meta font-medium text-agentos-down transition-colors hover:border-agentos-down focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-down/30 disabled:opacity-60"
+                    >
+                      {copy.stop}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void handleDiscuss()}
+                      disabled={sending || messages.length === 0}
+                      className={GHOST_BUTTON}
+                    >
+                      {copy.discuss}
+                    </button>
+                  )}
+                  {discussing && (
+                    <span className="text-meta text-agentos-subtle">
+                      {copy.discussTurns(discussionTurns)}
+                    </span>
+                  )}
+                </>
+              )}
+
               <button
                 type="button"
                 onClick={() => void handleRename()}
@@ -293,31 +482,41 @@ export default function ChatPanel({ active }: { active: boolean }) {
               </div>
             )}
 
-            {messages.map((message) => (
-              <ChatBubble
-                key={message.id}
-                role={message.role}
-                text={message.content}
-                label={message.role === 'user' ? copy.userLabel : copy.assistantLabel}
-              />
-            ))}
+            {messages.map((message) => {
+              const label = message.role === 'user'
+                ? copy.userLabel
+                : message.authorSlug
+                  ? agentName(message.authorSlug)
+                  : copy.assistantLabel;
+              return (
+                <div key={message.id} className="flex flex-col gap-0.5">
+                  <span
+                    className={cn(
+                      'text-meta text-agentos-subtle',
+                      message.role === 'user' ? 'text-right' : 'text-left',
+                    )}
+                  >
+                    {label}
+                  </span>
+                  <ChatBubble
+                    role={message.role}
+                    text={message.content}
+                    label={label}
+                  />
+                </div>
+              );
+            })}
 
             {pending && <ChatBubble role="user" text={pending} label={copy.userLabel} muted />}
 
             {sending && (
-              <div className="flex justify-start">
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="inline-flex items-center gap-2 rounded-agentos border border-agentos-line bg-agentos-soft px-3.5 py-2.5 text-small text-agentos-muted"
-                >
-                  <ThinkingOrb state="working" size={20} label={copy.sending} decorative />
-                  {/* Секунды тикают каждую секунду: скринридеру — один статус, не счётчик. */}
-                  <span aria-hidden="true" className="tabular-nums">
-                    {copy.sendingSeconds(elapsedSeconds)}
-                  </span>
-                  <span className="sr-only">{copy.sending}</span>
-                </div>
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex items-center gap-2 rounded-agentos border border-agentos-line bg-agentos-soft px-3 py-2 text-meta text-agentos-muted"
+              >
+                <ThinkingOrb state="working" size={20} label={copy.sending} decorative />
+                <span className="tabular-nums">{copy.sendingSeconds(elapsedSeconds)}</span>
               </div>
             )}
           </div>
@@ -337,33 +536,39 @@ export default function ChatPanel({ active }: { active: boolean }) {
               rows={3}
               maxLength={MAX_MESSAGE_LENGTH}
               placeholder={activeThread ? copy.placeholder : copy.noRoomSelected}
-              disabled={sending || !activeThread}
+              disabled={sending || discussing || !activeThread}
               className="w-full resize-y rounded-control border border-agentos-line bg-agentos-card px-3 py-2 text-small text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
             />
 
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-meta text-agentos-subtle">{copy.hint}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-meta text-agentos-subtle">{copy.hint}</span>
+                {isDuo && (
+                  <label className="flex items-center gap-1 text-meta text-agentos-muted">
+                    {copy.targetLabel}
+                    <select
+                      value={target}
+                      onChange={(event) => setTarget(event.target.value)}
+                      disabled={sending || discussing}
+                      className="h-7 rounded-control border border-agentos-line bg-agentos-card px-1.5 text-meta text-agentos-ink focus:border-agentos-ink focus:outline-none"
+                    >
+                      <option value="">{copy.targetAuto}</option>
+                      {(activeThread?.participants ?? []).map((slug) => (
+                        <option key={slug} value={slug}>
+                          {agentName(slug)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
 
               <button
                 type="submit"
-                disabled={sending || !activeThread || draft.trim().length === 0}
-                className={cn(
-                  'inline-flex h-8 items-center justify-center gap-2 whitespace-nowrap rounded-control px-3.5 text-meta font-medium transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60',
-                  // Пока ответа нет, главный акцент уходит в тред: кнопка становится
-                  // нейтральной поверхностью, на которой орб читается в обеих темах.
-                  sending
-                    ? 'border border-agentos-line bg-agentos-card'
-                    : 'bg-agentos-ink text-agentos-bg hover:opacity-90',
-                )}
+                disabled={sending || discussing || !activeThread || draft.trim().length === 0}
+                className="inline-flex h-8 items-center whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-meta font-medium text-agentos-bg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
               >
-                {sending ? (
-                  <>
-                    <span className="sr-only">{copy.sending}</span>
-                    <ThinkingOrb state="working" size={20} label={copy.sending} decorative />
-                  </>
-                ) : (
-                  copy.send
-                )}
+                {sending ? copy.sending : copy.send}
               </button>
             </div>
           </form>

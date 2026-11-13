@@ -1638,15 +1638,18 @@ export async function fetchAdminChatThreads(): Promise<AdminChatThreadsResult> {
 export type AdminChatThreadResult = { ok: true; thread: AdminChatThread } | AdminChatFailure;
 
 /**
- * Создать комнату. Режим пока всегда `direct`: duo отклоняет сервер, но
- * контракт уже принимает mode — этап 3 не будет ломать клиент.
+ * Создать комнату: `direct` (человек и модель) или `duo` (два агента).
+ *
+ * Участники duo проверяются сервером по каталогу агентов: неизвестный слаг —
+ * 400 `unknown_agent`, а не комната, которая молчит.
  */
 export async function createAdminChatThread(
-  input: { title?: string } = {},
+  input: { title?: string; mode?: 'direct' | 'duo'; participants?: string[] } = {},
 ): Promise<AdminChatThreadResult> {
   const result = await request<{ ok: true; thread: AdminChatThread }>('/chat/threads', 'POST', {
-    mode: 'direct',
+    mode: input.mode ?? 'direct',
     ...(input.title ? { title: input.title } : {}),
+    ...(input.participants?.length ? { participants: input.participants } : {}),
   });
   if (result.kind !== 'ok') return chatFailure(result);
   return { ok: true, thread: result.data.thread };
@@ -1707,32 +1710,49 @@ export async function clearAdminChatThread(threadId: string): Promise<AdminChatO
 export type AdminChatTurnResult =
   | {
       ok: true;
-      user: AdminChatEntry;
+      user: AdminChatEntry | null;
       reply: AdminChatEntry;
-      meta: { provider: string; model: string; costUsd: number | null };
+      meta: {
+        provider: string;
+        model: string;
+        costUsd: number | null;
+        speaker: { slug: string; name: string } | null;
+      };
     }
   | AdminChatFailure;
 
 /**
- * Один ход комнаты. Без стриминга: ждём полный ответ.
+ * Один ход комнаты.
  *
- * Тело — id комнаты и новая реплика. Историю сервер читает сам, поэтому клиент
- * не может подсунуть в контекст чужие сообщения или раздуть запрос.
+ * `text` — твоя реплика; `continue: true` без текста — автоход duo, отвечает
+ * второй агент; `targetSlug` — явный адресат. Без стриминга: ждём полный ответ.
  */
 export async function sendAdminChatTurn(input: {
   threadId: string;
-  text: string;
+  text?: string;
+  targetSlug?: string;
+  continue?: boolean;
 }): Promise<AdminChatTurnResult> {
   const result = await request<{
     ok: true;
-    user: AdminChatEntry;
+    user: AdminChatEntry | null;
     reply: AdminChatEntry;
-    meta: { provider: string; model: string; costUsd: number | null };
-  }>('/chat/turn', 'POST', { threadId: input.threadId, text: input.text });
+    meta: {
+      provider: string;
+      model: string;
+      costUsd: number | null;
+      speaker: { slug: string; name: string } | null;
+    };
+  }>('/chat/turn', 'POST', {
+    threadId: input.threadId,
+    ...(input.text ? { text: input.text } : {}),
+    ...(input.targetSlug ? { targetSlug: input.targetSlug } : {}),
+    ...(input.continue ? { continue: true } : {}),
+  });
   if (result.kind !== 'ok') return chatFailure(result);
   return {
     ok: true,
-    user: result.data.user,
+    user: result.data.user ?? null,
     reply: result.data.reply,
     meta: result.data.meta,
   };

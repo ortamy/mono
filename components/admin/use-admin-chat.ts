@@ -12,20 +12,26 @@ import {
   updateAdminChatThread,
 } from '@/lib/admin/client';
 // Только тип: серверный модуль чата (Supabase + LLM) в бандл попадать не должен.
-import type { AdminChatEntry, AdminChatThread } from '@/lib/admin/chat';
+import type { AdminChatEntry, AdminChatMode, AdminChatThread } from '@/lib/admin/chat';
 
 /**
- * Состояние комнат чата: список, активная комната, история, ход модели.
+ * Состояние комнат чата: список, активная комната, история, ходы модели.
  *
  * Хук отдельный от панели осознанно: это единственное место, где живёт
- * транспорт. Сегодня он ждёт полный ответ POST-запроса; когда появится
- * стриминг, поменяется тело `send` (fetch → SSE-поток), а разметка треда,
- * композер и автоскролл останутся прежними.
+ * транспорт. Сегодня он ждёт полный ответ POST-запроса и сам крутит автообмен
+ * duo; когда появится стриминг, поменяется тело `send`/`discuss`
+ * (fetch → SSE-поток), а разметка треда, композер и автоскролл останутся прежними.
  *
- * Загрузка — только при первом открытии вкладки: панели в админке остаются
- * смонтированными (`hidden`), поэтому без флага `active` чат ходил бы в API на
- * каждой странице панели.
+ * Автообмен — клиентский цикл, а не серверный воркер: восемь реплик по одному
+ * запросу, «Стоп» — это флаг, который прекращает следующие вызовы. Так сервер
+ * остаётся stateless, а каждый запрос коротким.
  */
+
+/** Сколько реплик агентов длится один автообмен. Подтверждено с основателем. */
+export const ADMIN_CHAT_DISCUSSION_TURNS = 8;
+
+/** Пауза между репликами: без неё обмен выглядит как один слипшийся ответ. */
+const DISCUSSION_PAUSE_MS = 1_200;
 
 export interface AdminChatController {
   threads: AdminChatThread[];
@@ -36,20 +42,29 @@ export interface AdminChatController {
   sending: boolean;
   clearing: boolean;
   deleting: boolean;
+  /** Идёт автообмен duo. */
+  discussing: boolean;
+  /** Сколько реплик автообмена уже пришло в этом прогоне. */
+  discussionTurns: number;
   /** Текст последней ошибки; пустая строка — ошибок нет. */
   error: string;
-  /** Машинный код ошибки: `llm_credits`, `budget`, `duo_not_ready`, … */
+  /** Машинный код ошибки: `llm_credits`, `budget`, `duo_participants`, … */
   errorCode: string | null;
   /** true — API админки недоступен (статическая сборка или сервер без базы). */
   unavailable: boolean;
   /** Сколько секунд ждём ответ модели: видно, что запрос жив, а не завис. */
   elapsedSeconds: number;
   selectThread: (id: string) => Promise<void>;
-  createThread: () => Promise<void>;
+  createThread: (input: { mode: AdminChatMode; participants?: string[] }) => Promise<boolean>;
   renameThread: (id: string, title: string) => Promise<void>;
   deleteThread: (id: string) => Promise<void>;
   clearActive: () => Promise<void>;
-  send: (text: string) => Promise<boolean>;
+  /** `targetSlug` — явный адресат в duo; без него отвечает последний говоривший. */
+  send: (text: string, targetSlug?: string) => Promise<boolean>;
+  /** Запустить автообмен duo (до восьми реплик). */
+  discuss: () => Promise<void>;
+  /** Остановить автообмен после текущего хода. */
+  stopDiscussion: () => void;
   /** Перечитать рейл; возвращает актуальный список, чтобы не ждать стейта. */
   reloadThreads: () => Promise<AdminChatThread[]>;
 }
@@ -67,6 +82,10 @@ function fail(
   setUnavailable(unavailable);
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export function useAdminChat(active: boolean): AdminChatController {
   const [threads, setThreads] = useState<AdminChatThread[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -76,6 +95,8 @@ export function useAdminChat(active: boolean): AdminChatController {
   const [sending, setSending] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [discussing, setDiscussing] = useState(false);
+  const [discussionTurns, setDiscussionTurns] = useState(0);
   const [error, setError] = useState('');
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -86,6 +107,7 @@ export function useAdminChat(active: boolean): AdminChatController {
   // одной комнаты перезаписывала бы тред другой.
   const activeIdRef = useRef<string | null>(null);
   const requestSeq = useRef(0);
+  const discussingRef = useRef(false);
 
   useEffect(() => {
     activeIdRef.current = activeId;
@@ -151,6 +173,7 @@ export function useAdminChat(active: boolean): AdminChatController {
       const rooms = await reloadThreads();
       if (rooms.length > 0) {
         setActiveId(rooms[0].id);
+        activeIdRef.current = rooms[0].id;
         await loadMessages(rooms[0].id);
       }
     })();
@@ -159,30 +182,40 @@ export function useAdminChat(active: boolean): AdminChatController {
   const selectThread = useCallback(
     async (id: string) => {
       if (id === activeIdRef.current) return;
+      discussingRef.current = false;
       setActiveId(id);
       activeIdRef.current = id;
       setMessages([]);
+      setDiscussionTurns(0);
       await loadMessages(id);
     },
     [loadMessages],
   );
 
-  const createThread = useCallback(async () => {
-    setError('');
-    setErrorCode(null);
+  const createThread = useCallback(
+    async (input: { mode: AdminChatMode; participants?: string[] }): Promise<boolean> => {
+      setError('');
+      setErrorCode(null);
 
-    const result = await createAdminChatThread();
+      const result = await createAdminChatThread({
+        mode: input.mode,
+        participants: input.participants,
+      });
 
-    if (!result.ok) {
-      fail(setError, setErrorCode, setUnavailable, result.error, result.code, result.unavailable);
-      return;
-    }
+      if (!result.ok) {
+        fail(setError, setErrorCode, setUnavailable, result.error, result.code, result.unavailable);
+        return false;
+      }
 
-    setThreads((previous) => [result.thread, ...previous]);
-    setActiveId(result.thread.id);
-    activeIdRef.current = result.thread.id;
-    setMessages([]);
-  }, []);
+      setThreads((previous) => [result.thread, ...previous]);
+      setActiveId(result.thread.id);
+      activeIdRef.current = result.thread.id;
+      setMessages([]);
+      setDiscussionTurns(0);
+      return true;
+    },
+    [],
+  );
 
   const renameThread = useCallback(async (id: string, title: string) => {
     const trimmed = title.trim();
@@ -251,8 +284,32 @@ export function useAdminChat(active: boolean): AdminChatController {
     );
   }, []);
 
+  /** Добавить реплику в тред и поднять комнату в рейле — как в мессенджерах. */
+  const applyReply = useCallback((threadId: string, reply: AdminChatEntry) => {
+    setMessages((previous) => [...previous, reply]);
+    setThreads((previous) => {
+      const updated = previous.map((thread) =>
+        thread.id === threadId
+          ? {
+              ...thread,
+              lastMessage: {
+                role: reply.role,
+                content: reply.content,
+                authorSlug: reply.authorSlug,
+                createdAt: reply.createdAt,
+              },
+            }
+          : thread,
+      );
+      const activeRoom = updated.find((thread) => thread.id === threadId);
+      return activeRoom
+        ? [activeRoom, ...updated.filter((thread) => thread.id !== threadId)]
+        : updated;
+    });
+  }, []);
+
   const send = useCallback(
-    async (text: string): Promise<boolean> => {
+    async (text: string, targetSlug?: string): Promise<boolean> => {
       const threadId = activeIdRef.current;
       const message = text.trim();
       if (!threadId || !message || sending) return false;
@@ -261,7 +318,11 @@ export function useAdminChat(active: boolean): AdminChatController {
       setError('');
       setErrorCode(null);
 
-      const result = await sendAdminChatTurn({ threadId, text: message });
+      const result = await sendAdminChatTurn({
+        threadId,
+        text: message,
+        targetSlug,
+      });
 
       setSending(false);
 
@@ -275,30 +336,54 @@ export function useAdminChat(active: boolean): AdminChatController {
         return false;
       }
 
-      setMessages((previous) => [...previous, result.user, result.reply]);
-      setThreads((previous) => {
-        const updated = previous.map((thread) =>
-          thread.id === threadId
-            ? {
-                ...thread,
-                lastMessage: {
-                  role: result.reply.role,
-                  content: result.reply.content,
-                  authorSlug: result.reply.authorSlug,
-                  createdAt: result.reply.createdAt,
-                },
-              }
-            : thread,
-        );
-        // Комната, в которой был ход, уезжает наверх рейла — как в мессенджерах.
-        const active = updated.find((thread) => thread.id === threadId);
-        return active ? [active, ...updated.filter((thread) => thread.id !== threadId)] : updated;
-      });
-
+      if (result.user) applyReply(threadId, result.user);
+      applyReply(threadId, result.reply);
       return true;
     },
-    [loadMessages, sending],
+    [applyReply, loadMessages, sending],
   );
+
+  const stopDiscussion = useCallback(() => {
+    discussingRef.current = false;
+  }, []);
+
+  const discuss = useCallback(async () => {
+    const thread = activeThreadOrNull(threads, activeIdRef.current);
+    if (!thread || thread.mode !== 'duo' || discussingRef.current || sending) return;
+
+    discussingRef.current = true;
+    setDiscussing(true);
+    setDiscussionTurns(0);
+    setSending(true);
+    setError('');
+    setErrorCode(null);
+
+    try {
+      for (let turn = 0; turn < ADMIN_CHAT_DISCUSSION_TURNS; turn += 1) {
+        if (!discussingRef.current) break;
+        if (activeIdRef.current !== thread.id) break;
+
+        const result = await sendAdminChatTurn({ threadId: thread.id, continue: true });
+
+        if (!result.ok) {
+          fail(setError, setErrorCode, setUnavailable, result.error, result.code, result.unavailable);
+          await loadMessages(thread.id);
+          break;
+        }
+
+        if (activeIdRef.current !== thread.id) break;
+
+        applyReply(thread.id, result.reply);
+        setDiscussionTurns(turn + 1);
+
+        if (turn < ADMIN_CHAT_DISCUSSION_TURNS - 1) await sleep(DISCUSSION_PAUSE_MS);
+      }
+    } finally {
+      discussingRef.current = false;
+      setDiscussing(false);
+      setSending(false);
+    }
+  }, [applyReply, loadMessages, sending, threads]);
 
   const activeThread = useMemo(
     () => threads.find((thread) => thread.id === activeId) ?? null,
@@ -314,6 +399,8 @@ export function useAdminChat(active: boolean): AdminChatController {
     sending,
     clearing,
     deleting,
+    discussing,
+    discussionTurns,
     error,
     errorCode,
     unavailable,
@@ -324,6 +411,17 @@ export function useAdminChat(active: boolean): AdminChatController {
     deleteThread,
     clearActive,
     send,
+    discuss,
+    stopDiscussion,
     reloadThreads,
   };
+}
+
+/** Активная комната по ref, чтобы автообмен не зависел от stale-стейта. */
+function activeThreadOrNull(
+  threads: AdminChatThread[],
+  id: string | null,
+): AdminChatThread | null {
+  if (!id) return null;
+  return threads.find((thread) => thread.id === id) ?? null;
 }

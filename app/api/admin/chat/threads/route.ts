@@ -7,6 +7,7 @@ import {
   ADMIN_CHAT_TITLE_MAX,
   createAdminChatThread,
   listAdminChatThreads,
+  listChatPersonas,
 } from '@/lib/admin/chat';
 import { withAdmin } from '@/lib/admin/guard';
 
@@ -66,21 +67,52 @@ export const POST = withAdmin(async (request: NextRequest, login: string) => {
   }
 
   if (parsed.data.mode === 'duo') {
-    return noStore(
-      {
-        ok: false,
-        code: 'duo_not_ready',
-        error: 'Режим двух агентов появится на следующем этапе. Пока доступен только диалог с моделью.',
-      },
-      400,
-    );
+    const unique = Array.from(new Set(parsed.data.participants ?? []));
+    if (unique.length !== 2) {
+      return noStore(
+        {
+          ok: false,
+          code: 'duo_participants',
+          error: 'Для комнаты двух агентов выберите ровно двух разных участников.',
+        },
+        400,
+      );
+    }
+
+    const personas = await listChatPersonas();
+    const unknown = unique.filter((slug) => !personas.has(slug));
+    if (unknown.length > 0) {
+      return noStore(
+        { ok: false, code: 'unknown_agent', error: `Агент не найден: ${unknown.join(', ')}` },
+        400,
+      );
+    }
+
+    try {
+      const thread = await createAdminChatThread({
+        title: parsed.data.title ?? 'Новая комната',
+        mode: 'duo',
+        participants: unique,
+        createdBy: login,
+      });
+      return noStore({ ok: true, thread }, 201);
+    } catch (error) {
+      if (error instanceof AdminChatStoreError) {
+        return noStore({ ok: false, code: 'store', error: error.message }, 503);
+      }
+      console.warn(
+        '[api/admin/chat/threads] duo create failed:',
+        error instanceof Error ? error.message.slice(0, 200) : error,
+      );
+      return noStore({ ok: false, code: 'unknown', error: 'Не удалось создать комнату' }, 500);
+    }
   }
 
   try {
     const thread = await createAdminChatThread({
       title: parsed.data.title ?? 'Новая комната',
       mode: 'direct',
-      participants: parsed.data.participants ?? [],
+      participants: [],
       createdBy: login,
     });
     return noStore({ ok: true, thread }, 201);

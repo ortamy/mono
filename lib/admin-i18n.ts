@@ -1829,12 +1829,28 @@ export interface AdminMessages {
     hint: string;
     userLabel: string;
     assistantLabel: string;
+    /** Выбор участников и адресата в duo. */
+    modeLabel: string;
+    modeDirect: string;
+    modeDuo: string;
+    modeDuoShort: string;
+    agentA: string;
+    agentB: string;
+    createRoom: string;
+    noAgents: string;
+    participantsLabel: string;
+    targetLabel: string;
+    targetAuto: string;
+    discuss: string;
+    stop: string;
+    discussTurns: (turns: number) => string;
     errorGeneric: string;
     /** 402 у провайдеров: показываем причину сразу, а не ждём таймаут. */
     errorBalance: string;
     errorTimeout: string;
     errorBudget: string;
-    errorDuo: string;
+    errorDuoParticipants: string;
+    errorContinueDirect: string;
     unavailable: string;
     note: string;
     noteLink: string;
@@ -2309,7 +2325,7 @@ const ru: AdminMessages = {
         label: 'AI Chat',
         title: 'AI Chat',
         description:
-          'Комнаты переписки с ИИ: история в Supabase, у каждой комнаты свой контекст. Режим двух агентов — следующим шагом.',
+          'Комнаты переписки с ИИ: один на один с моделью или два агента из каталога. История в Supabase, у каждой комнаты свой контекст.',
       },
       competitors: {
         label: 'Конкуренты',
@@ -4163,7 +4179,7 @@ const ru: AdminMessages = {
   chat: {
     heading: 'AI Chat',
     subtitle:
-      'Комнаты переписки с моделью. История хранится в Supabase и переживает перезагрузку; у каждой комнаты свой контекст. Режим двух агентов — следующим шагом.',
+      'Комнаты переписки: один на один с моделью или два агента из каталога, которые спорят и сходятся к решению. История в Supabase, у каждой комнаты свой контекст.',
     rooms: 'Комнаты',
     newRoom: 'Новая',
     roomEmptyPreview: 'Пусто',
@@ -4177,7 +4193,7 @@ const ru: AdminMessages = {
     placeholder: 'Спросите про архитектуру, решение или следующий шаг…',
     send: 'Отправить',
     sending: 'Думает…',
-    sendingSeconds: (seconds) => `${seconds} с`,
+    sendingSeconds: (seconds) => `Думает… ${seconds} с`,
     clear: 'Очистить',
     clearConfirm: 'Очистить переписку этой комнаты? Комната и её заголовок останутся.',
     deleteRoom: 'Удалить',
@@ -4187,14 +4203,29 @@ const ru: AdminMessages = {
     hint: 'Enter — отправить, Shift+Enter — новая строка.',
     userLabel: 'Вы',
     assistantLabel: 'ИИ',
+    modeLabel: 'Режим',
+    modeDirect: 'Я ↔ ИИ',
+    modeDuo: 'Два агента',
+    modeDuoShort: 'DUO',
+    agentA: 'Агент 1',
+    agentB: 'Агент 2',
+    createRoom: 'Создать',
+    noAgents: 'Выберите агента',
+    participantsLabel: 'Участники',
+    targetLabel: 'Отвечает',
+    targetAuto: 'Следующий',
+    discuss: 'Обсудить',
+    stop: 'Стоп',
+    discussTurns: (turns) => `Обмен ${turns}/8`,
     errorGeneric: 'Не удалось выполнить запрос',
     errorBalance:
       'Нет баланса у LLM-провайдеров: пополните OpenRouter или DeepSeek и повторите. Сообщение сохранено.',
     errorTimeout: 'Модель не ответила за минуту. Сообщение сохранено — повторите отправку.',
     errorBudget: 'Бюджет комнаты исчерпан. Создайте новую комнату или очистите эту.',
-    errorDuo: 'Режим двух агентов ещё не включён.',
+    errorDuoParticipants: 'Для комнаты двух агентов нужны два разных участника.',
+    errorContinueDirect: 'Автообмен доступен только в комнате двух агентов.',
     unavailable: 'API админки недоступен. Откройте серверную версию сайта.',
-    note: 'Обсуждение двух агентов и Phase 5 — только в бэклоге.',
+    note: 'Стриминг и Phase 5 — только в бэклоге.',
     noteLink: 'Бэклог',
   },
   featureLog: {
@@ -4778,7 +4809,7 @@ const en: AdminMessages = {
         label: 'AI Chat',
         title: 'AI Chat',
         description:
-          'AI chat rooms: history in Supabase with separate context per room. Two-agent mode comes next.',
+          'AI chat rooms: one-on-one with the model or two catalog agents. History in Supabase, separate context per room.',
       },
       competitors: {
         label: 'Competitors',
@@ -6593,7 +6624,7 @@ const en: AdminMessages = {
   chat: {
     heading: 'AI Chat',
     subtitle:
-      'Chat rooms with the model. History lives in Supabase and survives a reload; every room has its own context. Two-agent mode comes next.',
+      'Chat rooms: one-on-one with the model, or two catalog agents who debate and converge. History in Supabase, separate context per room.',
     rooms: 'Rooms',
     newRoom: 'New',
     roomEmptyPreview: 'Empty',
@@ -6607,7 +6638,7 @@ const en: AdminMessages = {
     placeholder: 'Ask about architecture, a decision or the next step…',
     send: 'Send',
     sending: 'Thinking…',
-    sendingSeconds: (seconds) => `${seconds}s`,
+    sendingSeconds: (seconds) => `Thinking… ${seconds}s`,
     clear: 'Clear',
     clearConfirm: 'Clear this room’s conversation? The room and its title stay.',
     deleteRoom: 'Delete',
@@ -6617,14 +6648,29 @@ const en: AdminMessages = {
     hint: 'Enter — send, Shift+Enter — new line.',
     userLabel: 'You',
     assistantLabel: 'AI',
+    modeLabel: 'Mode',
+    modeDirect: 'Me ↔ AI',
+    modeDuo: 'Two agents',
+    modeDuoShort: 'DUO',
+    agentA: 'Agent 1',
+    agentB: 'Agent 2',
+    createRoom: 'Create',
+    noAgents: 'Select an agent',
+    participantsLabel: 'Participants',
+    targetLabel: 'Replying',
+    targetAuto: 'Next',
+    discuss: 'Discuss',
+    stop: 'Stop',
+    discussTurns: (turns) => `Exchange ${turns}/8`,
     errorGeneric: 'Could not complete the request',
     errorBalance:
       'LLM providers are out of credits. Top up OpenRouter or DeepSeek and retry. The message is saved.',
     errorTimeout: 'The model did not answer within a minute. The message is saved — send it again.',
     errorBudget: 'This room’s budget is exhausted. Create a new room or clear this one.',
-    errorDuo: 'Two-agent mode is not enabled yet.',
+    errorDuoParticipants: 'A two-agent room needs two different participants.',
+    errorContinueDirect: 'Auto-exchange is available only in a two-agent room.',
     unavailable: 'Admin API is unavailable. Open the server version of the site.',
-    note: 'Two-agent discussion and Phase 5 — backlog only.',
+    note: 'Streaming and Phase 5 — backlog only.',
     noteLink: 'Backlog',
   },
   featureLog: {
