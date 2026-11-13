@@ -192,6 +192,48 @@ check(
   publicDocsUiViolations.join(' '),
 );
 
+// UX индекса /docs: один H1, без дублирующего eyebrow, единые карточки одной
+// высоты и заметный стартовый блок с номерами шагов.
+const publicDocsIndexSrc = read('../app/docs/page.tsx');
+const publicDocsLayoutSrc = read('../components/docs/PublicDocsLayout.tsx');
+check(
+  'public docs index keeps a single H1 and no duplicate eyebrow',
+  (publicDocsIndexSrc.match(/<h1\b/g) ?? []).length === 1 &&
+    !publicDocsIndexSrc.includes('text-eyebrow uppercase text-agentos-subtle">Документация'),
+);
+check(
+  'public docs index uses the friendly intro copy',
+  publicDocsIndexSrc.includes(
+    'Публичные API, AEO и B2A/x402. Руководства и справочники для клиентов и разработчиков.',
+  ),
+);
+const docsCardsBlock = publicDocsIndexSrc.slice(
+  publicDocsIndexSrc.indexOf('auto-rows-fr'),
+  publicDocsIndexSrc.indexOf('<section'),
+);
+const docsCardClass = /const CARD_CLASS =\s*'([^']+)'/.exec(publicDocsIndexSrc)?.[1] ?? '';
+check(
+  'public docs cards share one look and equal height',
+  docsCardClass.includes('h-full') &&
+    docsCardClass.includes('bg-agentos-card') &&
+    docsCardClass.includes('border-agentos-line') &&
+    !docsCardClass.includes('hover:bg-agentos-soft') &&
+    docsCardsBlock.includes('className={CARD_CLASS}'),
+  docsCardClass || 'CARD_CLASS not found',
+);
+check(
+  'public docs start block is a card with numbered steps',
+  publicDocsIndexSrc.includes('aria-labelledby="docs-start"') &&
+    publicDocsIndexSrc.includes('rounded-full') &&
+    ['01', '02', '03'].every((step) => publicDocsIndexSrc.includes(`step: '${step}'`)) &&
+    publicDocsIndexSrc.includes('С чего начать'),
+);
+check(
+  'public docs index hides the breadcrumb duplicate',
+  publicDocsLayoutSrc.includes('{activeDoc ? (') &&
+    !publicDocsLayoutSrc.includes("aria-current={activeDoc ? undefined : 'page'}"),
+);
+
 check('packages export AGENT_PRICE_RANGE', packagesSrc.includes('export const AGENT_PRICE_RANGE'));
 const ru = AGENT_PACKAGES.ru;
 const low = ru.find((p) => p.id === 'pilot')?.price;

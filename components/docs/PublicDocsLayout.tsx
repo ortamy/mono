@@ -42,28 +42,31 @@ export function PublicDocsLayout({ groups, activeSlug = '', children }: PublicDo
         id="main-content"
         className="mx-auto w-full max-w-[1100px] px-5 pb-20 pt-10 sm:px-8 lg:pt-14"
       >
-        <nav
-          aria-label="Хлебные крошки"
-          className="flex flex-wrap items-center gap-2 text-meta text-agentos-subtle"
-        >
-          <Link href="/" className="rounded-control transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg">
-            Главная
-          </Link>
-          <span aria-hidden="true">/</span>
-          <Link
-            href="/docs/"
-            aria-current={activeDoc ? undefined : 'page'}
-            className="rounded-control transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+        {/* На индексе хлебные крошки не нужны: «Главная / Документация» над H1
+            дублирует заголовок и сайдбар. На страницах документов они
+            сохраняются — это навигация назад к разделу. */}
+        {activeDoc ? (
+          <nav
+            aria-label="Хлебные крошки"
+            className="flex flex-wrap items-center gap-2 text-meta text-agentos-subtle"
           >
-            Документация
-          </Link>
-          {activeDoc ? (
-            <>
-              <span aria-hidden="true">/</span>
-              <span className="text-agentos-ink">{activeDoc.title}</span>
-            </>
-          ) : null}
-        </nav>
+            <Link
+              href="/"
+              className="rounded-control transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+            >
+              Главная
+            </Link>
+            <span aria-hidden="true">/</span>
+            <Link
+              href="/docs/"
+              className="rounded-control transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+            >
+              Документация
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span className="text-agentos-ink">{activeDoc.title}</span>
+          </nav>
+        ) : null}
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-10">
           <div>

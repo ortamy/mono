@@ -962,7 +962,7 @@
     '.teaser{position:absolute;right:24px;bottom:100px;max-width:262px;pointer-events:auto;',
     'padding:12px 34px 12px 14px;border-radius:16px;background:var(--mw-bg);color:var(--mw-text);',
     'border:1px solid var(--mw-line);box-shadow:0 20px 48px -24px var(--mw-shadow);',
-    'animation:mw-in .2s ease-out}',
+    'animation:mw-in .2s ease-out;transition:bottom .18s ease}',
     '.teaser[hidden]{display:none!important}',
     '.teaser:after{content:"";position:absolute;right:20px;bottom:-6px;width:12px;height:12px;',
     'background:var(--mw-bg);border-right:1px solid var(--mw-line);border-bottom:1px solid var(--mw-line);',
@@ -3707,9 +3707,64 @@
    * на длинном лендинге это выглядело как спам.
    */
   var TEASER_SCROLL_DEPTH = 0.5;
+  /**
+   * Владелец единственного пузыря. Флаг живёт на window, а не в замыкании:
+   * загрузчик снимает и пересоздаёт widget.js при смене контекста, и без общего
+   * флага каждый экземпляр показал бы свой тизер — в углу оказывалось несколько
+   * одинаковых «Есть вопросы? Я онлайн!».
+   */
+  var TEASER_OWNER_KEY = '__monoWidgetTeaserHost';
   /** In-memory дубль sessionStorage: в приватном режиме он тоже не даст повтора. */
   var teaserShown = false;
   var teaserScrollBound = false;
+
+  /**
+   * Футер сайта — зона подписки и юридических ссылок. Если он вошёл в кадр,
+   * тизер поднимаем ровно над ним (а не прячем): так остаётся один пузырь и он
+   * не накрывает кнопку «Подписаться». Если футер занял больше половины экрана,
+   * места над ним нет — тизер уступает и скрывается.
+   */
+  function footerRect() {
+    var footer = document.querySelector('footer');
+    return footer ? footer.getBoundingClientRect() : null;
+  }
+
+  function syncTeaserWithFooter() {
+    if (teaser.hidden) {
+      teaser.style.bottom = '';
+      return;
+    }
+    var rect = footerRect();
+    var viewport = window.innerHeight || (document.documentElement ? document.documentElement.clientHeight : 0) || 0;
+    if (!rect || rect.top >= viewport) {
+      teaser.style.bottom = '';
+      return;
+    }
+    var inset = Math.max(24, Math.round(viewport - rect.top + 12));
+    if (inset > viewport * 0.5) {
+      hideTeaser();
+      return;
+    }
+    teaser.style.bottom = inset + 'px';
+  }
+
+  /**
+   * Один хост на страницу. Штатно его убирает mount(), но если в поле
+   * оказались два экземпляра скрипта (смена языка/тизера, кэш), перед показом
+   * тизера оставляем только текущий — второй пузырь физически не появится.
+   */
+  function pruneOtherHosts() {
+    var hosts = document.querySelectorAll('[data-mono-widget]');
+    for (var i = 0; i < hosts.length; i += 1) {
+      if (hosts[i] !== host) hosts[i].remove();
+    }
+  }
+
+  /** У другого экземпляра уже показан пузырь — этот молчит. */
+  function otherTeaserOwner() {
+    var owner = window[TEASER_OWNER_KEY];
+    return Boolean(owner && owner !== host && document.documentElement.contains(owner));
+  }
 
   function teaserSeen() {
     if (teaserShown) return true;
@@ -3764,13 +3819,27 @@
   function hideTeaser() {
     detachTeaserScroll();
     teaser.hidden = true;
+    teaser.style.bottom = '';
+    if (window[TEASER_OWNER_KEY] === host) window[TEASER_OWNER_KEY] = null;
   }
 
   function showTeaser() {
     // Один DOM-узел и один показ: повторный вызов (скролл, ремоунт, второй
     // виджет) не создаёт дубль — ни в памяти, ни в sessionStorage.
     if (!teaserEnabled || teaserShown || isOpen || teaserSeen()) return;
+    if (otherTeaserOwner()) {
+      hideTeaser();
+      return;
+    }
+    var rect = footerRect();
+    var viewport = window.innerHeight || (document.documentElement ? document.documentElement.clientHeight : 0) || 0;
+    // Футер занял половину экрана — места над ним нет, уступаем подписке.
+    if (rect && viewport > 0 && rect.top < viewport * 0.5) return;
+    pruneOtherHosts();
     teaser.hidden = false;
+    syncTeaserWithFooter();
+    if (teaser.hidden) return;
+    window[TEASER_OWNER_KEY] = host;
     markTeaserSeen();
   }
 
@@ -4487,6 +4556,12 @@
     for (var j = 0; j < previousHosts.length; j += 1) previousHosts[j].remove();
 
     document.body.appendChild(host);
+
+    // Футер попал в кадр — поднимаем подсказку над ним, чтобы не накрывать
+    // «Подписаться» и нижнюю панель. Слушатель живёт вместе с экземпляром: у
+    // снятого хоста teaser уже detached, поэтому обработчик безопасно молчит.
+    window.addEventListener('scroll', syncTeaserWithFooter, { passive: true });
+    window.addEventListener('resize', syncTeaserWithFooter);
 
     // Клавиатура и адресная строка мобильного браузера меняют visualViewport,
     // а не 100vh. Подписываемся до первого открытия, чтобы панель сразу знала

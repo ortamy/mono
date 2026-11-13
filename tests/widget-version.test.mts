@@ -35,6 +35,27 @@ check('launcher sets data-widget-version', /data-widget-version/.test(launcher))
 check('launcher passes the teaser flag to widget.js', /data-teaser/.test(launcher));
 check('widget.js reads the teaser flag', /getAttribute\('data-teaser'\)/.test(widget));
 check('widget.js gates the teaser by the flag', /if \(!teaserEnabled\) return;/.test(widget));
+// Тизер один на страницу: общий владелец, очистка лишних хостов и уступка
+// футеру. Без этого при пересоздании widget.js в углу оказывалось несколько
+// одинаковых «Есть вопросы? Я онлайн!», а пузырь накрывал «Подписаться».
+check(
+  'widget keeps a single teaser owner',
+  /TEASER_OWNER_KEY = '__monoWidgetTeaserHost'/.test(widget) &&
+    /function otherTeaserOwner/.test(widget) &&
+    /function pruneOtherHosts/.test(widget) &&
+    /pruneOtherHosts\(\);/.test(widget),
+);
+check(
+  'teaser yields to the site footer',
+  /function footerRect/.test(widget) &&
+    /function syncTeaserWithFooter/.test(widget) &&
+    /teaser\.style\.bottom/.test(widget) &&
+    /addEventListener\('scroll', syncTeaserWithFooter/.test(widget),
+);
+check(
+  'launcher clears the teaser owner on teardown',
+  /__monoWidgetTeaserHost/.test(launcher) && /delete win\.__monoWidgetTeaserHost/.test(launcher),
+);
 check('launcher preloads the versioned URL', /<link rel="preload" as="script" href=\{scriptSrc\}/.test(launcher));
 check('launcher uses the versioned URL in the script tag', /script\.src = scriptSrc/.test(launcher));
 

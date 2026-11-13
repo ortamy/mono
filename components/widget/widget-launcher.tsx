@@ -44,6 +44,11 @@ type MonoWidgetWindow = Window & {
   __monoWidgetLang?: string;
   /** Показывать ли тизер: на /ai-search он выключен, чтобы не закрывать CTA. */
   __monoWidgetTeaser?: boolean;
+  /**
+   * DOM-хост, который сейчас владеет тизером. Нужен, чтобы после снятия
+   * виджета старый экземпляр не блокировал показ новому.
+   */
+  __monoWidgetTeaserHost?: HTMLElement | null;
 };
 
 /** Версия клиентского скрипта: бампается, когда меняется UI-протокол. */
@@ -109,6 +114,7 @@ function teardownWidget(win: MonoWidgetWindow): void {
   delete win.__monoWidgetApiKey;
   delete win.__monoWidgetLang;
   delete win.__monoWidgetTeaser;
+  delete win.__monoWidgetTeaserHost;
   delete win.MonoWidget;
   // Намерение «открыть чат» относится к снятому виджету: чужой контекст не
   // должен открываться сам на новой странице.
