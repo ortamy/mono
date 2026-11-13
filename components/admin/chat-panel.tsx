@@ -368,6 +368,9 @@ function ChatPane({
           <div className="flex flex-1 flex-col items-center justify-center gap-1 text-center">
             <p className="text-small font-medium text-agentos-ink">{copy.emptyRoom}</p>
             <p className="max-w-[420px] text-caption text-agentos-muted">{copy.emptyRoomHint}</p>
+            {isDuo && (
+              <p className="max-w-[420px] text-caption text-agentos-muted">{copy.duoHint}</p>
+            )}
           </div>
         )}
 
@@ -561,6 +564,20 @@ export default function ChatPanel({ active }: { active: boolean }) {
     setAgentB(agents[1]?.slug ?? '');
   }
 
+  /**
+   * Сразу открыть форму комнаты двух агентов.
+   *
+   * Без этого duo-режим спрятан под селектом в форме и выглядит как «чата с
+   * двумя агентами нет»: основатель видит только direct-комнату и не понимает,
+   * где спор. Кнопка «Дуэт» — один клик до формы с уже выбранной парой.
+   */
+  function openDuet() {
+    setNewRoomOpen(true);
+    setNewMode('duo');
+    setAgentA(agents[0]?.slug ?? '');
+    setAgentB(agents[1]?.slug ?? '');
+  }
+
   const canCreate = newMode === 'direct' || Boolean(agentA && agentB && agentA !== agentB);
 
   return (
@@ -606,6 +623,15 @@ export default function ChatPanel({ active }: { active: boolean }) {
                 className={cn(GHOST_BUTTON, 'hidden lg:inline-flex')}
               >
                 {splitEnabled ? copy.splitOff : copy.splitOn}
+              </button>
+              <button
+                type="button"
+                onClick={openDuet}
+                disabled={loadingRooms || agents.length < 2}
+                title={agents.length < 2 ? copy.noAgents : copy.duoHint}
+                className={GHOST_BUTTON}
+              >
+                {copy.duet}
               </button>
               <button
                 type="button"

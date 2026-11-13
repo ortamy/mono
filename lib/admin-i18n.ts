@@ -1856,6 +1856,10 @@ export interface AdminMessages {
     budgetLabel: (used: number, total: number) => string;
     summarize: string;
     exportThread: string;
+    /** Ярлык кнопки, которая сразу открывает форму комнаты двух агентов. */
+    duet: string;
+    /** Подсказка в пустой duo-комнате: как начать спор. */
+    duoHint: string;
     errorGeneric: string;
     /** 402 у провайдеров: показываем причину сразу, а не ждём таймаут. */
     errorBalance: string;
@@ -4240,6 +4244,8 @@ const ru: AdminMessages = {
       `${used.toLocaleString('ru-RU')} / ${total.toLocaleString('ru-RU')} токенов`,
     summarize: 'Итог',
     exportThread: 'Экспорт',
+    duet: 'Дуэт',
+    duoHint: 'Напишите тему и нажмите «Обсудить» — агенты ответят друг другу.',
     errorGeneric: 'Не удалось выполнить запрос',
     errorBalance:
       'Нет баланса у LLM-провайдеров: пополните OpenRouter или DeepSeek и повторите. Сообщение сохранено.',
@@ -6696,6 +6702,8 @@ const en: AdminMessages = {
       `${used.toLocaleString('en-US')} / ${total.toLocaleString('en-US')} tokens`,
     summarize: 'Summary',
     exportThread: 'Export',
+    duet: 'Duet',
+    duoHint: 'Set a topic and press Discuss — the agents will answer each other.',
     errorGeneric: 'Could not complete the request',
     errorBalance:
       'LLM providers are out of credits. Top up OpenRouter or DeepSeek and retry. The message is saved.',
