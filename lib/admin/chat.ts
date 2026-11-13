@@ -808,3 +808,152 @@ export async function replyToAdminChatThread(input: {
     completionTokens,
   };
 }
+
+/* -------------------------------------------------------------------------- */
+/* Итог комнаты                                                               */
+/* -------------------------------------------------------------------------- */
+
+/** Резюме обсуждения: ответ модели и цифры вызова для журнала и бюджета. */
+export interface AdminChatSummary {
+  text: string;
+  provider: string;
+  model: string;
+  costUsd: number | null;
+  promptTokens: number;
+  completionTokens: number;
+}
+
+function summarySystemPrompt(lang: 'ru' | 'en'): string {
+  if (lang === 'en') {
+    return [
+      'You are the discussion secretary in the mono. admin panel. Reduce the debate to a decision.',
+      'Answer in Markdown, at most 10 lines, exactly this structure:',
+      '- Decision or current best option — one line.',
+      '- Arguments for — 2-3 bullets.',
+      '- Arguments against / risks — 2-3 bullets.',
+      '- Still open — 1-2 bullets.',
+      '- Next step — one concrete action.',
+      'Do not invent facts that were not discussed. Write in the language of the discussion.',
+    ].join('\n');
+  }
+
+  return [
+    'Ты — секретарь обсуждения в админке mono. Сведи дискуссию к решению.',
+    'Ответ — Markdown, максимум 10 строк, ровно такая структура:',
+    '- Решение или текущий лучший вариант — одной строкой.',
+    '- Аргументы за — 2–3 пункта.',
+    '- Аргументы против / риски — 2–3 пункта.',
+    '- Что осталось открытым — 1–2 пункта.',
+    '- Следующий шаг — одно конкретное действие.',
+    'Не выдумывай факты, которых не было в обсуждении. Пиши на языке обсуждения.',
+  ].join('\n');
+}
+
+/**
+ * Транскрипт для секретаря: подписи имён, а не роли user/assistant.
+ *
+ * Резюме делается по окну контекста — тот же лимит, что у ходов, иначе итог
+ * стоил бы квадратично длине комнаты.
+ */
+function summaryTranscript(input: {
+  thread: AdminChatThread;
+  history: readonly AdminChatEntry[];
+  personas: ReadonlyMap<string, AdminChatPersona>;
+  lang: 'ru' | 'en';
+}): string {
+  const founder = input.lang === 'en' ? 'Founder' : 'Основатель';
+  const participants = input.thread.participants
+    .map((slug) => personaOf(input.personas, slug).name)
+    .join(', ');
+
+  const lines = input.history.length === 0
+    ? []
+    : contextEntryWindow(input.history).map((entry) => {
+        const author = entry.role === 'user'
+          ? founder
+          : entry.authorSlug
+            ? personaOf(input.personas, entry.authorSlug).name
+            : input.lang === 'en'
+              ? 'Assistant'
+              : 'Ассистент';
+        return `${author}: ${entry.content}`;
+      });
+
+  return [
+    participants ? `${input.lang === 'en' ? 'Participants' : 'Участники'}: ${participants}` : '',
+    `${input.lang === 'en' ? 'Discussion' : 'Обсуждение'}:`,
+    ...lines,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+/**
+ * Один вызов модели, который сводит комнату к решению.
+ *
+ * Это не «ещё одна реплика участника»: промпт задаёт формат секретаря, поэтому
+ * итог можно сохранить в тред как обычное сообщение и скопировать в заметки.
+ */
+export async function summarizeAdminChatThread(input: {
+  thread: AdminChatThread;
+  history: readonly AdminChatEntry[];
+  actor: string;
+  lang: 'ru' | 'en';
+  personas: ReadonlyMap<string, AdminChatPersona>;
+}): Promise<AdminChatSummary> {
+  assertBudget(input.thread);
+
+  const messages: AgentChatMessage[] = [
+    { role: 'system', content: summarySystemPrompt(input.lang) },
+    {
+      role: 'user',
+      content: summaryTranscript({
+        thread: input.thread,
+        history: input.history,
+        personas: input.personas,
+        lang: input.lang,
+      }),
+    },
+  ];
+
+  let result;
+  try {
+    result = await callAgentChat({
+      messages,
+      temperature: 0.3,
+      maxTokens: 700,
+      timeoutMs: 60_000,
+    });
+  } catch (error) {
+    throw classifyChatFailure(error);
+  }
+
+  const costUsd = estimateCostUsd(result.model, result.usage);
+  const promptTokens = result.usage?.promptTokens ?? 0;
+  const completionTokens = result.usage?.completionTokens ?? 0;
+
+  void addThreadUsage(input.thread.id, promptTokens + completionTokens).catch(() => {});
+
+  void logSystemEvent({
+    actor: input.actor,
+    action: 'admin_chat_summary',
+    entityType: 'admin_chat_thread',
+    entityId: input.thread.id,
+    details: {
+      provider: result.provider,
+      model: result.model,
+      promptTokens,
+      completionTokens,
+      costUsd,
+    },
+  });
+
+  return {
+    text: result.text.trim(),
+    provider: result.provider,
+    model: result.model ?? 'unknown',
+    costUsd,
+    promptTokens,
+    completionTokens,
+  };
+}

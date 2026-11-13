@@ -9,6 +9,7 @@ import {
   fetchAdminChatMessages,
   fetchAdminChatThreads,
   sendAdminChatTurn,
+  summarizeAdminChatThread,
   updateAdminChatThread,
 } from '@/lib/admin/client';
 // Только тип: серверный модуль чата (Supabase + LLM) в бандл попадать не должен.
@@ -86,6 +87,8 @@ export interface AdminChatController {
   send: (threadId: string, text: string, targetSlug?: string) => Promise<boolean>;
   /** Запустить автообмен duo (до восьми реплик) в конкретной панели. */
   discuss: (threadId: string) => Promise<void>;
+  /** Собрать «Итог комнаты» одной репликой и сохранить его в тред. */
+  summarize: (threadId: string, lang: 'ru' | 'en') => Promise<boolean>;
   /** Остановить автообмен после текущего хода. */
   stopDiscussion: () => void;
   reloadThreads: () => Promise<AdminChatThread[]>;
@@ -176,8 +179,7 @@ export function useAdminChat(active: boolean): AdminChatController {
     });
   }, []);
 
-  const bumpThread = useCallback((threadId: string, reply: AdminChatEntry) => {
-    setThreads((previous) => {
+  const bumpThread = useCallback((threadId: string, reply: AdminChatEntry) => {    setThreads((previous) => {
       const updated = previous.map((thread) =>
         thread.id === threadId
           ? {
@@ -193,6 +195,20 @@ export function useAdminChat(active: boolean): AdminChatController {
       );
       const room = updated.find((thread) => thread.id === threadId);
       return room ? [room, ...updated.filter((thread) => thread.id !== threadId)] : updated;
+    });
+  }, []);
+
+  /** Локально сдвинуть счётчик бюджета: сервер уже записал расход. */
+  const bumpUsage = useCallback((threadId: string, tokens: number) => {
+    if (!Number.isFinite(tokens) || tokens <= 0) return;
+    setThreads((previous) => {
+      const next = previous.map((thread) =>
+        thread.id === threadId
+          ? { ...thread, tokensUsed: thread.tokensUsed + Math.trunc(tokens) }
+          : thread,
+      );
+      threadsRef.current = next;
+      return next;
     });
   }, []);
 
@@ -465,10 +481,11 @@ export function useAdminChat(active: boolean): AdminChatController {
 
       if (result.user) appendEntry(threadId, result.user);
       appendEntry(threadId, result.reply);
+      bumpUsage(threadId, result.meta.promptTokens + result.meta.completionTokens);
       markRead(threadId);
       return true;
     },
-    [appendEntry, loadMessages, markRead, patchPane],
+    [appendEntry, bumpUsage, loadMessages, markRead, patchPane],
   );
 
   const stopDiscussion = useCallback(() => {
@@ -509,6 +526,7 @@ export function useAdminChat(active: boolean): AdminChatController {
 
           appendEntry(threadId, result.reply);
           markRead(threadId);
+          bumpUsage(threadId, result.meta.promptTokens + result.meta.completionTokens);
           patchPane(threadId, {
             discussionTurns: turn + 1,
             startedAt: turn + 1 < ADMIN_CHAT_DISCUSSION_TURNS ? Date.now() : null,
@@ -526,7 +544,37 @@ export function useAdminChat(active: boolean): AdminChatController {
         });
       }
     },
-    [appendEntry, loadMessages, markRead, patchPane],
+    [appendEntry, bumpUsage, loadMessages, markRead, patchPane],
+  );
+
+  const summarize = useCallback(
+    async (threadId: string, lang: 'ru' | 'en'): Promise<boolean> => {
+      const paneState = panesRef.current[threadId];
+      if (!threadId || paneState?.sending) return false;
+
+      patchPane(threadId, {
+        sending: true,
+        startedAt: Date.now(),
+        error: '',
+        errorCode: null,
+      });
+
+      const result = await summarizeAdminChatThread({ threadId, lang });
+
+      patchPane(threadId, { sending: false, startedAt: null });
+
+      if (!result.ok) {
+        patchPane(threadId, { error: result.error, errorCode: result.code ?? null });
+        if (result.unavailable) setUnavailable(true);
+        return false;
+      }
+
+      appendEntry(threadId, result.reply);
+      bumpUsage(threadId, result.meta.promptTokens + result.meta.completionTokens);
+      markRead(threadId);
+      return true;
+    },
+    [appendEntry, bumpUsage, markRead, patchPane],
   );
 
   const activeThread = useMemo(
@@ -588,6 +636,7 @@ export function useAdminChat(active: boolean): AdminChatController {
     clearThread,
     send,
     discuss,
+    summarize,
     stopDiscussion,
     reloadThreads,
   };

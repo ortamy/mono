@@ -1852,6 +1852,10 @@ export interface AdminMessages {
     secondRoomBadge: string;
     selectRoomHint: string;
     unreadLabel: string;
+    /** Бюджет комнаты: «12 345 / 150 000 токенов». */
+    budgetLabel: (used: number, total: number) => string;
+    summarize: string;
+    exportThread: string;
     errorGeneric: string;
     /** 402 у провайдеров: показываем причину сразу, а не ждём таймаут. */
     errorBalance: string;
@@ -4232,6 +4236,10 @@ const ru: AdminMessages = {
     secondRoomBadge: '2-я',
     selectRoomHint: 'Выберите комнату в списке слева',
     unreadLabel: 'Непрочитанное сообщение',
+    budgetLabel: (used, total) =>
+      `${used.toLocaleString('ru-RU')} / ${total.toLocaleString('ru-RU')} токенов`,
+    summarize: 'Итог',
+    exportThread: 'Экспорт',
     errorGeneric: 'Не удалось выполнить запрос',
     errorBalance:
       'Нет баланса у LLM-провайдеров: пополните OpenRouter или DeepSeek и повторите. Сообщение сохранено.',
@@ -6684,6 +6692,10 @@ const en: AdminMessages = {
     secondRoomBadge: '2nd',
     selectRoomHint: 'Pick a room on the left',
     unreadLabel: 'Unread message',
+    budgetLabel: (used, total) =>
+      `${used.toLocaleString('en-US')} / ${total.toLocaleString('en-US')} tokens`,
+    summarize: 'Summary',
+    exportThread: 'Export',
     errorGeneric: 'Could not complete the request',
     errorBalance:
       'LLM providers are out of credits. Top up OpenRouter or DeepSeek and retry. The message is saved.',

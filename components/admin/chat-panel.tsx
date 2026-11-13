@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 
 import { fetchAdminAgents } from '@/lib/admin/client';
-import type { AdminChatMode, AdminChatThread } from '@/lib/admin/chat';
+import type { AdminChatEntry, AdminChatMode, AdminChatThread } from '@/lib/admin/chat';
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
 import { ThinkingOrb } from './ThinkingOrb';
@@ -75,6 +75,59 @@ function paneErrorText(
   return pane.error || copy.errorGeneric;
 }
 
+/**
+ * Тред в markdown: заголовок, участники, авторы реплик.
+ *
+ * Экспорт считает браузер — серверу незачем знать про буфер обмена и имена
+ * файлов, а данные уже пришли в тред.
+ */
+function threadMarkdown(input: {
+  title: string;
+  participants: string[];
+  messages: AdminChatEntry[];
+  copy: ReturnType<typeof useAdminI18n>['t']['chat'];
+  agentName: (slug: string) => string;
+}): string {
+  const lines: string[] = [`# ${input.title}`, ''];
+
+  if (input.participants.length > 0) {
+    lines.push(
+      `${input.copy.participantsLabel}: ${input.participants.map(input.agentName).join(', ')}`,
+      '',
+    );
+  }
+
+  for (const message of input.messages) {
+    const author = message.role === 'user'
+      ? input.copy.userLabel
+      : message.authorSlug
+        ? input.agentName(message.authorSlug)
+        : input.copy.assistantLabel;
+    lines.push(`**${author}:** ${message.content}`, '');
+  }
+
+  return lines.join('\n').trimEnd() + '\n';
+}
+
+function markdownFilename(title: string): string {
+  const safe = title
+    .replace(/[^a-zA-Zа-яА-ЯёЁ0-9 _-]+/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .slice(0, 48);
+  return `${safe || 'chat'}.md`;
+}
+
+function downloadMarkdown(filename: string, content: string): void {
+  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
 /** Одна панель комнаты: шапка, тред, композер. */
 function ChatPane({
   pane,
@@ -85,6 +138,7 @@ function ChatPane({
   onChooseSplit,
   onSend,
   onDiscuss,
+  onSummarize,
   onStop,
   onRename,
   onClear,
@@ -99,6 +153,7 @@ function ChatPane({
   onChooseSplit: (id: string) => void;
   onSend: (text: string, target?: string) => Promise<boolean>;
   onDiscuss: () => Promise<void>;
+  onSummarize: () => Promise<void>;
   onStop: () => void;
   onRename: () => void;
   onClear: () => void;
@@ -152,6 +207,20 @@ function ChatPane({
     void submit();
   }
 
+  function handleExport() {
+    if (!thread) return;
+    downloadMarkdown(
+      markdownFilename(thread.title),
+      threadMarkdown({
+        title: thread.title,
+        participants: thread.participants,
+        messages: pane.messages,
+        copy,
+        agentName,
+      }),
+    );
+  }
+
   return (
     <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card">
       {pane.error && (
@@ -179,6 +248,11 @@ function ChatPane({
                   {agentName(slug)}
                 </span>
               ))}
+            </p>
+          )}
+          {thread && (
+            <p className="mt-0.5 text-meta tabular-nums text-agentos-subtle">
+              {copy.budgetLabel(thread.tokensUsed, thread.tokenBudget)}
             </p>
           )}
         </div>
@@ -228,6 +302,23 @@ function ChatPane({
               )}
             </>
           )}
+
+          <button
+            type="button"
+            onClick={() => void onSummarize()}
+            disabled={!thread || busy || discussionBusy || pane.messages.length === 0}
+            className={GHOST_BUTTON}
+          >
+            {copy.summarize}
+          </button>
+          <button
+            type="button"
+            onClick={handleExport}
+            disabled={!thread || pane.messages.length === 0}
+            className={GHOST_BUTTON}
+          >
+            {copy.exportThread}
+          </button>
 
           <button
             type="button"
@@ -371,7 +462,7 @@ function ChatPane({
 }
 
 export default function ChatPanel({ active }: { active: boolean }) {
-  const { t } = useAdminI18n();
+  const { t, lang } = useAdminI18n();
   const copy = t.chat;
   const {
     threads,
@@ -394,6 +485,7 @@ export default function ChatPanel({ active }: { active: boolean }) {
     clearThread,
     send,
     discuss,
+    summarize,
     stopDiscussion,
   } = useAdminChat(active);
 
@@ -422,6 +514,7 @@ export default function ChatPanel({ active }: { active: boolean }) {
   }, [active]);
 
   const agentName = (slug: string) => agents.find((agent) => agent.slug === slug)?.name ?? slug;
+  const summaryLang: 'ru' | 'en' = lang === 'en' ? 'en' : 'ru';
   const activePane = pane(activeId);
   const splitPane = pane(splitId);
   const canSplit = threads.length >= 2;
@@ -667,6 +760,9 @@ export default function ChatPanel({ active }: { active: boolean }) {
             onChooseSplit={() => {}}
             onSend={(text, target) => send(activeId ?? '', text, target)}
             onDiscuss={() => discuss(activeId ?? '')}
+            onSummarize={async () => {
+              if (activeId) await summarize(activeId, summaryLang);
+            }}
             onStop={stopDiscussion}
             onRename={() => {
               if (activePane.thread) void handleRename(activePane.thread.id, activePane.thread.title);
@@ -691,6 +787,9 @@ export default function ChatPanel({ active }: { active: boolean }) {
                 onChooseSplit={(id) => void chooseSplit(id)}
                 onSend={(text, target) => send(splitId, text, target)}
                 onDiscuss={() => discuss(splitId)}
+                onSummarize={async () => {
+                  await summarize(splitId, summaryLang);
+                }}
                 onStop={stopDiscussion}
                 onRename={() => {
                   if (splitPane.thread) void handleRename(splitPane.thread.id, splitPane.thread.title);

@@ -1707,6 +1707,45 @@ export async function clearAdminChatThread(threadId: string): Promise<AdminChatO
   return { ok: true };
 }
 
+export type AdminChatSummaryResult =
+  | {
+      ok: true;
+      reply: AdminChatEntry;
+      meta: {
+        provider: string;
+        model: string;
+        costUsd: number | null;
+        promptTokens: number;
+        completionTokens: number;
+      };
+    }
+  | AdminChatFailure;
+
+/**
+ * «Итог комнаты»: одна реплика-резюме, сохранённая в тред.
+ *
+ * Отдельный роут, а не флаг у хода: у итога свой промпт (секретарь), своя
+ * температура и свой журнальный action. `lang` задаёт язык префикса и промпта.
+ */
+export async function summarizeAdminChatThread(input: {
+  threadId: string;
+  lang: 'ru' | 'en';
+}): Promise<AdminChatSummaryResult> {
+  const result = await request<{
+    ok: true;
+    reply: AdminChatEntry;
+    meta: {
+      provider: string;
+      model: string;
+      costUsd: number | null;
+      promptTokens: number;
+      completionTokens: number;
+    };
+  }>('/chat/summary', 'POST', { threadId: input.threadId, lang: input.lang });
+  if (result.kind !== 'ok') return chatFailure(result);
+  return { ok: true, reply: result.data.reply, meta: result.data.meta };
+}
+
 export type AdminChatTurnResult =
   | {
       ok: true;
@@ -1717,6 +1756,8 @@ export type AdminChatTurnResult =
         model: string;
         costUsd: number | null;
         speaker: { slug: string; name: string } | null;
+        promptTokens: number;
+        completionTokens: number;
       };
     }
   | AdminChatFailure;
@@ -1742,6 +1783,8 @@ export async function sendAdminChatTurn(input: {
       model: string;
       costUsd: number | null;
       speaker: { slug: string; name: string } | null;
+      promptTokens: number;
+      completionTokens: number;
     };
   }>('/chat/turn', 'POST', {
     threadId: input.threadId,
