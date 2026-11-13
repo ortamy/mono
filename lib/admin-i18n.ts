@@ -1833,11 +1833,12 @@ export interface AdminMessages {
     modeLabel: string;
     modeDirect: string;
     modeDuo: string;
-    modeDuoShort: string;
     /** Пояснение к режиму «Команда»: от 2 до 3 агентов. */
     teamModeHint: string;
-    thirdAgent: string;
-    optionalAgent: string;
+    /** «Выбрано 2 из 3» над списком агентов. */
+    teamPicked: (selected: number, max: number) => string;
+    searchAgent: string;
+    agentSearchEmpty: string;
     agentA: string;
     agentB: string;
     createRoom: string;
@@ -4232,10 +4233,10 @@ const ru: AdminMessages = {
     modeLabel: 'Режим',
     modeDirect: 'Я ↔ ИИ',
     modeDuo: 'Команда',
-    modeDuoShort: 'DUO',
     teamModeHint: 'От 2 до 3 агентов',
-    thirdAgent: 'Третий агент',
-    optionalAgent: 'Необязательно',
+    teamPicked: (selected, max) => `Выбрано ${selected} из ${max}`,
+    searchAgent: 'Поиск агента…',
+    agentSearchEmpty: 'Агент не найден',
     agentA: 'Агент 1',
     agentB: 'Агент 2',
     createRoom: 'Создать',
@@ -6700,10 +6701,10 @@ const en: AdminMessages = {
     modeLabel: 'Mode',
     modeDirect: 'Me ↔ AI',
     modeDuo: 'Team',
-    modeDuoShort: 'DUO',
     teamModeHint: '2 to 3 agents',
-    thirdAgent: 'Third agent',
-    optionalAgent: 'Optional',
+    teamPicked: (selected, max) => `${selected} of ${max} selected`,
+    searchAgent: 'Search agent…',
+    agentSearchEmpty: 'No agent found',
     agentA: 'Agent 1',
     agentB: 'Agent 2',
     createRoom: 'Create',

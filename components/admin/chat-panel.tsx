@@ -1,11 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { Check } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 
 import { fetchAdminAgents } from '@/lib/admin/client';
 import type { AdminChatEntry, AdminChatMode, AdminChatThread } from '@/lib/admin/chat';
 import { cn } from '@/lib/utils';
+import { AgentGlyph } from './agents/agent-icon';
 import { useAdminI18n } from './i18n';
 import { ThinkingOrb } from './ThinkingOrb';
 import { useAdminChat, type AdminChatPane } from './use-admin-chat';
@@ -128,14 +130,6 @@ function downloadMarkdown(filename: string, content: string): void {
   anchor.download = filename;
   anchor.click();
   URL.revokeObjectURL(url);
-}
-
-/** Инициалы для аватара участника: «CTO-архитектор» → «CА». */
-function initials(name: string): string {
-  const parts = name.split(/[\s-]+/).filter(Boolean);
-  const first = parts[0]?.[0] ?? '?';
-  const second = parts[1]?.[0] ?? '';
-  return `${first}${second}`.toUpperCase();
 }
 
 /**
@@ -314,13 +308,13 @@ function ChatPane({
                     <span
                       aria-hidden="true"
                       className={cn(
-                        'flex h-4 w-4 items-center justify-center rounded-full text-meta font-semibold',
+                        'flex h-5 w-5 items-center justify-center rounded-control border',
                         isMuted
-                          ? 'bg-agentos-line text-agentos-subtle'
-                          : 'bg-agentos-ink text-agentos-bg',
+                          ? 'border-agentos-line bg-agentos-card text-agentos-subtle'
+                          : 'border-agentos-line bg-agentos-card text-agentos-ink',
                       )}
                     >
-                      {initials(name)}
+                      <AgentGlyph slug={slug} size={12} />
                     </span>
                     {name}
                   </button>
@@ -465,10 +459,13 @@ function ChatPane({
             <div key={message.id} className="flex flex-col gap-0.5">
               <span
                 className={cn(
-                  'text-meta text-agentos-subtle',
-                  message.role === 'user' ? 'text-right' : 'text-left',
+                  'flex items-center gap-1 text-meta text-agentos-subtle',
+                  message.role === 'user' ? 'justify-end' : 'justify-start',
                 )}
               >
+                {message.role === 'assistant' && message.authorSlug && (
+                  <AgentGlyph slug={message.authorSlug} size={12} />
+                )}
                 {label}
               </span>
               <ChatBubble role={message.role} text={message.content} label={label} />
@@ -585,9 +582,8 @@ export default function ChatPanel({ active }: { active: boolean }) {
   const [agents, setAgents] = useState<Array<{ slug: string; name: string }>>([]);
   const [newRoomOpen, setNewRoomOpen] = useState(false);
   const [newMode, setNewMode] = useState<AdminChatMode>('direct');
-  const [agentA, setAgentA] = useState('');
-  const [agentB, setAgentB] = useState('');
-  const [agentC, setAgentC] = useState('');
+  const [teamPick, setTeamPick] = useState<string[]>([]);
+  const [agentSearch, setAgentSearch] = useState('');
   const [creating, setCreating] = useState(false);
   const agentsLoadedRef = useRef(false);
 
@@ -617,17 +613,9 @@ export default function ChatPanel({ active }: { active: boolean }) {
   async function handleCreate() {
     if (creating) return;
 
-    const teamParticipants = newMode === 'duo'
-      ? [agentA, agentB, ...(agentC ? [agentC] : [])].filter(Boolean)
-      : [];
-    const uniqueParticipants = new Set(teamParticipants);
+    const teamParticipants = newMode === 'duo' ? teamPick : [];
 
-    if (
-      newMode === 'duo' &&
-      (teamParticipants.length < 2 || uniqueParticipants.size !== teamParticipants.length)
-    ) {
-      return;
-    }
+    if (newMode === 'duo' && teamParticipants.length < 2) return;
 
     setCreating(true);
     const ok = await createThread({ mode: newMode, participants: teamParticipants });
@@ -636,9 +624,8 @@ export default function ChatPanel({ active }: { active: boolean }) {
     if (!ok) return;
     setNewRoomOpen(false);
     setNewMode('direct');
-    setAgentA('');
-    setAgentB('');
-    setAgentC('');
+    setTeamPick([]);
+    setAgentSearch('');
   }
 
   async function handleRename(threadId: string, currentTitle: string) {
@@ -660,9 +647,8 @@ export default function ChatPanel({ active }: { active: boolean }) {
   function openNewRoom() {
     setNewRoomOpen(true);
     setNewMode('direct');
-    setAgentA(agents[0]?.slug ?? '');
-    setAgentB(agents[1]?.slug ?? '');
-    setAgentC('');
+    setTeamPick([]);
+    setAgentSearch('');
   }
 
   /**
@@ -676,15 +662,28 @@ export default function ChatPanel({ active }: { active: boolean }) {
   function openDuet() {
     setNewRoomOpen(true);
     setNewMode('duo');
-    setAgentA(agents[0]?.slug ?? '');
-    setAgentB(agents[1]?.slug ?? '');
-    setAgentC('');
+    setTeamPick(agents.slice(0, 2).map((agent) => agent.slug));
+    setAgentSearch('');
   }
 
-  const teamPick = [agentA, agentB, agentC].filter(Boolean);
-  const canCreate =
-    newMode === 'direct' ||
-    (teamPick.length >= 2 && new Set(teamPick).size === teamPick.length);
+  const normalizedSearch = agentSearch.trim().toLowerCase();
+  const filteredAgents = agents.filter(
+    (agent) =>
+      !normalizedSearch ||
+      agent.name.toLowerCase().includes(normalizedSearch) ||
+      agent.slug.toLowerCase().includes(normalizedSearch),
+  );
+
+  const canCreate = newMode === 'direct' || teamPick.length >= 2;
+
+  /** Выбрать/снять агента; больше трёх в команду не пускаем. */
+  function toggleTeamPick(slug: string) {
+    setTeamPick((previous) => {
+      if (previous.includes(slug)) return previous.filter((item) => item !== slug);
+      if (previous.length >= 3) return previous;
+      return [...previous, slug];
+    });
+  }
 
   return (
     <section aria-labelledby="admin-heading-chat">
@@ -765,57 +764,58 @@ export default function ChatPanel({ active }: { active: boolean }) {
               </label>
 
               {newMode === 'duo' && (
-                <>
-                  <p className="text-meta text-agentos-subtle">{copy.teamModeHint}</p>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-meta text-agentos-subtle">{copy.teamModeHint}</span>
+                    <span className="text-meta tabular-nums text-agentos-muted">
+                      {copy.teamPicked(teamPick.length, 3)}
+                    </span>
+                  </div>
 
-                  <label className="block text-meta text-agentos-muted">
-                    {copy.agentA}
-                    <select
-                      value={agentA}
-                      onChange={(event) => setAgentA(event.target.value)}
-                      className={cn(FIELD, 'mt-1')}
-                    >
-                      <option value="">{copy.noAgents}</option>
-                      {agents.map((agent) => (
-                        <option key={agent.slug} value={agent.slug}>
-                          {agent.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <input
+                    type="search"
+                    value={agentSearch}
+                    onChange={(event) => setAgentSearch(event.target.value)}
+                    placeholder={copy.searchAgent}
+                    aria-label={copy.searchAgent}
+                    className={FIELD}
+                  />
 
-                  <label className="block text-meta text-agentos-muted">
-                    {copy.agentB}
-                    <select
-                      value={agentB}
-                      onChange={(event) => setAgentB(event.target.value)}
-                      className={cn(FIELD, 'mt-1')}
-                    >
-                      <option value="">{copy.noAgents}</option>
-                      {agents.map((agent) => (
-                        <option key={agent.slug} value={agent.slug}>
-                          {agent.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <ul className="max-h-[220px] space-y-1 overflow-y-auto rounded-control border border-agentos-line bg-agentos-card p-1">
+                    {filteredAgents.map((agent) => {
+                      const selected = teamPick.includes(agent.slug);
+                      const full = teamPick.length >= 3 && !selected;
 
-                  <label className="block text-meta text-agentos-muted">
-                    {copy.thirdAgent}
-                    <select
-                      value={agentC}
-                      onChange={(event) => setAgentC(event.target.value)}
-                      className={cn(FIELD, 'mt-1')}
-                    >
-                      <option value="">{copy.optionalAgent}</option>
-                      {agents.map((agent) => (
-                        <option key={agent.slug} value={agent.slug}>
-                          {agent.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </>
+                      return (
+                        <li key={agent.slug}>
+                          <button
+                            type="button"
+                            onClick={() => toggleTeamPick(agent.slug)}
+                            disabled={full}
+                            aria-pressed={selected}
+                            className={cn(
+                              'flex w-full items-center gap-2 rounded-control px-2 py-1.5 text-left text-small transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
+                              selected
+                                ? 'bg-agentos-soft text-agentos-ink'
+                                : 'text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink',
+                              full && 'opacity-40',
+                            )}
+                          >
+                            <AgentGlyph slug={agent.slug} size={14} />
+                            <span className="min-w-0 flex-1 truncate">{agent.name}</span>
+                            {selected && <Check size={14} aria-hidden="true" className="shrink-0" />}
+                          </button>
+                        </li>
+                      );
+                    })}
+
+                    {filteredAgents.length === 0 && (
+                      <li className="px-2 py-2 text-meta text-agentos-subtle">
+                        {copy.agentSearchEmpty}
+                      </li>
+                    )}
+                  </ul>
+                </div>
               )}
 
               <div className="flex items-center gap-2 pt-1">
@@ -878,9 +878,11 @@ export default function ChatPanel({ active }: { active: boolean }) {
                         <span className="min-w-0 flex-1 truncate text-small font-medium">
                           {thread.title}
                         </span>
-                        {thread.mode === 'duo' && (
-                          <span className="shrink-0 rounded-control border border-agentos-line px-1 text-meta text-agentos-subtle">
-                            {copy.modeDuoShort}
+                        {thread.participants.length > 0 && (
+                          <span className="flex shrink-0 items-center gap-0.5 text-agentos-subtle">
+                            {thread.participants.slice(0, 3).map((slug) => (
+                              <AgentGlyph key={slug} slug={slug} size={13} />
+                            ))}
                           </span>
                         )}
                         {splitEnabled && thread.id === splitId && (
