@@ -7,8 +7,10 @@ import { markdownToHtml, ARTICLE_MARKDOWN_STYLES, tableOfContents } from '../lib
 import { getPostBySlug } from '../lib/blog.ts';
 import {
   getPublicDoc,
+  getPublicDocDefinition,
   getPublicDocs,
   isPublicDocSlug,
+  PUBLIC_DOC_CATEGORIES,
   PUBLIC_DOCS,
   PUBLIC_DOC_SLUGS,
   publicDocHref,
@@ -86,10 +88,24 @@ check('sitemap emits canonical URLs', sitemapSrc.includes('canonicalPageUrl') ||
 const publicDocsRoot = join(process.cwd(), 'public-docs');
 const publicDocFiles = readdirSync(publicDocsRoot).filter((file) => /\.md$/i.test(file));
 
+const EXPECTED_PUBLIC_DOC_FILES = [
+  'QUICKSTART.md',
+  'OVERVIEW.md',
+  'SCANNER.md',
+  'AEO_GUIDE.md',
+  'WEB3_TRUST_GUIDE.md',
+  'B2A_GUIDE.md',
+  'API_REFERENCE.md',
+  'X402_GUIDE.md',
+  'CONNECT_AGENTS.md',
+  'PRICING.md',
+  'PAYMENTS.md',
+];
+
 const publicFiles = PUBLIC_DOCS.map((doc) => doc.file);
 check(
-  'public docs whitelist lists exactly the three published files in order',
-  publicFiles.join(',') === 'API_REFERENCE.md,AEO_GUIDE.md,B2A_GUIDE.md',
+  'public docs whitelist lists all published files in category order',
+  publicFiles.join(',') === EXPECTED_PUBLIC_DOC_FILES.join(','),
   publicFiles.join(' '),
 );
 check('public doc slugs are unique', new Set(PUBLIC_DOC_SLUGS).size === PUBLIC_DOC_SLUGS.length);
@@ -104,21 +120,50 @@ check(
   ),
 );
 check(
-  'every markdown file in public-docs is whitelisted',
-  publicDocFiles.every((file) => PUBLIC_DOCS.some((doc) => doc.file === file)),
+  'public docs whitelist and folder match exactly',
+  publicDocFiles.length === PUBLIC_DOCS.length &&
+    publicDocFiles.every((file) => PUBLIC_DOCS.some((doc) => doc.file === file)),
   publicDocFiles.filter((file) => !PUBLIC_DOCS.some((doc) => doc.file === file)).join(' '),
+);
+
+check(
+  'public docs have four categories in order',
+  PUBLIC_DOC_CATEGORIES.map((category) => category.id).join(',') === 'start,agents,api,billing',
+  PUBLIC_DOC_CATEGORIES.map((category) => category.id).join(','),
+);
+check(
+  'every public doc belongs to a known category',
+  PUBLIC_DOCS.every((doc) => PUBLIC_DOC_CATEGORIES.some((category) => category.id === doc.category)),
+);
+check(
+  'every public category has at least one doc',
+  PUBLIC_DOC_CATEGORIES.every((category) =>
+    PUBLIC_DOCS.some((doc) => doc.category === category.id),
+  ),
+);
+check(
+  'every public doc has an icon',
+  PUBLIC_DOCS.every((doc) => typeof doc.icon === 'string' && doc.icon.length > 0) &&
+    PUBLIC_DOC_CATEGORIES.every(
+      (category) => typeof category.icon === 'string' && category.icon.length > 0,
+    ),
+);
+check(
+  'quickstart is the first public doc',
+  PUBLIC_DOCS[0]?.slug === 'quickstart' && PUBLIC_DOCS[0]?.file === 'QUICKSTART.md',
+  PUBLIC_DOCS[0]?.slug,
 );
 
 const publicGroups = getPublicDocs();
 const publicDocs = publicGroups.flatMap((group) => group.docs);
 check(
-  'getPublicDocs returns three non-empty documents',
-  publicDocs.length === 3 && publicDocs.every((doc) => doc.html.trim().length > 0),
+  'getPublicDocs returns all published docs with html',
+  publicDocs.length === PUBLIC_DOCS.length && publicDocs.every((doc) => doc.html.trim().length > 0),
   String(publicDocs.length),
 );
 check(
-  'public docs are grouped api then guides',
-  publicGroups.map((group) => group.id).join(',') === 'api,guides',
+  'public docs are grouped into four categories',
+  publicGroups.map((group) => group.id).join(',') === 'start,agents,api,billing',
   publicGroups.map((group) => group.id).join(','),
 );
 check(
@@ -128,6 +173,11 @@ check(
 check(
   'getPublicDoc rejects non-whitelisted slugs',
   getPublicDoc('SECURITY_AUDIT.md') === null && getPublicDoc('01-product/BACKLOG.md') === null,
+);
+check(
+  'getPublicDocDefinition serves metadata without reading the file',
+  getPublicDocDefinition('quickstart')?.title === 'Быстрый старт' &&
+    getPublicDocDefinition('missing') === null,
 );
 check('public doc href has a trailing slash', publicDocHref('aeo-guide') === '/docs/aeo-guide/');
 check(
@@ -162,12 +212,17 @@ const leakedFiles = publicDocFiles.filter((file) => {
     LEAK_PATTERNS.some((pattern) => pattern.test(source))
   );
 });
-check('public docs leak no internal paths, env names or keys', leakedFiles.length === 0, leakedFiles.join(' '));
+check(
+  'public docs leak no internal paths, env names or keys',
+  leakedFiles.length === 0,
+  leakedFiles.join(' '),
+);
 
 const PUBLIC_DOC_UI_FILES = [
   'app/docs/page.tsx',
   'app/docs/[slug]/page.tsx',
   'components/docs/PublicDocsLayout.tsx',
+  'components/docs/DocIcon.tsx',
 ];
 /**
  * Внутренний сборщик (`lib/docs.ts`, читает docs/) публичному разделу запрещён.
@@ -192,41 +247,63 @@ check(
   publicDocsUiViolations.join(' '),
 );
 
-// UX индекса /docs: один H1, без дублирующего eyebrow, единые карточки одной
-// высоты и заметный стартовый блок с номерами шагов.
-const publicDocsIndexSrc = read('../app/docs/page.tsx');
+// UX хаба /docs: один H1, четыре категории, карточки с иконками, hover и
+// связка «Читать также» на страницах документов.
+const publicDocsHubSrc = read('../app/docs/page.tsx');
+const publicDocsArticleSrc = read('../app/docs/[slug]/page.tsx');
 const publicDocsLayoutSrc = read('../components/docs/PublicDocsLayout.tsx');
+const publicDocsIconsSrc = read('../components/docs/DocIcon.tsx');
 check(
-  'public docs index keeps a single H1 and no duplicate eyebrow',
-  (publicDocsIndexSrc.match(/<h1\b/g) ?? []).length === 1 &&
-    !publicDocsIndexSrc.includes('text-eyebrow uppercase text-agentos-subtle">Документация'),
+  'public docs hub keeps a single H1 and no duplicate eyebrow',
+  (publicDocsHubSrc.match(/<h1\b/g) ?? []).length === 1 &&
+    !publicDocsHubSrc.includes('text-eyebrow uppercase text-agentos-subtle">Документация'),
 );
 check(
-  'public docs index uses the friendly intro copy',
-  publicDocsIndexSrc.includes(
+  'public docs hub uses the friendly intro copy',
+  publicDocsHubSrc.includes(
     'Публичные API, AEO и B2A/x402. Руководства и справочники для клиентов и разработчиков.',
   ),
 );
-const docsCardsBlock = publicDocsIndexSrc.slice(
-  publicDocsIndexSrc.indexOf('auto-rows-fr'),
-  publicDocsIndexSrc.indexOf('<section'),
-);
-const docsCardClass = /const CARD_CLASS =\s*'([^']+)'/.exec(publicDocsIndexSrc)?.[1] ?? '';
 check(
-  'public docs cards share one look and equal height',
-  docsCardClass.includes('h-full') &&
-    docsCardClass.includes('bg-agentos-card') &&
-    docsCardClass.includes('border-agentos-line') &&
-    !docsCardClass.includes('hover:bg-agentos-soft') &&
-    docsCardsBlock.includes('className={CARD_CLASS}'),
-  docsCardClass || 'CARD_CLASS not found',
+  'public docs hub renders four category sections from the whitelist',
+  publicDocsHubSrc.includes('PUBLIC_DOC_CATEGORIES.map') &&
+    publicDocsHubSrc.includes('id={category.id}') &&
+    publicDocsHubSrc.includes('aria-labelledby={`docs-${category.id}`}') &&
+    PUBLIC_DOC_CATEGORIES.length === 4,
 );
 check(
-  'public docs start block is a card with numbered steps',
-  publicDocsIndexSrc.includes('aria-labelledby="docs-start"') &&
-    publicDocsIndexSrc.includes('rounded-full') &&
-    ['01', '02', '03'].every((step) => publicDocsIndexSrc.includes(`step: '${step}'`)) &&
-    publicDocsIndexSrc.includes('С чего начать'),
+  'public docs cards share one look, hover highlight and equal height',
+  publicDocsHubSrc.includes('auto-rows-fr') &&
+    publicDocsHubSrc.includes('h-full') &&
+    publicDocsHubSrc.includes('bg-agentos-card') &&
+    publicDocsHubSrc.includes('border-agentos-line') &&
+    publicDocsHubSrc.includes('hover:border-agentos-graphite') &&
+    publicDocsHubSrc.includes('hover:bg-agentos-soft/40') &&
+    publicDocsHubSrc.includes('hover:shadow-lift'),
+);
+check(
+  'public docs cards and categories use doc icons',
+  publicDocsHubSrc.includes('<DocIcon') &&
+    PUBLIC_DOCS.every((doc) => publicDocsIconsSrc.includes(doc.icon)) &&
+    PUBLIC_DOC_CATEGORIES.every((category) => publicDocsIconsSrc.includes(category.icon)),
+);
+check(
+  'public docs hub and article use the light nav helper',
+  publicDocsHubSrc.includes('getPublicDocsNav') &&
+    publicDocsArticleSrc.includes('getPublicDocsNav') &&
+    !publicDocsHubSrc.includes('groups={getPublicDocs()}'),
+);
+check(
+  'public docs article shows related docs from the same category',
+  publicDocsArticleSrc.includes('getPublicDocDefinition') &&
+    publicDocsArticleSrc.includes('Читать также') &&
+    publicDocsArticleSrc.includes('item.category === definition.category'),
+);
+check(
+  'public docs article builds a page table of contents',
+  publicDocsArticleSrc.includes('tableOfContents(doc.html)') &&
+    publicDocsArticleSrc.includes('toc={toc}') &&
+    publicDocsArticleSrc.includes('[&_h2]:scroll-mt-24'),
 );
 check(
   'public docs index hides the breadcrumb duplicate',

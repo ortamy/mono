@@ -8,10 +8,17 @@ import type { DocGroup } from '@/lib/docs-types';
 
 import { Sidebar } from './Sidebar';
 
+interface PublicDocsTocItem {
+  id: string;
+  text: string;
+}
+
 interface PublicDocsLayoutProps {
   groups: DocGroup[];
   /** Slug открытого документа; пустая строка — индекс раздела. */
   activeSlug?: string;
+  /** Оглавление открытого документа — для секции «На этой странице». */
+  toc?: readonly PublicDocsTocItem[];
   children: ReactNode;
 }
 
@@ -29,7 +36,12 @@ interface PublicDocsLayoutProps {
  * свёрнуто в `<details>`: раскрытие работает без JavaScript, и ссылки остаются
  * в серверном HTML.
  */
-export function PublicDocsLayout({ groups, activeSlug = '', children }: PublicDocsLayoutProps) {
+export function PublicDocsLayout({
+  groups,
+  activeSlug = '',
+  toc,
+  children,
+}: PublicDocsLayoutProps) {
   const activeDoc = activeSlug
     ? groups.flatMap((group) => group.docs).find((doc) => doc.slug === activeSlug)
     : undefined;
@@ -86,6 +98,7 @@ export function PublicDocsLayout({ groups, activeSlug = '', children }: PublicDo
                 <Sidebar
                   groups={groups}
                   activeSlug={activeSlug}
+                  toc={toc}
                   hrefBase="/docs"
                   className="w-full border-r-0 bg-transparent"
                 />
@@ -98,6 +111,7 @@ export function PublicDocsLayout({ groups, activeSlug = '', children }: PublicDo
             <Sidebar
               groups={groups}
               activeSlug={activeSlug}
+              toc={toc}
               hrefBase="/docs"
               className="hidden rounded-agentos border border-agentos-line lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100dvh-8rem)] lg:w-full"
             />

@@ -7,9 +7,16 @@ import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { DocGroup } from '@/lib/docs-types';
 
+interface SidebarTocItem {
+  id: string;
+  text: string;
+}
+
 interface SidebarProps {
   groups: DocGroup[];
   activeSlug: string;
+  /** Оглавление открытого документа: H2-якоря. На индексе не передаётся. */
+  toc?: readonly SidebarTocItem[];
   /** Выбор документа без перехода: режим админки (один маршрут + hash). */
   onSelect?: (slug: string) => void;
   /**
@@ -37,6 +44,7 @@ interface SidebarProps {
 const Sidebar: React.FC<SidebarProps> = ({
   groups,
   activeSlug,
+  toc,
   onSelect,
   hrefBase,
   onClose,
@@ -117,6 +125,26 @@ const Sidebar: React.FC<SidebarProps> = ({
             </ul>
           </div>
         ))}
+
+        {toc && toc.length > 0 ? (
+          <div className="mt-2 border-t border-agentos-line pt-5">
+            <p className="px-2.5 text-[10px] font-medium uppercase tracking-[0.16em] text-agentos-faint">
+              На этой странице
+            </p>
+            <ul className="mt-2 space-y-0.5">
+              {toc.map((item) => (
+                <li key={item.id}>
+                  <a
+                    href={`#${item.id}`}
+                    className="block rounded-control px-2.5 py-1 text-[12.5px] leading-snug text-agentos-muted transition-colors hover:bg-agentos-soft/70 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                  >
+                    {item.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </nav>
 
       <div className="shrink-0 border-t border-agentos-line px-5 py-3">

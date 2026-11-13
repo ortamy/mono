@@ -17,11 +17,43 @@ import type { DocEntry, DocGroup } from './docs-types';
  * Внутренняя документация `docs/` сюда не попадает вообще: это другой корень и
  * другая аудитория. Публичный раздел читает только `public-docs/`.
  *
+ * Категории задают и хаб `/docs`, и группы сайдбара: одна структура — четыре
+ * раздела. Порядок категорий и документов внутри — смысловой, не алфавитный.
+ *
  * Файлы читаются на этапе сборки: страницы помечены `force-static`, поэтому
  * статический экспорт получает готовый HTML без сервера и без `fs` в рантайме.
  */
 
 const PUBLIC_DOCS_ROOT = join(process.cwd(), 'public-docs');
+
+/** Идентификаторы четырёх разделов хаба. */
+export type PublicDocCategoryId = 'start' | 'agents' | 'api' | 'billing';
+
+/**
+ * Иконки lucide-react. Строковый union, а не React-компонент: `lib/public-docs.ts`
+ * читается на сервере и в тестах, а карта «имя → компонент» живёт в
+ * `components/docs/DocIcon.tsx`.
+ */
+export type PublicDocIconName =
+  | 'rocket'
+  | 'book-open'
+  | 'scan-search'
+  | 'sparkles'
+  | 'shield-check'
+  | 'bot'
+  | 'code-2'
+  | 'wallet'
+  | 'plug'
+  | 'tag'
+  | 'credit-card';
+
+/** Раздел хаба: заголовок, описание и иконка. */
+export interface PublicDocCategory {
+  id: PublicDocCategoryId;
+  title: string;
+  description: string;
+  icon: PublicDocIconName;
+}
 
 /** Описание одного публичного документа: всё, кроме собранного HTML. */
 export interface PublicDocDefinition {
@@ -31,33 +63,90 @@ export interface PublicDocDefinition {
   file: string;
   title: string;
   description: string;
-  groupId: string;
-  groupTitle: string;
+  category: PublicDocCategoryId;
+  icon: PublicDocIconName;
 }
 
 /**
+ * Четыре раздела в порядке показа. Это единственный источник правды для хаба и
+ * сайдбара: забыть категорию нельзя — документ без неё не попадёт в оглавление.
+ */
+export const PUBLIC_DOC_CATEGORIES: readonly PublicDocCategory[] = [
+  {
+    id: 'start',
+    title: 'Начало работы',
+    description: 'Первый запуск: что такое mono., как работает сканер и что сделать за три шага.',
+    icon: 'rocket',
+  },
+  {
+    id: 'agents',
+    title: 'Агенты и фичи',
+    description: 'AEO, Web3 Trust и B2A: что проверяет каждый агент и как читать его отчёт.',
+    icon: 'bot',
+  },
+  {
+    id: 'api',
+    title: 'API и интеграции',
+    description: 'Публичный контракт, оплата по x402 и подключение агента к вашему сайту.',
+    icon: 'code-2',
+  },
+  {
+    id: 'billing',
+    title: 'Биллинг и тарифы',
+    description: 'Agent OS, разовая покупка агента и оплата в USDT или USDC.',
+    icon: 'credit-card',
+  },
+];
+
+/**
  * Публичное оглавление в порядке показа. Это единственный источник правды:
- * и меню, и карточки индекса, и `generateStaticParams`, и sitemap строятся
- * отсюда, поэтому забыть зарегистрировать файл нельзя — он просто не выйдет.
+ * и хаб, и меню, и `generateStaticParams`, и sitemap строятся отсюда, поэтому
+ * забыть зарегистрировать файл нельзя — он просто не выйдет.
  */
 export const PUBLIC_DOCS: readonly PublicDocDefinition[] = [
+  /* ------------------------------- Начало работы ------------------------------ */
   {
-    slug: 'api-reference',
-    file: 'API_REFERENCE.md',
-    title: 'API reference',
-    description:
-      'Публичные роуты mono. и интеграция: AEO-аудит, виджет и служебные входы без админской сессии.',
-    groupId: 'api',
-    groupTitle: 'API',
+    slug: 'quickstart',
+    file: 'QUICKSTART.md',
+    title: 'Быстрый старт',
+    description: 'Три шага: выбрать аудит, оплатить и получить отчёт. Плюс покупка агента и первый API-вызов.',
+    category: 'start',
+    icon: 'rocket',
   },
+  {
+    slug: 'overview',
+    file: 'OVERVIEW.md',
+    title: 'Что такое mono.',
+    description: 'Платформа AI-агентов: Agent OS, готовые роли, разовые аудиты и карта документации.',
+    category: 'start',
+    icon: 'book-open',
+  },
+  {
+    slug: 'scanner',
+    file: 'SCANNER.md',
+    title: 'Как работает сканер',
+    description: '24 детерминированные проверки, профили AEO/Web3/B2A, балл и чтение top-3.',
+    category: 'start',
+    icon: 'scan-search',
+  },
+
+  /* ------------------------------- Агенты и фичи ------------------------------ */
   {
     slug: 'aeo-guide',
     file: 'AEO_GUIDE.md',
     title: 'AEO: как вас находят AI-ответы',
     description:
       'Как бизнес становится видимым в AI-поиске: ChatGPT, Perplexity, Claude и Google AI ищут ответы по вашему сайту.',
-    groupId: 'guides',
-    groupTitle: 'Руководства',
+    category: 'agents',
+    icon: 'sparkles',
+  },
+  {
+    slug: 'web3-trust-guide',
+    file: 'WEB3_TRUST_GUIDE.md',
+    title: 'Web3 Trust Audit',
+    description: 'Доверие крипто-проекта в AI-поиске: Organization, sameAs, FAQ, llms.txt и контакты.',
+    category: 'agents',
+    icon: 'shield-check',
   },
   {
     slug: 'b2a-guide',
@@ -65,12 +154,61 @@ export const PUBLIC_DOCS: readonly PublicDocDefinition[] = [
     title: 'B2A и x402: продажи AI-агентам',
     description:
       'Автономные AI-покупатели, оплата по x402 и витрина, готовая принимать машинные заказы без человека.',
-    groupId: 'guides',
-    groupTitle: 'Руководства',
+    category: 'agents',
+    icon: 'bot',
+  },
+
+  /* ------------------------------ API и интеграции ----------------------------- */
+  {
+    slug: 'api-reference',
+    file: 'API_REFERENCE.md',
+    title: 'API reference',
+    description: 'Публичные роуты mono.: AEO-аудит, чат-виджет, health и машиночитаемые входы.',
+    category: 'api',
+    icon: 'code-2',
+  },
+  {
+    slug: 'x402-guide',
+    file: 'X402_GUIDE.md',
+    title: 'x402: оплата по HTTP',
+    description: 'USDC на Base, заголовки 402 и вызов платного аудита без аккаунта.',
+    category: 'api',
+    icon: 'wallet',
+  },
+  {
+    slug: 'connect-agents',
+    file: 'CONNECT_AGENTS.md',
+    title: 'Как подключить агента',
+    description: 'Каталог и Agent OS, встраиваемый виджет, API-ключ и проверка установки.',
+    category: 'api',
+    icon: 'plug',
+  },
+
+  /* ------------------------------ Биллинг и тарифы ----------------------------- */
+  {
+    slug: 'pricing',
+    file: 'PRICING.md',
+    title: 'Тарифы и покупка',
+    description: 'Agent OS $29/мес, агенты от $49/мес и разовые аудиты AEO, Web3 и B2A.',
+    category: 'billing',
+    icon: 'tag',
+  },
+  {
+    slug: 'payments',
+    file: 'PAYMENTS.md',
+    title: 'Оплата и USDC',
+    description: 'USDT TRC20, банковский счёт и USDC на Base через x402: что выбрать и как не ошибиться.',
+    category: 'billing',
+    icon: 'credit-card',
   },
 ];
 
 export const PUBLIC_DOC_SLUGS = PUBLIC_DOCS.map((d) => d.slug);
+
+/** Категория по id — для группировки и подписей. */
+export function publicDocCategory(id: PublicDocCategoryId): PublicDocCategory {
+  return PUBLIC_DOC_CATEGORIES.find((category) => category.id === id) ?? PUBLIC_DOC_CATEGORIES[0];
+}
 
 /**
  * Точное совпадение со slug из whitelist. Никаких нормализаций путей и
@@ -106,11 +244,13 @@ function readSource(definition: PublicDocDefinition): string {
 }
 
 function toEntry(definition: PublicDocDefinition): DocEntry {
+  const category = publicDocCategory(definition.category);
+
   return {
     slug: definition.slug,
     title: definition.title,
-    groupTitle: definition.groupTitle,
-    groupId: definition.groupId,
+    groupTitle: category.title,
+    groupId: category.id,
     html: markdownToHtml(readSource(definition)),
   };
 }
@@ -123,22 +263,43 @@ export function getPublicDoc(slug: string): DocEntry | null {
   return toEntry(definition);
 }
 
+/** Описание документа (без чтения файла) — для метаданных и блока «Читать также». */
+export function getPublicDocDefinition(slug: string): PublicDocDefinition | null {
+  return PUBLIC_DOCS.find((doc) => doc.slug === slug) ?? null;
+}
+
 /**
- * Оглавление публичной документации: группы в порядке первого появления в
- * whitelist (сейчас `api`, затем `guides`), документы — в порядке записей.
- * Именно поэтому `PUBLIC_DOCS` нельзя сортировать по алфавиту.
+ * Оглавление для сайдбара и хаба: без чтения markdown и без HTML в payload.
+ *
+ * `DocGroup` требует `html`, но клиентскому `Sidebar` он не нужен. Полные
+ * `getPublicDocs()` читают все файлы и сериализуют их HTML в RSC-payload — для
+ * навигации это лишние сотни килобайт. Здесь достаточно метаданных whitelist.
+ */
+export function getPublicDocsNav(): DocGroup[] {
+  return PUBLIC_DOC_CATEGORIES.map((category) => ({
+    id: category.id,
+    title: category.title,
+    docs: PUBLIC_DOCS.filter((definition) => definition.category === category.id).map(
+      (definition) => ({
+        slug: definition.slug,
+        title: definition.title,
+        groupTitle: category.title,
+        groupId: category.id,
+        html: '',
+      }),
+    ),
+  })).filter((group) => group.docs.length > 0);
+}
+
+/**
+ * Оглавление публичной документации: четыре категории в порядке
+ * `PUBLIC_DOC_CATEGORIES`, документы — в порядке записей `PUBLIC_DOCS`.
+ * Именно поэтому оба массива нельзя сортировать по алфавиту.
  */
 export function getPublicDocs(): DocGroup[] {
-  const groups: DocGroup[] = [];
-
-  for (const definition of PUBLIC_DOCS) {
-    let group = groups.find((item) => item.id === definition.groupId);
-    if (!group) {
-      group = { id: definition.groupId, title: definition.groupTitle, docs: [] };
-      groups.push(group);
-    }
-    group.docs.push(toEntry(definition));
-  }
-
-  return groups;
+  return PUBLIC_DOC_CATEGORIES.map((category) => ({
+    id: category.id,
+    title: category.title,
+    docs: PUBLIC_DOCS.filter((definition) => definition.category === category.id).map(toEntry),
+  })).filter((group) => group.docs.length > 0);
 }
