@@ -4,12 +4,17 @@ import { z } from 'zod';
 import {
   AdminChatBudgetError,
   AdminChatLlmError,
+  AdminChatRepeatLimitError,
+  AdminChatRunLimitError,
   AdminChatStoreError,
   ADMIN_CHAT_HISTORY_LIMIT,
   ADMIN_CHAT_MAX_MESSAGE_CHARS,
+  ADMIN_CHAT_MAX_PARTICIPANTS,
   appendAdminChatMessage,
-  chooseDuoSpeaker,
+  assertDiscussionContinueAllowed,
+  chooseNextSpeaker,
   listChatPersonas,
+  mentionInText,
   personaOf,
   readAdminChatMessages,
   readAdminChatThread,
@@ -23,16 +28,16 @@ import { withAdmin } from '@/lib/admin/guard';
  *
  * Два режима:
  *   • `direct` — твоя реплика и ответ модели (нужен `text`);
- *   • `duo` — ответ одного из двух агентов. `text` добавляет твою реплику и
- *     просит ответить последнего говорившего (или явного адресата); без `text`
- *     и с `continue: true` — следующий ход автообмена, отвечает второй агент.
+ *   • `duo` (в UI «Команда», 2–3 агента) — `text` добавляет твою реплику и
+ *     просит ответить последнего говорившего или явного адресата; без `text`
+ *     и с `continue: true` — следующий ход автообмена по round-robin.
  *
- * Автообмен запускает клиент и ограничивает его восемью репликами: сервер
- * остаётся stateless, каждый запрос короткий, а «Стоп» — это просто
- * прекращение цикла. Защита от бесконечного цикла всё равно есть — бюджет
- * комнаты в 150k токенов и потолок одного хода.
+ * Автообмен запускает клиент, но потолок живёт здесь: шесть реплик агентов
+ * подряд без человека, затем 409 `run_limit`. Вторая вкладка и кривой скрипт
+ * не обойдут лимит, потому что счёт идёт по истории, а не по состоянию клиента.
+ * Детектор повторов (Jaccard > 0,8) — тоже серверный: `repeat_limit`.
  *
- * Роутер детерминированный (см. `chooseDuoSpeaker`): никакой LLM не решает,
+ * Роутер детерминированный (см. `chooseNextSpeaker`): никакой LLM не решает,
  * кому говорить, иначе стоимость и зацикливание были бы непредсказуемы.
  */
 
@@ -50,10 +55,15 @@ const turnSchema = z
       .min(1, 'Сообщение пустое')
       .max(ADMIN_CHAT_MAX_MESSAGE_CHARS, `Максимум ${ADMIN_CHAT_MAX_MESSAGE_CHARS} символов`)
       .optional(),
-    /** Явный адресат в duo: слаг участника. */
+    /** Явный адресат в команде: слаг участника. */
     targetSlug: z.string().trim().min(1).max(80).optional(),
-    /** Автоход duo без реплики человека. */
+    /** Автоход команды без реплики человека. */
     continue: z.boolean().optional(),
+    /** Исключённые из дискуссии агенты (localStorage клиента, без БД). */
+    exclude: z
+      .array(z.string().trim().min(1).max(80))
+      .max(ADMIN_CHAT_MAX_PARTICIPANTS)
+      .optional(),
   })
   .refine((value) => Boolean(value.text) || value.continue === true, {
     message: 'Нужен текст сообщения или continue: true',
@@ -64,18 +74,6 @@ function noStore(payload: Record<string, unknown>, status = 200): NextResponse {
   const response = NextResponse.json(payload, { status });
   response.headers.set('cache-control', 'no-store');
   return response;
-}
-
-/** `@slug` в тексте — ручной адресат; незнакомый слаг игнорируется. */
-function mentionedParticipant(
-  text: string | undefined,
-  participants: readonly string[],
-): string | null {
-  if (!text) return null;
-  const match = /@([a-z0-9][a-z0-9-]{0,79})/i.exec(text);
-  if (!match) return null;
-  const slug = match[1].toLowerCase();
-  return participants.find((participant) => participant.toLowerCase() === slug) ?? null;
 }
 
 export const POST = withAdmin(async (request: NextRequest, login: string) => {
@@ -96,6 +94,7 @@ export const POST = withAdmin(async (request: NextRequest, login: string) => {
 
   const wantContinue = parsed.data.continue === true;
   const text = parsed.data.text;
+  const excluded = parsed.data.exclude ?? [];
 
   try {
     const thread = await readAdminChatThread(parsed.data.threadId);
@@ -106,7 +105,7 @@ export const POST = withAdmin(async (request: NextRequest, login: string) => {
     if (thread.mode === 'direct') {
       if (wantContinue) {
         return noStore(
-          { ok: false, code: 'continue_direct', error: 'Автообмен доступен только в комнате двух агентов.' },
+          { ok: false, code: 'continue_direct', error: 'Автообмен доступен только в комнате команды.' },
           400,
         );
       }
@@ -119,32 +118,45 @@ export const POST = withAdmin(async (request: NextRequest, login: string) => {
       const personas: Map<string, AdminChatPersona> | null =
         thread.mode === 'duo' ? await listChatPersonas() : null;
 
+      const historyBefore = await readAdminChatMessages(thread.id, ADMIN_CHAT_HISTORY_LIMIT);
+
       let speakerSlug: string | null = null;
       if (thread.mode === 'duo') {
-        if (thread.participants.length !== 2) {
+        if (
+          thread.participants.length < 2 ||
+          thread.participants.length > ADMIN_CHAT_MAX_PARTICIPANTS
+        ) {
           return noStore(
             {
               ok: false,
               code: 'duo_participants',
-              error: 'В комнате должны быть ровно два агента. Создайте комнату заново.',
+              error: `В комнате команды должно быть от 2 до ${ADMIN_CHAT_MAX_PARTICIPANTS} агентов. Создайте комнату заново.`,
             },
             400,
           );
         }
 
-        const requested =
-          parsed.data.targetSlug ?? mentionedParticipant(text, thread.participants);
+        if (wantContinue) assertDiscussionContinueAllowed(historyBefore);
 
-        speakerSlug = chooseDuoSpeaker({
+        const requested = wantContinue
+          ? parsed.data.targetSlug ?? null
+          : parsed.data.targetSlug ?? mentionInText(text, thread.participants);
+
+        speakerSlug = chooseNextSpeaker({
           participants: thread.participants,
-          history: await readAdminChatMessages(thread.id, ADMIN_CHAT_HISTORY_LIMIT),
+          history: historyBefore,
           requestedSlug: requested,
+          excluded,
           mode: wantContinue ? 'continue' : 'reply',
         });
 
         if (!speakerSlug) {
           return noStore(
-            { ok: false, code: 'duo_participants', error: 'Не удалось выбрать говорящего.' },
+            {
+              ok: false,
+              code: 'duo_participants',
+              error: 'Все агенты исключены из дискуссии: верните хотя бы одного.',
+            },
             400,
           );
         }
@@ -191,6 +203,12 @@ export const POST = withAdmin(async (request: NextRequest, login: string) => {
       }
       if (error instanceof AdminChatBudgetError) {
         return noStore({ ok: false, code: 'budget', error: error.message }, 429);
+      }
+      if (error instanceof AdminChatRunLimitError) {
+        return noStore({ ok: false, code: 'run_limit', error: error.message }, 409);
+      }
+      if (error instanceof AdminChatRepeatLimitError) {
+        return noStore({ ok: false, code: 'repeat_limit', error: error.message }, 409);
       }
       if (error instanceof AdminChatLlmError) {
         const status = error.kind === 'timeout' ? 504 : 503;

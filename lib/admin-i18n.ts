@@ -1834,6 +1834,10 @@ export interface AdminMessages {
     modeDirect: string;
     modeDuo: string;
     modeDuoShort: string;
+    /** Пояснение к режиму «Команда»: от 2 до 3 агентов. */
+    teamModeHint: string;
+    thirdAgent: string;
+    optionalAgent: string;
     agentA: string;
     agentB: string;
     createRoom: string;
@@ -1844,6 +1848,10 @@ export interface AdminMessages {
     discuss: string;
     stop: string;
     discussTurns: (turns: number) => string;
+    /** «Сейчас говорит: X» во время автообмена. */
+    speakingNow: (name: string) => string;
+    excludeHint: string;
+    includeHint: string;
     /** Split-view: две комнаты рядом на десктопе. */
     splitOn: string;
     splitOff: string;
@@ -1866,6 +1874,8 @@ export interface AdminMessages {
     errorTimeout: string;
     errorBudget: string;
     errorDuoParticipants: string;
+    errorRunLimit: string;
+    errorRepeatLimit: string;
     errorContinueDirect: string;
     unavailable: string;
     note: string;
@@ -2341,7 +2351,7 @@ const ru: AdminMessages = {
         label: 'AI Chat',
         title: 'AI Chat',
         description:
-          'Комнаты переписки с ИИ: один на один с моделью или два агента из каталога. История в Supabase, у каждой комнаты свой контекст; на широком экране две комнаты можно открыть рядом.',
+          'Комнаты переписки с ИИ: один на один с моделью или команда из двух-трёх агентов. История в Supabase, у каждой комнаты свой контекст; на широком экране две комнаты можно открыть рядом.',
       },
       competitors: {
         label: 'Конкуренты',
@@ -4195,7 +4205,7 @@ const ru: AdminMessages = {
   chat: {
     heading: 'AI Chat',
     subtitle:
-      'Комнаты переписки: один на один с моделью или два агента из каталога, которые спорят и сходятся к решению. История в Supabase, у каждой комнаты свой контекст.',
+      'Комнаты переписки: один на один с моделью или команда из двух-трёх агентов, которые спорят и сходятся к решению. История в Supabase, у каждой комнаты свой контекст.',
     rooms: 'Комнаты',
     newRoom: 'Новая',
     roomEmptyPreview: 'Пусто',
@@ -4221,8 +4231,11 @@ const ru: AdminMessages = {
     assistantLabel: 'ИИ',
     modeLabel: 'Режим',
     modeDirect: 'Я ↔ ИИ',
-    modeDuo: 'Два агента',
+    modeDuo: 'Команда',
     modeDuoShort: 'DUO',
+    teamModeHint: 'От 2 до 3 агентов',
+    thirdAgent: 'Третий агент',
+    optionalAgent: 'Необязательно',
     agentA: 'Агент 1',
     agentB: 'Агент 2',
     createRoom: 'Создать',
@@ -4232,7 +4245,10 @@ const ru: AdminMessages = {
     targetAuto: 'Следующий',
     discuss: 'Обсудить',
     stop: 'Стоп',
-    discussTurns: (turns) => `Обмен ${turns}/8`,
+    discussTurns: (turns) => `Обмен ${turns}/6`,
+    speakingNow: (name) => `Сейчас говорит: ${name}`,
+    excludeHint: 'Исключить из дискуссии',
+    includeHint: 'Вернуть в дискуссию',
     splitOn: '2 окна',
     splitOff: '1 окно',
     splitNeedsTwo: 'Для двух окон нужны две комнаты',
@@ -4251,8 +4267,12 @@ const ru: AdminMessages = {
       'Нет баланса у LLM-провайдеров: пополните OpenRouter или DeepSeek и повторите. Сообщение сохранено.',
     errorTimeout: 'Модель не ответила за минуту. Сообщение сохранено — повторите отправку.',
     errorBudget: 'Бюджет комнаты исчерпан. Создайте новую комнату или очистите эту.',
-    errorDuoParticipants: 'Для комнаты двух агентов нужны два разных участника.',
-    errorContinueDirect: 'Автообмен доступен только в комнате двух агентов.',
+    errorDuoParticipants: 'Для комнаты команды нужны от 2 до 3 разных агентов.',
+    errorRunLimit:
+      'Автообмен остановлен: 6 реплик агентов без человека подряд. Продолжите вручную.',
+    errorRepeatLimit:
+      'Обмен пошёл по кругу: две последние реплики почти совпадают. Смените тему или вмешайтесь.',
+    errorContinueDirect: 'Автообмен доступен только в комнате команды.',
     unavailable: 'API админки недоступен. Откройте серверную версию сайта.',
     note: 'Стриминг и Phase 5 — только в бэклоге.',
     noteLink: 'Бэклог',
@@ -4838,7 +4858,7 @@ const en: AdminMessages = {
         label: 'AI Chat',
         title: 'AI Chat',
         description:
-          'AI chat rooms: one-on-one with the model or two catalog agents. History in Supabase, separate context per room; on a wide screen two rooms open side by side.',
+          'AI chat rooms: one-on-one with the model or a team of two or three agents. History in Supabase, separate context per room; on a wide screen two rooms open side by side.',
       },
       competitors: {
         label: 'Competitors',
@@ -6653,7 +6673,7 @@ const en: AdminMessages = {
   chat: {
     heading: 'AI Chat',
     subtitle:
-      'Chat rooms: one-on-one with the model, or two catalog agents who debate and converge. History in Supabase, separate context per room.',
+      'Chat rooms: one-on-one with the model, or a team of two or three catalog agents who debate and converge. History in Supabase, separate context per room.',
     rooms: 'Rooms',
     newRoom: 'New',
     roomEmptyPreview: 'Empty',
@@ -6679,8 +6699,11 @@ const en: AdminMessages = {
     assistantLabel: 'AI',
     modeLabel: 'Mode',
     modeDirect: 'Me ↔ AI',
-    modeDuo: 'Two agents',
+    modeDuo: 'Team',
     modeDuoShort: 'DUO',
+    teamModeHint: '2 to 3 agents',
+    thirdAgent: 'Third agent',
+    optionalAgent: 'Optional',
     agentA: 'Agent 1',
     agentB: 'Agent 2',
     createRoom: 'Create',
@@ -6690,7 +6713,10 @@ const en: AdminMessages = {
     targetAuto: 'Next',
     discuss: 'Discuss',
     stop: 'Stop',
-    discussTurns: (turns) => `Exchange ${turns}/8`,
+    discussTurns: (turns) => `Exchange ${turns}/6`,
+    speakingNow: (name) => `Speaking: ${name}`,
+    excludeHint: 'Exclude from discussion',
+    includeHint: 'Include back in discussion',
     splitOn: '2 panes',
     splitOff: '1 pane',
     splitNeedsTwo: 'Two rooms are needed for two panes',
@@ -6709,8 +6735,12 @@ const en: AdminMessages = {
       'LLM providers are out of credits. Top up OpenRouter or DeepSeek and retry. The message is saved.',
     errorTimeout: 'The model did not answer within a minute. The message is saved — send it again.',
     errorBudget: 'This room’s budget is exhausted. Create a new room or clear this one.',
-    errorDuoParticipants: 'A two-agent room needs two different participants.',
-    errorContinueDirect: 'Auto-exchange is available only in a two-agent room.',
+    errorDuoParticipants: 'A team room needs two or three different agents.',
+    errorRunLimit:
+      'Auto-exchange stopped: 6 agent replies in a row without a human. Continue manually.',
+    errorRepeatLimit:
+      'The exchange is going in circles: the last two replies are almost identical. Change the topic or step in.',
+    errorContinueDirect: 'Auto-exchange is available only in a team room.',
     unavailable: 'Admin API is unavailable. Open the server version of the site.',
     note: 'Streaming and Phase 5 — backlog only.',
     noteLink: 'Backlog',

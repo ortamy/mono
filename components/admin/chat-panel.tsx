@@ -72,6 +72,8 @@ function paneErrorText(
   if (pane.errorCode === 'budget') return copy.errorBudget;
   if (pane.errorCode === 'duo_participants') return copy.errorDuoParticipants;
   if (pane.errorCode === 'continue_direct') return copy.errorContinueDirect;
+  if (pane.errorCode === 'run_limit') return copy.errorRunLimit;
+  if (pane.errorCode === 'repeat_limit') return copy.errorRepeatLimit;
   return pane.error || copy.errorGeneric;
 }
 
@@ -128,6 +130,44 @@ function downloadMarkdown(filename: string, content: string): void {
   URL.revokeObjectURL(url);
 }
 
+/** Инициалы для аватара участника: «CTO-архитектор» → «CА». */
+function initials(name: string): string {
+  const parts = name.split(/[\s-]+/).filter(Boolean);
+  const first = parts[0]?.[0] ?? '?';
+  const second = parts[1]?.[0] ?? '';
+  return `${first}${second}`.toUpperCase();
+}
+
+/**
+ * Ожидаемый следующий говоривший для индикатора «Сейчас говорит».
+ *
+ * Это только подсказка для UI: авторитет — сервер (`meta.speaker`). Правило
+ * повторяет round-robin роутера: следующий активный после последнего
+ * говорившего. Если разойдётся — покажем чуть другую подпись, но не сломаем ход.
+ */
+function expectedNextSpeaker(
+  participants: readonly string[],
+  messages: readonly AdminChatEntry[],
+  muted: readonly string[],
+): string | null {
+  const active = participants.filter((slug) => !muted.includes(slug));
+  if (active.length === 0) return null;
+  if (active.length === 1) return active[0];
+
+  let last: string | null = null;
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message.role === 'assistant' && message.authorSlug) {
+      last = message.authorSlug;
+      break;
+    }
+  }
+
+  if (!last) return active[0];
+  const position = active.indexOf(last);
+  return position === -1 ? active[0] : active[(position + 1) % active.length];
+}
+
 /** Одна панель комнаты: шапка, тред, композер. */
 function ChatPane({
   pane,
@@ -143,6 +183,8 @@ function ChatPane({
   onRename,
   onClear,
   onDelete,
+  muted,
+  onToggleMuted,
   discussionBusy,
 }: {
   pane: AdminChatPane;
@@ -158,6 +200,9 @@ function ChatPane({
   onRename: () => void;
   onClear: () => void;
   onDelete: () => void;
+  /** Агенты, исключённые из дискуссии (localStorage комнаты). */
+  muted: string[];
+  onToggleMuted: (slug: string) => void;
   discussionBusy: boolean;
 }) {
   const thread = pane.thread;
@@ -172,6 +217,10 @@ function ChatPane({
   }, [thread?.id]);
 
   useEffect(() => {
+    if (target && muted.includes(target)) setTarget('');
+  }, [muted, target]);
+
+  useEffect(() => {
     const node = threadRef.current;
     if (node) node.scrollTop = node.scrollHeight;
   }, [pane.messages.length, pending, pane.sending, thread?.id]);
@@ -179,6 +228,10 @@ function ChatPane({
   const isDuo = thread?.mode === 'duo';
   const empty = pane.loaded && pane.messages.length === 0 && !pending && !pane.sending;
   const busy = pane.sending || pane.discussing;
+  const activeParticipants = (thread?.participants ?? []).filter((slug) => !muted.includes(slug));
+  const expectedSpeaker = thread && pane.discussing
+    ? expectedNextSpeaker(thread.participants, pane.messages, muted)
+    : null;
   // Отдельное имя — чтобы счётчик в разметке читался так же, как в тесте
   // политики загрузки (`tests/loaders.test.mts`): «орб + секунды».
   const elapsedSeconds = pane.elapsedSeconds;
@@ -240,14 +293,39 @@ function ChatPane({
           {thread && thread.participants.length > 0 && (
             <p className="mt-0.5 flex flex-wrap items-center gap-1 text-meta text-agentos-muted">
               <span>{copy.participantsLabel}:</span>
-              {thread.participants.map((slug) => (
-                <span
-                  key={slug}
-                  className="rounded-control border border-agentos-line bg-agentos-soft px-1"
-                >
-                  {agentName(slug)}
-                </span>
-              ))}
+              {thread.participants.map((slug) => {
+                const name = agentName(slug);
+                const isMuted = muted.includes(slug);
+
+                return (
+                  <button
+                    key={slug}
+                    type="button"
+                    onClick={() => onToggleMuted(slug)}
+                    aria-pressed={!isMuted}
+                    title={isMuted ? copy.includeHint : copy.excludeHint}
+                    className={cn(
+                      'inline-flex items-center gap-1 rounded-control border px-1.5 py-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
+                      isMuted
+                        ? 'border-agentos-line bg-agentos-card text-agentos-subtle line-through'
+                        : 'border-agentos-line bg-agentos-soft text-agentos-muted hover:text-agentos-ink',
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'flex h-4 w-4 items-center justify-center rounded-full text-meta font-semibold',
+                        isMuted
+                          ? 'bg-agentos-line text-agentos-subtle'
+                          : 'bg-agentos-ink text-agentos-bg',
+                      )}
+                    >
+                      {initials(name)}
+                    </span>
+                    {name}
+                  </button>
+                );
+              })}
             </p>
           )}
           {thread && (
@@ -289,7 +367,10 @@ function ChatPane({
                 <button
                   type="button"
                   onClick={() => void onDiscuss()}
-                  disabled={busy || discussionBusy || !thread || pane.messages.length === 0}
+                  disabled={
+                busy || discussionBusy || !thread || pane.messages.length === 0 ||
+                activeParticipants.length === 0
+              }
                   className={GHOST_BUTTON}
                 >
                   {copy.discuss}
@@ -404,6 +485,11 @@ function ChatPane({
             className="flex items-center gap-2 rounded-agentos border border-agentos-line bg-agentos-soft px-3 py-2 text-meta text-agentos-muted"
           >
             <ThinkingOrb state="working" size={20} label={copy.sending} decorative />
+            {expectedSpeaker && (
+              <span className="min-w-0 truncate">
+                {copy.speakingNow(agentName(expectedSpeaker))}
+              </span>
+            )}
             <span className="tabular-nums">{copy.sendingSeconds(elapsedSeconds)}</span>
           </div>
         )}
@@ -441,7 +527,9 @@ function ChatPane({
                   className="h-7 rounded-control border border-agentos-line bg-agentos-card px-1.5 text-meta text-agentos-ink focus:border-agentos-ink focus:outline-none"
                 >
                   <option value="">{copy.targetAuto}</option>
-                  {(thread?.participants ?? []).map((slug) => (
+                  {(thread?.participants ?? [])
+                    .filter((slug) => !muted.includes(slug))
+                    .map((slug) => (
                     <option key={slug} value={slug}>
                       {agentName(slug)}
                     </option>
@@ -478,6 +566,8 @@ export default function ChatPanel({ active }: { active: boolean }) {
     errorCode,
     unavailable,
     discussionActive,
+    mutedFor,
+    toggleMuted,
     pane,
     selectThread,
     chooseSplit,
@@ -497,6 +587,7 @@ export default function ChatPanel({ active }: { active: boolean }) {
   const [newMode, setNewMode] = useState<AdminChatMode>('direct');
   const [agentA, setAgentA] = useState('');
   const [agentB, setAgentB] = useState('');
+  const [agentC, setAgentC] = useState('');
   const [creating, setCreating] = useState(false);
   const agentsLoadedRef = useRef(false);
 
@@ -525,13 +616,21 @@ export default function ChatPanel({ active }: { active: boolean }) {
 
   async function handleCreate() {
     if (creating) return;
-    if (newMode === 'duo' && (!agentA || !agentB || agentA === agentB)) return;
+
+    const teamParticipants = newMode === 'duo'
+      ? [agentA, agentB, ...(agentC ? [agentC] : [])].filter(Boolean)
+      : [];
+    const uniqueParticipants = new Set(teamParticipants);
+
+    if (
+      newMode === 'duo' &&
+      (teamParticipants.length < 2 || uniqueParticipants.size !== teamParticipants.length)
+    ) {
+      return;
+    }
 
     setCreating(true);
-    const ok = await createThread({
-      mode: newMode,
-      participants: newMode === 'duo' ? [agentA, agentB] : [],
-    });
+    const ok = await createThread({ mode: newMode, participants: teamParticipants });
     setCreating(false);
 
     if (!ok) return;
@@ -539,6 +638,7 @@ export default function ChatPanel({ active }: { active: boolean }) {
     setNewMode('direct');
     setAgentA('');
     setAgentB('');
+    setAgentC('');
   }
 
   async function handleRename(threadId: string, currentTitle: string) {
@@ -562,23 +662,29 @@ export default function ChatPanel({ active }: { active: boolean }) {
     setNewMode('direct');
     setAgentA(agents[0]?.slug ?? '');
     setAgentB(agents[1]?.slug ?? '');
+    setAgentC('');
   }
 
   /**
-   * Сразу открыть форму комнаты двух агентов.
+   * Сразу открыть форму комнаты команды.
    *
-   * Без этого duo-режим спрятан под селектом в форме и выглядит как «чата с
-   * двумя агентами нет»: основатель видит только direct-комнату и не понимает,
-   * где спор. Кнопка «Дуэт» — один клик до формы с уже выбранной парой.
+   * Без этого режим «Команда» спрятан под селектом в форме и выглядит как
+   * «чата с агентами нет»: основатель видит только direct-комнату и не
+   * понимает, где спор. Кнопка «Дуэт» — один клик до формы с выбранной парой;
+   * третьего агента можно добавить в самой форме.
    */
   function openDuet() {
     setNewRoomOpen(true);
     setNewMode('duo');
     setAgentA(agents[0]?.slug ?? '');
     setAgentB(agents[1]?.slug ?? '');
+    setAgentC('');
   }
 
-  const canCreate = newMode === 'direct' || Boolean(agentA && agentB && agentA !== agentB);
+  const teamPick = [agentA, agentB, agentC].filter(Boolean);
+  const canCreate =
+    newMode === 'direct' ||
+    (teamPick.length >= 2 && new Set(teamPick).size === teamPick.length);
 
   return (
     <section aria-labelledby="admin-heading-chat">
@@ -660,6 +766,8 @@ export default function ChatPanel({ active }: { active: boolean }) {
 
               {newMode === 'duo' && (
                 <>
+                  <p className="text-meta text-agentos-subtle">{copy.teamModeHint}</p>
+
                   <label className="block text-meta text-agentos-muted">
                     {copy.agentA}
                     <select
@@ -684,6 +792,22 @@ export default function ChatPanel({ active }: { active: boolean }) {
                       className={cn(FIELD, 'mt-1')}
                     >
                       <option value="">{copy.noAgents}</option>
+                      {agents.map((agent) => (
+                        <option key={agent.slug} value={agent.slug}>
+                          {agent.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-meta text-agentos-muted">
+                    {copy.thirdAgent}
+                    <select
+                      value={agentC}
+                      onChange={(event) => setAgentC(event.target.value)}
+                      className={cn(FIELD, 'mt-1')}
+                    >
+                      <option value="">{copy.optionalAgent}</option>
                       {agents.map((agent) => (
                         <option key={agent.slug} value={agent.slug}>
                           {agent.name}
@@ -799,6 +923,10 @@ export default function ChatPanel({ active }: { active: boolean }) {
             onDelete={() => {
               if (activePane.thread) void handleDelete(activePane.thread.id);
             }}
+            muted={activeId ? mutedFor(activeId) : []}
+            onToggleMuted={(slug) => {
+              if (activeId) toggleMuted(activeId, slug);
+            }}
             discussionBusy={discussionActive && !activePane.discussing}
           />
 
@@ -825,6 +953,10 @@ export default function ChatPanel({ active }: { active: boolean }) {
                 }}
                 onDelete={() => {
                   if (splitPane.thread) void handleDelete(splitPane.thread.id);
+                }}
+                muted={splitId ? mutedFor(splitId) : []}
+                onToggleMuted={(slug) => {
+                  if (splitId) toggleMuted(splitId, slug);
                 }}
                 discussionBusy={discussionActive && !splitPane.discussing}
               />

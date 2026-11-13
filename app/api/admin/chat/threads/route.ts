@@ -14,9 +14,10 @@ import { withAdmin } from '@/lib/admin/guard';
 /**
  * /api/admin/chat/threads — комнаты чата: список и создание.
  *
- * Режим duo пока не включается: схема готова, но маршрут хода его отклоняет до
- * следующего этапа. Здесь это видно явным 400, а не «комната создалась, но
- * молчит» — пользователь не должен ловить тишину без причины.
+ * Режим `duo` в интерфейсе подписан «Команда»: от двух до трёх агентов.
+ * Верхняя граница — константа `ADMIN_CHAT_MAX_PARTICIPANTS` (3), её же проверяет
+ * CHECK в миграции 125. Больше не нужно: стоимость растёт на каждую реплику, а
+ * человек перестаёт удерживать ветки разговора.
  */
 
 export const runtime = 'nodejs';
@@ -68,12 +69,12 @@ export const POST = withAdmin(async (request: NextRequest, login: string) => {
 
   if (parsed.data.mode === 'duo') {
     const unique = Array.from(new Set(parsed.data.participants ?? []));
-    if (unique.length !== 2) {
+    if (unique.length < 2 || unique.length > ADMIN_CHAT_MAX_PARTICIPANTS) {
       return noStore(
         {
           ok: false,
           code: 'duo_participants',
-          error: 'Для комнаты двух агентов выберите ровно двух разных участников.',
+          error: `Для комнаты команды выберите от 2 до ${ADMIN_CHAT_MAX_PARTICIPANTS} разных агентов.`,
         },
         400,
       );

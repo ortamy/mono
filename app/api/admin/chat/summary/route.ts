@@ -6,6 +6,7 @@ import {
   AdminChatLlmError,
   AdminChatStoreError,
   ADMIN_CHAT_HISTORY_LIMIT,
+  ADMIN_CHAT_MAX_PARTICIPANTS,
   appendAdminChatMessage,
   listChatPersonas,
   readAdminChatMessages,
@@ -61,12 +62,16 @@ export const POST = withAdmin(async (request: NextRequest, login: string) => {
       return noStore({ ok: false, code: 'thread_not_found', error: 'Комната не найдена' }, 404);
     }
 
-    if (thread.mode === 'duo' && thread.participants.length !== 2) {
+    if (
+      thread.mode === 'duo' &&
+      (thread.participants.length < 2 ||
+        thread.participants.length > ADMIN_CHAT_MAX_PARTICIPANTS)
+    ) {
       return noStore(
         {
           ok: false,
           code: 'duo_participants',
-          error: 'В комнате должны быть ровно два агента. Создайте комнату заново.',
+          error: `В комнате команды должно быть от 2 до ${ADMIN_CHAT_MAX_PARTICIPANTS} агентов. Создайте комнату заново.`,
         },
         400,
       );

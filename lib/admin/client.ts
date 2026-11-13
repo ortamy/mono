@@ -1773,6 +1773,8 @@ export async function sendAdminChatTurn(input: {
   text?: string;
   targetSlug?: string;
   continue?: boolean;
+  /** Исключённые агенты: сервер выбирает говорящего среди остальных. */
+  exclude?: string[];
 }): Promise<AdminChatTurnResult> {
   const result = await request<{
     ok: true;
@@ -1791,6 +1793,7 @@ export async function sendAdminChatTurn(input: {
     ...(input.text ? { text: input.text } : {}),
     ...(input.targetSlug ? { targetSlug: input.targetSlug } : {}),
     ...(input.continue ? { continue: true } : {}),
+    ...(input.exclude?.length ? { exclude: input.exclude } : {}),
   });
   if (result.kind !== 'ok') return chatFailure(result);
   return {

@@ -30,14 +30,39 @@ import type { AdminChatEntry, AdminChatMode, AdminChatThread } from '@/lib/admin
  * это флаг, прекращающий следующие вызовы, и каждый запрос остаётся коротким.
  */
 
-/** Сколько реплик агентов длится один автообмен. Подтверждено с основателем. */
-export const ADMIN_CHAT_DISCUSSION_TURNS = 8;
+/** Сколько реплик агентов длится один автообмен. Серверный лимит — те же 6. */
+export const ADMIN_CHAT_DISCUSSION_TURNS = 6;
 
 /** Пауза между репликами: без неё обмен выглядит как один слипшийся ответ. */
 const DISCUSSION_PAUSE_MS = 1_200;
 
 /** Ключ localStorage: до какого времени комната прочитана на этом устройстве. */
 const READ_KEY_PREFIX = 'mono:admin-chat:read:';
+/** Ключ localStorage: кого исключили из дискуссии в комнате. */
+const MUTED_KEY_PREFIX = 'mono:admin-chat:muted:';
+
+function readMuted(threadId: string): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(`${MUTED_KEY_PREFIX}${threadId}`);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((slug): slug is string => typeof slug === 'string' && slug.length > 0)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeMuted(threadId: string, slugs: string[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(`${MUTED_KEY_PREFIX}${threadId}`, JSON.stringify(slugs));
+  } catch {
+    // Приватный режим: исключение действует до перезагрузки, это не критично.
+  }
+}
 
 export interface AdminChatPaneState {
   messages: AdminChatEntry[];
@@ -75,6 +100,10 @@ export interface AdminChatController {
   unavailable: boolean;
   /** Идёт автообмен хотя бы в одной панели. */
   discussionActive: boolean;
+  /** Кого исключили из дискуссии в комнате (localStorage, без БД). */
+  mutedFor: (threadId: string) => string[];
+  /** Выключить/вернуть агента в дискуссию; последнего активного выключить нельзя. */
+  toggleMuted: (threadId: string, slug: string) => void;
   pane: (threadId: string | null) => AdminChatPane;
   selectThread: (id: string) => Promise<void>;
   chooseSplit: (id: string) => Promise<void>;
@@ -135,6 +164,7 @@ export function useAdminChat(active: boolean): AdminChatController {
   const [splitEnabled, setSplitEnabled] = useState(false);
   const [panes, setPanes] = useState<Record<string, AdminChatPaneState>>({});
   const [readAt, setReadAt] = useState<Record<string, string>>({});
+  const [mutedByThread, setMutedByThread] = useState<Record<string, string[]>>({});
   const [loadingRooms, setLoadingRooms] = useState(false);
   const [error, setError] = useState('');
   const [errorCode, setErrorCode] = useState<string | null>(null);
@@ -156,6 +186,24 @@ export function useAdminChat(active: boolean): AdminChatController {
   useEffect(() => {
     splitIdRef.current = splitId;
   }, [splitId]);
+
+  // Исключения живут в localStorage: сервер получает их списком в каждом ходе,
+  // поэтому схема БД не нужна. Читаем лениво для видимых комнат.
+  useEffect(() => {
+    const ids = [activeId, splitId].filter((id): id is string => Boolean(id));
+    if (ids.length === 0) return;
+
+    setMutedByThread((previous) => {
+      let changed = false;
+      const next = { ...previous };
+      for (const id of ids) {
+        if (next[id]) continue;
+        next[id] = readMuted(id);
+        changed = true;
+      }
+      return changed ? next : previous;
+    });
+  }, [activeId, splitId]);
 
   useEffect(() => {
     threadsRef.current = threads;
@@ -453,6 +501,34 @@ export function useAdminChat(active: boolean): AdminChatController {
     [patchPane],
   );
 
+  const mutedFor = useCallback(
+    (threadId: string): string[] => mutedByThread[threadId] ?? readMuted(threadId),
+    [mutedByThread],
+  );
+
+  const toggleMuted = useCallback(
+    (threadId: string, slug: string) => {
+      const thread = threadsRef.current.find((candidate) => candidate.id === threadId);
+      if (!thread) return;
+
+      const current = mutedByThread[threadId] ?? readMuted(threadId);
+      const isMuted = current.includes(slug);
+      const active = thread.participants.filter((participant) => !current.includes(participant));
+
+      // Последнего активного агента не выключаем: комната не должна замолчать
+      // без явного удаления участника.
+      if (!isMuted && active.length <= 1) return;
+
+      const next = isMuted
+        ? current.filter((participant) => participant !== slug)
+        : [...current, slug];
+
+      writeMuted(threadId, next);
+      setMutedByThread((previous) => ({ ...previous, [threadId]: next }));
+    },
+    [mutedByThread],
+  );
+
   const send = useCallback(
     async (threadId: string, text: string, targetSlug?: string): Promise<boolean> => {
       const message = text.trim();
@@ -466,7 +542,12 @@ export function useAdminChat(active: boolean): AdminChatController {
         errorCode: null,
       });
 
-      const result = await sendAdminChatTurn({ threadId, text: message, targetSlug });
+      const result = await sendAdminChatTurn({
+        threadId,
+        text: message,
+        targetSlug,
+        exclude: mutedFor(threadId),
+      });
 
       patchPane(threadId, { sending: false, startedAt: null });
 
@@ -485,7 +566,7 @@ export function useAdminChat(active: boolean): AdminChatController {
       markRead(threadId);
       return true;
     },
-    [appendEntry, bumpUsage, loadMessages, markRead, patchPane],
+    [appendEntry, bumpUsage, loadMessages, markRead, mutedFor, patchPane],
   );
 
   const stopDiscussion = useCallback(() => {
@@ -511,7 +592,11 @@ export function useAdminChat(active: boolean): AdminChatController {
         for (let turn = 0; turn < ADMIN_CHAT_DISCUSSION_TURNS; turn += 1) {
           if (discussingRef.current !== threadId) break;
 
-          const result = await sendAdminChatTurn({ threadId, continue: true });
+          const result = await sendAdminChatTurn({
+            threadId,
+            continue: true,
+            exclude: mutedFor(threadId),
+          });
 
           if (!result.ok) {
             patchPane(threadId, {
@@ -544,7 +629,7 @@ export function useAdminChat(active: boolean): AdminChatController {
         });
       }
     },
-    [appendEntry, bumpUsage, loadMessages, markRead, patchPane],
+    [appendEntry, bumpUsage, loadMessages, markRead, mutedFor, patchPane],
   );
 
   const summarize = useCallback(
@@ -626,6 +711,8 @@ export function useAdminChat(active: boolean): AdminChatController {
     errorCode,
     unavailable,
     discussionActive: Boolean(discussingRef.current) || Object.values(panes).some((p) => p.discussing),
+    mutedFor,
+    toggleMuted,
     pane,
     selectThread,
     chooseSplit,

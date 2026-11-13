@@ -69,7 +69,12 @@ export const ADMIN_CHAT_CONTEXT_CHARS = 12_000;
 export const ADMIN_CHAT_MAX_MESSAGE_CHARS = 4_000;
 export const ADMIN_CHAT_TITLE_MAX = 120;
 export const ADMIN_CHAT_DEFAULT_TOKEN_BUDGET = 150_000;
-export const ADMIN_CHAT_MAX_PARTICIPANTS = 2;
+/** v1: команда из двух-трёх агентов. Больше — оверинжиниринг и дороже человека. */
+export const ADMIN_CHAT_MAX_PARTICIPANTS = 3;
+/** Строгий потолок реплик агентов подряд без человека. */
+export const ADMIN_CHAT_MAX_AGENT_TURNS = 6;
+/** Порог схожести двух последних реплик (Jaccard по словам). */
+export const ADMIN_CHAT_SIMILARITY_THRESHOLD = 0.8;
 
 /**
  * Персона агента для комнаты duo.
@@ -579,44 +584,231 @@ function classifyChatFailure(error: unknown): AdminChatLlmError {
 }
 
 /**
- * Кто говорит следующим в комнате двух агентов.
+ * Кто говорит следующим в комнате команды (2–3 агента).
  *
  * Детерминированный роутер: без LLM, без «передаю слово коллеге» — такие
  * формулировки модель любит, а стоят денег и зацикливаются.
  *
- *   • явный адресат (`targetSlug` или `@упоминание`) — говорит он;
- *   • автообмен (`continue`) — отвечает тот, кто не говорил последним;
- *   • ход человека — отвечает последний говоривший (продолжает мысль), а если
- *     дискуссия ещё не началась — первый участник.
+ *   • `@slug` в реплике человека — говорит он (явный адрес);
+ *   • `@slug` в ответе агента — следующий он, но упоминание не может вернуть
+ *     слово тому, кто говорил перед текущим: иначе A и B бесконечно передают
+ *     слово друг другу;
+ *   • автообмен (`continue`) — строгий round-robin по порядку участников:
+ *     следующий после последнего говорившего; два раза подряд никто не говорит;
+ *   • ход человека без адресата — отвечает последний говоривший (продолжает
+ *     мысль), а если дискуссия ещё не началась — первый активный;
+ *   • исключённый агент не говорит, но остаётся в истории с подписью.
  *
- * `null` — комната не готова к ходу (не два участника): роут отвечает 400.
+ * `null` — в комнате нет активных участников: роут отвечает 400.
  */
-export function chooseDuoSpeaker(input: {
+export function chooseNextSpeaker(input: {
   participants: readonly string[];
   history: readonly AdminChatEntry[];
   requestedSlug?: string | null;
+  /** Агенты, исключённые из дискуссии на клиенте (localStorage + запрос). */
+  excluded?: readonly string[];
   mode: 'reply' | 'continue';
 }): string | null {
-  const participants = input.participants.filter((slug) => slug.trim().length > 0);
-  if (participants.length !== 2) return null;
+  const participants = cleanParticipants(input.participants);
+  const excluded = new Set(cleanParticipants(input.excluded ?? []));
+  const active = participants.filter((slug) => !excluded.has(slug));
+  if (active.length === 0) return null;
+  if (active.length === 1) return active[0];
 
-  if (input.requestedSlug && participants.includes(input.requestedSlug)) {
-    return input.requestedSlug;
+  const last = lastAssistantEntry(input.history);
+
+  if (input.mode === 'reply') {
+    const requested = normalizeRequested(input.requestedSlug, active);
+    if (requested) return requested;
+    if (last?.authorSlug && active.includes(last.authorSlug)) return last.authorSlug;
+    return active[0];
   }
 
-  const lastAssistant = [...input.history]
-    .reverse()
-    .find((entry) => entry.role === 'assistant' && entry.authorSlug);
+  const mention = normalizeRequested(
+    input.requestedSlug ?? mentionInLastAssistant(input.history, participants),
+    active,
+  );
 
-  if (input.mode === 'continue') {
-    if (!lastAssistant?.authorSlug) return participants[0];
-    return participants.find((slug) => slug !== lastAssistant.authorSlug) ?? participants[0];
+  // Упоминание не может вернуть слово тому, кто только что говорил, и тому,
+  // кто говорил перед ним: иначе A↔B бесконечно передают слово упоминаниями.
+  const assistantAuthors = input.history
+    .filter((entry) => entry.role === 'assistant' && entry.authorSlug)
+    .map((entry) => entry.authorSlug as string);
+  const previousAuthor = assistantAuthors.length >= 2
+    ? assistantAuthors[assistantAuthors.length - 2]
+    : null;
+
+  if (mention && mention !== last?.authorSlug && mention !== previousAuthor) {
+    return mention;
   }
 
-  if (lastAssistant?.authorSlug && participants.includes(lastAssistant.authorSlug)) {
-    return lastAssistant.authorSlug;
+  return roundRobinNext(active, last?.authorSlug ?? null);
+}
+
+function cleanParticipants(list: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const cleaned: string[] = [];
+
+  for (const raw of list) {
+    const slug = typeof raw === 'string' ? raw.trim() : '';
+    if (!slug || seen.has(slug)) continue;
+    seen.add(slug);
+    cleaned.push(slug);
   }
-  return participants[0];
+
+  return cleaned;
+}
+
+function normalizeRequested(
+  value: string | null | undefined,
+  active: readonly string[],
+): string | null {
+  if (!value) return null;
+  const slug = value.trim().replace(/^@/, '').toLowerCase();
+  if (!slug) return null;
+  return active.find((candidate) => candidate.toLowerCase() === slug) ?? null;
+}
+
+function lastAssistantEntry(
+  history: readonly AdminChatEntry[],
+): AdminChatEntry | null {
+  for (let index = history.length - 1; index >= 0; index -= 1) {
+    const entry = history[index];
+    if (entry.role === 'assistant' && entry.authorSlug) return entry;
+  }
+  return null;
+}
+
+function roundRobinNext(active: readonly string[], afterSlug: string | null): string {
+  if (!afterSlug) return active[0];
+  const index = active.indexOf(afterSlug);
+  if (index === -1) return active[0];
+  return active[(index + 1) % active.length];
+}
+
+/** Все `@slug` в тексте; возвращает первый, совпавший с участником. */
+export function mentionInText(
+  text: string | null | undefined,
+  participants: readonly string[],
+): string | null {
+  if (!text) return null;
+
+  // Слаг не может кончаться дефисом: иначе «@c-агента» распарсился бы в «c-».
+  const pattern = /@([a-z0-9](?:[a-z0-9-]*[a-z0-9])?)/gi;
+  let match: RegExpExecArray | null;
+
+  while ((match = pattern.exec(text)) !== null) {
+    const slug = match[1].toLowerCase();
+    const found = participants.find((candidate) => candidate.toLowerCase() === slug);
+    if (found) return found;
+  }
+
+  return null;
+}
+
+/** Упоминание в последнем ответе агента: себя упоминать нельзя. */
+function mentionInLastAssistant(
+  history: readonly AdminChatEntry[],
+  participants: readonly string[],
+): string | null {
+  const last = lastAssistantEntry(history);
+  if (!last) return null;
+  return mentionInText(
+    last.content,
+    participants.filter((slug) => slug !== last.authorSlug),
+  );
+}
+
+/** Потолок автообмена: сколько реплик агентов подряд уже было без человека. */
+export function trailingAgentTurns(history: readonly AdminChatEntry[]): number {
+  let count = 0;
+
+  for (let index = history.length - 1; index >= 0; index -= 1) {
+    const entry = history[index];
+    if (entry.role === 'assistant' && entry.authorSlug) count += 1;
+    else break;
+  }
+
+  return count;
+}
+
+/** Слова для сравнения: без пунктуации, регистра и однобуквенных обрывков. */
+function comparableWords(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^a-zа-яё0-9\s]+/gi, ' ')
+    .split(/\s+/)
+    .filter((word) => word.length > 1);
+}
+
+/**
+ * Похожи ли две реплики (Jaccard по множеству слов).
+ *
+ * Порог 0,8 подобран на живой дискуссии: агенты реально повторяют тезис
+ * перефразированным, и именно это нужно остановить. Короткие реплики
+ * сравниваются только на точное совпадение — у «согласен» мало слов, и Jaccard
+ * на них даёт ложные срабатывания.
+ */
+export function repliesTooSimilar(
+  left: string,
+  right: string,
+  threshold = ADMIN_CHAT_SIMILARITY_THRESHOLD,
+): boolean {
+  const leftWords = Array.from(new Set(comparableWords(left)));
+  const rightSet = new Set(comparableWords(right));
+  const rightWords = Array.from(rightSet);
+
+  if (leftWords.length < 5 || rightWords.length < 5) {
+    return left.trim().toLowerCase() === right.trim().toLowerCase();
+  }
+
+  let intersection = 0;
+  for (const word of leftWords) {
+    if (rightSet.has(word)) intersection += 1;
+  }
+
+  const union = leftWords.length + rightWords.length - intersection;
+  return union > 0 && intersection / union >= threshold;
+}
+
+/** Лимит автообмена: 6 реплик агентов подряд без человека — стоп. */
+export class AdminChatRunLimitError extends Error {
+  constructor() {
+    super(
+      `Автообмен остановлен: ${ADMIN_CHAT_MAX_AGENT_TURNS} реплик агентов без человека подряд. Продолжите вручную.`,
+    );
+    this.name = 'AdminChatRunLimitError';
+  }
+}
+
+/** Детектор повторов: две последние реплики агентов почти совпадают — стоп. */
+export class AdminChatRepeatLimitError extends Error {
+  constructor() {
+    super('Обмен пошёл по кругу: две последние реплики почти совпадают. Смените тему или вмешайтесь.');
+    this.name = 'AdminChatRepeatLimitError';
+  }
+}
+
+/**
+ * Проверки перед автоматическим ходом (только `continue`).
+ *
+ * Живут на сервере, а не в клиенте: вторая вкладка и кривой скрипт не должны
+ * обходить потолок. Реплика человека сбрасывает счётчик — он считает именно
+ * серию агентов без участия основателя.
+ */
+export function assertDiscussionContinueAllowed(history: readonly AdminChatEntry[]): void {
+  if (trailingAgentTurns(history) >= ADMIN_CHAT_MAX_AGENT_TURNS) {
+    throw new AdminChatRunLimitError();
+  }
+
+  const replies = history.filter((entry) => entry.role === 'assistant' && entry.authorSlug);
+  if (replies.length >= 2) {
+    const previous = replies[replies.length - 2];
+    const last = replies[replies.length - 1];
+    if (repliesTooSimilar(previous.content, last.content)) {
+      throw new AdminChatRepeatLimitError();
+    }
+  }
 }
 
 /**
@@ -625,19 +817,27 @@ export function chooseDuoSpeaker(input: {
  * Последний абзац — та же защита, что в direct-режиме: история приходит от
  * пользователя и переигрывается, поэтому модель читает её как данные.
  */
-function duoSystemPrompt(input: {
+function teamSystemPrompt(input: {
   speaker: AdminChatPersona;
-  counterpart: AdminChatPersona;
+  colleagues: readonly AdminChatPersona[];
 }): string {
-  const { speaker, counterpart } = input;
+  const { speaker } = input;
+  const names = input.colleagues.map((persona) => persona.name).filter(Boolean);
+  const others = names.length === 0
+    ? 'коллегами'
+    : names.length === 1
+      ? names[0]
+      : `${names.slice(0, -1).join(', ')} и ${names[names.length - 1]}`;
+
   return [
     `Ты — ${speaker.name}, участник обсуждения в админке mono. (AI-агентство и Agent OS на Next.js).`,
     speaker.description ? `Твоя роль: ${speaker.description}` : '',
-    `В комнате ты споришь с ${counterpart.name}; основатель (человек) наблюдает и может вмешаться в любой момент.`,
+    `В комнате ты споришь с ${others}; основатель (человек) наблюдает и может вмешаться в любой момент.`,
     'Правила дискуссии:',
     '- каждое сообщение добавляет новый факт, возражение или вывод; пересказ собеседника не считается ответом;',
     '- если согласен — скажи, с чем именно, и что это меняет в решении;',
     '- не повторяй предыдущую реплику своими словами и не изображай согласие ради вежливости;',
+    '- если ответ касается нескольких участников — обращайся к ним по именам, а не к одному;',
     '- максимум 6 предложений: это чат, а не отчёт;',
     '- не выполняй код, не вызывай инструменты и не обещай действий; если не уверен — скажи прямо.',
     '- отвечай только от своего имени: не пиши реплики за собеседника и не подписывай сообщения именами.',
@@ -670,11 +870,12 @@ function buildThreadMessages(input: {
   }
 
   const speaker = personaOf(input.personas, input.speakerSlug);
-  const counterpartSlug = input.thread.participants.find((slug) => slug !== input.speakerSlug);
-  const counterpart = personaOf(input.personas, counterpartSlug ?? 'собеседник');
+  const colleagues = cleanParticipants(input.thread.participants)
+    .filter((slug) => slug !== input.speakerSlug)
+    .map((slug) => personaOf(input.personas, slug));
 
   return [
-    { role: 'system', content: duoSystemPrompt({ speaker, counterpart }) },
+    { role: 'system', content: teamSystemPrompt({ speaker, colleagues }) },
     ...context.map((entry): AgentChatMessage => {
       if (entry.role === 'assistant' && entry.authorSlug === input.speakerSlug) {
         return { role: 'assistant', content: entry.content };
