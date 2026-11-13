@@ -12,7 +12,7 @@ import type { BacklogItemMeta, BacklogStatus, BacklogTag } from '../lib/backlog/
  */
 
 export const BACKLOG_SOURCE = 'docs/01-product/BACKLOG.md';
-export const BACKLOG_UPDATED_AT = '2026-11-12';
+export const BACKLOG_UPDATED_AT = '2026-11-13';
 
 /** Порядок групп в списке: сначала то, что требует внимания. */
 export const BACKLOG_STATUS_ORDER: BacklogStatus[] = ['in_progress', 'todo', 'done', 'icebox'];
@@ -417,5 +417,16 @@ export const BACKLOG_ITEMS: BacklogItemMeta[] = [
     tags: ['marketplace', 'billing'],
     priority: 'P2',
     source: { doc: BACKLOG_SOURCE, h2: 'White-label отчёты для партнёров' },
+  },
+  {
+    id: 'a2a-auto-service-station',
+    title: 'A2A/B2A Auto-Service Station — Phase 13',
+    summary:
+      'Автосервис для ИИ-агентов: diagnose по openapi.json, оплата fix через x402 и готовые JSON-LD/llms.txt вместо подписки.',
+    status: 'icebox',
+    type: 'research',
+    tags: ['marketplace', 'agents', 'billing'],
+    priority: 'P2',
+    source: { doc: BACKLOG_SOURCE, h2: 'Phase 13: A2A/B2A Auto-Service Station' },
   },
 ];

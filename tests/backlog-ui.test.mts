@@ -81,7 +81,7 @@ try {
   check('status counts sum to total', counts.all === items.length);
   check(
     'status counts match the index',
-    counts.in_progress === 1 && counts.todo === 22 && counts.done === 2 && counts.icebox === 10,
+    counts.in_progress === 1 && counts.todo === 22 && counts.done === 2 && counts.icebox === 11,
     JSON.stringify(counts),
   );
 
