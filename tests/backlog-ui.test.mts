@@ -81,18 +81,18 @@ try {
   check('status counts sum to total', counts.all === items.length);
   check(
     'status counts match the index',
-    counts.in_progress === 1 && counts.todo === 22 && counts.done === 2 && counts.icebox === 11,
+    counts.in_progress === 1 && counts.todo === 28 && counts.done === 2 && counts.icebox === 13,
     JSON.stringify(counts),
   );
 
   const aeoCounts = countByStatus(items, { ...EMPTY_FILTERS, tags: ['aeo'] });
-  check('faceted status counts respect tags', aeoCounts.all === 13 && aeoCounts.done === 1);
+  check('faceted status counts respect tags', aeoCounts.all === 21 && aeoCounts.done === 1);
 
   const tagCounts = countByTag(items, EMPTY_FILTERS);
-  check('tag counts are computed', tagCounts.marketplace >= 2 && tagCounts.aeo === 13);
+  check('tag counts are computed', tagCounts.marketplace >= 2 && tagCounts.aeo === 21);
   check(
     'selected tags do not erase tag counts',
-    countByTag(items, { ...EMPTY_FILTERS, tags: ['aeo'] }).aeo === 13,
+    countByTag(items, { ...EMPTY_FILTERS, tags: ['aeo'] }).aeo === 21,
   );
 
   /* --------------------------------- URL ---------------------------------- */

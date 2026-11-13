@@ -81,7 +81,7 @@ try {
   check(
     'counts are computed',
     JSON.stringify(result.meta.counts) ===
-      JSON.stringify({ done: 2, in_progress: 1, todo: 22, icebox: 11 }),
+      JSON.stringify({ done: 2, in_progress: 1, todo: 28, icebox: 13 }),
     JSON.stringify(result.meta.counts),
   );
   check('Voice launch is done', byId.get('voice-ai-launch')?.status === 'done');
@@ -122,6 +122,29 @@ try {
     byId.get('industry-landing-redesign')?.status === 'todo',
   );
   check('white-label reports are a planned feature', byId.get('white-label-reports')?.status === 'todo');
+  check(
+    'Web3 Trust rollout is a P0 ops item',
+    byId.get('web3-prod-rollout')?.status === 'todo' &&
+      byId.get('web3-prod-rollout')?.type === 'ops' &&
+      byId.get('web3-prod-rollout')?.priority === 'P0',
+  );
+  check(
+    'Web3 paywall and last-report follow-ups are in the backlog',
+    byId.get('web3-paywall-ui')?.priority === 'P1' &&
+      byId.get('web3-last-report')?.priority === 'P1' &&
+      byId.get('web3-paywall-ui')?.tags.includes('marketplace') === true,
+  );
+  check(
+    'Web3 marketing and admin follow-ups are in the backlog',
+    byId.get('web3-marketing-links')?.status === 'todo' &&
+      byId.get('web3-admin-labels')?.status === 'todo',
+  );
+  check(
+    'Web3 partner offer and checks are icebox research',
+    byId.get('web3-partner-offer')?.status === 'icebox' &&
+      byId.get('web3-specific-checks')?.status === 'icebox' &&
+      byId.get('web3-specific-checks')?.type === 'research',
+  );
 
   /* --------------------------------- ссылки -------------------------------- */
 

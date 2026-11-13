@@ -538,6 +538,32 @@ AEO-аудит. Заглушки, у которых рантайма нет, п�
   и те же строки; дрейф ловит `tests/agents-core-roles.test.mts`. Задача роли
   проверяется на лимит `config.instruction` ≤1000 символов.
 
+## Профили отчёта AEO-сканера (`web3-trust`, `b2a-readiness`)
+
+AEO-аудитор — единственная runtime-роль, но товаров на том же сканере три:
+`aeo-auditor`, `web3-trust-audit`, `b2a-readiness-audit`. Новых ролей и промптов
+для них нет: детерминированный прогон делает `lib/admin/aeo/run.ts`, а «лицо»
+отчёта задаёт `aeo_reports.profile` (миграции `120`, `123`).
+
+- **Профиль — не рубрика.** `lib/admin/aeo/profiles.ts` переставляет топ-3 и план
+  действий и добавляет тематический блок; балл, бенчмарк, история и 24 проверки
+  общие. У профиля `aeo` `rerank: false` — поведение прежнее.
+- **Товар → профиль.** `profileForProductSlug(order.skuId)`; для студийного
+  прогона без заказа остаётся `aeo`. Код профиля пишется в строку отчёта, поэтому
+  ретрай и PDF не угадывают лицо.
+- **Один исполнитель — несколько товаров.** Индекс
+  `marketplace_products_agent_uidx` снят в `120`: роль — исполнитель, товар —
+  упаковка; доступы и заказы держатся на `product_id`.
+- **Запуск остаётся админским.** `POST /api/aeo-agent/run` принимает любой
+  one-time SKU (`isOneTimeProduct`), а не сравнивает слаг.
+- **Публичный скан** (`POST /api/ai-search/audit`) принимает `profile` и меняет
+  только порядок `topIssues`; гость по-прежнему не получает `checks`.
+- **Документация.** Продукт и цена — [Web3 Trust Audit](../01-product/WEB3_TRUST_AUDIT.md);
+  архитектура — [CURRENT_ARCHITECTURE](../02-architecture/CURRENT_ARCHITECTURE.md),
+  раздел 9.
+- **Тесты.** `tests/aeo-profile.test.mts` (порядок профиля и неизменность AEO),
+  `tests/aeo-agent.test.mts`, `tests/marketplace-pricing.test.mts`.
+
 ## FinOps-агент (`token-optimizer`)
 
 Агент себестоимости LLM внутри платформы: читает телеметрию `agent_runs`

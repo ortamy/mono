@@ -166,6 +166,94 @@ export const BACKLOG_ITEMS: BacklogItemMeta[] = [
     source: { doc: BACKLOG_SOURCE, h2: 'Static export: исключить /api/aeo-agent' },
   },
   {
+    id: 'web3-prod-rollout',
+    title: 'Web3 Trust Audit — прод-миграции и smoke',
+    summary:
+      'Применить 120/123 на проде, проверить товар, оплату и отчёт с профилем web3-trust; AEO-отчёты не должны измениться.',
+    status: 'todo',
+    type: 'ops',
+    tags: ['aeo', 'marketplace', 'infra'],
+    priority: 'P0',
+    source: { doc: BACKLOG_SOURCE, h2: 'Web3 Trust Audit — прод-миграции и smoke' },
+  },
+  {
+    id: 'web3-paywall-ui',
+    title: 'Web3 Trust Audit — пейволл и профиль в бесплатном скане',
+    summary:
+      'Бесплатный скан карточки идёт без профиля, пейволл есть только у B2A; нужен web3-trust и две кнопки.',
+    status: 'todo',
+    type: 'feature',
+    tags: ['aeo', 'marketplace', 'frontend'],
+    priority: 'P1',
+    source: { doc: BACKLOG_SOURCE, h2: 'Web3 Trust Audit — пейволл и профиль в бесплатном скане' },
+  },
+  {
+    id: 'web3-last-report',
+    title: 'Web3 Trust Audit — «последний отчёт» по товару',
+    summary:
+      'Последний отчёт в кабинете не привязан к SKU: карточка Web3 может открыть AEO- или B2A-отчёт.',
+    status: 'todo',
+    type: 'feature',
+    tags: ['aeo', 'dashboard'],
+    priority: 'P1',
+    source: { doc: BACKLOG_SOURCE, h2: 'Web3 Trust Audit — «последний отчёт» по товару' },
+  },
+  {
+    id: 'web3-probe-intents',
+    title: 'Web3 Trust Audit — крипто-интенты в Share of Voice',
+    summary:
+      'Проба видимости строит общие запросы из title/description; нужны инвесторские интенты для крипто-проекта.',
+    status: 'todo',
+    type: 'feature',
+    tags: ['aeo', 'agents'],
+    priority: 'P2',
+    source: { doc: BACKLOG_SOURCE, h2: 'Web3 Trust Audit — крипто-интенты в Share of Voice' },
+  },
+  {
+    id: 'web3-marketing-links',
+    title: 'Web3 Trust Audit — контент и ссылки на витрину',
+    summary:
+      'CTA в data/lead-gen.ts и блог ведут только на AEO; allowlist check-blog-plan разрешает одну карточку.',
+    status: 'todo',
+    type: 'ops',
+    tags: ['aeo', 'content'],
+    priority: 'P2',
+    source: { doc: BACKLOG_SOURCE, h2: 'Web3 Trust Audit — контент и ссылки на витрину' },
+  },
+  {
+    id: 'web3-admin-labels',
+    title: 'Web3 Trust Audit — товар и профиль в админке',
+    summary:
+      'Карточка, модалка и отчёт в админке называют всё AEO; нужны метка профиля и человекочитаемый SKU.',
+    status: 'todo',
+    type: 'feature',
+    tags: ['aeo', 'dashboard', 'marketplace'],
+    priority: 'P2',
+    source: { doc: BACKLOG_SOURCE, h2: 'Web3 Trust Audit — товар и профиль в админке' },
+  },
+  {
+    id: 'web3-partner-offer',
+    title: 'Web3 Trust Audit — партнёрская позиция',
+    summary:
+      'В PARTNER_OFFERS только AEO; добавить web3-trust-audit как one-time и обновить тесты партнёрки.',
+    status: 'icebox',
+    type: 'feature',
+    tags: ['aeo', 'marketplace', 'billing'],
+    priority: 'P2',
+    source: { doc: BACKLOG_SOURCE, h2: 'Web3 Trust Audit — партнёрская позиция' },
+  },
+  {
+    id: 'web3-specific-checks',
+    title: 'Web3 Trust Audit — Web3-специфичные проверки',
+    summary:
+      'Базовые 24 проверки общие; следующий слой — контракт, аудит, GitHub/X/Etherscan и инвесторские сигналы.',
+    status: 'icebox',
+    type: 'research',
+    tags: ['aeo', 'agents', 'marketplace'],
+    priority: 'P2',
+    source: { doc: BACKLOG_SOURCE, h2: 'Web3 Trust Audit — Web3-специфичные проверки' },
+  },
+  {
     id: 'integrations-p0',
     title: 'Интеграции P0 — слоты, календарь, WhatsApp',
     summary:
