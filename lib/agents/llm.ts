@@ -380,7 +380,7 @@ async function callOpenRouter(
     headers: {
       'content-type': 'application/json',
       authorization: `Bearer ${key}`,
-      'HTTP-Referer': process.env.NEXT_PUBLIC_SITE_URL || 'https://mono-79im.onrender.com',
+      'HTTP-Referer': process.env.NEXT_PUBLIC_SITE_URL || 'https://getmono.site',
       'X-Title': 'mono. admin agents',
     },
     body: JSON.stringify(

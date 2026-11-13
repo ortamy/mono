@@ -2228,7 +2228,7 @@
       'PRODID:-//mono.//AI Concierge//' + String(code || 'ru').toUpperCase(),
       'CALSCALE:GREGORIAN',
       'BEGIN:VEVENT',
-      'UID:mono-' + reference + '@mono-79im.onrender.com',
+      'UID:mono-' + reference + '@getmono.site',
       'DTSTAMP:' + icsStamp(Date.now()),
       'DTSTART:' + icsStamp(start),
       'DTEND:' + icsStamp(end),

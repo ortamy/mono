@@ -60,7 +60,7 @@ async function request<T>(path: string, method: 'GET' | 'POST', body?: unknown):
 }
 
 const OFFLINE_MESSAGE =
-  'API партнёрской программы доступен только на серверной версии сайта. Откройте mono-79im.onrender.com или запустите npm run dev.';
+  'API партнёрской программы доступен только на серверной версии сайта. Откройте getmono.site или запустите npm run dev.';
 
 export interface PartnerAuthResult {
   ok: boolean;

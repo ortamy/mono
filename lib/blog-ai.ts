@@ -26,7 +26,7 @@ const BLOG_MAX_TOKENS = 2400;
 const TOPICS_MAX_TOKENS = 900;
 
 /** Демо-виджет, на который ведёт CTA в английских статьях. */
-export const DEMO_WIDGET_URL = process.env.NEXT_PUBLIC_DEMO_URL || 'https://mono-79im.onrender.com/demo/dental-house/';
+export const DEMO_WIDGET_URL = process.env.NEXT_PUBLIC_DEMO_URL || 'https://getmono.site/demo/dental-house/';
 
 const SYSTEM_PROMPT_RU = `Ты — редактор блога студии mono. (Тбилиси). Пишешь практичные статьи о сайтах, AI-консьержах и автоматизации для малого бизнеса в Грузии: стоматологии, клиники, отели, рестораны, салоны.
 
@@ -360,7 +360,7 @@ async function callOpenRouter(request: LLMRequest, key: string): Promise<string>
       'content-type': 'application/json',
       authorization: `Bearer ${key}`,
       // OpenRouter просит идентифицировать приложение в заголовках.
-      'HTTP-Referer': process.env.NEXT_PUBLIC_SITE_URL || 'https://mono-79im.onrender.com',
+      'HTTP-Referer': process.env.NEXT_PUBLIC_SITE_URL || 'https://getmono.site',
       'X-Title': 'mono. admin blog',
     },
     body: JSON.stringify({

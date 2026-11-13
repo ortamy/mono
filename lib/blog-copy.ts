@@ -33,7 +33,7 @@ export interface BlogCopy {
   byLabel: string;
 }
 
-const DEMO_URL = 'https://mono-79im.onrender.com/demo/dental-house/';
+const DEMO_URL = 'https://getmono.site/demo/dental-house/';
 
 export const BLOG_COPY: Record<BlogLang, BlogCopy> = {
   ru: {
