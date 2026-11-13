@@ -15,16 +15,18 @@ import {
 import type { AdminChatEntry, AdminChatMode, AdminChatThread } from '@/lib/admin/chat';
 
 /**
- * Состояние комнат чата: список, активная комната, история, ходы модели.
+ * Состояние комнат чата: список, две видимые панели, история, ходы модели.
  *
- * Хук отдельный от панели осознанно: это единственное место, где живёт
- * транспорт. Сегодня он ждёт полный ответ POST-запроса и сам крутит автообмен
- * duo; когда появится стриминг, поменяется тело `send`/`discuss`
- * (fetch → SSE-поток), а разметка треда, композер и автоскролл останутся прежними.
+ * Этап 4 добавил split-view: на десктопе рядом живут две комнаты, каждая со
+ * своим состоянием — одна может «думать», вторая ждать. Поэтому история и
+ * флаги хранятся не одним массивом, а по `threadId`: иначе автообмен в левой
+ * панели перезаписывал бы тред правой.
  *
- * Автообмен — клиентский цикл, а не серверный воркер: восемь реплик по одному
- * запросу, «Стоп» — это флаг, который прекращает следующие вызовы. Так сервер
- * остаётся stateless, а каждый запрос коротким.
+ * Транспорт остаётся здесь: когда появится стриминг, поменяется тело
+ * `send`/`discuss` (fetch → SSE), а разметка и композер — нет.
+ *
+ * Автообмен — клиентский цикл на восемь реплик, не серверный воркер: «Стоп» —
+ * это флаг, прекращающий следующие вызовы, и каждый запрос остаётся коротким.
  */
 
 /** Сколько реплик агентов длится один автообмен. Подтверждено с основателем. */
@@ -33,53 +35,90 @@ export const ADMIN_CHAT_DISCUSSION_TURNS = 8;
 /** Пауза между репликами: без неё обмен выглядит как один слипшийся ответ. */
 const DISCUSSION_PAUSE_MS = 1_200;
 
+/** Ключ localStorage: до какого времени комната прочитана на этом устройстве. */
+const READ_KEY_PREFIX = 'mono:admin-chat:read:';
+
+export interface AdminChatPaneState {
+  messages: AdminChatEntry[];
+  /** История хотя бы раз загружена: отличает «пусто» от «ещё не читали». */
+  loaded: boolean;
+  loading: boolean;
+  sending: boolean;
+  discussing: boolean;
+  discussionTurns: number;
+  error: string;
+  errorCode: string | null;
+  /** Момент начала текущего хода: из него считается счётчик секунд. */
+  startedAt: number | null;
+}
+
+export interface AdminChatPane extends AdminChatPaneState {
+  thread: AdminChatThread | null;
+  /** Секунды ожидания ответа модели. */
+  elapsedSeconds: number;
+}
+
 export interface AdminChatController {
   threads: AdminChatThread[];
   activeThread: AdminChatThread | null;
-  messages: AdminChatEntry[];
+  activeId: string | null;
+  splitId: string | null;
+  splitEnabled: boolean;
+  /** Комнаты, в которых есть непрочитанный ответ агента. */
+  unread: Record<string, boolean>;
   loadingRooms: boolean;
-  loadingMessages: boolean;
-  sending: boolean;
-  clearing: boolean;
-  deleting: boolean;
-  /** Идёт автообмен duo. */
-  discussing: boolean;
-  /** Сколько реплик автообмена уже пришло в этом прогоне. */
-  discussionTurns: number;
-  /** Текст последней ошибки; пустая строка — ошибок нет. */
+  /** Ошибка операций над списком комнат (создание, переименование, удаление). */
   error: string;
-  /** Машинный код ошибки: `llm_credits`, `budget`, `duo_participants`, … */
   errorCode: string | null;
   /** true — API админки недоступен (статическая сборка или сервер без базы). */
   unavailable: boolean;
-  /** Сколько секунд ждём ответ модели: видно, что запрос жив, а не завис. */
-  elapsedSeconds: number;
+  /** Идёт автообмен хотя бы в одной панели. */
+  discussionActive: boolean;
+  pane: (threadId: string | null) => AdminChatPane;
   selectThread: (id: string) => Promise<void>;
+  chooseSplit: (id: string) => Promise<void>;
+  toggleSplit: () => void;
   createThread: (input: { mode: AdminChatMode; participants?: string[] }) => Promise<boolean>;
   renameThread: (id: string, title: string) => Promise<void>;
   deleteThread: (id: string) => Promise<void>;
-  clearActive: () => Promise<void>;
+  clearThread: (id: string) => Promise<void>;
   /** `targetSlug` — явный адресат в duo; без него отвечает последний говоривший. */
-  send: (text: string, targetSlug?: string) => Promise<boolean>;
-  /** Запустить автообмен duo (до восьми реплик). */
-  discuss: () => Promise<void>;
+  send: (threadId: string, text: string, targetSlug?: string) => Promise<boolean>;
+  /** Запустить автообмен duo (до восьми реплик) в конкретной панели. */
+  discuss: (threadId: string) => Promise<void>;
   /** Остановить автообмен после текущего хода. */
   stopDiscussion: () => void;
-  /** Перечитать рейл; возвращает актуальный список, чтобы не ждать стейта. */
   reloadThreads: () => Promise<AdminChatThread[]>;
 }
 
-function fail(
-  setError: (value: string) => void,
-  setErrorCode: (value: string | null) => void,
-  setUnavailable: (value: boolean) => void,
-  message: string,
-  code?: string | null,
-  unavailable = false,
-): void {
-  setError(message);
-  setErrorCode(code ?? null);
-  setUnavailable(unavailable);
+const EMPTY_PANE: AdminChatPaneState = {
+  messages: [],
+  loaded: false,
+  loading: false,
+  sending: false,
+  discussing: false,
+  discussionTurns: 0,
+  error: '',
+  errorCode: null,
+  startedAt: null,
+};
+
+function readMarker(threadId: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(`${READ_KEY_PREFIX}${threadId}`);
+  } catch {
+    return null;
+  }
+}
+
+function writeMarker(threadId: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(`${READ_KEY_PREFIX}${threadId}`, new Date().toISOString());
+  } catch {
+    // Приватный режим и переполнение хранилища: непрочитанные просто не появятся.
+  }
 }
 
 function sleep(ms: number): Promise<void> {
@@ -89,204 +128,55 @@ function sleep(ms: number): Promise<void> {
 export function useAdminChat(active: boolean): AdminChatController {
   const [threads, setThreads] = useState<AdminChatThread[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<AdminChatEntry[]>([]);
+  const [splitId, setSplitId] = useState<string | null>(null);
+  const [splitEnabled, setSplitEnabled] = useState(false);
+  const [panes, setPanes] = useState<Record<string, AdminChatPaneState>>({});
+  const [readAt, setReadAt] = useState<Record<string, string>>({});
   const [loadingRooms, setLoadingRooms] = useState(false);
-  const [loadingMessages, setLoadingMessages] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [clearing, setClearing] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [discussing, setDiscussing] = useState(false);
-  const [discussionTurns, setDiscussionTurns] = useState(0);
   const [error, setError] = useState('');
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState(false);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [tick, setTick] = useState(0);
 
   const loadedRef = useRef(false);
-  // Ответ мог прийти уже после переключения комнаты: без этих ref'ов история
-  // одной комнаты перезаписывала бы тред другой.
   const activeIdRef = useRef<string | null>(null);
-  const requestSeq = useRef(0);
-  const discussingRef = useRef(false);
+  const splitIdRef = useRef<string | null>(null);
+  const threadsRef = useRef<AdminChatThread[]>([]);
+  const panesRef = useRef<Record<string, AdminChatPaneState>>({});
+  const seqRef = useRef<Record<string, number>>({});
+  const discussingRef = useRef<string | null>(null);
 
   useEffect(() => {
     activeIdRef.current = activeId;
   }, [activeId]);
 
-  // Секундомер ожидания. При мёртвых провайдерах ход идёт до минуты, и без
-  // счётчика интерфейс выглядит зависшим.
   useEffect(() => {
-    if (!sending) {
-      setElapsedSeconds(0);
-      return;
-    }
+    splitIdRef.current = splitId;
+  }, [splitId]);
 
-    const startedAt = Date.now();
-    const timer = window.setInterval(() => {
-      setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
-    }, 500);
+  useEffect(() => {
+    threadsRef.current = threads;
+  }, [threads]);
 
+  // Один тикер на все панели: счётчики секунд тикают вместе, даже если ходов два.
+  const anySending = Object.values(panes).some((pane) => pane.sending);
+  useEffect(() => {
+    if (!anySending) return;
+
+    const timer = window.setInterval(() => setTick((value) => value + 1), 500);
     return () => window.clearInterval(timer);
-  }, [sending]);
+  }, [anySending]);
 
-  const loadMessages = useCallback(async (threadId: string) => {
-    const seq = ++requestSeq.current;
-    setLoadingMessages(true);
-
-    const result = await fetchAdminChatMessages(threadId);
-
-    if (seq !== requestSeq.current || activeIdRef.current !== threadId) return;
-
-    if (result.ok) {
-      setMessages(result.messages);
-      setUnavailable(false);
-      setError('');
-      setErrorCode(null);
-    } else {
-      fail(setError, setErrorCode, setUnavailable, result.error, result.code, result.unavailable);
-    }
-
-    setLoadingMessages(false);
+  const patchPane = useCallback((threadId: string, patch: Partial<AdminChatPaneState>) => {
+    setPanes((previous) => {
+      const current = previous[threadId] ?? EMPTY_PANE;
+      const next = { ...previous, [threadId]: { ...current, ...patch } };
+      panesRef.current = next;
+      return next;
+    });
   }, []);
 
-  const reloadThreads = useCallback(async (): Promise<AdminChatThread[]> => {
-    setLoadingRooms(true);
-
-    const result = await fetchAdminChatThreads();
-
-    if (result.ok) {
-      setThreads(result.threads);
-      setUnavailable(false);
-    } else {
-      fail(setError, setErrorCode, setUnavailable, result.error, result.code, result.unavailable);
-    }
-
-    setLoadingRooms(false);
-    return result.ok ? result.threads : [];
-  }, []);
-
-  useEffect(() => {
-    if (!active || loadedRef.current) return;
-    loadedRef.current = true;
-
-    void (async () => {
-      const rooms = await reloadThreads();
-      if (rooms.length > 0) {
-        setActiveId(rooms[0].id);
-        activeIdRef.current = rooms[0].id;
-        await loadMessages(rooms[0].id);
-      }
-    })();
-  }, [active, loadMessages, reloadThreads]);
-
-  const selectThread = useCallback(
-    async (id: string) => {
-      if (id === activeIdRef.current) return;
-      discussingRef.current = false;
-      setActiveId(id);
-      activeIdRef.current = id;
-      setMessages([]);
-      setDiscussionTurns(0);
-      await loadMessages(id);
-    },
-    [loadMessages],
-  );
-
-  const createThread = useCallback(
-    async (input: { mode: AdminChatMode; participants?: string[] }): Promise<boolean> => {
-      setError('');
-      setErrorCode(null);
-
-      const result = await createAdminChatThread({
-        mode: input.mode,
-        participants: input.participants,
-      });
-
-      if (!result.ok) {
-        fail(setError, setErrorCode, setUnavailable, result.error, result.code, result.unavailable);
-        return false;
-      }
-
-      setThreads((previous) => [result.thread, ...previous]);
-      setActiveId(result.thread.id);
-      activeIdRef.current = result.thread.id;
-      setMessages([]);
-      setDiscussionTurns(0);
-      return true;
-    },
-    [],
-  );
-
-  const renameThread = useCallback(async (id: string, title: string) => {
-    const trimmed = title.trim();
-    if (!trimmed) return;
-
-    const result = await updateAdminChatThread(id, { title: trimmed });
-    if (!result.ok) {
-      fail(setError, setErrorCode, setUnavailable, result.error, result.code, result.unavailable);
-      return;
-    }
-
-    setThreads((previous) =>
-      previous.map((thread) => (thread.id === id ? { ...thread, title: result.thread.title } : thread)),
-    );
-  }, []);
-
-  const deleteThread = useCallback(
-    async (id: string) => {
-      setDeleting(true);
-      setError('');
-
-      const result = await deleteAdminChatThread(id);
-
-      setDeleting(false);
-
-      if (!result.ok) {
-        fail(setError, setErrorCode, setUnavailable, result.error, result.code, result.unavailable);
-        return;
-      }
-
-      const remaining = threads.filter((thread) => thread.id !== id);
-      setThreads(remaining);
-
-      if (activeIdRef.current === id) {
-        const next = remaining[0]?.id ?? null;
-        setActiveId(next);
-        activeIdRef.current = next;
-        setMessages([]);
-        if (next) await loadMessages(next);
-      }
-    },
-    [loadMessages, threads],
-  );
-
-  const clearActive = useCallback(async () => {
-    const threadId = activeIdRef.current;
-    if (!threadId) return;
-
-    setClearing(true);
-    setError('');
-
-    const result = await clearAdminChatThread(threadId);
-
-    setClearing(false);
-
-    if (!result.ok) {
-      fail(setError, setErrorCode, setUnavailable, result.error, result.code, result.unavailable);
-      return;
-    }
-
-    setMessages([]);
-    setThreads((previous) =>
-      previous.map((thread) =>
-        thread.id === threadId ? { ...thread, lastMessage: null } : thread,
-      ),
-    );
-  }, []);
-
-  /** Добавить реплику в тред и поднять комнату в рейле — как в мессенджерах. */
-  const applyReply = useCallback((threadId: string, reply: AdminChatEntry) => {
-    setMessages((previous) => [...previous, reply]);
+  const bumpThread = useCallback((threadId: string, reply: AdminChatEntry) => {
     setThreads((previous) => {
       const updated = previous.map((thread) =>
         thread.id === threadId
@@ -301,127 +191,404 @@ export function useAdminChat(active: boolean): AdminChatController {
             }
           : thread,
       );
-      const activeRoom = updated.find((thread) => thread.id === threadId);
-      return activeRoom
-        ? [activeRoom, ...updated.filter((thread) => thread.id !== threadId)]
-        : updated;
+      const room = updated.find((thread) => thread.id === threadId);
+      return room ? [room, ...updated.filter((thread) => thread.id !== threadId)] : updated;
     });
   }, []);
 
-  const send = useCallback(
-    async (text: string, targetSlug?: string): Promise<boolean> => {
-      const threadId = activeIdRef.current;
-      const message = text.trim();
-      if (!threadId || !message || sending) return false;
+  const appendEntry = useCallback(
+    (threadId: string, entry: AdminChatEntry) => {
+      setPanes((previous) => {
+        const current = previous[threadId] ?? EMPTY_PANE;
+        const next = {
+          ...previous,
+          [threadId]: { ...current, messages: [...current.messages, entry] },
+        };
+        panesRef.current = next;
+        return next;
+      });
+      bumpThread(threadId, entry);
+    },
+    [bumpThread],
+  );
 
-      setSending(true);
+  const markRead = useCallback((threadId: string) => {
+    writeMarker(threadId);
+    setReadAt((previous) => ({
+      ...previous,
+      [threadId]: new Date().toISOString(),
+    }));
+  }, []);
+
+  const loadMessages = useCallback(async (threadId: string) => {
+    const seq = (seqRef.current[threadId] ?? 0) + 1;
+    seqRef.current[threadId] = seq;
+
+    patchPane(threadId, { loading: true, error: '', errorCode: null });
+
+    const result = await fetchAdminChatMessages(threadId);
+
+    if (seqRef.current[threadId] !== seq) return;
+
+    if (result.ok) {
+      patchPane(threadId, {
+        messages: result.messages,
+        loaded: true,
+        loading: false,
+      });
+      setUnavailable(false);
+      markRead(threadId);
+    } else {
+      patchPane(threadId, {
+        loading: false,
+        loaded: true,
+        error: result.error,
+        errorCode: result.code ?? null,
+      });
+      if (result.unavailable) setUnavailable(true);
+    }
+  }, [markRead, patchPane]);
+
+  const reloadThreads = useCallback(async (): Promise<AdminChatThread[]> => {
+    setLoadingRooms(true);
+
+    const result = await fetchAdminChatThreads();
+
+    if (result.ok) {
+      setThreads(result.threads);
+      threadsRef.current = result.threads;
+      setUnavailable(false);
+    } else {
+      setError(result.error);
+      setErrorCode(result.code ?? null);
+      if (result.unavailable) setUnavailable(true);
+    }
+
+    setLoadingRooms(false);
+    return result.ok ? result.threads : [];
+  }, []);
+
+  useEffect(() => {
+    if (!active || loadedRef.current) return;
+    loadedRef.current = true;
+
+    void (async () => {
+      const rooms = await reloadThreads();
+      if (rooms.length === 0) return;
+
+      setActiveId(rooms[0].id);
+      activeIdRef.current = rooms[0].id;
+      await loadMessages(rooms[0].id);
+    })();
+  }, [active, loadMessages, reloadThreads]);
+
+  const selectThread = useCallback(
+    async (id: string) => {
+      if (id === activeIdRef.current) return;
+
+      // Если комната, которую выбрали, уже открыта второй панелью — меняем их
+      // местами, а не показываем одно и то же дважды.
+      if (splitIdRef.current === id) {
+        const previousPrimary = activeIdRef.current;
+        setSplitId(previousPrimary);
+        splitIdRef.current = previousPrimary;
+      }
+
+      setActiveId(id);
+      activeIdRef.current = id;
+      await loadMessages(id);
+    },
+    [loadMessages],
+  );
+
+  const chooseSplit = useCallback(
+    async (id: string) => {
+      if (id === activeIdRef.current) return;
+      setSplitEnabled(true);
+      setSplitId(id);
+      splitIdRef.current = id;
+      await loadMessages(id);
+    },
+    [loadMessages],
+  );
+
+  const toggleSplit = useCallback(() => {
+    const next = !splitEnabled;
+    setSplitEnabled(next);
+
+    if (next && !splitIdRef.current) {
+      const candidate = threadsRef.current.find((thread) => thread.id !== activeIdRef.current);
+      if (candidate) {
+        setSplitId(candidate.id);
+        splitIdRef.current = candidate.id;
+        void loadMessages(candidate.id);
+      }
+    }
+  }, [loadMessages, splitEnabled]);
+
+  const createThread = useCallback(
+    async (input: { mode: AdminChatMode; participants?: string[] }): Promise<boolean> => {
       setError('');
       setErrorCode(null);
 
-      const result = await sendAdminChatTurn({
-        threadId,
-        text: message,
-        targetSlug,
+      const result = await createAdminChatThread({
+        mode: input.mode,
+        participants: input.participants,
       });
 
-      setSending(false);
+      if (!result.ok) {
+        setError(result.error);
+        setErrorCode(result.code ?? null);
+        if (result.unavailable) setUnavailable(true);
+        return false;
+      }
 
-      if (activeIdRef.current !== threadId) return false;
+      setThreads((previous) => {
+        const next = [result.thread, ...previous];
+        threadsRef.current = next;
+        return next;
+      });
+      setActiveId(result.thread.id);
+      activeIdRef.current = result.thread.id;
+      patchPane(result.thread.id, { ...EMPTY_PANE, loaded: true });
+      return true;
+    },
+    [patchPane],
+  );
+
+  const renameThread = useCallback(async (id: string, title: string) => {
+    const trimmed = title.trim();
+    if (!trimmed) return;
+
+    const result = await updateAdminChatThread(id, { title: trimmed });
+    if (!result.ok) {
+      setError(result.error);
+      setErrorCode(result.code ?? null);
+      if (result.unavailable) setUnavailable(true);
+      return;
+    }
+
+    setThreads((previous) => {
+      const next = previous.map((thread) =>
+        thread.id === id ? { ...thread, title: result.thread.title } : thread,
+      );
+      threadsRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const deleteThread = useCallback(
+    async (id: string) => {
+      setError('');
+
+      const result = await deleteAdminChatThread(id);
+      if (!result.ok) {
+        setError(result.error);
+        setErrorCode(result.code ?? null);
+        if (result.unavailable) setUnavailable(true);
+        return;
+      }
+
+      const remaining = threadsRef.current.filter((thread) => thread.id !== id);
+      setThreads(remaining);
+      threadsRef.current = remaining;
+
+      if (activeIdRef.current === id) {
+        const next = remaining[0]?.id ?? null;
+        setActiveId(next);
+        activeIdRef.current = next;
+
+        // Вторая панель не должна показывать ту же комнату, что и первая.
+        if (splitIdRef.current === next) {
+          const alternative = remaining.find((thread) => thread.id !== next)?.id ?? null;
+          setSplitId(alternative);
+          splitIdRef.current = alternative;
+        }
+
+        if (next) await loadMessages(next);
+      }
+      if (splitIdRef.current === id) {
+        const next = remaining.find((thread) => thread.id !== activeIdRef.current)?.id ?? null;
+        setSplitId(next);
+        splitIdRef.current = next;
+      }
+    },
+    [loadMessages],
+  );
+
+  const clearThread = useCallback(
+    async (id: string) => {
+      const result = await clearAdminChatThread(id);
+      if (!result.ok) {
+        patchPane(id, { error: result.error, errorCode: result.code ?? null });
+        if (result.unavailable) setUnavailable(true);
+        return;
+      }
+
+      patchPane(id, { messages: [] });
+      setThreads((previous) => {
+        const next = previous.map((thread) =>
+          thread.id === id ? { ...thread, lastMessage: null } : thread,
+        );
+        threadsRef.current = next;
+        return next;
+      });
+    },
+    [patchPane],
+  );
+
+  const send = useCallback(
+    async (threadId: string, text: string, targetSlug?: string): Promise<boolean> => {
+      const message = text.trim();
+      const pane = panesRef.current[threadId];
+      if (!threadId || !message || pane?.sending) return false;
+
+      patchPane(threadId, {
+        sending: true,
+        startedAt: Date.now(),
+        error: '',
+        errorCode: null,
+      });
+
+      const result = await sendAdminChatTurn({ threadId, text: message, targetSlug });
+
+      patchPane(threadId, { sending: false, startedAt: null });
 
       if (!result.ok) {
-        fail(setError, setErrorCode, setUnavailable, result.error, result.code, result.unavailable);
+        patchPane(threadId, { error: result.error, errorCode: result.code ?? null });
+        if (result.unavailable) setUnavailable(true);
         // Реплика могла сохраниться до отказа модели — показываем то, что
         // реально лежит в базе, чтобы человек не набрал текст заново дважды.
         await loadMessages(threadId);
         return false;
       }
 
-      if (result.user) applyReply(threadId, result.user);
-      applyReply(threadId, result.reply);
+      if (result.user) appendEntry(threadId, result.user);
+      appendEntry(threadId, result.reply);
+      markRead(threadId);
       return true;
     },
-    [applyReply, loadMessages, sending],
+    [appendEntry, loadMessages, markRead, patchPane],
   );
 
   const stopDiscussion = useCallback(() => {
-    discussingRef.current = false;
+    discussingRef.current = null;
   }, []);
 
-  const discuss = useCallback(async () => {
-    const thread = activeThreadOrNull(threads, activeIdRef.current);
-    if (!thread || thread.mode !== 'duo' || discussingRef.current || sending) return;
+  const discuss = useCallback(
+    async (threadId: string) => {
+      const thread = threadsRef.current.find((candidate) => candidate.id === threadId);
+      if (!thread || thread.mode !== 'duo' || discussingRef.current) return;
 
-    discussingRef.current = true;
-    setDiscussing(true);
-    setDiscussionTurns(0);
-    setSending(true);
-    setError('');
-    setErrorCode(null);
+      discussingRef.current = threadId;
+      patchPane(threadId, {
+        discussing: true,
+        discussionTurns: 0,
+        sending: true,
+        startedAt: Date.now(),
+        error: '',
+        errorCode: null,
+      });
 
-    try {
-      for (let turn = 0; turn < ADMIN_CHAT_DISCUSSION_TURNS; turn += 1) {
-        if (!discussingRef.current) break;
-        if (activeIdRef.current !== thread.id) break;
+      try {
+        for (let turn = 0; turn < ADMIN_CHAT_DISCUSSION_TURNS; turn += 1) {
+          if (discussingRef.current !== threadId) break;
 
-        const result = await sendAdminChatTurn({ threadId: thread.id, continue: true });
+          const result = await sendAdminChatTurn({ threadId, continue: true });
 
-        if (!result.ok) {
-          fail(setError, setErrorCode, setUnavailable, result.error, result.code, result.unavailable);
-          await loadMessages(thread.id);
-          break;
+          if (!result.ok) {
+            patchPane(threadId, {
+              error: result.error,
+              errorCode: result.code ?? null,
+              discussionTurns: turn,
+            });
+            if (result.unavailable) setUnavailable(true);
+            await loadMessages(threadId);
+            break;
+          }
+
+          appendEntry(threadId, result.reply);
+          markRead(threadId);
+          patchPane(threadId, {
+            discussionTurns: turn + 1,
+            startedAt: turn + 1 < ADMIN_CHAT_DISCUSSION_TURNS ? Date.now() : null,
+          });
+
+          if (turn < ADMIN_CHAT_DISCUSSION_TURNS - 1) await sleep(DISCUSSION_PAUSE_MS);
         }
-
-        if (activeIdRef.current !== thread.id) break;
-
-        applyReply(thread.id, result.reply);
-        setDiscussionTurns(turn + 1);
-
-        if (turn < ADMIN_CHAT_DISCUSSION_TURNS - 1) await sleep(DISCUSSION_PAUSE_MS);
+      } finally {
+        if (discussingRef.current === threadId) discussingRef.current = null;
+        patchPane(threadId, {
+          discussing: false,
+          sending: false,
+          startedAt: null,
+          discussionTurns: 0,
+        });
       }
-    } finally {
-      discussingRef.current = false;
-      setDiscussing(false);
-      setSending(false);
-    }
-  }, [applyReply, loadMessages, sending, threads]);
+    },
+    [appendEntry, loadMessages, markRead, patchPane],
+  );
 
   const activeThread = useMemo(
     () => threads.find((thread) => thread.id === activeId) ?? null,
     [activeId, threads],
   );
 
+  const unread = useMemo(() => {
+    const result: Record<string, boolean> = {};
+    for (const thread of threads) {
+      const last = thread.lastMessage;
+      if (!last || last.role !== 'assistant') continue;
+      const seen = readAt[thread.id] ?? readMarker(thread.id);
+      if (!seen || new Date(last.createdAt).getTime() > new Date(seen).getTime()) {
+        result[thread.id] = true;
+      }
+    }
+    return result;
+  }, [readAt, threads]);
+
+  const pane = useCallback(
+    (threadId: string | null): AdminChatPane => {
+      if (!threadId) {
+        return { ...EMPTY_PANE, thread: null, elapsedSeconds: 0 };
+      }
+      const state = panes[threadId] ?? EMPTY_PANE;
+      return {
+        ...state,
+        thread: threads.find((thread) => thread.id === threadId) ?? null,
+        elapsedSeconds: state.startedAt
+          ? Math.max(0, Math.floor((Date.now() - state.startedAt) / 1000))
+          : 0,
+      };
+    },
+    // `tick` в зависимостях: без него секундомер в панели не обновлялся бы.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [panes, threads, tick],
+  );
+
   return {
     threads,
     activeThread,
-    messages,
+    activeId,
+    splitId,
+    splitEnabled,
+    unread,
     loadingRooms,
-    loadingMessages,
-    sending,
-    clearing,
-    deleting,
-    discussing,
-    discussionTurns,
     error,
     errorCode,
     unavailable,
-    elapsedSeconds,
+    discussionActive: Boolean(discussingRef.current) || Object.values(panes).some((p) => p.discussing),
+    pane,
     selectThread,
+    chooseSplit,
+    toggleSplit,
     createThread,
     renameThread,
     deleteThread,
-    clearActive,
+    clearThread,
     send,
     discuss,
     stopDiscussion,
     reloadThreads,
   };
-}
-
-/** Активная комната по ref, чтобы автообмен не зависел от stale-стейта. */
-function activeThreadOrNull(
-  threads: AdminChatThread[],
-  id: string | null,
-): AdminChatThread | null {
-  if (!id) return null;
-  return threads.find((thread) => thread.id === id) ?? null;
 }

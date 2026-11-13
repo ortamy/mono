@@ -1844,6 +1844,14 @@ export interface AdminMessages {
     discuss: string;
     stop: string;
     discussTurns: (turns: number) => string;
+    /** Split-view: две комнаты рядом на десктопе. */
+    splitOn: string;
+    splitOff: string;
+    splitNeedsTwo: string;
+    secondRoom: string;
+    secondRoomBadge: string;
+    selectRoomHint: string;
+    unreadLabel: string;
     errorGeneric: string;
     /** 402 у провайдеров: показываем причину сразу, а не ждём таймаут. */
     errorBalance: string;
@@ -2325,7 +2333,7 @@ const ru: AdminMessages = {
         label: 'AI Chat',
         title: 'AI Chat',
         description:
-          'Комнаты переписки с ИИ: один на один с моделью или два агента из каталога. История в Supabase, у каждой комнаты свой контекст.',
+          'Комнаты переписки с ИИ: один на один с моделью или два агента из каталога. История в Supabase, у каждой комнаты свой контекст; на широком экране две комнаты можно открыть рядом.',
       },
       competitors: {
         label: 'Конкуренты',
@@ -4217,6 +4225,13 @@ const ru: AdminMessages = {
     discuss: 'Обсудить',
     stop: 'Стоп',
     discussTurns: (turns) => `Обмен ${turns}/8`,
+    splitOn: '2 окна',
+    splitOff: '1 окно',
+    splitNeedsTwo: 'Для двух окон нужны две комнаты',
+    secondRoom: 'Вторая',
+    secondRoomBadge: '2-я',
+    selectRoomHint: 'Выберите комнату в списке слева',
+    unreadLabel: 'Непрочитанное сообщение',
     errorGeneric: 'Не удалось выполнить запрос',
     errorBalance:
       'Нет баланса у LLM-провайдеров: пополните OpenRouter или DeepSeek и повторите. Сообщение сохранено.',
@@ -4809,7 +4824,7 @@ const en: AdminMessages = {
         label: 'AI Chat',
         title: 'AI Chat',
         description:
-          'AI chat rooms: one-on-one with the model or two catalog agents. History in Supabase, separate context per room.',
+          'AI chat rooms: one-on-one with the model or two catalog agents. History in Supabase, separate context per room; on a wide screen two rooms open side by side.',
       },
       competitors: {
         label: 'Competitors',
@@ -6662,6 +6677,13 @@ const en: AdminMessages = {
     discuss: 'Discuss',
     stop: 'Stop',
     discussTurns: (turns) => `Exchange ${turns}/8`,
+    splitOn: '2 panes',
+    splitOff: '1 pane',
+    splitNeedsTwo: 'Two rooms are needed for two panes',
+    secondRoom: 'Second',
+    secondRoomBadge: '2nd',
+    selectRoomHint: 'Pick a room on the left',
+    unreadLabel: 'Unread message',
     errorGeneric: 'Could not complete the request',
     errorBalance:
       'LLM providers are out of credits. Top up OpenRouter or DeepSeek and retry. The message is saved.',

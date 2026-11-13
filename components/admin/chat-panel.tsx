@@ -4,25 +4,23 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 
 import { fetchAdminAgents } from '@/lib/admin/client';
-import type { AdminChatMode } from '@/lib/admin/chat';
+import type { AdminChatMode, AdminChatThread } from '@/lib/admin/chat';
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
 import { ThinkingOrb } from './ThinkingOrb';
-import { useAdminChat } from './use-admin-chat';
+import { useAdminChat, type AdminChatPane } from './use-admin-chat';
 
 /**
  * «AI Chat» — комнаты: несколько переписок, история в Supabase.
  *
- * Два режима: direct (ты ↔ модель) и duo (два агента из каталога + ты).
- * Роутер детерминированный, поэтому интерфейс честно показывает, кто говорит
- * следующим, и даёт выбрать адресата вручную.
- *
- * Автообмен запускается кнопкой «Обсудить» и длится до восьми реплик: это
- * инструмент председателя, а не бесконечный фон. «Стоп» прекращает следующие
- * вызовы после текущего.
+ * Этап 4: split-view. На десктопе рядом открываются две комнаты (рейл + две
+ * панели), на мобильном остаётся одна — две колонки там нечитаемы. Каждая
+ * панель живёт своей жизнью: своя история, свой автообмен, свой счётчик
+ * ожидания. Рейл показывает обе («активная» и «вторая») и точку непрочитанного.
  *
  * Источник правды — база: реплики не живут в localStorage и не «дорисовываются»
- * после перезагрузки. Поэтому F5 показывает ровно то, что сохранилось.
+ * после перезагрузки. В localStorage только отметка «прочитано до», потому что
+ * это состояние конкретного браузера, а не переписки.
  */
 
 /** Зеркало ADMIN_CHAT_MAX_MESSAGE_CHARS: сервер всё равно проверит длину. */
@@ -65,44 +63,346 @@ function ChatBubble({
   );
 }
 
+function paneErrorText(
+  copy: ReturnType<typeof useAdminI18n>['t']['chat'],
+  pane: AdminChatPane,
+): string {
+  if (pane.errorCode === 'llm_credits') return copy.errorBalance;
+  if (pane.errorCode === 'llm_timeout') return copy.errorTimeout;
+  if (pane.errorCode === 'budget') return copy.errorBudget;
+  if (pane.errorCode === 'duo_participants') return copy.errorDuoParticipants;
+  if (pane.errorCode === 'continue_direct') return copy.errorContinueDirect;
+  return pane.error || copy.errorGeneric;
+}
+
+/** Одна панель комнаты: шапка, тред, композер. */
+function ChatPane({
+  pane,
+  copy,
+  agentName,
+  isSplit,
+  splitOptions,
+  onChooseSplit,
+  onSend,
+  onDiscuss,
+  onStop,
+  onRename,
+  onClear,
+  onDelete,
+  discussionBusy,
+}: {
+  pane: AdminChatPane;
+  copy: ReturnType<typeof useAdminI18n>['t']['chat'];
+  agentName: (slug: string) => string;
+  isSplit: boolean;
+  splitOptions: AdminChatThread[];
+  onChooseSplit: (id: string) => void;
+  onSend: (text: string, target?: string) => Promise<boolean>;
+  onDiscuss: () => Promise<void>;
+  onStop: () => void;
+  onRename: () => void;
+  onClear: () => void;
+  onDelete: () => void;
+  discussionBusy: boolean;
+}) {
+  const thread = pane.thread;
+  const [draft, setDraft] = useState('');
+  const [pending, setPending] = useState('');
+  const [target, setTarget] = useState('');
+  const threadRef = useRef<HTMLDivElement | null>(null);
+
+  // Адресат привязан к комнате: при её смене возвращаемся к «Следующий».
+  useEffect(() => {
+    setTarget('');
+  }, [thread?.id]);
+
+  useEffect(() => {
+    const node = threadRef.current;
+    if (node) node.scrollTop = node.scrollHeight;
+  }, [pane.messages.length, pending, pane.sending, thread?.id]);
+
+  const isDuo = thread?.mode === 'duo';
+  const empty = pane.loaded && pane.messages.length === 0 && !pending && !pane.sending;
+  const busy = pane.sending || pane.discussing;
+  // Отдельное имя — чтобы счётчик в разметке читался так же, как в тесте
+  // политики загрузки (`tests/loaders.test.mts`): «орб + секунды».
+  const elapsedSeconds = pane.elapsedSeconds;
+
+  async function submit(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
+
+    const text = draft.trim();
+    if (!text || busy || !thread) return;
+
+    setDraft('');
+    setPending(text);
+
+    const ok = await onSend(text, target || undefined);
+
+    setPending('');
+    // Не потеряли текст при сбое: возвращаем его в поле, чтобы не набирать заново.
+    if (!ok) setDraft(text);
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== 'Enter' || event.shiftKey) return;
+    if (event.nativeEvent.isComposing) return;
+
+    event.preventDefault();
+    void submit();
+  }
+
+  return (
+    <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card">
+      {pane.error && (
+        <p
+          role="alert"
+          className="border-b border-agentos-down/30 bg-agentos-down/5 px-3 py-2 text-caption leading-relaxed text-agentos-down"
+        >
+          {paneErrorText(copy, pane)}
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-agentos-line px-3 py-2">
+        <div className="min-w-0">
+          <p className="truncate text-small font-medium text-agentos-ink">
+            {thread ? thread.title : copy.noRoomSelected}
+          </p>
+          {thread && thread.participants.length > 0 && (
+            <p className="mt-0.5 flex flex-wrap items-center gap-1 text-meta text-agentos-muted">
+              <span>{copy.participantsLabel}:</span>
+              {thread.participants.map((slug) => (
+                <span
+                  key={slug}
+                  className="rounded-control border border-agentos-line bg-agentos-soft px-1"
+                >
+                  {agentName(slug)}
+                </span>
+              ))}
+            </p>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {isSplit && (
+            <label className="flex items-center gap-1 text-meta text-agentos-muted">
+              {copy.secondRoom}
+              <select
+                value={thread?.id ?? ''}
+                onChange={(event) => onChooseSplit(event.target.value)}
+                className="h-7 max-w-[140px] rounded-control border border-agentos-line bg-agentos-card px-1.5 text-meta text-agentos-ink focus:border-agentos-ink focus:outline-none"
+              >
+                {splitOptions.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {isDuo && (
+            <>
+              {pane.discussing ? (
+                <button
+                  type="button"
+                  onClick={onStop}
+                  className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-control border border-agentos-down/40 bg-agentos-card px-2 text-meta font-medium text-agentos-down transition-colors hover:border-agentos-down focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-down/30"
+                >
+                  {copy.stop}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void onDiscuss()}
+                  disabled={busy || discussionBusy || !thread || pane.messages.length === 0}
+                  className={GHOST_BUTTON}
+                >
+                  {copy.discuss}
+                </button>
+              )}
+              {pane.discussing && (
+                <span className="text-meta text-agentos-subtle">
+                  {copy.discussTurns(pane.discussionTurns)}
+                </span>
+              )}
+            </>
+          )}
+
+          <button
+            type="button"
+            onClick={onRename}
+            disabled={!thread}
+            className={GHOST_BUTTON}
+          >
+            {copy.rename}
+          </button>
+          <button
+            type="button"
+            onClick={onClear}
+            disabled={!thread || busy || pane.messages.length === 0}
+            className={GHOST_BUTTON}
+          >
+            {copy.clear}
+          </button>
+          <button
+            type="button"
+            onClick={onDelete}
+            disabled={!thread}
+            className={GHOST_BUTTON}
+          >
+            {copy.deleteRoom}
+          </button>
+        </div>
+      </div>
+
+      <div
+        ref={threadRef}
+        role="log"
+        aria-live="polite"
+        aria-label={copy.heading}
+        className="flex max-h-[52vh] min-h-[240px] flex-col gap-3 overflow-y-auto px-4 py-4"
+      >
+        {!thread && (
+          <div className="flex flex-1 flex-col items-center justify-center gap-1 text-center">
+            <p className="text-small font-medium text-agentos-ink">{copy.selectRoomHint}</p>
+          </div>
+        )}
+
+        {thread && pane.loading && pane.messages.length === 0 && (
+          <p className="text-caption text-agentos-muted">{copy.loadingMessages}</p>
+        )}
+
+        {thread && empty && (
+          <div className="flex flex-1 flex-col items-center justify-center gap-1 text-center">
+            <p className="text-small font-medium text-agentos-ink">{copy.emptyRoom}</p>
+            <p className="max-w-[420px] text-caption text-agentos-muted">{copy.emptyRoomHint}</p>
+          </div>
+        )}
+
+        {pane.messages.map((message) => {
+          const label = message.role === 'user'
+            ? copy.userLabel
+            : message.authorSlug
+              ? agentName(message.authorSlug)
+              : copy.assistantLabel;
+          return (
+            <div key={message.id} className="flex flex-col gap-0.5">
+              <span
+                className={cn(
+                  'text-meta text-agentos-subtle',
+                  message.role === 'user' ? 'text-right' : 'text-left',
+                )}
+              >
+                {label}
+              </span>
+              <ChatBubble role={message.role} text={message.content} label={label} />
+            </div>
+          );
+        })}
+
+        {pending && <ChatBubble role="user" text={pending} label={copy.userLabel} muted />}
+
+        {pane.sending && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-2 rounded-agentos border border-agentos-line bg-agentos-soft px-3 py-2 text-meta text-agentos-muted"
+          >
+            <ThinkingOrb state="working" size={20} label={copy.sending} decorative />
+            <span className="tabular-nums">{copy.sendingSeconds(elapsedSeconds)}</span>
+          </div>
+        )}
+      </div>
+
+      <form
+        onSubmit={(event) => void submit(event)}
+        className="border-t border-agentos-line px-4 py-3"
+      >
+        <label htmlFor={`admin-chat-input-${isSplit ? 'split' : 'main'}`} className="sr-only">
+          {copy.placeholder}
+        </label>
+        <textarea
+          id={`admin-chat-input-${isSplit ? 'split' : 'main'}`}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={handleKeyDown}
+          rows={3}
+          maxLength={MAX_MESSAGE_LENGTH}
+          placeholder={thread ? copy.placeholder : copy.noRoomSelected}
+          disabled={busy || !thread}
+          className="w-full resize-y rounded-control border border-agentos-line bg-agentos-card px-3 py-2 text-small text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
+        />
+
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-meta text-agentos-subtle">{copy.hint}</span>
+            {isDuo && (
+              <label className="flex items-center gap-1 text-meta text-agentos-muted">
+                {copy.targetLabel}
+                <select
+                  value={target}
+                  onChange={(event) => setTarget(event.target.value)}
+                  disabled={busy}
+                  className="h-7 rounded-control border border-agentos-line bg-agentos-card px-1.5 text-meta text-agentos-ink focus:border-agentos-ink focus:outline-none"
+                >
+                  <option value="">{copy.targetAuto}</option>
+                  {(thread?.participants ?? []).map((slug) => (
+                    <option key={slug} value={slug}>
+                      {agentName(slug)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+
+          <button
+            type="submit"
+            disabled={busy || !thread || draft.trim().length === 0}
+            className="inline-flex h-8 items-center whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-meta font-medium text-agentos-bg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
+          >
+            {pane.sending ? copy.sending : copy.send}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 export default function ChatPanel({ active }: { active: boolean }) {
   const { t } = useAdminI18n();
   const copy = t.chat;
   const {
     threads,
-    activeThread,
-    messages,
+    activeId,
+    splitId,
+    splitEnabled,
+    unread,
     loadingRooms,
-    loadingMessages,
-    sending,
-    clearing,
-    deleting,
-    discussing,
-    discussionTurns,
     error,
     errorCode,
     unavailable,
-    elapsedSeconds,
+    discussionActive,
+    pane,
     selectThread,
+    chooseSplit,
+    toggleSplit,
     createThread,
     renameThread,
     deleteThread,
-    clearActive,
+    clearThread,
     send,
     discuss,
     stopDiscussion,
   } = useAdminChat(active);
 
-  const [draft, setDraft] = useState('');
-  const [pending, setPending] = useState('');
-  const [target, setTarget] = useState('');
   const [agents, setAgents] = useState<Array<{ slug: string; name: string }>>([]);
   const [newRoomOpen, setNewRoomOpen] = useState(false);
   const [newMode, setNewMode] = useState<AdminChatMode>('direct');
   const [agentA, setAgentA] = useState('');
   const [agentB, setAgentB] = useState('');
   const [creating, setCreating] = useState(false);
-  const threadRef = useRef<HTMLDivElement | null>(null);
   const agentsLoadedRef = useRef(false);
 
   // Каталог агентов нужен и пикеру комнаты, и подписям участников в треде.
@@ -121,59 +421,11 @@ export default function ChatPanel({ active }: { active: boolean }) {
     })();
   }, [active]);
 
-  // Адресат привязан к комнате: при переключении возвращаемся к «Следующий».
-  useEffect(() => {
-    setTarget('');
-  }, [activeThread?.id]);
-
-  // Автоскролл к последней реплике: без него после ответа модели человек
-  // продолжает смотреть на середину треда и не понимает, что пришло новое.
-  useEffect(() => {
-    const node = threadRef.current;
-    if (node) node.scrollTop = node.scrollHeight;
-  }, [messages.length, pending, sending, activeThread?.id]);
-
   const agentName = (slug: string) => agents.find((agent) => agent.slug === slug)?.name ?? slug;
-
-  function errorText(): string {
-    if (errorCode === 'llm_credits') return copy.errorBalance;
-    if (errorCode === 'llm_timeout') return copy.errorTimeout;
-    if (errorCode === 'budget') return copy.errorBudget;
-    if (errorCode === 'duo_participants') return copy.errorDuoParticipants;
-    if (errorCode === 'continue_direct') return copy.errorContinueDirect;
-    return error || copy.errorGeneric;
-  }
-
-  async function submit(event?: FormEvent<HTMLFormElement>) {
-    event?.preventDefault();
-
-    const text = draft.trim();
-    if (!text || sending || discussing || !activeThread) return;
-
-    setDraft('');
-    setPending(text);
-
-    const ok = await send(text, target || undefined);
-
-    setPending('');
-    // Не потеряли текст при сбое: возвращаем его в поле, чтобы не набирать заново.
-    if (!ok) setDraft(text);
-  }
-
-  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key !== 'Enter' || event.shiftKey) return;
-    if (event.nativeEvent.isComposing) return;
-
-    event.preventDefault();
-    void submit();
-  }
-
-  function openNewRoom() {
-    setNewRoomOpen(true);
-    setNewMode('direct');
-    setAgentA(agents[0]?.slug ?? '');
-    setAgentB(agents[1]?.slug ?? '');
-  }
+  const activePane = pane(activeId);
+  const splitPane = pane(splitId);
+  const canSplit = threads.length >= 2;
+  const splitOptions = threads.filter((thread) => thread.id !== activeId);
 
   async function handleCreate() {
     if (creating) return;
@@ -193,32 +445,29 @@ export default function ChatPanel({ active }: { active: boolean }) {
     setAgentB('');
   }
 
-  async function handleRename() {
-    if (!activeThread) return;
-    const next = window.prompt(copy.renamePrompt, activeThread.title);
+  async function handleRename(threadId: string, currentTitle: string) {
+    const next = window.prompt(copy.renamePrompt, currentTitle);
     if (next === null) return;
-    await renameThread(activeThread.id, next);
+    await renameThread(threadId, next);
   }
 
-  async function handleDelete() {
-    if (!activeThread || deleting) return;
+  async function handleDelete(threadId: string) {
     if (!window.confirm(copy.deleteConfirm)) return;
-    await deleteThread(activeThread.id);
+    await deleteThread(threadId);
   }
 
-  async function handleClear() {
-    if (!activeThread || sending || clearing) return;
+  async function handleClear(threadId: string) {
     if (!window.confirm(copy.clearConfirm)) return;
-    await clearActive();
+    await clearThread(threadId);
   }
 
-  async function handleDiscuss() {
-    if (!activeThread || discussing) return;
-    await discuss();
+  function openNewRoom() {
+    setNewRoomOpen(true);
+    setNewMode('direct');
+    setAgentA(agents[0]?.slug ?? '');
+    setAgentB(agents[1]?.slug ?? '');
   }
 
-  const isDuo = activeThread?.mode === 'duo';
-  const emptyThread = !loadingMessages && messages.length === 0 && !pending && !sending;
   const canCreate = newMode === 'direct' || Boolean(agentA && agentB && agentA !== agentB);
 
   return (
@@ -235,7 +484,11 @@ export default function ChatPanel({ active }: { active: boolean }) {
           role="alert"
           className="mb-3 max-w-[860px] rounded-agentos border border-agentos-down/30 bg-agentos-down/5 px-4 py-3 text-caption leading-relaxed text-agentos-down"
         >
-          {errorText()}
+          {errorCode === 'llm_credits'
+            ? copy.errorBalance
+            : errorCode === 'budget'
+              ? copy.errorBudget
+              : error || copy.errorGeneric}
         </p>
       )}
 
@@ -245,20 +498,31 @@ export default function ChatPanel({ active }: { active: boolean }) {
         </p>
       )}
 
-      <div className="grid max-w-[1100px] gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
+      <div className="grid max-w-[1400px] gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
         <aside className="flex min-h-0 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card">
-          <div className="flex items-center justify-between gap-2 border-b border-agentos-line px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-agentos-line px-3 py-2">
             <span className="text-meta font-medium uppercase text-agentos-subtle">
               {copy.rooms}
             </span>
-            <button
-              type="button"
-              onClick={openNewRoom}
-              disabled={loadingRooms}
-              className={GHOST_BUTTON}
-            >
-              {copy.newRoom}
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={toggleSplit}
+                disabled={!canSplit}
+                title={canSplit ? undefined : copy.splitNeedsTwo}
+                className={cn(GHOST_BUTTON, 'hidden lg:inline-flex')}
+              >
+                {splitEnabled ? copy.splitOff : copy.splitOn}
+              </button>
+              <button
+                type="button"
+                onClick={openNewRoom}
+                disabled={loadingRooms}
+                className={GHOST_BUTTON}
+              >
+                {copy.newRoom}
+              </button>
+            </div>
           </div>
 
           {newRoomOpen && (
@@ -331,7 +595,7 @@ export default function ChatPanel({ active }: { active: boolean }) {
             </div>
           )}
 
-          <div className="max-h-[46vh] flex-1 overflow-y-auto p-1.5 lg:max-h-[52vh]">
+          <div className="max-h-[46vh] flex-1 overflow-y-auto p-1.5 lg:max-h-[60vh]">
             {loadingRooms && threads.length === 0 && (
               <p className="px-2 py-3 text-caption text-agentos-muted">{copy.loadingRooms}</p>
             )}
@@ -345,27 +609,40 @@ export default function ChatPanel({ active }: { active: boolean }) {
 
             <ul className="space-y-1">
               {threads.map((thread) => {
-                const isActive = thread.id === activeThread?.id;
+                const isPrimary = thread.id === activeId;
+                const isSecondary = splitEnabled && thread.id === splitId;
                 return (
                   <li key={thread.id}>
                     <button
                       type="button"
                       onClick={() => void selectThread(thread.id)}
-                      aria-current={isActive ? 'true' : undefined}
+                      aria-current={isPrimary ? 'true' : undefined}
                       className={cn(
                         'w-full rounded-control px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
-                        isActive
+                        isPrimary
                           ? 'bg-agentos-soft text-agentos-ink'
                           : 'text-agentos-ink hover:bg-agentos-soft',
+                        isSecondary && !isPrimary && 'ring-1 ring-agentos-line',
                       )}
                     >
                       <span className="flex items-center gap-1.5">
+                        {unread[thread.id] && (
+                          <span
+                            aria-label={copy.unreadLabel}
+                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-agentos-ink"
+                          />
+                        )}
                         <span className="min-w-0 flex-1 truncate text-small font-medium">
                           {thread.title}
                         </span>
                         {thread.mode === 'duo' && (
                           <span className="shrink-0 rounded-control border border-agentos-line px-1 text-meta text-agentos-subtle">
                             {copy.modeDuoShort}
+                          </span>
+                        )}
+                        {splitEnabled && thread.id === splitId && (
+                          <span className="shrink-0 text-meta text-agentos-subtle">
+                            {copy.secondRoomBadge}
                           </span>
                         )}
                       </span>
@@ -380,198 +657,54 @@ export default function ChatPanel({ active }: { active: boolean }) {
           </div>
         </aside>
 
-        <div className="flex min-h-0 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-agentos-line px-3 py-2">
-            <div className="min-w-0">
-              <p className="truncate text-small font-medium text-agentos-ink">
-                {activeThread ? activeThread.title : copy.noRoomSelected}
-              </p>
-              {activeThread && activeThread.participants.length > 0 && (
-                <p className="mt-0.5 flex flex-wrap items-center gap-1 text-meta text-agentos-muted">
-                  <span>{copy.participantsLabel}:</span>
-                  {activeThread.participants.map((slug) => (
-                    <span
-                      key={slug}
-                      className="rounded-control border border-agentos-line bg-agentos-soft px-1"
-                    >
-                      {agentName(slug)}
-                    </span>
-                  ))}
-                </p>
-              )}
+        <div className={cn('grid min-w-0 gap-4', splitEnabled && splitId && 'lg:grid-cols-2')}>
+          <ChatPane
+            pane={activePane}
+            copy={copy}
+            agentName={agentName}
+            isSplit={false}
+            splitOptions={[]}
+            onChooseSplit={() => {}}
+            onSend={(text, target) => send(activeId ?? '', text, target)}
+            onDiscuss={() => discuss(activeId ?? '')}
+            onStop={stopDiscussion}
+            onRename={() => {
+              if (activePane.thread) void handleRename(activePane.thread.id, activePane.thread.title);
+            }}
+            onClear={() => {
+              if (activePane.thread) void handleClear(activePane.thread.id);
+            }}
+            onDelete={() => {
+              if (activePane.thread) void handleDelete(activePane.thread.id);
+            }}
+            discussionBusy={discussionActive && !activePane.discussing}
+          />
+
+          {splitEnabled && splitId && (
+            <div className="hidden min-w-0 lg:block">
+              <ChatPane
+                pane={splitPane}
+                copy={copy}
+                agentName={agentName}
+                isSplit
+                splitOptions={splitOptions}
+                onChooseSplit={(id) => void chooseSplit(id)}
+                onSend={(text, target) => send(splitId, text, target)}
+                onDiscuss={() => discuss(splitId)}
+                onStop={stopDiscussion}
+                onRename={() => {
+                  if (splitPane.thread) void handleRename(splitPane.thread.id, splitPane.thread.title);
+                }}
+                onClear={() => {
+                  if (splitPane.thread) void handleClear(splitPane.thread.id);
+                }}
+                onDelete={() => {
+                  if (splitPane.thread) void handleDelete(splitPane.thread.id);
+                }}
+                discussionBusy={discussionActive && !splitPane.discussing}
+              />
             </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {isDuo && (
-                <>
-                  {discussing ? (
-                    <button
-                      type="button"
-                      onClick={stopDiscussion}
-                      className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-control border border-agentos-down/40 bg-agentos-card px-2 text-meta font-medium text-agentos-down transition-colors hover:border-agentos-down focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-down/30 disabled:opacity-60"
-                    >
-                      {copy.stop}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => void handleDiscuss()}
-                      disabled={sending || messages.length === 0}
-                      className={GHOST_BUTTON}
-                    >
-                      {copy.discuss}
-                    </button>
-                  )}
-                  {discussing && (
-                    <span className="text-meta text-agentos-subtle">
-                      {copy.discussTurns(discussionTurns)}
-                    </span>
-                  )}
-                </>
-              )}
-
-              <button
-                type="button"
-                onClick={() => void handleRename()}
-                disabled={!activeThread}
-                className={GHOST_BUTTON}
-              >
-                {copy.rename}
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleClear()}
-                disabled={!activeThread || sending || clearing || messages.length === 0}
-                className={GHOST_BUTTON}
-              >
-                {copy.clear}
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleDelete()}
-                disabled={!activeThread || deleting}
-                className={GHOST_BUTTON}
-              >
-                {copy.deleteRoom}
-              </button>
-            </div>
-          </div>
-
-          <div
-            ref={threadRef}
-            role="log"
-            aria-live="polite"
-            aria-label={copy.heading}
-            className="flex max-h-[52vh] min-h-[320px] flex-col gap-3 overflow-y-auto px-4 py-4"
-          >
-            {!activeThread && !loadingRooms && (
-              <div className="flex flex-1 flex-col items-center justify-center gap-1 text-center">
-                <p className="text-small font-medium text-agentos-ink">{copy.emptyRooms}</p>
-                <p className="max-w-[420px] text-caption text-agentos-muted">{copy.emptyRoomsHint}</p>
-              </div>
-            )}
-
-            {activeThread && loadingMessages && messages.length === 0 && (
-              <p className="text-caption text-agentos-muted">{copy.loadingMessages}</p>
-            )}
-
-            {activeThread && emptyThread && (
-              <div className="flex flex-1 flex-col items-center justify-center gap-1 text-center">
-                <p className="text-small font-medium text-agentos-ink">{copy.emptyRoom}</p>
-                <p className="max-w-[420px] text-caption text-agentos-muted">{copy.emptyRoomHint}</p>
-              </div>
-            )}
-
-            {messages.map((message) => {
-              const label = message.role === 'user'
-                ? copy.userLabel
-                : message.authorSlug
-                  ? agentName(message.authorSlug)
-                  : copy.assistantLabel;
-              return (
-                <div key={message.id} className="flex flex-col gap-0.5">
-                  <span
-                    className={cn(
-                      'text-meta text-agentos-subtle',
-                      message.role === 'user' ? 'text-right' : 'text-left',
-                    )}
-                  >
-                    {label}
-                  </span>
-                  <ChatBubble
-                    role={message.role}
-                    text={message.content}
-                    label={label}
-                  />
-                </div>
-              );
-            })}
-
-            {pending && <ChatBubble role="user" text={pending} label={copy.userLabel} muted />}
-
-            {sending && (
-              <div
-                role="status"
-                aria-live="polite"
-                className="flex items-center gap-2 rounded-agentos border border-agentos-line bg-agentos-soft px-3 py-2 text-meta text-agentos-muted"
-              >
-                <ThinkingOrb state="working" size={20} label={copy.sending} decorative />
-                <span className="tabular-nums">{copy.sendingSeconds(elapsedSeconds)}</span>
-              </div>
-            )}
-          </div>
-
-          <form
-            onSubmit={(event) => void submit(event)}
-            className="border-t border-agentos-line px-4 py-3"
-          >
-            <label htmlFor="admin-chat-input" className="sr-only">
-              {copy.placeholder}
-            </label>
-            <textarea
-              id="admin-chat-input"
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={handleKeyDown}
-              rows={3}
-              maxLength={MAX_MESSAGE_LENGTH}
-              placeholder={activeThread ? copy.placeholder : copy.noRoomSelected}
-              disabled={sending || discussing || !activeThread}
-              className="w-full resize-y rounded-control border border-agentos-line bg-agentos-card px-3 py-2 text-small text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
-            />
-
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-meta text-agentos-subtle">{copy.hint}</span>
-                {isDuo && (
-                  <label className="flex items-center gap-1 text-meta text-agentos-muted">
-                    {copy.targetLabel}
-                    <select
-                      value={target}
-                      onChange={(event) => setTarget(event.target.value)}
-                      disabled={sending || discussing}
-                      className="h-7 rounded-control border border-agentos-line bg-agentos-card px-1.5 text-meta text-agentos-ink focus:border-agentos-ink focus:outline-none"
-                    >
-                      <option value="">{copy.targetAuto}</option>
-                      {(activeThread?.participants ?? []).map((slug) => (
-                        <option key={slug} value={slug}>
-                          {agentName(slug)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                disabled={sending || discussing || !activeThread || draft.trim().length === 0}
-                className="inline-flex h-8 items-center whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-meta font-medium text-agentos-bg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
-              >
-                {sending ? copy.sending : copy.send}
-              </button>
-            </div>
-          </form>
+          )}
         </div>
       </div>
 
