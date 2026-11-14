@@ -49,6 +49,13 @@ export function x402ServerFor(settings: X402Settings): x402ResourceServer {
 
   const facilitator = new HTTPFacilitatorClient({
     url: settings.facilitatorUrl,
+    /*
+     * Дефолт SDK — 90 000 мс на verify/settle. Это дольше клиентского
+     * таймаута и открывает окно «settle на CDP прошёл, а ответ потерян»:
+     * клиент видит ошибку и платит заново. 10 с покрывают p99 CDP; таймаут
+     * приходит как FacilitatorTimeoutError и превращается в 503 в роуте.
+     */
+    timeoutMs: 10_000,
     ...(createAuthHeaders ? { createAuthHeaders } : {}),
   });
   const server = new x402ResourceServer(facilitator).register(

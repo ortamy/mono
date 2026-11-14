@@ -34,8 +34,9 @@ import {
   X402_SERVICE_NAME,
   X402_SERVICE_TAGS,
 } from '@/lib/x402/bazaar';
+import { cdpCreateAuthHeaders, isCdpFacilitator } from '@/lib/x402/cdp-auth';
 import { x402Settings } from '@/lib/x402/config';
-import { logX402Payment } from '@/lib/x402/payments';
+import { X402_HANDLER_FAILED_HEADER, logX402Payment } from '@/lib/x402/payments';
 import { x402ServerFor } from '@/lib/x402/server';
 
 export const runtime = 'nodejs';
@@ -67,6 +68,29 @@ function ipOf(request: Request): string {
 }
 
 /**
+ * Кэш возможностей фасилитатора.
+ *
+ * `x402ResourceServer.initialize()` не кэширует результат: он каждый раз чистит
+ * карты supported-видов и заново дёргает `/supported`. Для GET-discovery это
+ * означало бы поход в CDP на каждый запрос (и гонку: пока карты пусты, платный
+ * POST получает 500). Поэтому промис инициализации живёт TTL, а не запрос.
+ */
+const CAPABILITIES_TTL_MS = 10 * 60_000;
+let capabilities: { at: number; promise: Promise<void> } | null = null;
+
+function ensureCapabilities(server: ReturnType<typeof x402ServerFor>): Promise<void> {
+  if (!capabilities || Date.now() - capabilities.at > CAPABILITIES_TTL_MS) {
+    const promise = server.initialize();
+    capabilities = { at: Date.now(), promise };
+    promise.catch(() => {
+      // Неудачу не кэшируем: следующий запрос попробует снова.
+      if (capabilities?.promise === promise) capabilities = null;
+    });
+  }
+  return capabilities.promise;
+}
+
+/**
  * GET — бесплатный discovery: отдаёт тот же 402-челлендж, что и POST, но не
  * принимает оплату и не запускает скан. Челлендж собирает тот же SDK, поэтому
  * `accepts` совпадает с платным POST. Фасилитатор нужен только для списка
@@ -78,23 +102,29 @@ async function discovery(): Promise<NextResponse> {
   const server = x402ServerFor(settings);
   try {
     // Без initialize() SDK не знает, какие scheme/network поддерживает
-    // фасилитатор, и не соберёт requirements. Это единственный сетевой вызов
-    // discovery; при недоступности фасилитатора честно отдаём 503.
-    await server.initialize();
+    // фасилитатор, и не соберёт requirements. Кэш — см. ensureCapabilities;
+    // при недоступности фасилитатора честно отдаём 503.
+    await ensureCapabilities(server);
   } catch {
     return json({ ok: false, error: 'x402-фасилитатор недоступен.' }, 503);
   }
-  const requirements = await server.buildPaymentRequirementsFromOptions(
-    [
-      {
-        scheme: 'exact',
-        price: settings.price,
-        network: settings.network,
-        payTo: settings.payTo,
-      },
-    ],
-    {},
-  );
+  let requirements;
+  try {
+    requirements = await server.buildPaymentRequirementsFromOptions(
+      [
+        {
+          scheme: 'exact',
+          price: settings.price,
+          network: settings.network,
+          payTo: settings.payTo,
+        },
+      ],
+      {},
+    );
+  } catch {
+    // Фасилитатор доступен, но не поддерживает exact/нашу сеть — это не 500.
+    return json({ ok: false, error: 'x402-фасилитатор не поддерживает exact/Base.' }, 503);
+  }
   const paymentRequired = await server.createPaymentRequiredResponse(
     requirements,
     {
@@ -185,6 +215,32 @@ async function unavailable(): Promise<NextResponse> {
 }
 
 /**
+ * Обёртка обработчика: помечает 4xx/5xx, которые вернул именно он (verify уже
+ * прошёл). По этому маркеру `logX402Payment` отличает «платёж проверен, settle
+ * отменён» от «подпись не прошла» и не пишет в журнал мусорные строки.
+ */
+async function paidAuditMarked(request: NextRequest): Promise<NextResponse> {
+  const response = await paidAudit(request);
+  if (response.status >= 400) response.headers.set(X402_HANDLER_FAILED_HEADER, '1');
+  return response;
+}
+
+/**
+ * Ответы 500/502 без маркера обработчика — это сбои фасилитатора (init/verify/
+ * settle), а не скан и не наш код. Клиенту нужен 503 + Retry-After: «повтори
+ * позже», а не «сломалось» и не «заплати ещё раз».
+ */
+function facilitatorFailure(response: NextResponse): NextResponse | null {
+  if (response.headers.get(X402_HANDLER_FAILED_HEADER)) return null;
+  if (response.status !== 500 && response.status !== 502) return null;
+  return json(
+    { ok: false, error: 'x402-фасилитатор недоступен. Повторите позже.' },
+    503,
+    { 'retry-after': '30' },
+  );
+}
+
+/**
  * Конфиг платежа. `accepts` описывает ровно то, что проверяет SDK: схему exact,
  * сеть, цену и адрес. `payTo` берётся из env; в коде адреса нет.
  */
@@ -222,13 +278,20 @@ const routeConfig: RouteConfig | null = settings
 // сборки, а сборка не должна зависеть от чужого API.
 const resourceServer = settings ? x402ServerFor(settings) : null;
 
+/**
+ * Фабрика JWT для CDP (или `null`: не CDP / нет ключей). Создаётся один раз:
+ * смена секретов Fly всё равно перезапускает процесс. Нужна, чтобы отдать 503
+ * до похода в фасилитатор, а не 500 из глубины SDK.
+ */
+const cdpAuth = settings ? cdpCreateAuthHeaders(settings.facilitatorUrl) : null;
+
 type ProtectedHandler = (request: NextRequest) => Promise<NextResponse>;
 
 let protectedPost: ProtectedHandler | null = null;
 
 function paidPostHandler(): ProtectedHandler | null {
   if (!routeConfig || !resourceServer) return null;
-  protectedPost ??= withX402(paidAudit, routeConfig, resourceServer);
+  protectedPost ??= withX402(paidAuditMarked, routeConfig, resourceServer);
   return protectedPost;
 }
 
@@ -252,22 +315,78 @@ async function paymentRateLimit(request: NextRequest): Promise<NextResponse | nu
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const handler = paidPostHandler();
   if (!handler) return unavailable();
+
+  /*
+   * CDP-фасилитатор без ключей: verify/settle гарантированно получат 401.
+   * Честный fail-closed 503 до сетевого вызова, а не 500 из SDK.
+   */
+  if (settings && isCdpFacilitator(settings.facilitatorUrl) && !cdpAuth) {
+    console.warn(
+      '[x402] CDP facilitator выбран без CDP_API_KEY_ID/CDP_API_KEY_SECRET: платёж выключен.',
+    );
+    return json(
+      { ok: false, error: 'Приём x402-платежей не настроен: нет ключей CDP.' },
+      503,
+      { 'retry-after': '60' },
+    );
+  }
+
   const limited = await paymentRateLimit(request);
   if (limited) return limited;
 
-  const response = await handler(request);
+  let response: NextResponse;
+  try {
+    response = await handler(request);
+  } catch (error) {
+    /*
+     * Неожиданное падение обработчика (SDK/сеть): клиенту — «повтори позже»,
+     * а не 500 и не 402, который провоцирует оплату заново.
+     */
+    console.warn(
+      '[x402] paid handler failed:',
+      error instanceof Error ? error.message : String(error),
+    );
+    return json(
+      { ok: false, error: 'x402-фасилитатор недоступен. Повторите позже.' },
+      503,
+      { 'retry-after': '30' },
+    );
+  }
+
+  const failure = facilitatorFailure(response);
+  if (failure) {
+    console.warn('[x402] facilitator unavailable:', response.status);
+    return failure;
+  }
 
   /*
    * Журнал платежа. К этому моменту settle уже прошёл внутри `withX402`, а сам
    * факт оплаты виден только в `PAYMENT-RESPONSE` финального ответа. Ждём запись
    * до отдачи ответа: в serverless недождавшуюся работу может убить процесс.
-   * `logX402Payment` не бросает, поэтому ответ не зависит от состояния БД.
+   * `logX402Payment` не бросает и ограничен таймаутом, поэтому ответ не зависит
+   * от состояния БД.
    */
   await logX402Payment(request, response, settings);
+
+  // Внутренний маркер журнала клиенту не нужен.
+  response.headers.delete(X402_HANDLER_FAILED_HEADER);
 
   return response;
 }
 
-export async function GET(): Promise<NextResponse> {
+export async function GET(request: NextRequest): Promise<NextResponse> {
+  // Discovery бесплатен, но не бесконечен: он ходит в CDP и ведёт к гонке
+  // инициализации, поэтому лимит на IP такой же, как у платного POST.
+  const limit = await checkRateLimit(`x402-discovery:${ipOf(request)}`, {
+    windowMs: PAID_RATE_WINDOW_MS,
+    max: 60,
+  });
+  if (limit.limited) {
+    return json(
+      { ok: false, error: 'Слишком много запросов. Попробуйте через минуту.' },
+      429,
+      { 'retry-after': String(limit.retryAfter) },
+    );
+  }
   return discovery();
 }

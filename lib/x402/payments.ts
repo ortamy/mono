@@ -40,6 +40,21 @@ export const X402_SERVICE_ID = 'aeo.audit.paid';
 const USDC_DECIMALS = 6;
 const MAX_HEADER_CHARS = 8_000;
 
+/**
+ * Внутренний маркер ответа: 4xx/5xx вернул НАШ обработчик уже после verify.
+ * Только такой ответ означает «платёж проверен, но settle отменён» и попадает
+ * в журнал как `failed`. Без маркера 402 (невалидная подпись) и 429 до verify
+ * — не попытки платежа: иначе любой анонимным заголовком писал бы строки.
+ * Роут ставит маркер на ответы обработчика и удаляет его перед отдачей клиенту.
+ */
+export const X402_HANDLER_FAILED_HEADER = 'x-mono-handler-failed';
+
+/**
+ * Сколько ждём запись в журнал. Ответ уже оплачен, поэтому БД не имеет права
+ * держать его дольше: тот же приём, что у общего лимитера (lib/rate-limit.ts).
+ */
+const INSERT_TIMEOUT_MS = 1_500;
+
 export type X402PaymentStatus = 'success' | 'failed';
 
 export interface X402SettlementReceipt {
@@ -147,12 +162,12 @@ export function settlementLogRow(
   }
 
   /*
-   * Заголовка нет. Два разных случая:
-   *   • ответ ≥ 400 и подпись была → settle отменён, денег нет, это `failed`;
-   *   • всё остальное (402 на discovery, 429 до verify, бесплатный GET) — не
-   *     платёж, в журнал не пишем.
+   * Заголовка нет. Пишем `failed` только когда 4xx/5xx вернул наш обработчик
+   * (verify прошёл, SDK отменил settlement). 402 на невалидную/чужую подпись и
+   * 429 до verify — не попытки платежа: иначе любой мусорный заголовок писал
+   * бы в журнал «failed $1.00» (проверено на проде до фикса).
    */
-  if (attempted && response.status >= 400) {
+  if (attempted && response.headers.get(X402_HANDLER_FAILED_HEADER) === '1') {
     return {
       ...base,
       tx_hash: null,
@@ -285,7 +300,7 @@ async function persistPaymentRow(
   if (deps.insert) {
     const { error } = await deps.insert(row);
     if (error) {
-      console.warn('[x402/payments] insert failed:', error.message, '| tx:', row.tx_hash);
+      warnInsertFailure(row, error);
       return false;
     }
     return true;
@@ -296,12 +311,33 @@ async function persistPaymentRow(
   // локальная разработка, а не сбой записи.
   if (!client) return true;
 
-  const { error } = await client.from('x402_payments').insert(row);
+  /*
+   * `abortSignal` обязателен: Supabase-js не ставит таймаут на запрос сам, и
+   * подвисший PostgREST держал бы оплаченный ответ (см. route.ts). 1.5 с —
+   * как у общего лимитера: быстрый отказ лучше зависшего ответа.
+   */
+  const { error } = await client
+    .from('x402_payments')
+    .insert(row)
+    .abortSignal(AbortSignal.timeout(INSERT_TIMEOUT_MS));
   if (error) {
-    console.warn('[x402/payments] insert failed:', error.message, '| tx:', row.tx_hash);
+    warnInsertFailure(row, error);
     return false;
   }
   return true;
+}
+
+/** Одна точка для лога вставки: дубль tx — не ошибка, а ожидаемый ретрай. */
+function warnInsertFailure(
+  row: X402PaymentLogRow,
+  error: { code?: string | null; message: string },
+): void {
+  if (error.code === '23505') {
+    // Тот же tx уже в журнале: строка есть, второе уведомление не нужно.
+    console.warn('[x402/payments] duplicate tx, row kept:', row.tx_hash);
+    return;
+  }
+  console.warn('[x402/payments] insert failed:', error.message, '| tx:', row.tx_hash);
 }
 
 /**
@@ -322,7 +358,23 @@ export async function logX402Payment(
 ): Promise<void> {
   try {
     const row = settlementLogRow(request, response, settings);
-    if (!row) return;
+    if (!row) {
+      /*
+       * Строки нет. Два случая, оба важны для диагностики:
+       *   • 4xx с подписью и без маркера обработчика → verify не прошёл
+       *     (невалидная подпись, чужой платёж) — денег нет, в журнал не пишем;
+       *   • 2xx с подписью, но без разбираемого PAYMENT-RESPONSE — settle мог
+       *     пройти, а учёт потерян. Это уже повод для алерта, а не тишины.
+       */
+      if (paymentSignatureHeader(request)) {
+        if (response.status >= 400) {
+          console.warn('[x402/payments] pre-verify failure:', response.status);
+        } else {
+          console.warn('[x402/payments] settled response without decodable receipt');
+        }
+      }
+      return;
+    }
 
     // Статус Bazaar читаем до записи: подпись есть только в исходном запросе.
     const bazaar = bazaarStatusFromRequest(request);
