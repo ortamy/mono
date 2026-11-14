@@ -1,0 +1,38 @@
+name: service-checks
+
+# Независимые пробы x402-контура: paid API (ждём 402), health, openapi.json,
+# файл верификации 402index. Каждые 15 минут — достаточно, чтобы поймать
+# падение между платежами, и дёшево: четыре GET без денег и секретов.
+#
+# Зачем не по платежам: успешный платёж — это и спрос, и доступность. Если
+# считать uptime по платежам, падение спроса выглядит как «нормальный аптайм»,
+# а падение API — как «агенты не приходят».
+#
+# Тот же CRON_SECRET, что у watchdog.yml и watchdog-incidents.yml.
+# Ручной запуск: Actions → service-checks → Run workflow.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe paid API, health, openapi and 402index file
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "SITE_URL or CRON_SECRET is not set — skip"
+            exit 0
+          fi
+          curl -sS --fail-with-body --max-time 90 -X POST "${SITE_URL%/}/api/cron/service-checks/" \
+            -H "x-cron-secret: ${CRON_SECRET}" \
+            -H "content-type: application/json" \
+            --data '{}'
