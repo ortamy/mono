@@ -203,6 +203,32 @@ export interface B2aMetricSummary {
   lastFailedAt: string | null;
   /** Причина последнего отказа: errorReason фасилитатора или handler_failed. */
   lastErrorReason: string | null;
+  /** Bazaar: сколько платежей с объявленным расширением и без. */
+  bazaar: {
+    declared: number;
+    absent: number;
+    /** declared / (declared + absent), %. `null` — платежей не было. */
+    declaredPct: number | null;
+  };
+  /** Парето ошибок по классам (facilitator/handler/settlement/…). */
+  errors: { errorClass: string; count: number }[];
+  /** 402-челленджи paid-POST за 30 дней: «увидел цену». */
+  challenges30d: number;
+  /** Из них с подписью: агент попытался заплатить. */
+  signedChallenges30d: number;
+  /** GET-discovery за 30 дней: индексаторы/сканеры, не покупатели. */
+  discoveryChallenges30d: number;
+  /** success calls / paid challenges, %. `null` — челленджей не было. */
+  challengeToSettlePct: number | null;
+  /** Uptime paid_api за 24 ч из независимых проб. `null` — проб нет. */
+  availability24hPct: number | null;
+  lastProbeAt: string | null;
+  /** Последние пробы: чек-лист Bazaar/402index. `null` — пробы не проводились. */
+  probes: {
+    paidApiOk: boolean | null;
+    openapiOk: boolean | null;
+    wellKnownOk: boolean | null;
+  };
   /** Ровно `windowDays` точек; дни без событий — нули, а не пропуски. */
   daily: X402DailyPoint[];
   /** Сколько строк журнала прочитано: подпись честности выборки. */

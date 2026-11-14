@@ -25,7 +25,9 @@ import {
 import { listAdminActions, type AdminActionRecord } from './audit';
 import { computeHealthScore } from './health';
 import { PAID_CLIENTS_TARGET } from './health-config';
-import { buildB2aSummary, listX402Payments } from './x402-payments';
+import { listServiceChecks } from './service-checks';
+import { listX402Challenges } from './x402-challenges';
+import { buildB2aSummary, listAllX402Payments } from './x402-payments';
 import type {
   AdminMetrics,
   ApiErrorEntry,
@@ -428,6 +430,8 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
     analyticsSubscriptions,
     osBasePriceUsd,
     x402Payments,
+    x402Challenges,
+    serviceChecks,
   ] = await Promise.all([
     safeLoad('режим хранилища', storageMode(), 'file' as const, warnings),
     safeLoad('клиенты', listAccountsForAdmin(), [], warnings),
@@ -448,14 +452,18 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
     // колонок `accounts.plan*` (105:66-71).
     safeLoad('подписки Agent OS', loadAnalyticsSubscriptions(), null, warnings),
     safeLoad('цена Agent OS', loadOsBasePriceUsd(), null, warnings),
-    // Журнал агентских платежей. 60 дней, потому что из него же считается
-    // дельта к предыдущим 30; `null` — таблицы нет или чтение упало.
+    // Журнал агентских платежей. 120 дней: 90 для дневного ряда + 30 предыдущих
+    // для дельты. Пагинация, а не `.limit(500)`: иначе «всё время» занижается.
     safeLoad(
       'журнал x402',
-      listX402Payments({ days: RANGE_DAYS * 2, limit: 500 }),
+      listAllX402Payments({ days: RANGE_DAYS * 4, maxRows: 20_000 }),
       null,
       warnings,
     ),
+    // Верх воронки B2A: 402-челленджи. `null` — 128 ещё не применена.
+    safeLoad('402-челленджи', listX402Challenges({ days: RANGE_DAYS }), null, warnings),
+    // Пробы доступности за сутки. `null` — 128/крон ещё не запущены.
+    safeLoad('пробы доступности', listServiceChecks({ days: 1, limit: 5000 }), null, warnings),
   ]);
 
   /**
@@ -614,17 +622,29 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
   const b2a = buildB2aSummary(x402Payments?.payments ?? [], {
     now,
     windowDays: RANGE_DAYS,
-    limit: 500,
+    limit: 20_000,
     source: x402Payments?.available ? 'supabase' : 'unavailable',
     configured: x402Settings() !== null,
+    challenges: x402Challenges,
+    serviceChecks,
   });
   if (x402Payments === null) {
     warnings.push(
       'Журнал x402 недоступен: B2A-метрики не посчитаны. Примените миграцию 126_x402_payments.sql.',
     );
-  } else if (b2a.truncated) {
+  } else if (x402Payments.truncated) {
     warnings.push(
-      'Журнал x402: выборка за 60 дней урезана до 500 строк — суммы B2A могут быть занижены.',
+      'Журнал x402: выборка урезана до 20 000 строк — суммы B2A могут быть занижены.',
+    );
+  }
+  if (x402Payments?.available && x402Challenges === null) {
+    warnings.push(
+      '402-челленджи не пишутся: верх воронки B2A не измеряется. Примените миграцию 128_x402_observability.sql.',
+    );
+  }
+  if (x402Payments?.available && serviceChecks === null) {
+    warnings.push(
+      'Проб доступности нет: uptime B2A неизвестен. Примените миграцию 128 и включите /api/cron/service-checks.',
     );
   }
 
@@ -734,8 +754,7 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
     b2aSettleRate24hPct: b2a.settleRate24hPct,
     b2aUniquePayers30d: b2a.uniquePayers30d,
     b2aLastSettledAt: b2a.lastSettledAt,
-    // Проб доступности пока нет: этап 3 добавит service_checks.
-    b2aAvailabilityPct: null,
+    b2aAvailabilityPct: b2a.availability24hPct,
   });
 
   return {

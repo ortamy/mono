@@ -113,6 +113,44 @@ export function B2aWidget({
         )}
       </div>
 
+      {!loading && !unavailable && !empty && b2a && (
+        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-agentos-subtle">
+          <span>
+            {copy.uptime}{' '}
+            <strong className="font-medium tabular-nums text-agentos-ink">
+              {b2a.availability24hPct === null
+                ? copy.noProbes
+                : formatPercent(b2a.availability24hPct, 1, lang)}
+            </strong>
+          </span>
+          <span>
+            {copy.bazaar}{' '}
+            <strong className="font-medium tabular-nums text-agentos-ink">
+              {b2a.bazaar.declaredPct === null
+                ? copy.noData
+                : formatPercent(b2a.bazaar.declaredPct, 0, lang)}
+            </strong>
+          </span>
+          <span>
+            {copy.challengeRate}{' '}
+            <strong className="font-medium tabular-nums text-agentos-ink">
+              {b2a.challengeToSettlePct === null
+                ? copy.noData
+                : formatPercent(b2a.challengeToSettlePct, 0, lang)}
+            </strong>
+          </span>
+          {(b2a.errors.find((row) => row.errorClass === 'facilitator')?.count ?? 0) > 0 && (
+            <span className="text-agentos-down">
+              {copy.facilitatorErrors}:{' '}
+              {formatNumber(
+                b2a.errors.find((row) => row.errorClass === 'facilitator')?.count ?? 0,
+                lang,
+              )}
+            </span>
+          )}
+        </div>
+      )}
+
       <div className="mt-2 flex items-end justify-between gap-2">
         {!loading && !unavailable && !empty && b2a ? (
           <p className="text-[10px] text-agentos-faint">

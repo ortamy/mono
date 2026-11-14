@@ -50,7 +50,7 @@ const empty = buildB2aSummary([], { now: NOW, windowDays: 30, source: 'unavailab
 check('пусто: источник помечен unavailable', empty.source === 'unavailable');
 check('пусто: выручка — ноль, а не NaN', empty.revenue30dUsd === 0 && empty.revenue24hUsd === 0);
 check('пусто: settle rate = null, а не 0%', empty.settleRate24hPct === null);
-check('пусто: ряд ровно 30 дней', empty.daily.length === 30, String(empty.daily.length));
+check('пусто: ряд ровно 90 дней', empty.daily.length === 90, String(empty.daily.length));
 check(
   'пусто: ряд из нулей, без пропусков',
   empty.daily.every((point) => point.success === 0 && point.failed === 0 && point.revenueUsd === 0),
@@ -129,9 +129,14 @@ check(
   String(summary.lastErrorReason),
 );
 check(
-  'ряд: успехи и отказы сходятся с KPI',
-  summary.daily.reduce((total, point) => total + point.success, 0) === 3 &&
-    summary.daily.reduce((total, point) => total + point.failed, 0) === 1,
+  'ряд 90 дней: успехи и отказы включают прошлые окна',
+  summary.daily.reduce((total, point) => total + point.success, 0) === 4 &&
+    summary.daily.reduce((total, point) => total + point.failed, 0) === 2,
+);
+check(
+  'последние 30 дней ряда сходятся с KPI',
+  summary.daily.slice(-30).reduce((total, point) => total + point.success, 0) === 3 &&
+    summary.daily.slice(-30).reduce((total, point) => total + point.failed, 0) === 1,
 );
 check(
   'выборка помечена урезанной',

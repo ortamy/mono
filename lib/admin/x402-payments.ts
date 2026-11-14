@@ -1,6 +1,7 @@
 import { serviceClient } from '@/lib/store/supabase';
 
 import type { B2aMetricSummary, X402DailyPoint } from './metrics-types';
+import { summarizeServiceChecks, type ServiceCheckRow } from './service-checks';
 import { DAY_MS, dateKeyOf, inRange, lastDateKeys } from './time';
 import {
   ADMIN_X402_STATUSES,
@@ -8,6 +9,10 @@ import {
   type AdminX402PaymentsSummary,
   type AdminX402Status,
 } from './types';
+import {
+  summarizeX402Challenges,
+  type AdminX402ChallengeRow,
+} from './x402-challenges';
 
 /**
  * Чтение журнала x402-платежей (`x402_payments`, миграция 126) для админки.
@@ -54,6 +59,15 @@ interface X402PaymentDbRow {
   payer: string | null;
   error_reason: string | null;
   created_at: string;
+  /** Поля 128; при чтении до миграции их просто нет. */
+  bazaar_status?: string | null;
+  facilitator_host?: string | null;
+  network?: string | null;
+  http_status?: number | null;
+  latency_ms?: number | null;
+  error_class?: string | null;
+  quoted_amount_usd?: number | string | null;
+  request_id?: string | null;
 }
 
 function isX402Status(value: unknown): value is AdminX402Status {
@@ -85,6 +99,19 @@ export function adminX402PaymentFromRow(row: X402PaymentDbRow): AdminX402Payment
     txHash: row.tx_hash?.trim() || null,
     payer,
     errorReason: row.error_reason?.trim() || null,
+    bazaarStatus:
+      row.bazaar_status === 'declared' || row.bazaar_status === 'absent'
+        ? row.bazaar_status
+        : null,
+    facilitatorHost: row.facilitator_host?.trim() || null,
+    network: row.network?.trim() || null,
+    httpStatus: typeof row.http_status === 'number' ? row.http_status : null,
+    latencyMs: typeof row.latency_ms === 'number' ? row.latency_ms : null,
+    errorClass: row.error_class?.trim() || null,
+    quotedAmountUsd: row.quoted_amount_usd !== null && row.quoted_amount_usd !== undefined
+      ? usdc(row.quoted_amount_usd)
+      : null,
+    requestId: row.request_id?.trim() || null,
     createdAt: row.created_at,
   };
 }
@@ -133,7 +160,14 @@ export interface B2aSummaryOptions {
   configured?: boolean;
   /** Лимит выборки: нужен, чтобы честно пометить `truncated`. */
   limit?: number;
+  /** 402-челленджи за окно; `undefined` — таблицы пока нет (128 не применена). */
+  challenges?: readonly AdminX402ChallengeRow[] | null;
+  /** Пробы доступности за 24 ч; `undefined` — таблицы пока нет. */
+  serviceChecks?: readonly ServiceCheckRow[] | null;
 }
+
+/** Сколько дней рисуем в дневном ряду B2A. */
+const B2A_DAILY_DAYS = 90;
 
 function roundMoney(value: number): number {
   return Math.round(value * 100) / 100;
@@ -172,8 +206,9 @@ export function buildB2aSummary(
   const from24 = nowMs - DAY_MS;
   const fromWindow = nowMs - windowDays * DAY_MS;
   const fromPrevious = fromWindow - windowDays * DAY_MS;
+  const fromDaily = nowMs - B2A_DAILY_DAYS * DAY_MS;
 
-  const keys = lastDateKeys(now, windowDays);
+  const keys = lastDateKeys(now, B2A_DAILY_DAYS);
   const dailyByKey = new Map<string, X402DailyPoint>(
     keys.map((date) => [date, { date, success: 0, failed: 0, revenueUsd: 0 }]),
   );
@@ -197,6 +232,9 @@ export function buildB2aSummary(
   let lastErrorReason: string | null = null;
 
   const payerCalls = new Map<string, { calls: number; revenueUsd: number }>();
+  let bazaarDeclared = 0;
+  let bazaarAbsent = 0;
+  const errorCounts = new Map<string, number>();
 
   for (const payment of payments) {
     const at = parseMs(payment.createdAt);
@@ -205,6 +243,10 @@ export function buildB2aSummary(
     const in24h = inRange(payment.createdAt, from24, to);
     const inWindow = inRange(payment.createdAt, fromWindow, to);
     const inPrevious = inRange(payment.createdAt, fromPrevious, fromWindow);
+    const inDaily = inRange(payment.createdAt, fromDaily, to);
+
+    if (payment.bazaarStatus === 'declared') bazaarDeclared += 1;
+    else if (payment.bazaarStatus === 'absent') bazaarAbsent += 1;
 
     if (payment.status === 'success') {
       if (in24h) {
@@ -215,19 +257,19 @@ export function buildB2aSummary(
         calls30d += 1;
         revenue30dUsd += payment.amount;
 
-        const key = dateKeyOf(payment.createdAt);
-        const point = dailyByKey.get(key);
-        if (point) {
-          point.success += 1;
-          point.revenueUsd = roundMoney(point.revenueUsd + payment.amount);
-        }
-
         const payer = payment.payer?.trim().toLowerCase() ?? null;
         if (payer) {
           const current = payerCalls.get(payer) ?? { calls: 0, revenueUsd: 0 };
           current.calls += 1;
           current.revenueUsd += payment.amount;
           payerCalls.set(payer, current);
+        }
+      }
+      if (inDaily) {
+        const point = dailyByKey.get(dateKeyOf(payment.createdAt));
+        if (point) {
+          point.success += 1;
+          point.revenueUsd = roundMoney(point.revenueUsd + payment.amount);
         }
       }
       if (inPrevious) {
@@ -245,12 +287,15 @@ export function buildB2aSummary(
     }
 
     if (in24h) failed24h += 1;
-    if (inWindow) {
-      failed30d += 1;
-      const key = dateKeyOf(payment.createdAt);
-      const point = dailyByKey.get(key);
+    if (inWindow) failed30d += 1;
+    if (inDaily) {
+      const point = dailyByKey.get(dateKeyOf(payment.createdAt));
       if (point) point.failed += 1;
     }
+
+    const errorClass = payment.errorClass?.trim() || 'unknown';
+    errorCounts.set(errorClass, (errorCounts.get(errorClass) ?? 0) + 1);
+
     if (at > lastFailedMs) {
       lastFailedMs = at;
       lastFailedAt = payment.createdAt;
@@ -271,6 +316,10 @@ export function buildB2aSummary(
   });
 
   const attempts24h = calls24h + failed24h;
+  const challenges = summarizeX402Challenges(options.challenges ?? []);
+  const services = summarizeServiceChecks(options.serviceChecks ?? []);
+  const bazaarTotal = bazaarDeclared + bazaarAbsent;
+  const probes = services.latest;
 
   return {
     source,
@@ -294,6 +343,28 @@ export function buildB2aSummary(
     lastPayer,
     lastFailedAt,
     lastErrorReason,
+    bazaar: {
+      declared: bazaarDeclared,
+      absent: bazaarAbsent,
+      declaredPct: bazaarTotal > 0 ? roundRate((bazaarDeclared / bazaarTotal) * 100) : null,
+    },
+    errors: Array.from(errorCounts.entries())
+      .map(([errorClass, count]) => ({ errorClass, count }))
+      .sort((left, right) => right.count - left.count),
+    challenges30d: challenges.paidChallenges,
+    signedChallenges30d: challenges.signedChallenges,
+    discoveryChallenges30d: challenges.discoveryChallenges,
+    challengeToSettlePct:
+      challenges.paidChallenges > 0
+        ? roundRate((calls30d / challenges.paidChallenges) * 100)
+        : null,
+    availability24hPct: services.availabilityPct,
+    lastProbeAt: services.lastProbeAt,
+    probes: {
+      paidApiOk: probes.paid_api ? probes.paid_api.ok : null,
+      openapiOk: probes.openapi ? probes.openapi.ok : null,
+      wellKnownOk: probes['402index_file'] ? probes['402index_file'].ok : null,
+    },
     daily: keys.map((key) => dailyByKey.get(key) as X402DailyPoint),
     rowsRead: payments.length,
     truncated: options.limit !== undefined && payments.length >= options.limit,
@@ -320,9 +391,29 @@ function sinceIso(days: number | undefined): string | null {
   return new Date(Date.now() - Math.floor(days) * 24 * 60 * 60 * 1000).toISOString();
 }
 
+const LEGACY_COLUMNS =
+  'id, service_id, amount, asset, tx_hash, status, payer, error_reason, created_at';
+const FULL_COLUMNS =
+  `${LEGACY_COLUMNS}, bazaar_status, facilitator_host, network, http_status, ` +
+  'latency_ms, error_class, quoted_amount_usd, request_id';
+
+function isMissingColumnError(error: { code?: string | null; message: string }): boolean {
+  if (error.code === '42703' || error.code === 'PGRST204') return true;
+  return /column .* does not exist|could not find the '.*' column/i.test(error.message);
+}
+
+function toPayments(data: unknown): AdminX402PaymentRow[] {
+  return ((data ?? []) as unknown as X402PaymentDbRow[])
+    .map(adminX402PaymentFromRow)
+    .filter((payment): payment is AdminX402PaymentRow => payment !== null);
+}
+
 /**
  * Журнал x402 для админки. Новые сверху по `created_at` — единственной дате,
  * которая есть у любой строки (у `failed` `tx_hash` вообще отсутствует).
+ *
+ * Чтение двухступенчатое: сначала колонки 128, при их отсутствии — колонки 126.
+ * Это позволяет выкатить код до миграции без падения всего журнала.
  */
 export async function listX402Payments(
   query: AdminX402PaymentsQuery = {},
@@ -334,22 +425,27 @@ export async function listX402Payments(
     return { payments: [], summary: summarizeX402Payments([]), available: false };
   }
 
-  let request = client
-    .from('x402_payments')
-    .select('id, service_id, amount, asset, tx_hash, status, payer, error_reason, created_at')
-    .order('created_at', { ascending: false })
-    .limit(limit);
-
-  if (query.status) request = request.eq('status', query.status);
-
   const since = sinceIso(query.days);
-  if (since) request = request.gte('created_at', since);
 
-  const { data, error } = await request;
+  const run = async (columns: string) => {
+    let request = client
+      .from('x402_payments')
+      .select(columns)
+      .order('created_at', { ascending: false })
+      .range(0, limit - 1);
+    if (query.status) request = request.eq('status', query.status);
+    if (since) request = request.gte('created_at', since);
+    return request;
+  };
 
-  if (error) {
-    console.error('[admin/x402-payments] read failed:', error.code ?? '', error.message);
-    if (error.code === '42P01' || MISSING_TABLE.test(error.message)) {
+  let result = await run(FULL_COLUMNS);
+  if (result.error && isMissingColumnError(result.error)) {
+    result = await run(LEGACY_COLUMNS);
+  }
+
+  if (result.error) {
+    console.error('[admin/x402-payments] read failed:', result.error.code ?? '', result.error.message);
+    if (result.error.code === '42P01' || MISSING_TABLE.test(result.error.message)) {
       throw new X402PaymentStoreError(
         'Журнал x402 не создан: примените миграцию 126_x402_payments.sql',
         'MISSING_TABLE',
@@ -358,9 +454,78 @@ export async function listX402Payments(
     throw new X402PaymentStoreError('Не удалось прочитать журнал x402', 'READ_FAILED');
   }
 
-  const payments = ((data || []) as unknown as X402PaymentDbRow[])
-    .map(adminX402PaymentFromRow)
-    .filter((payment): payment is AdminX402PaymentRow => payment !== null);
-
+  const payments = toPayments(result.data);
   return { payments, summary: summarizeX402Payments(payments), available: true };
+}
+
+export interface AdminX402PaymentsAllResult {
+  payments: AdminX402PaymentRow[];
+  available: boolean;
+  /** true — упёрлись в `maxRows`; суммы могут быть занижены. */
+  truncated: boolean;
+}
+
+/**
+ * Все строки окна для метрик, а не первый экран.
+ *
+ * PostgREST отдаёт максимум ~1000 строк на запрос, поэтому «всё время» на
+ * одном `.limit()` молча занижает выручку. Здесь — постраничное чтение до
+ * `maxRows`; на текущем объёме это дешевле SQL-агрегата и не требует 128.
+ * Когда строк станет больше — заменить на RPC, контракт не поменяется.
+ */
+export async function listAllX402Payments(options: {
+  days?: number;
+  maxRows?: number;
+} = {}): Promise<AdminX402PaymentsAllResult> {
+  const client = serviceClient();
+  if (!client) return { payments: [], available: false, truncated: false };
+
+  const maxRows = Math.min(Math.max(Math.floor(options.maxRows ?? 20_000), 1), 20_000);
+  const pageSize = 1000;
+  const since = sinceIso(options.days);
+  const payments: AdminX402PaymentRow[] = [];
+  let columns = FULL_COLUMNS;
+  let offset = 0;
+  let truncated = false;
+
+  while (payments.length < maxRows) {
+    let request = client
+      .from('x402_payments')
+      .select(columns)
+      .order('created_at', { ascending: false })
+      .range(offset, offset + pageSize - 1);
+    if (since) request = request.gte('created_at', since);
+
+    let result = await request;
+    if (result.error && isMissingColumnError(result.error) && columns === FULL_COLUMNS) {
+      columns = LEGACY_COLUMNS;
+      result = await client
+        .from('x402_payments')
+        .select(columns)
+        .order('created_at', { ascending: false })
+        .range(offset, offset + pageSize - 1)
+        .gte('created_at', since ?? '1970-01-01T00:00:00.000Z');
+    }
+
+    if (result.error) {
+      if (result.error.code === '42P01' || MISSING_TABLE.test(result.error.message)) {
+        throw new X402PaymentStoreError(
+          'Журнал x402 не создан: примените миграцию 126_x402_payments.sql',
+          'MISSING_TABLE',
+        );
+      }
+      throw new X402PaymentStoreError('Не удалось прочитать журнал x402', 'READ_FAILED');
+    }
+
+    const page = toPayments(result.data);
+    payments.push(...page);
+    if (page.length < pageSize) break;
+    offset += pageSize;
+    if (offset >= maxRows) {
+      truncated = true;
+      break;
+    }
+  }
+
+  return { payments, available: true, truncated };
 }

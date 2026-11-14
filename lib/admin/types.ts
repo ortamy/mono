@@ -442,6 +442,15 @@ export interface AdminX402PaymentRow {
   payer: string | null;
   /** Причина отказа (для `failed`), null у успешных. */
   errorReason: string | null;
+  /** Поля миграции 128; отсутствуют на старых строках/до миграции. */
+  bazaarStatus?: 'declared' | 'absent' | null;
+  facilitatorHost?: string | null;
+  network?: string | null;
+  httpStatus?: number | null;
+  latencyMs?: number | null;
+  errorClass?: string | null;
+  quotedAmountUsd?: number | null;
+  requestId?: string | null;
   createdAt: string;
 }
 

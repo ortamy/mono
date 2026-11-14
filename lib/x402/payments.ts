@@ -27,6 +27,8 @@
  *      иначе прислал бы второе сообщение об одной оплате.
  */
 
+import { createHash, randomUUID } from 'node:crypto';
+
 import { escapeHtml } from '@/lib/escape';
 import { serviceClient } from '@/lib/store/supabase';
 import { sendTelegram } from '@/lib/telegram';
@@ -56,6 +58,9 @@ export const X402_HANDLER_FAILED_HEADER = 'x-mono-handler-failed';
 const INSERT_TIMEOUT_MS = 1_500;
 
 export type X402PaymentStatus = 'success' | 'failed';
+
+/** Класс отказа для Парето в админке. `null` у успеха. */
+export type X402ErrorClass = 'verify' | 'handler' | 'settlement' | 'facilitator' | 'client';
 
 export interface X402SettlementReceipt {
   success: boolean;
@@ -115,6 +120,16 @@ function advertisedPrice(settings: X402Settings | null): number {
   return Number.isFinite(value) && value >= 0 ? value : 0;
 }
 
+/** Хост фасилитатора без пути: по нему админка отличает CDP от PayAI. */
+function facilitatorHostOf(settings: X402Settings | null): string | null {
+  if (!settings) return null;
+  try {
+    return new URL(settings.facilitatorUrl).host;
+  } catch {
+    return null;
+  }
+}
+
 export interface X402PaymentLogRow {
   service_id: string;
   amount: number;
@@ -123,6 +138,15 @@ export interface X402PaymentLogRow {
   status: X402PaymentStatus;
   payer: string | null;
   error_reason: string | null;
+  /** Поля 128; отсутствуют, если миграция ещё не применена. */
+  bazaar_status?: X402BazaarStatus;
+  facilitator_host?: string | null;
+  network?: string | null;
+  http_status?: number | null;
+  latency_ms?: number | null;
+  error_class?: X402ErrorClass | null;
+  quoted_amount_usd?: number | null;
+  request_id?: string | null;
 }
 
 /**
@@ -148,6 +172,9 @@ export function settlementLogRow(
     service_id: X402_SERVICE_ID,
     asset: 'USDC',
     amount: advertisedPrice(settings),
+    quoted_amount_usd: advertisedPrice(settings),
+    facilitator_host: facilitatorHostOf(settings),
+    http_status: response.status,
   };
 
   if (receipt) {
@@ -158,6 +185,14 @@ export function settlementLogRow(
       status: receipt.success ? 'success' : 'failed',
       payer: receipt.payer ?? null,
       error_reason: receipt.success ? null : (receipt.errorReason ?? 'settlement_failed'),
+      // `settlement` — отказ фасилитатора на settle; `facilitator` отдельно,
+      // когда текст явно про недоступность провайдера.
+      error_class: receipt.success
+        ? null
+        : /unavailable|timeout|network|fetch/i.test(receipt.errorReason ?? '')
+          ? 'facilitator'
+          : 'settlement',
+      network: receipt.network ?? settings?.network ?? null,
     };
   }
 
@@ -174,6 +209,8 @@ export function settlementLogRow(
       status: 'failed',
       payer: null,
       error_reason: `handler_failed:${response.status}`,
+      error_class: 'handler',
+      network: settings?.network ?? null,
     };
   }
 
@@ -320,11 +357,47 @@ async function persistPaymentRow(
     .from('x402_payments')
     .insert(row)
     .abortSignal(AbortSignal.timeout(INSERT_TIMEOUT_MS));
-  if (error) {
-    warnInsertFailure(row, error);
+  if (!error) return true;
+
+  /*
+   * Миграция 128 может быть ещё не применена. Это не повод терять деньги в
+   * журнале: пишем legacy-подмножество колонок 126 и предупреждаем. После
+   * применения 128 новые поля начнут заполняться сами.
+   */
+  if (isMissingColumn(error)) {
+    const legacy = await client
+      .from('x402_payments')
+      .insert(legacyPaymentRow(row))
+      .abortSignal(AbortSignal.timeout(INSERT_TIMEOUT_MS));
+    if (!legacy.error) {
+      console.warn('[x402/payments] 128 columns missing; legacy row written');
+      return true;
+    }
+    warnInsertFailure(row, legacy.error);
     return false;
   }
-  return true;
+
+  warnInsertFailure(row, error);
+  return false;
+}
+
+/** Колонки 126: работают и до 128, поэтому запись не теряется. */
+function legacyPaymentRow(row: X402PaymentLogRow): X402PaymentLogRow {
+  return {
+    service_id: row.service_id,
+    amount: row.amount,
+    asset: row.asset,
+    tx_hash: row.tx_hash,
+    status: row.status,
+    payer: row.payer,
+    error_reason: row.error_reason,
+  };
+}
+
+/** undefined column / schema cache miss — единственный случай, когда помогает retry. */
+function isMissingColumn(error: { code?: string | null; message: string }): boolean {
+  if (error.code === '42703' || error.code === 'PGRST204') return true;
+  return /column .* does not exist|could not find the '.*' column/i.test(error.message);
 }
 
 /** Одна точка для лога вставки: дубль tx — не ошибка, а ожидаемый ретрай. */
@@ -350,11 +423,19 @@ function warnInsertFailure(
  * параметр не передаётся: insert идёт в `serviceClient()`, отправка — в
  * админский бот через `sendTelegram`.
  */
+export interface X402PaymentMeta {
+  /** Сколько занял обработчик: p50/p95 в админке. */
+  latencyMs?: number;
+  /** Один id на запрос: связывает платёж и 402-челлендж. */
+  requestId?: string;
+}
+
 export async function logX402Payment(
   request: Request,
   response: Response,
   settings: X402Settings | null,
   deps: X402PaymentLogDeps = {},
+  meta: X402PaymentMeta = {},
 ): Promise<void> {
   try {
     const row = settlementLogRow(request, response, settings);
@@ -378,6 +459,9 @@ export async function logX402Payment(
 
     // Статус Bazaar читаем до записи: подпись есть только в исходном запросе.
     const bazaar = bazaarStatusFromRequest(request);
+    row.bazaar_status = bazaar;
+    row.request_id = meta.requestId ?? randomUUID();
+    row.latency_ms = meta.latencyMs ?? null;
 
     const persisted = await persistPaymentRow(row, deps);
     if (!persisted) return;
@@ -388,6 +472,112 @@ export async function logX402Payment(
   } catch (error) {
     console.warn(
       '[x402/payments] log failed:',
+      error instanceof Error ? error.message.slice(0, 200) : error,
+    );
+  }
+}
+
+/* ---------------------------- 402-челленджи ------------------------------- */
+
+export type X402ChallengeKind = 'discovery' | 'paid';
+
+/**
+ * Строка `x402_challenges` — ровно то, что нужно воронке «увидел цену →
+ * заплатил». GET-discovery отделён от paid-POST: индексаторы и сканеры не
+ * должны раздувать знаменатель конверсии покупателей.
+ */
+export interface X402ChallengeLogRow {
+  kind: X402ChallengeKind;
+  resource: string;
+  method: string;
+  has_signature: boolean;
+  http_status: number;
+  ip_hash: string | null;
+  user_agent: string | null;
+  request_id: string | null;
+}
+
+/** IP из прокси-заголовков; наружу уходит только hash, не адрес. */
+function clientIp(request: Request): string | null {
+  const forwarded = request.headers.get('x-forwarded-for');
+  if (forwarded) return forwarded.split(',')[0]?.trim() || null;
+  return request.headers.get('x-real-ip')?.trim() || null;
+}
+
+export function hashX402Ip(ip: string | null): string | null {
+  if (!ip) return null;
+  return createHash('sha256').update(ip, 'utf8').digest('hex').slice(0, 32);
+}
+
+/**
+ * Что писать в `x402_challenges` по паре «запрос → ответ». Чистая функция:
+ * только 402-ответы, остальное — не челлендж. `null` — писать нечего.
+ */
+export function challengeLogRow(
+  request: Request,
+  response: Response,
+  meta: X402PaymentMeta = {},
+): X402ChallengeLogRow | null {
+  if (response.status !== 402) return null;
+
+  const url = new URL(request.url);
+  const method = request.method.toUpperCase();
+
+  return {
+    kind: method === 'GET' ? 'discovery' : 'paid',
+    resource: `${url.pathname}${url.search}`.slice(0, 500),
+    method,
+    has_signature: Boolean(paymentSignatureHeader(request)),
+    http_status: response.status,
+    ip_hash: hashX402Ip(clientIp(request)),
+    user_agent: request.headers.get('user-agent')?.slice(0, 300) ?? null,
+    request_id: meta.requestId ?? null,
+  };
+}
+
+export interface X402ChallengeLogDeps {
+  /** Только для тестов: подмена записи, иначе тест дёрнул бы Supabase. */
+  insert?: (
+    row: X402ChallengeLogRow,
+  ) => Promise<{ error: { code?: string | null; message: string } | null }>;
+}
+
+/**
+ * Best-effort запись 402-челленджа. Никогда не бросает и не влияет на ответ:
+ * челлендж уже отдан клиенту, а аналитика не важнее платежа.
+ */
+export async function logX402Challenge(
+  request: Request,
+  response: Response,
+  deps: X402ChallengeLogDeps = {},
+  meta: X402PaymentMeta = {},
+): Promise<void> {
+  try {
+    const row = challengeLogRow(request, response, meta);
+    if (!row) return;
+
+    if (deps.insert) {
+      await deps.insert(row);
+      return;
+    }
+
+    const client = serviceClient();
+    if (!client) return;
+
+    const { error } = await client
+      .from('x402_challenges')
+      .insert(row)
+      .abortSignal(AbortSignal.timeout(INSERT_TIMEOUT_MS));
+    if (error) {
+      if (isMissingColumn(error) || /does not exist|schema cache|could not find the table/i.test(error.message)) {
+        // Миграция 128 не применена: не спамим в логи на каждый 402.
+        return;
+      }
+      console.warn('[x402/challenges] insert failed:', error.message);
+    }
+  } catch (error) {
+    console.warn(
+      '[x402/challenges] log failed:',
       error instanceof Error ? error.message.slice(0, 200) : error,
     );
   }

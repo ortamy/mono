@@ -22,7 +22,7 @@ import { Card } from '../ui';
 export function B2aDailyChart({ points }: { points: readonly X402DailyPoint[] }) {
   const { lang, t } = useAdminI18n();
   const copy = t.analytics;
-  const [days, setDays] = useState<7 | 30>(30);
+  const [days, setDays] = useState<7 | 30 | 90>(30);
 
   const visible = points.slice(-days);
   const max = Math.max(...visible.map((point) => point.success + point.failed), 1);
@@ -44,7 +44,7 @@ export function B2aDailyChart({ points }: { points: readonly X402DailyPoint[] })
           aria-label={copy.b2aRangeAria}
           className="inline-flex items-center rounded-control border border-agentos-line bg-agentos-card p-0.5"
         >
-          {([7, 30] as const).map((value) => (
+          {([7, 30, 90] as const).map((value) => (
             <button
               key={value}
               type="button"
@@ -57,7 +57,7 @@ export function B2aDailyChart({ points }: { points: readonly X402DailyPoint[] })
                   : 'text-agentos-muted hover:text-agentos-ink',
               )}
             >
-              {value === 7 ? copy.b2aRange7 : copy.b2aRange30}
+              {value === 7 ? copy.b2aRange7 : value === 30 ? copy.b2aRange30 : copy.b2aRange90}
             </button>
           ))}
         </div>

@@ -17,8 +17,10 @@ import {
   X402_SERVICE_ID,
   atomicAmountToUsd,
   decodeSettlementReceipt,
+  logX402Challenge,
   logX402Payment,
   settlementLogRow,
+  type X402ChallengeLogRow,
   type X402PaymentLogRow,
 } from '../lib/x402/payments.ts';
 
@@ -94,6 +96,15 @@ check(
     successRow?.service_id === X402_SERVICE_ID,
   successRow ? `${successRow.status}/${successRow.amount}` : 'null',
 );
+check(
+  '128 fields are filled on a settled row',
+  successRow?.quoted_amount_usd === 1 &&
+    successRow?.network === 'eip155:8453' &&
+    successRow?.http_status === 200 &&
+    successRow?.error_class === null &&
+    typeof successRow?.facilitator_host === 'string',
+  successRow ? `${successRow.quoted_amount_usd}/${successRow.network}` : 'null',
+);
 
 const failedSettleRow = settlementLogRow(
   paidRequest(),
@@ -121,6 +132,14 @@ check(
     response(502, { [X402_HANDLER_FAILED_HEADER]: '1' }),
     settings,
   )?.error_reason === 'handler_failed:502',
+);
+check(
+  'handler failure is classified as handler, not settlement',
+  settlementLogRow(
+    paidRequest(),
+    response(502, { [X402_HANDLER_FAILED_HEADER]: '1' }),
+    settings,
+  )?.error_class === 'handler',
 );
 
 check(
@@ -185,6 +204,42 @@ await logX402Payment(
 check(
   'settled payment is written and announced exactly once',
   successful.captured.rows.length === 1 && successful.captured.sent === 1,
+);
+
+const withMeta = captureDeps();
+await logX402Payment(
+  paidRequest(),
+  response(200, { 'payment-response': encode(settledReceipt) }),
+  settings,
+  withMeta.deps,
+  { latencyMs: 42, requestId: 'req-meta' },
+);
+check(
+  'latency, request id and bazaar status are attached to the row',
+  withMeta.captured.rows[0]?.latency_ms === 42 &&
+    withMeta.captured.rows[0]?.request_id === 'req-meta' &&
+    withMeta.captured.rows[0]?.bazaar_status === 'absent',
+  JSON.stringify(withMeta.captured.rows[0]),
+);
+
+const challengeRows: X402ChallengeLogRow[] = [];
+await logX402Challenge(
+  request({ 'payment-signature': encode({ x402Version: 2 }) }),
+  response(402),
+  {
+    insert: async (row) => {
+      challengeRows.push(row);
+      return { error: null };
+    },
+  },
+  { requestId: 'req-challenge' },
+);
+check(
+  'challenge is journaled separately from a payment',
+  challengeRows.length === 1 &&
+    challengeRows[0]?.kind === 'paid' &&
+    challengeRows[0]?.request_id === 'req-challenge',
+  JSON.stringify(challengeRows[0]),
 );
 
 const duplicate = captureDeps({ code: '23505', message: 'duplicate key value' });

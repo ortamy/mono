@@ -771,6 +771,12 @@ export interface AdminMessages {
     truncated: string;
     settleHint: (success: number, failed: number) => string;
     openPayments: string;
+    /** Строка инфраструктуры: uptime, Bazaar, 402→settle, ошибки фасилитатора. */
+    uptime: string;
+    bazaar: string;
+    challengeRate: string;
+    facilitatorErrors: string;
+    noProbes: string;
     audienceLabel: string;
     audienceAll: string;
     audienceB2b: string;
@@ -822,6 +828,7 @@ export interface AdminMessages {
     b2aRangeAria: string;
     b2aRange7: string;
     b2aRange30: string;
+    b2aRange90: string;
     llmTitle: string;
     llmSubtitle: string;
     llmRequests: string;
@@ -3149,6 +3156,11 @@ const ru: AdminMessages = {
     truncated: 'Выборка 500 строк — суммы могут быть занижены.',
     settleHint: (success, failed) => `${success} успешных · ${failed} отказов за 30 дней`,
     openPayments: 'Открыть платежи',
+    uptime: 'Uptime',
+    bazaar: 'Bazaar',
+    challengeRate: '402 → settle',
+    facilitatorErrors: 'Ошибки фасилитатора',
+    noProbes: 'проб нет',
     audienceLabel: 'Аудитория',
     audienceAll: 'Все',
     audienceB2b: 'Люди (B2B)',
@@ -3201,6 +3213,7 @@ const ru: AdminMessages = {
     b2aRangeAria: 'Период графика x402',
     b2aRange7: '7 дней',
     b2aRange30: '30 дней',
+    b2aRange90: '90 дней',
     llmTitle: 'LLM и HITL',
     llmSubtitle: 'Запросы к модели, токены и эскалации менеджеру',
     llmRequests: 'Запросов',
@@ -5698,6 +5711,11 @@ const en: AdminMessages = {
     truncated: 'Sample capped at 500 rows — totals may be understated.',
     settleHint: (success, failed) => `${success} settled · ${failed} failed in 30 days`,
     openPayments: 'Open payments',
+    uptime: 'Uptime',
+    bazaar: 'Bazaar',
+    challengeRate: '402 → settle',
+    facilitatorErrors: 'Facilitator errors',
+    noProbes: 'no probes',
     audienceLabel: 'Audience',
     audienceAll: 'All',
     audienceB2b: 'People (B2B)',
@@ -5750,6 +5768,7 @@ const en: AdminMessages = {
     b2aRangeAria: 'x402 chart range',
     b2aRange7: '7 days',
     b2aRange30: '30 days',
+    b2aRange90: '90 days',
     llmTitle: 'LLM and HITL',
     llmSubtitle: 'Model requests, tokens and escalations to a manager',
     llmRequests: 'Requests',

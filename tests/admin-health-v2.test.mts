@@ -90,6 +90,14 @@ check(
 );
 check('band 92 is strong', healthBandOf(healthy.score) === 'strong');
 
+const withProbes = computeHealthScore(input({ b2aAvailabilityPct: 100 }), NOW);
+check(
+  'probes feed the availability component',
+  withProbes.groups.find((group) => group.id === 'b2a')?.score === 100 &&
+    withProbes.lowConfidence === false,
+  String(withProbes.groups.find((group) => group.id === 'b2a')?.score),
+);
+
 /* ------------------------------- settle cap ------------------------------ */
 
 const settleCap = computeHealthScore(

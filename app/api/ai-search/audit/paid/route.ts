@@ -16,6 +16,7 @@
  * суммой, отказ с причиной. Ошибка записи не влияет на ответ: см.
  * `lib/x402/payments.ts`. Выручку считать только по `status = 'success'`.
  */
+import { randomUUID } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { withX402 } from '@x402/next';
@@ -36,7 +37,11 @@ import {
 } from '@/lib/x402/bazaar';
 import { cdpCreateAuthHeaders, isCdpFacilitator } from '@/lib/x402/cdp-auth';
 import { x402Settings } from '@/lib/x402/config';
-import { X402_HANDLER_FAILED_HEADER, logX402Payment } from '@/lib/x402/payments';
+import {
+  X402_HANDLER_FAILED_HEADER,
+  logX402Challenge,
+  logX402Payment,
+} from '@/lib/x402/payments';
 import { x402ServerFor } from '@/lib/x402/server';
 
 export const runtime = 'nodejs';
@@ -334,6 +339,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const limited = await paymentRateLimit(request);
   if (limited) return limited;
 
+  const startedAt = Date.now();
+  const requestId = randomUUID();
   let response: NextResponse;
   try {
     response = await handler(request);
@@ -366,7 +373,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
    * `logX402Payment` не бросает и ограничен таймаутом, поэтому ответ не зависит
    * от состояния БД.
    */
-  await logX402Payment(request, response, settings);
+  await logX402Payment(request, response, settings, {}, {
+    latencyMs: Date.now() - startedAt,
+    requestId,
+  });
+
+  // 402 — это «увидел цену и ушёл»; пишем отдельно, чтобы отличить от платежа.
+  if (response.status === 402) {
+    await logX402Challenge(request, response, {}, { requestId });
+  }
 
   // Внутренний маркер журнала клиенту не нужен.
   response.headers.delete(X402_HANDLER_FAILED_HEADER);
@@ -388,5 +403,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       { 'retry-after': String(limit.retryAfter) },
     );
   }
-  return discovery();
+  const response = await discovery();
+  // Discovery — тоже 402-челлендж, но отдельного вида: индексаторы/сканеры не
+  // должны попадать в знаменатель конверсии покупателей.
+  await logX402Challenge(request, response, {}, { requestId: randomUUID() });
+  return response;
 }
