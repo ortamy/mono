@@ -39,6 +39,10 @@ kill_timeout = "5s"
   X402_ENABLED = "1"
   X402_NETWORK = "eip155:8453"
   X402_PRICE = "$1.00"
+  # CDP-фасилитатор: verify/settle/supported под JWT (ES256 или EdDSA).
+  # Ключи — секреты Fly: `flyctl secrets set CDP_API_KEY_ID=… CDP_API_KEY_SECRET=…`.
+  # Без ключей платный роут отвечает 503 (fail-closed), discovery — тоже.
+  X402_FACILITATOR_URL = "https://api.cdp.coinbase.com/platform/v2/x402"
   X402_FACILITATOR_URL = "https://facilitator.payai.network"
 
 [http_service]

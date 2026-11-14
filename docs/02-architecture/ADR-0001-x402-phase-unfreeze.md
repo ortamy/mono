@@ -115,6 +115,22 @@
 review-цикл **до первых денег**; отложено по той же логике, что и цена $0.25:
 делать после первого оплаченного заказа, отдельным Approve.
 
+**Д-6. Фасилитатор переключён на CDP (`api.cdp.coinbase.com/platform/v2/x402`).**
+Причина: индексация в Bazaar запускается ответом `EXTENSION-RESPONSES` от
+фасилитатора CDP на *оплаченном* вызове; с PayAI этого контура нет, расширение
+`extensions.bazaar` остаётся объявлением без последствий. Авторизация —
+JWT (ES256 для PEM-ключа, EdDSA для base64 из 64 байт) через `jose`,
+`createAuthHeaders` в `HTTPFacilitatorClient` отдаёт заголовки **по путям**
+(`verify` / `settle` / `supported`), claim-набор как в официальных SDK:
+`sub` = key id, `iss: "cdp"`, `aud: ["cdp_service"]`, `uri` = «МЕТОД хост/путь»,
+TTL 120 с. Ключи — только секретами Fly (`CDP_API_KEY_ID`,
+`CDP_API_KEY_SECRET`), в репозитории их нет; `X402_FACILITATOR_URL` живёт в
+`fly.toml [env]`. Без ключей роут отвечает `503` (fail-closed) и пишет
+предупреждение в лог. `X402_PRICE`, `X402_PAY_TO` и `asset` не менялись.
+Откат — вернуть в `fly.toml` `https://facilitator.payai.network` (код это
+переживёт: авторизация включается только для хоста CDP).
+
+
 
 
 ## Что этот ADR не решает
