@@ -50,6 +50,16 @@ export const ADMIN_SETTINGS_DEFAULTS: AdminSettings = {
   hiddenTabs: [],
 };
 
+/**
+ * Разделы, скрытые из сайдбара принудительно (Sprint 0: «Воронки»).
+ *
+ * Это не персональная настройка, а решение продукта: раздел убирается из меню,
+ * но остаётся в TABS и по прямому адресу /admin/funnels (включая новую
+ * x402-воронку) — иначе сломались бы прямые ссылки. Держим отдельно от
+ * `hiddenTabs`, чтобы вкладку нельзя было вернуть в настройках интерфейса.
+ */
+export const ADMIN_FORCED_HIDDEN_TABS = ['funnels'] as const;
+
 const listeners = new Set<() => void>();
 let cache: AdminSettings = ADMIN_SETTINGS_DEFAULTS;
 let hydrated = false;
