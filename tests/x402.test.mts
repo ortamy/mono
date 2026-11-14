@@ -214,6 +214,10 @@ check(
     /createPaymentRequiredResponse\([\s\S]*?BAZAAR_EXTENSIONS\s*,?\s*\)/.test(routeSrc),
 );
 check(
+  'paid route pins the canonical resource URL for Bazaar',
+  /resource:\s*`\$\{CANONICAL_HOST\}\/api\/ai-search\/audit\/paid\/`/.test(routeSrc),
+);
+check(
   'paid route does not hardcode a wallet address',
   !/0x[a-fA-F0-9]{40}/.test(routeSrc),
 );

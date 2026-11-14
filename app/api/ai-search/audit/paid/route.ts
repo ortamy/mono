@@ -198,6 +198,12 @@ const routeConfig: RouteConfig | null = settings
           payTo: settings.payTo,
         },
       ],
+      // Без явного `resource` SDK берёт URL из входящего запроса. На Fly это
+      // внутренний адрес процесса (https://0.0.0.0:8080/…), и он уезжает в
+      // PaymentPayload.resource → в Bazaar-каталог CDP попадает нерабочий URL,
+      // а 402index создаёт дубль вместо обновления карточки. GET-discovery
+      // уже собирает канонический URL; здесь фиксируем тот же.
+      resource: `${CANONICAL_HOST}/api/ai-search/audit/paid/`,
       description: X402_RESOURCE_DESCRIPTION,
       mimeType: 'application/json',
       serviceName: X402_SERVICE_NAME,
