@@ -406,3 +406,55 @@ export const ADMIN_STATUS_META: Record<
     pill: 'border-agentos-downLine bg-agentos-downSoft text-agentos-down',
   },
 };
+
+/* -------------------------------------------------------------------------- */
+/* x402-платежи (`x402_payments`, миграция 126)                                */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Исход попытки x402-платежа — ровно то, что разрешает CHECK-констрейнт 126.
+ *
+ * `success` — деньги списаны и есть `tx_hash`; `failed` — платежа не было
+ * (settle отменился или обработчик упал). Сумма у `failed` — объявленная цена,
+ * а не списание, поэтому выручка считается только по `success`.
+ */
+export const ADMIN_X402_STATUSES = ['success', 'failed'] as const;
+
+export type AdminX402Status = (typeof ADMIN_X402_STATUSES)[number];
+
+/**
+ * Строка журнала x402 в форме для админки.
+ *
+ * `id` — строка, а не number: `bigserial` в ответе Supabase может прийти числом
+ * за пределами безопасного целого, и склейка ключей React на этом ломается.
+ * `amount` — USDC как число долларов (в БД `numeric(20,6)`), `asset` — 'USDC'.
+ */
+export interface AdminX402PaymentRow {
+  id: string;
+  /** Логический SKU: сейчас единственный — `aeo.audit.paid`. */
+  serviceId: string;
+  status: AdminX402Status;
+  amount: number;
+  asset: string;
+  /** Хэш транзакции Base; null — попытка не дошла до сети. */
+  txHash: string | null;
+  /** Адрес плательщика; null — фасилитатор не вернул. */
+  payer: string | null;
+  /** Причина отказа (для `failed`), null у успешных. */
+  errorReason: string | null;
+  createdAt: string;
+}
+
+/**
+ * Итоги журнала x402 для чипов над списком.
+ *
+ * `revenueUsd` — только `success`: `failed` в выручку не входит, иначе отказы
+ * раздували бы агентскую выручку. `payers` — уникальные адреса успешных.
+ */
+export interface AdminX402PaymentsSummary {
+  count: number;
+  successCount: number;
+  failedCount: number;
+  revenueUsd: number;
+  payers: number;
+}

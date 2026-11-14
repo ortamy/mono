@@ -13,15 +13,23 @@
  * Правила, которые нельзя нарушать:
  *   1. Логирование никогда не влияет на ответ. Все ошибки — `console.warn`,
  *      функция не бросает и не меняет тело ответа.
- *   2. Без Supabase (локальная разработка, `SUPABASE_*` не заданы) модуль молча
- *      ничего не пишет: `serviceClient()` возвращает `null`, а не падает.
+ *   2. Без Supabase (локальная разработка, `SUPABASE_*` не заданы) модуль не
+ *      пишет в БД: `serviceClient()` возвращает `null`, а не падает. Это не
+ *      отменяет Telegram-уведомление: локальная проверка оплаты не должна
+ *      зависеть от базы.
  *   3. Пишем и успех, и отказ: иначе не отличить «агенты не приходят» от
  *      «приходят и получают 502».
  *   4. В `amount` для `failed` лежит объявленная цена, а не списание. Выручку
  *      считать только по `status = 'success'`.
+ *   5. Telegram — best-effort и только после успешной записи. Клиент уже
+ *      получил оплаченный ответ, поэтому сбой чата — лишь `console.warn`.
+ *      Дубль `tx_hash` (23505) тоже без уведомления: ретрай одной транзакции
+ *      иначе прислал бы второе сообщение об одной оплате.
  */
 
+import { escapeHtml } from '@/lib/escape';
 import { serviceClient } from '@/lib/store/supabase';
+import { sendTelegram } from '@/lib/telegram';
 
 import type { X402Settings } from './config';
 
@@ -157,26 +165,173 @@ export function settlementLogRow(
   return null;
 }
 
+/* --------------------------- Bazaar и уведомление -------------------------- */
+
 /**
- * Пишет строку в `x402_payments`. Никогда не бросает: оплаченный ответ важнее
- * строки журнала. Ошибку видно в логах процессора (`[x402/payments]`).
+ * Заявлено ли Bazaar-расширение в платёжной подписи запроса.
+ *
+ * Почему только «заявлен», а не «проиндексирован»: Bazaar объявляется в
+ * 402-челлендже, клиентский SDK эхом переносит extensions в PaymentPayload, и
+ * подпись доказывает лишь намерение. Реальный результат индексации фасилитатор
+ * клиенту не отдаёт: `encodePaymentResponseHeader` из `@x402/core` вырезает
+ * `extensionResponses` из PAYMENT-RESPONSE. Врать «проиндексировано» нельзя,
+ * поэтому статус честно ограничен двумя значениями.
+ */
+export type X402BazaarStatus = 'declared' | 'absent';
+
+/** Значение заголовка платёжной подписи; `null` — заголовка нет или он огромный. */
+function paymentSignatureHeader(request: Request): string | null {
+  const raw = request.headers.get('payment-signature') ?? request.headers.get('x-payment');
+  if (!raw) return null;
+  const value = raw.trim();
+  if (!value || value.length > MAX_HEADER_CHARS) return null;
+  return value;
+}
+
+/**
+ * Есть ли `extensions.bazaar` в base64-PaymentPayload. Кривой/битый заголовок —
+ * это `absent`, а не исключение: подпись приходит от клиента, и журнал платежа
+ * не должен падать из-за мусора в заголовке.
+ */
+export function bazaarStatusFromRequest(request: Request): X402BazaarStatus {
+  const header = paymentSignatureHeader(request);
+  if (!header) return 'absent';
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(Buffer.from(header, 'base64').toString('utf8'));
+  } catch {
+    return 'absent';
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return 'absent';
+
+  const extensions = (parsed as Record<string, unknown>).extensions;
+  if (!extensions || typeof extensions !== 'object' || Array.isArray(extensions)) {
+    return 'absent';
+  }
+
+  // Достаточно факта присутствия: содержимое расширения уже провалидировал
+  // фасилитатор, а нам для статуса нужно лишь «заявлено / не заявлено».
+  const bazaar = (extensions as Record<string, unknown>).bazaar;
+  return bazaar === undefined || bazaar === null ? 'absent' : 'declared';
+}
+
+/**
+ * Текст уведомления в админский чат. Ровно одна строка — формат согласован с
+ * владельцем продукта, поэтому без разметки и переносов.
+ *
+ * Сумма — `row.amount`, то есть фактически сеттленная сумма, а не объявленная
+ * цена: при схеме `upto` они расходятся, и выручка должна видеть списание.
+ * Значения из подписи экранируются: PAYMENT-RESPONSE приходит от клиента.
+ */
+export function telegramPaymentMessage(
+  row: X402PaymentLogRow,
+  bazaar: X402BazaarStatus,
+): string {
+  const amount = Number.isFinite(row.amount) ? row.amount.toFixed(2) : '0.00';
+  const payer = escapeHtml(row.payer?.trim() || 'не указан');
+  const tx = escapeHtml(row.tx_hash?.trim() || 'нет');
+  const status = bazaar === 'declared' ? 'заявлен' : 'не заявлен';
+  return `💰 Новый x402 платёж! Сумма: $${amount} USDC. Payer: ${payer}. Tx: ${tx}. Bazaar: ${status}.`;
+}
+
+export interface X402NotifyDeps {
+  /** Только для тестов: без подмены тест пошёл бы в api.telegram.org. */
+  send?: (text: string) => Promise<{ ok: boolean; error?: string }>;
+}
+
+/**
+ * Best-effort уведомление студии об успешном платеже. Никогда не бросает:
+ * оплаченный ответ уже отдан клиенту, и недоступность чата не должна его
+ * отменять. `deps` существует только для тестов.
+ */
+export async function notifyX402Payment(
+  row: X402PaymentLogRow,
+  bazaar: X402BazaarStatus,
+  deps: X402NotifyDeps = {},
+): Promise<void> {
+  try {
+    const send = deps.send ?? sendTelegram;
+    const result = await send(telegramPaymentMessage(row, bazaar));
+    if (!result.ok) {
+      console.warn('[x402/payments] telegram failed:', result.error);
+    }
+  } catch (error) {
+    console.warn(
+      '[x402/payments] telegram failed:',
+      error instanceof Error ? error.message.slice(0, 200) : error,
+    );
+  }
+}
+
+export interface X402PaymentLogDeps {
+  /** Только для тестов: подмена записи, иначе тест дёрнул бы Supabase. */
+  insert?: (
+    row: X402PaymentLogRow,
+  ) => Promise<{ error: { code?: string | null; message: string } | null }>;
+  /** Только для тестов: подмена Telegram. */
+  send?: X402NotifyDeps['send'];
+}
+
+/**
+ * `true` — уведомление отправлять можно: строка записана или БД не настроена.
+ * `false` — insert вернул ошибку (включая дубль 23505 по `tx_hash`): повторная
+ * доставка не должна прислать второе сообщение об одной оплате.
+ */
+async function persistPaymentRow(
+  row: X402PaymentLogRow,
+  deps: X402PaymentLogDeps,
+): Promise<boolean> {
+  if (deps.insert) {
+    const { error } = await deps.insert(row);
+    if (error) {
+      console.warn('[x402/payments] insert failed:', error.message, '| tx:', row.tx_hash);
+      return false;
+    }
+    return true;
+  }
+
+  const client = serviceClient();
+  // Без Supabase журнал не ведётся, но уведомление всё равно нужно: это явно
+  // локальная разработка, а не сбой записи.
+  if (!client) return true;
+
+  const { error } = await client.from('x402_payments').insert(row);
+  if (error) {
+    console.warn('[x402/payments] insert failed:', error.message, '| tx:', row.tx_hash);
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Пишет строку в `x402_payments` и (только при успехе) уведомляет админский
+ * Telegram. Никогда не бросает: оплаченный ответ важнее строки журнала и чата.
+ * Ошибки видно в логах процессора (`[x402/payments]`).
+ *
+ * `deps` — только для тестов (insert/send): в CI заданы dummy
+ * `SUPABASE_*`/`TELEGRAM_*`, и без подмены тест сходил бы в сеть. В проде
+ * параметр не передаётся: insert идёт в `serviceClient()`, отправка — в
+ * админский бот через `sendTelegram`.
  */
 export async function logX402Payment(
   request: Request,
   response: Response,
   settings: X402Settings | null,
+  deps: X402PaymentLogDeps = {},
 ): Promise<void> {
   try {
     const row = settlementLogRow(request, response, settings);
     if (!row) return;
 
-    const client = serviceClient();
-    if (!client) return;
+    // Статус Bazaar читаем до записи: подпись есть только в исходном запросе.
+    const bazaar = bazaarStatusFromRequest(request);
 
-    const { error } = await client.from('x402_payments').insert(row);
-    if (error) {
-      // Дубль tx (23505) — не ошибка: уникальный индекс держит журнал чистым.
-      console.warn('[x402/payments] insert failed:', error.message, '| tx:', row.tx_hash);
+    const persisted = await persistPaymentRow(row, deps);
+    if (!persisted) return;
+
+    if (row.status === 'success') {
+      await notifyX402Payment(row, bazaar, deps);
     }
   } catch (error) {
     console.warn(

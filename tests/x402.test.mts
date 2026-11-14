@@ -1,4 +1,5 @@
 // x402 Phase 2: конфиг платежа, разбор челленджа, опубликованная спека.
+// x402 Phase 3: журнал оплаты и Telegram-уведомление.
 //
 // Границы, которые тест сторожит:
 //   1. без валидного X402_PAY_TO платёж выключен (fail-closed), адрес не
@@ -6,7 +7,10 @@
 //   2. 402 считается x402 только при валидном base64 PaymentRequired v2 с
 //      непустым accepts[] (scheme/network/asset/payTo);
 //   3. public/openapi.json документирует платный путь, 402 и заголовки;
-//   4. цена и сеть по умолчанию — $1.00 USDC на Base mainnet.
+//   4. цена и сеть по умолчанию — $1.00 USDC на Base mainnet;
+//   5. в журнал идёт фактически сеттленная сумма из PAYMENT-RESPONSE, Bazaar
+//      называется «заявлен», а не «проиндексирован», и уведомление уходит один
+//      раз при успехе, не влияя на ответ клиенту.
 import { readFileSync } from 'node:fs';
 
 import { X402_DEFAULTS, x402Settings } from '../lib/x402/config.ts';
@@ -17,6 +21,14 @@ import {
   X402_SERVICE_NAME,
   X402_SERVICE_TAGS,
 } from '../lib/x402/bazaar.ts';
+import {
+  X402_SERVICE_ID,
+  bazaarStatusFromRequest,
+  logX402Payment,
+  settlementLogRow,
+  telegramPaymentMessage,
+  type X402PaymentLogRow,
+} from '../lib/x402/payments.ts';
 import {
   isValidServiceName,
   sanitizeTags,
@@ -165,6 +177,198 @@ check(
     X402_RESOURCE_DESCRIPTION.length <= 500,
   X402_SERVICE_NAME,
 );
+
+/* ------------------- журнал платежа и Telegram-уведомление ----------------- */
+
+const PAYER = '0x' + '2'.repeat(40);
+const TX = '0x' + 'a'.repeat(64);
+const PAID_URL = 'https://getmono.site/api/ai-search/audit/paid/';
+
+const paidRequest = (payload: unknown): Request =>
+  new Request(PAID_URL, {
+    method: 'POST',
+    headers: { 'payment-signature': encode(payload) },
+  });
+const paidResponse = (receipt: unknown): Response =>
+  new Response('{}', { status: 200, headers: { 'payment-response': encode(receipt) } });
+
+const settledReceipt = { success: true, transaction: TX, payer: PAYER, amount: '1000000' };
+
+// testnet объявлен с ценой $0.25: если журнал возьмёт цену вместо списания,
+// amount окажется 0.25 и проверка поймает подмену.
+const settledRow = settlementLogRow(paidRequest({}), paidResponse(settledReceipt), testnet);
+check(
+  'settlementLogRow takes the settled amount, tx and payer from the receipt',
+  settledRow?.status === 'success' &&
+    settledRow?.amount === 1 &&
+    settledRow?.tx_hash === TX &&
+    settledRow?.payer === PAYER,
+  settledRow ? `${settledRow.amount}` : 'null',
+);
+check(
+  'a response without PAYMENT-RESPONSE is not a payment',
+  settlementLogRow(paidRequest({}), new Response('{}', { status: 200 }), def) === null,
+);
+
+const messageRow: X402PaymentLogRow = {
+  service_id: X402_SERVICE_ID,
+  amount: 1,
+  asset: 'USDC',
+  tx_hash: TX,
+  status: 'success',
+  payer: PAYER,
+  error_reason: null,
+};
+const expectedMessage = `💰 Новый x402 платёж! Сумма: $1.00 USDC. Payer: ${PAYER}. Tx: ${TX}. Bazaar: заявлен.`;
+check(
+  'telegram message matches the agreed one-liner',
+  telegramPaymentMessage(messageRow, 'declared') === expectedMessage,
+  telegramPaymentMessage(messageRow, 'declared'),
+);
+check(
+  'telegram message says bazaar is not declared',
+  telegramPaymentMessage(messageRow, 'absent') ===
+    expectedMessage.replace('Bazaar: заявлен.', 'Bazaar: не заявлен.'),
+);
+check(
+  'telegram message replaces missing payer and tx',
+  telegramPaymentMessage({ ...messageRow, payer: null, tx_hash: null }, 'absent').includes(
+    'Payer: не указан. Tx: нет.',
+  ),
+);
+check(
+  'telegram message escapes client-controlled values',
+  telegramPaymentMessage({ ...messageRow, payer: '<b>x</b>' }, 'declared').includes(
+    'Payer: &lt;b&gt;x&lt;/b&gt;.',
+  ),
+);
+
+const bazaarPayload = {
+  x402Version: 2,
+  payload: { signature: '0xdeadbeef' },
+  extensions: { bazaar: { info: {}, schema: {} } },
+};
+check(
+  'bazaar is declared when the payload echoes extensions.bazaar',
+  bazaarStatusFromRequest(paidRequest(bazaarPayload)) === 'declared',
+);
+check(
+  'the x-payment fallback header is inspected too',
+  bazaarStatusFromRequest(
+    new Request(PAID_URL, { headers: { 'x-payment': encode(bazaarPayload) } }),
+  ) === 'declared',
+);
+check(
+  'bazaar is absent without a header, with broken base64 or without the extension',
+  bazaarStatusFromRequest(new Request(PAID_URL)) === 'absent' &&
+    bazaarStatusFromRequest(
+      new Request(PAID_URL, { headers: { 'payment-signature': '%%%' } }),
+    ) === 'absent' &&
+    bazaarStatusFromRequest(paidRequest({ x402Version: 2, payload: {} })) === 'absent' &&
+    bazaarStatusFromRequest(paidRequest({ extensions: {} })) === 'absent' &&
+    bazaarStatusFromRequest(
+      new Request(PAID_URL, { headers: { 'payment-signature': 'A'.repeat(5000) } }),
+    ) === 'absent',
+);
+
+// logX402Payment вызывается только с инъекцией insert и send: в CI заданы
+// dummy SUPABASE_* / TELEGRAM_*, и настоящий вызов ушёл бы в сеть.
+const logged: { insert: X402PaymentLogRow[]; send: string[] } = { insert: [], send: [] };
+await logX402Payment(paidRequest(bazaarPayload), paidResponse(settledReceipt), def, {
+  insert: async (row) => {
+    logged.insert.push(row);
+    return { error: null };
+  },
+  send: async (text) => {
+    logged.send.push(text);
+    return { ok: true };
+  },
+});
+check(
+  'a successful payment is written and announced exactly once',
+  logged.insert.length === 1 && logged.send.length === 1 && logged.send[0]?.includes('$1.00'),
+  `${logged.insert.length}/${logged.send.length}`,
+);
+check(
+  'the announcement carries the bazaar status from the signature',
+  logged.send[0]?.includes('Bazaar: заявлен.') === true,
+);
+
+const duplicate = { send: 0 };
+await logX402Payment(paidRequest({}), paidResponse(settledReceipt), def, {
+  insert: async () => ({
+    error: { code: '23505', message: 'duplicate key value violates unique constraint' },
+  }),
+  send: async () => {
+    duplicate.send++;
+    return { ok: true };
+  },
+});
+check('a duplicate tx is not announced a second time', duplicate.send === 0);
+
+const failedSettlement = { insert: 0, send: 0 };
+await logX402Payment(
+  paidRequest({}),
+  new Response('{}', {
+    status: 402,
+    headers: {
+      'payment-response': encode({ success: false, errorReason: 'insufficient_funds' }),
+    },
+  }),
+  def,
+  {
+    insert: async () => {
+      failedSettlement.insert++;
+      return { error: null };
+    },
+    send: async () => {
+      failedSettlement.send++;
+      return { ok: true };
+    },
+  },
+);
+check(
+  'a failed settlement is logged but not announced',
+  failedSettlement.insert === 1 && failedSettlement.send === 0,
+);
+
+let rejected = false;
+try {
+  await logX402Payment(paidRequest({}), paidResponse(settledReceipt), def, {
+    insert: async () => ({ error: null }),
+    send: async () => {
+      throw new Error('telegram down');
+    },
+  });
+} catch {
+  rejected = true;
+}
+check('a throwing telegram sender never rejects logging', !rejected);
+
+// В локальной разработке Supabase не настроен, но уведомление всё равно нужно.
+// Env убираем только на время проверки: serviceClient() читает его при вызове.
+const supabaseEnv = {
+  SUPABASE_URL: process.env.SUPABASE_URL,
+  SUPABASE_SERVICE_KEY: process.env.SUPABASE_SERVICE_KEY,
+};
+const withoutDb = { send: 0 };
+delete process.env.SUPABASE_URL;
+delete process.env.SUPABASE_SERVICE_KEY;
+try {
+  await logX402Payment(paidRequest({}), paidResponse(settledReceipt), def, {
+    send: async () => {
+      withoutDb.send++;
+      return { ok: true };
+    },
+  });
+} finally {
+  for (const key of ['SUPABASE_URL', 'SUPABASE_SERVICE_KEY'] as const) {
+    const saved = supabaseEnv[key];
+    if (saved === undefined) delete process.env[key];
+    else process.env[key] = saved;
+  }
+}
+check('without Supabase the successful payment is still announced', withoutDb.send === 1);
 
 /* --------------------------- опубликованная спека -------------------------- */
 

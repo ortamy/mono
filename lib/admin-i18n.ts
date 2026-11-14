@@ -2175,6 +2175,11 @@ const API_ERRORS_EN: Record<string, string> = {
     'The admin API is unavailable. Open the server version of the site.',
   'API админки недоступен. Откройте серверную версию.': 'The admin API is unavailable. Open the server version.',
   'API админки недоступен.': 'The admin API is unavailable.',
+  // Журнал x402 (`x402_payments`, миграция 126): тексты приходят из роута
+  // `/api/admin/x402-payments`, и без перевода EN-админка показывала бы русский.
+  'Журнал x402 не создан: примените миграцию 126_x402_payments.sql':
+    'The x402 log does not exist: apply migration 126_x402_payments.sql.',
+  'Не удалось прочитать журнал x402': 'Could not read the x402 log.',
 };
 
 const FUNNEL_LABELS_EN: Record<string, string> = {

@@ -35,6 +35,8 @@ import type {
   PaymentCurrency,
   PaymentMethod,
 } from './types';
+// Только типы: журнал x402 (`x402_payments`, миграция 126) — изоморфный контракт.
+import type { AdminX402PaymentRow, AdminX402PaymentsSummary } from './types';
 // Только типы: контракт конкурентной разведки изоморфный, без node:* и Supabase.
 import type {
   Competitor,
@@ -1874,6 +1876,44 @@ export async function fetchAdminOrders(
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
   return { ok: true, orders: result.data.orders, summary: result.data.summary };
+}
+
+/**
+ * Журнал x402-платежей (`x402_payments`, миграция 126) — агентские расчёты в
+ * USDC отдельным блоком вкладки «Платежи».
+ *
+ * `available: false` — не ошибка, а честное «Supabase не настроен»: локальная
+ * разработка и статическая сборка не должны показывать красный алерт вместо
+ * пустого журнала.
+ */
+export type AdminX402PaymentsResult =
+  | {
+      ok: true;
+      payments: AdminX402PaymentRow[];
+      summary: AdminX402PaymentsSummary;
+      available: boolean;
+    }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function fetchAdminX402Payments(
+  params: { days?: number; limit?: number; status?: AdminX402PaymentRow['status'] } = {},
+): Promise<AdminX402PaymentsResult> {
+  const result = await post<{
+    ok: true;
+    payments: AdminX402PaymentRow[];
+    summary: AdminX402PaymentsSummary;
+    available: boolean;
+  }>('/x402-payments', params);
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return {
+    ok: true,
+    payments: result.data.payments,
+    summary: result.data.summary,
+    available: result.data.available,
+  };
 }
 
 export interface BlockAccountInput {
