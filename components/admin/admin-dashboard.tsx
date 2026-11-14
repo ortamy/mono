@@ -51,7 +51,7 @@ import type { EducationGroup } from '@/lib/education-types';
 import { cn } from '@/lib/utils';
 import { DocsReader } from '@/components/docs/DocsReader';
 // Настройки админки: личные переключатели, живут в localStorage.
-import { ADMIN_FORCED_HIDDEN_TABS, getAdminSettings, updateAdminSettings, useAdminSettings } from '@/lib/admin/settings';
+import { getAdminSettings, updateAdminSettings, useAdminSettings } from '@/lib/admin/settings';
 import { AdminTopBar } from './admin-top-bar';
 import SettingsPanel from './settings-panel';
 import { AnalyticsPanel } from './analytics-panel';
@@ -312,7 +312,6 @@ export default function AdminDashboard({
       TABS.filter(
         (tab) =>
           !tab.hidden &&
-          !(ADMIN_FORCED_HIDDEN_TABS as readonly string[]).includes(tab.id) &&
           (tab.id === 'overview' || !settings.hiddenTabs.includes(tab.id)),
       ),
     [settings.hiddenTabs],
@@ -1046,9 +1045,7 @@ export default function AdminDashboard({
             className="outline-none"
           >
             <SettingsPanel
-              tabs={TABS.filter(
-                (tab) => !(ADMIN_FORCED_HIDDEN_TABS as readonly string[]).includes(tab.id),
-              ).map((tab) => ({ id: tab.id, label: t.shell.tabs[tab.id].label }))}
+              tabs={TABS.map((tab) => ({ id: tab.id, label: t.shell.tabs[tab.id].label }))}
               storageMode={overview?.storageMode ?? null}
             />
           </div>
