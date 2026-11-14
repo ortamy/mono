@@ -2,10 +2,10 @@
 //
 // Тест статический (как admin-feature-log/admin-routes-guard): в Node нет DOM,
 // а проверить нужно ровно те швы, которые ломаются молча:
-//   • «Воронки» скрыты из сайдбара, но вкладка и прямой адрес /admin/funnels целы;
-//   • с «Обзора» убраны статическая строка тарифов и четыре карточки-сигнала;
-//   • B2A-виджет читает x402_payments через админский клиент и считает выручку
-//     только по success, а пустую таблицу показывает как «Нет данных»;
+//   • «Воронки» НЕ скрыты: раздел адаптирован, а не убран из меню;
+//   • в реестре воронок появилась B2A-воронка x402 с честными dataGaps;
+//   • с «Обзора» убраны статическая строка тарифов и лишние карточки-сигналы;
+//   • B2A-виджет читает готовый `metrics.b2a` и не делает свой запрос;
 //   • на «Аналитике» есть переключатель Все / Люди (B2B) / Агенты (B2A);
 //   • словарь знает новые ключи в обеих локалях и тексты не совпадают.
 import { readFileSync } from 'node:fs';
@@ -28,40 +28,54 @@ const overviewSrc = read('components/admin/overview-panel.tsx');
 const pulseSrc = read('components/admin/product-pulse.tsx');
 const widgetSrc = read('components/admin/b2a-widget.tsx');
 const analyticsSrc = read('components/admin/analytics-panel.tsx');
+const definitionsSrc = read('lib/admin/funnels/definitions.ts');
+const funnelsI18nSrc = read('lib/admin-funnels-i18n.ts');
 
-/* ------------------------------- вкладка --------------------------------- */
+/* ------------------------------- воронки --------------------------------- */
 
 check(
-  'funnels are force-hidden from the sidebar, not deleted',
-  /ADMIN_FORCED_HIDDEN_TABS\s*=\s*\['funnels'\]/.test(settingsSrc) &&
-    dashboardSrc.includes('ADMIN_FORCED_HIDDEN_TABS') &&
-    dashboardSrc.includes("(tab.id === 'overview'"), // вкладка осталась в TABS
+  'funnels stay visible: no force-hide mechanism',
+  !settingsSrc.includes('ADMIN_FORCED_HIDDEN_TABS') &&
+    !dashboardSrc.includes('ADMIN_FORCED_HIDDEN_TABS'),
 );
-
 check(
-  'the interface settings do not offer the force-hidden tab',
-  /tabs=\{TABS\.filter\(\s*\(tab\) => !\(ADMIN_FORCED_HIDDEN_TABS/.test(dashboardSrc) ||
-    dashboardSrc.includes('!(ADMIN_FORCED_HIDDEN_TABS as readonly string[]).includes(tab.id)'),
+  'the funnels tab remains in TABS with its icon',
+  dashboardSrc.includes("id: 'funnels'") && dashboardSrc.includes('icon: Filter'),
+);
+check(
+  'the registry gains a B2A funnel instead of hiding the tab',
+  definitionsSrc.includes('X402_FUNNEL') &&
+    definitionsSrc.includes("id: 'x402-payments'") &&
+    definitionsSrc.includes('payment-presented'),
+);
+check(
+  'the B2A funnel declares what telemetry is missing',
+  definitionsSrc.includes('x402-challenge-not-logged') &&
+    definitionsSrc.includes('x402-verify-failures-not-logged') &&
+    definitionsSrc.includes('x402-no-buyer-identity'),
+);
+check(
+  'the B2A funnel has RU and EN titles',
+  funnelsI18nSrc.includes("'x402-payments': 'Оплата агентов (x402)'") &&
+    funnelsI18nSrc.includes("'x402-payments': 'Agent payments (x402)'"),
 );
 
 /* -------------------------------- обзор ---------------------------------- */
 
 check(
-  'overview drops the static plans line and the four attention cards',
+  'overview drops the static plans line and the four B2B attention cards',
   !overviewSrc.includes('plansLine') &&
     !overviewSrc.includes('newRegistrations') &&
     !overviewSrc.includes('limitAccounts') &&
     !overviewSrc.includes('widgetDisabled') &&
     !overviewSrc.includes('AccountLine'),
 );
-
 check(
   'overview keeps the HITL card and adds the B2A widget',
   overviewSrc.includes('waitingManager') &&
     overviewSrc.includes('B2aWidget') &&
     overviewSrc.includes('admin-attention'),
 );
-
 check(
   'the leads-30d KPI card is gone from the pulse row',
   !pulseSrc.includes('kpi.leads30') && !pulseSrc.includes('icon={Inbox}'),
@@ -70,17 +84,22 @@ check(
 /* ------------------------------ B2A-виджет ------------------------------- */
 
 check(
-  'B2A widget renders metrics.b2a (USDC 30d, settle rate, unique payers)',
+  'B2A widget renders metrics.b2a (30d revenue, settle rate, payers)',
   widgetSrc.includes('b2a: B2aMetricSummary | null') &&
     widgetSrc.includes('b2a.revenue30dUsd') &&
     widgetSrc.includes('b2a.settleRate24hPct') &&
     widgetSrc.includes('b2a.uniquePayers30d') &&
     widgetSrc.includes('copy.noData'),
 );
-
 check(
   'B2A widget does not issue its own network request',
   !widgetSrc.includes('fetchAdminX402Payments') && !widgetSrc.includes('useEffect'),
+);
+check(
+  'B2A widget distinguishes "no data" from "unavailable"',
+  widgetSrc.includes("b2a?.source === 'unavailable'") &&
+    widgetSrc.includes('copy.unavailable') &&
+    widgetSrc.includes('copy.noData'),
 );
 
 const rows: AdminX402PaymentRow[] = [
@@ -129,7 +148,7 @@ check(
   JSON.stringify(summary),
 );
 check(
-  'empty journal summarizes to zero rows (the widget renders "no data")',
+  'empty journal summarizes to zero rows (the widget renders "no payments")',
   summarizeX402Payments([]).count === 0 && summarizeX402Payments([]).revenueUsd === 0,
 );
 
@@ -142,7 +161,6 @@ check(
     analyticsSrc.includes('audienceOptions') &&
     analyticsSrc.includes('t.b2aWidget.audienceB2a'),
 );
-
 check(
   'B2A mode shows the widget only, B2B mode hides it, All shows both',
   analyticsSrc.includes("audience !== 'b2a'") &&
@@ -161,7 +179,7 @@ check(
   'b2a texts are translated, not copied',
   ru.b2aWidget.heading !== en.b2aWidget.heading &&
     ru.b2aWidget.revenue30d !== en.b2aWidget.revenue30d &&
-    ru.b2aWidget.noData === 'Нет данных',
+    ru.b2aWidget.noPayments === 'Оплат ещё не было',
 );
 check(
   'the english b2a block has no cyrillic',
@@ -171,6 +189,8 @@ check(
       en.b2aWidget.subtitle,
       en.b2aWidget.revenue30d,
       en.b2aWidget.payers30d,
+      en.b2aWidget.noPayments,
+      en.b2aWidget.unavailable,
     ].join(' '),
   ),
 );
