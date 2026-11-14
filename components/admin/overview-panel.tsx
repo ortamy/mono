@@ -1,26 +1,14 @@
 'use client';
 
-import {
-  ArrowRight,
-  CheckCircle2,
-  CircleAlert,
-  Gauge,
-  MessagesSquare,
-  UserPlus,
-} from 'lucide-react';
+import { CheckCircle2, CircleAlert, MessagesSquare } from 'lucide-react';
 import { ThinkingOrb } from './ThinkingOrb';
 
 import type { AdminMetrics } from '@/lib/admin/metrics-types';
 import type { PulseSurface } from '@/lib/admin/pulse-actions';
-import {
-  type AdminAccountRow,
-  type AdminOverview,
-  type AdminWaitingSession,
-  type PaidPlan,
-} from '@/lib/admin/types';
+import { type AdminOverview, type AdminWaitingSession } from '@/lib/admin/types';
 import type { AdminMessages } from '@/lib/admin-i18n';
 import { cn } from '@/lib/utils';
-import ActivatePlanDialog from './activate-plan-dialog';
+import { B2aWidget } from './b2a-widget';
 import { HitlActions } from './hitl-actions';
 import { useAdminI18n } from './i18n';
 import { ProductPulse } from './product-pulse';
@@ -65,18 +53,6 @@ function timeAgo(iso: string, time: AdminMessages['time']): string {
   return time.daysAgo(days);
 }
 
-/**
- * Аккаунт появился за последние сутки.
- *
- * `Date.now()` живёт в обычной функции, а не в теле компонента: правило
- * react-hooks/purity запрещает нечистые вызовы прямо на рендере.
- */
-function isRecentAccount(iso: string): boolean {
-  const created = Date.parse(iso);
-  if (!Number.isFinite(created)) return false;
-  return Date.now() - created <= 24 * 60 * 60 * 1000;
-}
-
 function AttentionCard({
   icon: Icon,
   title,
@@ -86,7 +62,7 @@ function AttentionCard({
   children,
   empty,
 }: {
-  icon: typeof UserPlus;
+  icon: typeof MessagesSquare;
   title: string;
   hint: string;
   count: number;
@@ -137,22 +113,6 @@ function AttentionCard({
   );
 }
 
-function AccountLine({ account, extra }: { account: AdminAccountRow; extra?: React.ReactNode }) {
-  const { t } = useAdminI18n();
-
-  return (
-    <li className="flex items-start justify-between gap-3 border-t border-agentos-line/70 py-2 first:border-t-0 first:pt-0">
-      <div className="min-w-0">
-        <p className="truncate text-[12px] font-medium text-agentos-ink">{account.email}</p>
-        <p className="mt-0.5 truncate text-[10.5px] text-agentos-subtle">
-          {account.clinicName.trim() || t.overview.clinicNotSet} · {timeAgo(account.createdAt, t.time)}
-        </p>
-      </div>
-      {extra}
-    </li>
-  );
-}
-
 export function OverviewPanel({
   overview,
   metrics,
@@ -175,18 +135,14 @@ export function OverviewPanel({
   onNavigate: OverviewNavigate;
 }) {
   const { t } = useAdminI18n();
-  const accounts = overview?.accounts ?? [];
-  const newAccounts = accounts.filter((account) => isRecentAccount(account.createdAt));
-  const limitAccounts = accounts.filter((account) => account.status === 'limit');
-  const disabledAccounts = accounts.filter((account) => account.status === 'disabled');
   const waitingSessions: AdminWaitingSession[] = overview?.waitingSessions ?? [];
-  const attentionCount =
-    newAccounts.length + limitAccounts.length + disabledAccounts.length + waitingSessions.length;
-  const planNames = [t.plans.free, t.plans.start, t.plans.growth, t.plans.enterprise].join(' / ');
-
-  function handleActivated(_plan: PaidPlan, _telegram?: { ok: boolean; error?: string }) {
-    onRefresh();
-  }
+  /**
+   * Счётчик «требует внимания»: очередь HITL и отказы x402 за сутки. Отказы
+   * считаем сигналом, только если журнал прочитан: `source: 'unavailable'` —
+   * это «данных нет», а не «сбоев нет».
+   */
+  const failed24h = metrics?.b2a.source === 'supabase' ? metrics.b2a.failed24h : 0;
+  const attentionCount = waitingSessions.length + (failed24h > 0 ? 1 : 0);
 
   return (
     <section aria-labelledby="admin-heading-overview">
@@ -262,54 +218,6 @@ export function OverviewPanel({
 
           <div id="admin-attention" className="mt-3 grid gap-3 sm:grid-cols-2">
             <AttentionCard
-              icon={UserPlus}
-              title={t.overview.newRegistrations.title}
-              hint={t.overview.newRegistrations.hint}
-              count={newAccounts.length}
-              tone="neutral"
-              empty={t.overview.newRegistrations.empty}
-            >
-              <ul className="space-y-0">
-                {newAccounts.slice(0, 4).map((account) => (
-                  <AccountLine key={account.id} account={account} />
-                ))}
-              </ul>
-              {newAccounts.length > 4 && (
-                <button
-                  type="button"
-                  onClick={() => onNavigate('clients')}
-                  className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
-                >
-                  {t.overview.moreInClients(newAccounts.length - 4)}
-                  <ArrowRight size={12} strokeWidth={1.8} aria-hidden="true" />
-                </button>
-              )}
-            </AttentionCard>
-
-            <AttentionCard
-              icon={Gauge}
-              title={t.overview.limitAccounts.title}
-              hint={t.overview.limitAccounts.hint}
-              count={limitAccounts.length}
-              tone="danger"
-              empty={t.overview.limitAccounts.empty}
-            >
-              <ul className="space-y-0">
-                {limitAccounts.slice(0, 4).map((account) => (
-                  <AccountLine
-                    key={account.id}
-                    account={account}
-                    extra={
-                      <div className="shrink-0">
-                        <ActivatePlanDialog account={account} onActivated={handleActivated} />
-                      </div>
-                    }
-                  />
-                ))}
-              </ul>
-            </AttentionCard>
-
-            <AttentionCard
               icon={MessagesSquare}
               title={t.overview.waitingManager.title}
               hint={t.overview.waitingManager.hint}
@@ -340,32 +248,14 @@ export function OverviewPanel({
               </ul>
             </AttentionCard>
 
-            <AttentionCard
-              icon={CircleAlert}
-              title={t.overview.widgetDisabled.title}
-              hint={t.overview.widgetDisabled.hint}
-              count={disabledAccounts.length}
-              tone="warning"
-              empty={t.overview.widgetDisabled.empty}
-            >
-              <ul className="space-y-0">
-                {disabledAccounts.slice(0, 4).map((account) => (
-                  <AccountLine key={account.id} account={account} />
-                ))}
-              </ul>
-            </AttentionCard>
-          </div>
-
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-agentos border border-agentos-line bg-agentos-card px-3 py-2.5 text-[11px] text-agentos-muted">
-            <span>{t.overview.plansLine(planNames)}</span>
-            <button
-              type="button"
-              onClick={() => onNavigate('clients')}
-              className="inline-flex items-center gap-1 font-medium text-agentos-ink transition-colors hover:text-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
-            >
-              {t.overview.allClients}
-              <ArrowRight size={12} strokeWidth={1.8} aria-hidden="true" />
-            </button>
+            {/* B2A: агентские платежи x402 из того же `/api/admin/metrics`, что и
+                остальной обзор. Виджет не делает отдельного запроса — цифры не
+                расходятся с «Аналитикой». */}
+            <B2aWidget
+              b2a={metrics?.b2a ?? null}
+              loading={metricsLoading}
+              onOpenPayments={() => onNavigate('payments')}
+            />
           </div>
         </>
       )}

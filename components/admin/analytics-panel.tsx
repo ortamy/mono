@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import {
   Activity,
   BarChart3,
@@ -24,6 +25,7 @@ import { DeepAnalyticsSection } from './charts/deep-analytics-section';
 import type { AdminMetrics, SiteDevice, SiteMetricSummary } from '@/lib/admin/metrics-types';
 import { localeTag, type Language } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { B2aWidget } from './b2a-widget';
 import { useAdminI18n } from './i18n';
 import {
   DeltaBadge,
@@ -79,6 +81,17 @@ export function AnalyticsPanel({
   onRefresh: () => void;
 }) {
   const { t } = useAdminI18n();
+  /**
+   * Аудитория отчёта: люди (B2B) и агенты (B2A) покупают по-разному, поэтому
+   * B2A-журнал x402 показывается отдельно. «Все» — обе картины: текущая
+   * аналитика сверху и B2A-виджет под ней.
+   */
+  const [audience, setAudience] = useState<'all' | 'b2b' | 'b2a'>('all');
+  const audienceOptions = [
+    { id: 'all' as const, label: t.b2aWidget.audienceAll },
+    { id: 'b2b' as const, label: t.b2aWidget.audienceB2b },
+    { id: 'b2a' as const, label: t.b2aWidget.audienceB2a },
+  ];
 
   return (
     <section aria-labelledby="admin-heading-analytics">
@@ -95,6 +108,28 @@ export function AnalyticsPanel({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label={t.b2aWidget.audienceLabel}
+            className="inline-flex items-center rounded-control border border-agentos-line bg-agentos-card p-0.5"
+          >
+            {audienceOptions.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={audience === option.id}
+                onClick={() => setAudience(option.id)}
+                className={cn(
+                  'rounded-[6px] px-2.5 py-1 text-[11.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
+                  audience === option.id
+                    ? 'bg-agentos-ink text-white'
+                    : 'text-agentos-muted hover:text-agentos-ink',
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             onClick={onRefresh}
@@ -121,17 +156,25 @@ export function AnalyticsPanel({
         </div>
       )}
 
-      {loading && !metrics ? (
-        <AnalyticsSkeleton />
-      ) : metrics ? (
-        <AnalyticsContent metrics={metrics} />
-      ) : (
-        <Card className="mt-4 px-6 py-14 text-center">
-          <p className="text-[14px] font-medium text-agentos-ink">{t.analytics.emptyTitle}</p>
-          <p className="mx-auto mt-1.5 max-w-[420px] text-[12.5px] leading-[1.6] text-agentos-muted">
-            {t.analytics.emptyText}
-          </p>
-        </Card>
+      {audience !== 'b2a' &&
+        (loading && !metrics ? (
+          <AnalyticsSkeleton />
+        ) : metrics ? (
+          <AnalyticsContent metrics={metrics} />
+        ) : (
+          <Card className="mt-4 px-6 py-14 text-center">
+            <p className="text-[14px] font-medium text-agentos-ink">{t.analytics.emptyTitle}</p>
+            <p className="mx-auto mt-1.5 max-w-[420px] text-[12.5px] leading-[1.6] text-agentos-muted">
+              {t.analytics.emptyText}
+            </p>
+          </Card>
+        ))}
+
+      {/* B2A: только агентские платежи. В режиме «Все» — под B2B-аналитикой. */}
+      {audience !== 'b2b' && (
+        <div className={audience === 'all' ? 'mt-8' : 'mt-4'}>
+          <B2aWidget b2a={metrics?.b2a ?? null} loading={loading && !metrics} />
+        </div>
       )}
 
       {loading && metrics && (

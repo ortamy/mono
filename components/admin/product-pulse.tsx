@@ -4,7 +4,6 @@ import {
   ArrowRight,
   CircleAlert,
   HeartPulse,
-  Inbox,
   RefreshCw,
   Target,
   Users,
@@ -336,7 +335,7 @@ export function ProductPulse({
           )}
         </Card>
 
-        <div className="grid grid-cols-2 gap-3 lg:col-span-8 lg:grid-rows-2">
+        <div className="grid grid-cols-2 gap-3 lg:col-span-8 lg:grid-cols-3">
           <KpiCard
             label={t.kpi.mrr}
             value={formatMoney(metrics.kpi.mrr.current, metrics.kpi.mrr.currency, lang)}
@@ -361,19 +360,6 @@ export function ProductPulse({
                 formatPercent(health.activePaidConversionPct, 1, lang),
               )}
             </p>
-          </KpiCard>
-          <KpiCard
-            label={t.kpi.leads30}
-            value={formatNumber(metrics.kpi.leads.current, lang)}
-            delta={metrics.kpi.leads.deltaPct}
-            deltaLabel={t.kpi.toPrev30}
-            icon={Inbox}
-          >
-            {metrics.excludedDemoLeads > 0 && (
-              <p className="text-[10px] leading-[1.4] text-agentos-subtle">
-                {t.kpi.excludedDemoLeads(metrics.excludedDemoLeads)}
-              </p>
-            )}
           </KpiCard>
           <KpiCard
             label={t.pulse.metrics.activeConversion}

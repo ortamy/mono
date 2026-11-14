@@ -730,6 +730,40 @@ export interface AdminMessages {
     peak: (value: string) => string;
     vsPrev: string;
   };
+  /**
+   * B2A-виджет: агентские платежи через x402 (`x402_payments`, миграция 126).
+   *
+   * Показывается на «Обзоре» и во вкладке «Аналитика» (переключатель
+   * «Все / Люди / Агенты»). Пустая таблица — честное «Нет данных», а не нули:
+   * ноль выручки и ноль попыток значат разное.
+   */
+  b2aWidget: {
+    heading: string;
+    subtitle: string;
+    revenue24h: string;
+    calls24h: string;
+    settleRate24h: string;
+    payers30d: string;
+    revenue30d: string;
+    failed24h: string;
+    repeat: (count: number) => string;
+    concentration: (pct: string) => string;
+    lastPayment: (amount: string, at: string) => string;
+    noPayments: string;
+    noPaymentsHint: string;
+    /** Прямая формулировка для пустой таблицы (Sprint 0): «Нет данных». */
+    noData: string;
+    unavailable: string;
+    unavailableHint: string;
+    truncated: string;
+    settleHint: (success: number, failed: number) => string;
+    openPayments: string;
+    audienceLabel: string;
+    audienceAll: string;
+    audienceB2b: string;
+    audienceB2a: string;
+  };
+
   /** Вкладка «Аналитика». */
   analytics: {
     heading: string;
@@ -3055,6 +3089,32 @@ const ru: AdminMessages = {
     deltaDown: (percent) => `Снижение на ${percent}`,
     peak: (value) => `пик ${value}`,
     vsPrev: 'к прошлому периоду',
+  },
+  b2aWidget: {
+    heading: 'B2A · агентские платежи',
+    subtitle:
+      'USDC на Base: вызовы, успешные settle и плательщики. Отдельно от B2B — у агентов другая единица учёта, не MRR.',
+    revenue24h: 'USDC за 24 ч',
+    calls24h: 'Вызовов 24 ч',
+    settleRate24h: 'Settle 24 ч',
+    payers30d: 'Плательщики 30 дн.',
+    revenue30d: 'За 30 дней',
+    failed24h: 'Сбои 24 ч',
+    repeat: (count) => `повторных: ${count}`,
+    concentration: (pct) => `топ-1: ${pct} выручки`,
+    lastPayment: (amount, at) => `Последний: ${amount} · ${at}`,
+    noPayments: 'Оплат ещё не было',
+    noPaymentsHint: '402-челленджи пока не логируются — верх воронки появится на этапе 3.',
+    noData: 'Нет данных',
+    unavailable: 'Журнал x402 недоступен',
+    unavailableHint: 'Проверьте Supabase и миграцию 126_x402_payments.sql — нули здесь были бы враньём.',
+    truncated: 'Выборка 500 строк — суммы могут быть занижены.',
+    settleHint: (success, failed) => `${success} успешных · ${failed} отказов за 30 дней`,
+    openPayments: 'Открыть платежи',
+    audienceLabel: 'Аудитория',
+    audienceAll: 'Все',
+    audienceB2b: 'Люди (B2B)',
+    audienceB2a: 'Агенты (B2A)',
   },
   analytics: {
     heading: 'Аналитика',
@@ -5553,6 +5613,32 @@ const en: AdminMessages = {
     deltaDown: (percent) => `Down ${percent}`,
     peak: (value) => `peak ${value}`,
     vsPrev: 'vs the previous period',
+  },
+  b2aWidget: {
+    heading: 'B2A · agent payments',
+    subtitle:
+      'USDC on Base: calls, settled share and payers. Separate from B2B — agents have a different unit of account, not MRR.',
+    revenue24h: 'USDC last 24h',
+    calls24h: 'Calls 24h',
+    settleRate24h: 'Settle 24h',
+    payers30d: 'Payers 30d',
+    revenue30d: 'Last 30 days',
+    failed24h: 'Failures 24h',
+    repeat: (count) => `repeat: ${count}`,
+    concentration: (pct) => `top-1: ${pct} of revenue`,
+    lastPayment: (amount, at) => `Last: ${amount} · ${at}`,
+    noPayments: 'No payments yet',
+    noPaymentsHint: '402 challenges are not logged yet — the top of the funnel arrives in stage 3.',
+    noData: 'No data',
+    unavailable: 'The x402 journal is unavailable',
+    unavailableHint: 'Check Supabase and migration 126_x402_payments.sql — zeros here would be a lie.',
+    truncated: 'Sample capped at 500 rows — totals may be understated.',
+    settleHint: (success, failed) => `${success} settled · ${failed} failed in 30 days`,
+    openPayments: 'Open payments',
+    audienceLabel: 'Audience',
+    audienceAll: 'All',
+    audienceB2b: 'People (B2B)',
+    audienceB2a: 'Agents (B2A)',
   },
   analytics: {
     heading: 'Analytics',
