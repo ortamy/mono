@@ -735,9 +735,16 @@ export interface AdminMessages {
       ruOnlyNote: string;
     };
   };
+  /** Ops-панель «Наблюдаемости»: LLM, ошибки API и warnings. */
+  opsPanel: {
+    heading: string;
+    subtitle: string;
+    refresh: string;
+    noWarnings: string;
+    loadError: string;
+  };
   /** Общие элементы метрик: дельта, пик на графике. */
-  metricsUi: {
-    noBase: string;
+  metricsUi: {    noBase: string;
     deltaUp: (percent: string) => string;
     deltaDown: (percent: string) => string;
     peak: (value: string) => string;
@@ -788,6 +795,8 @@ export interface AdminMessages {
   analytics: {
     heading: string;
     subtitle: string;
+    /** Подзаголовок в режиме «Агенты»: только B2A, без B2B-лексики. */
+    subtitleB2a: string;
     storageSupabase: string;
     storageFile: string;
     emptyTitle: string;
@@ -3129,6 +3138,14 @@ const ru: AdminMessages = {
       ruOnlyNote: 'Тексты рекомендаций — RU (Phase 1).',
     },
   },
+  opsPanel: {
+    heading: 'Ops · LLM, ошибки и предупреждения',
+    subtitle:
+      'Технический контур продукта: токены и фолбэки моделей, ошибки API и источники, которые не прочитались. Бизнес-метрики живут в «Аналитике».',
+    refresh: 'Обновить Ops',
+    noWarnings: 'Предупреждений нет: все источники прочитаны.',
+    loadError: 'Не удалось загрузить Ops-метрики.',
+  },
   metricsUi: {
     noBase: 'нет базы',
     deltaUp: (percent) => `Рост на ${percent}`,
@@ -3172,6 +3189,8 @@ const ru: AdminMessages = {
     heading: 'Аналитика',
     subtitle:
       'Внутренние метрики из Supabase: деньги, воронка, диалоги, HITL и системные события. Без внешних счётчиков.',
+    subtitleB2a:
+      'Только агентский поток: USDC, settle rate, плательщики и 402→settle. B2B-метрики скрыты — переключите «Люди» или «Все».',
     storageSupabase: 'Supabase',
     storageFile: 'Файловый fallback',
     emptyTitle: 'Метрик пока нет',
@@ -5685,6 +5704,14 @@ const en: AdminMessages = {
       ruOnlyNote: 'Action copy is Russian in Phase 1.',
     },
   },
+  opsPanel: {
+    heading: 'Ops · LLM, errors and warnings',
+    subtitle:
+      'The technical side of the product: model tokens and fallbacks, API errors and sources that failed to read. Business metrics live in Analytics.',
+    refresh: 'Refresh Ops',
+    noWarnings: 'No warnings: all sources were read.',
+    loadError: 'Could not load Ops metrics.',
+  },
   metricsUi: {
     noBase: 'no base',
     deltaUp: (percent) => `Up ${percent}`,
@@ -5728,6 +5755,8 @@ const en: AdminMessages = {
     heading: 'Analytics',
     subtitle:
       'Internal metrics from Supabase: money, funnel, conversations, HITL and system events. No external counters.',
+    subtitleB2a:
+      'Agent flow only: USDC, settle rate, payers and 402→settle. B2B metrics are hidden — switch to People or All.',
     storageSupabase: 'Supabase',
     storageFile: 'File fallback',
     emptyTitle: 'No metrics yet',

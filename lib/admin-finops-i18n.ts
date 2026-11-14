@@ -18,6 +18,7 @@ export interface AdminFinopsMessages {
     aria: string;
     traces: string;
     finops: string;
+    ops: string;
   };
   heading: string;
   subtitle: string;
@@ -110,6 +111,7 @@ export const ADMIN_FINOPS_RU: AdminFinopsMessages = {
     aria: 'Разделы наблюдаемости',
     traces: 'Трейсы',
     finops: 'FinOps',
+    ops: 'Ops',
   },
   heading: 'FinOps',
   subtitle:
@@ -213,6 +215,7 @@ export const ADMIN_FINOPS_EN: AdminFinopsMessages = {
     aria: 'Observability sections',
     traces: 'Traces',
     finops: 'FinOps',
+    ops: 'Ops',
   },
   heading: 'FinOps',
   subtitle:

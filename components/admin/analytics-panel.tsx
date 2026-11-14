@@ -3,10 +3,8 @@
 import { useEffect, useState } from 'react';
 import {
   Activity,
-  BarChart3,
   Bot,
   CircleAlert,
-  Cpu,
   Eye,
   FileText,
   Gauge,
@@ -17,7 +15,6 @@ import {
   Search,
   Users,
   Wallet,
-  Zap,
 } from 'lucide-react';
 import { ThinkingOrb } from './ThinkingOrb';
 import { DeepAnalyticsSection } from './charts/deep-analytics-section';
@@ -31,7 +28,6 @@ import { useAdminI18n } from './i18n';
 import {
   DeltaBadge,
   DeltaLine,
-  formatCompact,
   formatMoney,
   formatNumber,
   formatPercent,
@@ -123,7 +119,7 @@ export function AnalyticsPanel({
             {t.analytics.heading}
           </h2>
           <p className="mt-1 text-[12.5px] leading-[1.6] text-agentos-muted">
-            {t.analytics.subtitle}
+            {audience === 'b2a' ? t.analytics.subtitleB2a : t.analytics.subtitle}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -294,7 +290,7 @@ function AnalyticsContent({ metrics }: { metrics: AdminMetrics }) {
 
       <SiteTrafficSection site={metrics.site} />
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4">
         <Card className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -319,76 +315,9 @@ function AnalyticsContent({ metrics }: { metrics: AdminMetrics }) {
             <DeltaLine block={metrics.kpi.registrations} label={t.analytics.registrationsDelta} />
           </div>
         </Card>
-
-        <Card className="p-5 sm:p-6">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h3 className="text-[14px] font-semibold tracking-[-0.2px] text-agentos-ink">
-                {t.analytics.funnelTitle}
-              </h3>
-              <p className="mt-0.5 text-[11.5px] text-agentos-muted">
-                {t.analytics.funnelSubtitle}
-              </p>
-            </div>
-            <BarChart3 size={15} strokeWidth={1.7} className="text-agentos-subtle" aria-hidden="true" />
-          </div>
-
-          <ol className="mt-4 space-y-3.5">
-            {metrics.funnel.map((step, index) => {
-              const width = Math.max(2, Math.min(100, step.sharePct));
-              const previous = index > 0 ? metrics.funnel[index - 1] : null;
-              const stepLabel = t.metricLabels.funnel(step.label);
-              return (
-                <li key={step.id}>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-agentos-line text-[9px] tabular-nums text-agentos-subtle">
-                        {index + 1}
-                      </span>
-                      <span className="truncate text-[12px] font-medium text-agentos-graphite">
-                        {stepLabel}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-[11px] tabular-nums text-agentos-subtle">
-                      {formatNumber(step.count, lang)}{' '}
-                      <span className="text-agentos-faint">
-                        · {formatPercent(step.sharePct, 0, lang)}
-                      </span>
-                    </span>
-                  </div>
-
-                  <div className="ml-6 mt-1.5 h-1.5 overflow-hidden rounded-full bg-agentos-soft">
-                    <div
-                      className={cn(
-                        'h-full rounded-full',
-                        index === 0 ? 'bg-agentos-ink' : 'bg-agentos-graphite',
-                      )}
-                      style={{ width: `${width}%` }}
-                    />
-                  </div>
-
-                  <p className="ml-6 mt-1 text-[10px] text-agentos-subtle">
-                    {step.lossPct === null ? (
-                      t.analytics.funnelStart
-                    ) : step.lossPct === 0 ? (
-                      t.analytics.funnelNoLoss
-                    ) : (
-                      <span className="inline-flex items-center gap-1">
-                        <span className="text-agentos-down">
-                          −{formatPercent(step.lossPct, 1, lang)}
-                        </span>
-                        {previous ? t.analytics.funnelToStep(t.metricLabels.funnel(previous.label)) : ''}
-                      </span>
-                    )}
-                  </p>
-                </li>
-              );
-            })}
-          </ol>
-        </Card>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4">
         <Card className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -459,62 +388,9 @@ function AnalyticsContent({ metrics }: { metrics: AdminMetrics }) {
             )}
           </div>
         </Card>
-
-        <Card className="p-5 sm:p-6">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h3 className="text-[14px] font-semibold tracking-[-0.2px] text-agentos-ink">
-                {t.analytics.llmTitle}
-              </h3>
-              <p className="mt-0.5 text-[11.5px] text-agentos-muted">
-                {t.analytics.llmSubtitle}
-              </p>
-            </div>
-            <Cpu size={15} strokeWidth={1.7} className="text-agentos-subtle" aria-hidden="true" />
-          </div>
-
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <MiniStat label={t.analytics.llmRequests} value={formatNumber(metrics.system.llmRequests, lang)} />
-            <MiniStat label={t.analytics.llmTokens} value={formatCompact(metrics.system.totalTokens, lang)} />
-            <MiniStat label={t.analytics.llmFallbacks} value={formatNumber(metrics.system.fallbacks, lang)} tone="warning" />
-            <MiniStat
-              label={t.analytics.llmErrors}
-              value={formatNumber(metrics.system.errors, lang)}
-              tone={metrics.system.errors > 0 ? 'danger' : 'neutral'}
-            />
-          </div>
-
-          <div className="mt-4">
-            <div className="flex items-baseline justify-between gap-2 text-[10.5px] text-agentos-subtle">
-              <span>{t.analytics.promptCompletion}</span>
-              <span className="tabular-nums">
-                {formatCompact(metrics.system.promptTokens, lang)} / {formatCompact(metrics.system.completionTokens, lang)}
-              </span>
-            </div>
-            <TokenBar
-              prompt={metrics.system.promptTokens}
-              completion={metrics.system.completionTokens}
-            />
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-agentos-line pt-3 text-[10.5px] text-agentos-subtle">
-            <span>
-              {t.analytics.hitl30}{' '}
-              <strong className="font-medium text-agentos-ink">
-                {formatNumber(metrics.system.hitlEscalations, lang)}
-              </strong>
-            </span>
-            <span>
-              {t.analytics.waitingNow}{' '}
-              <strong className="font-medium text-agentos-ink">
-                {formatNumber(metrics.system.waitingNow, lang)}
-              </strong>
-            </span>
-          </div>
-        </Card>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4">
         <Card className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -589,77 +465,11 @@ function AnalyticsContent({ metrics }: { metrics: AdminMetrics }) {
             </div>
           )}
         </Card>
-
-        <Card className="overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-agentos-line px-5 py-4 sm:px-6">
-            <div>
-              <h3 className="text-[14px] font-semibold tracking-[-0.2px] text-agentos-ink">
-                {t.analytics.errorsTitle}
-              </h3>
-              <p className="mt-0.5 text-[11.5px] text-agentos-muted">
-                {t.analytics.errorsSubtitle}
-              </p>
-            </div>
-            <span className="tabular-nums text-[11px] text-agentos-subtle">
-              {metrics.system.recentErrors.length}
-            </span>
-          </div>
-
-          {metrics.system.recentErrors.length === 0 ? (
-            <div className="flex items-center gap-2 px-5 py-8 text-[12px] text-agentos-muted sm:px-6">
-              <Zap size={14} strokeWidth={1.8} className="text-agentos-upText" aria-hidden="true" />
-              {t.analytics.errorsNone}
-            </div>
-          ) : (
-            <div className="max-h-[300px] overflow-y-auto">
-              <table className="w-full border-collapse text-left">
-                <thead className="sticky top-0 bg-agentos-card">
-                  <tr className="border-b border-agentos-line text-[10px] uppercase tracking-[0.08em] text-agentos-subtle">
-                    <th scope="col" className="px-5 py-2 font-medium sm:px-6">{t.analytics.thTime}</th>
-                    <th scope="col" className="px-2 py-2 font-medium">{t.analytics.thSource}</th>
-                    <th scope="col" className="px-5 py-2 font-medium sm:px-6">{t.analytics.thError}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {metrics.system.recentErrors.map((error) => (
-                    <tr key={error.id} className="border-b border-agentos-line/60 last:border-b-0">
-                      <td className="whitespace-nowrap px-5 py-2 text-[10.5px] tabular-nums text-agentos-subtle sm:px-6">
-                        {formatDateTime(error.at, lang)}
-                      </td>
-                      <td className="whitespace-nowrap px-2 py-2 text-[10.5px] text-agentos-graphite">
-                        {error.source}
-                      </td>
-                      <td className="px-5 py-2 text-[10.5px] leading-[1.45] text-agentos-muted sm:px-6">
-                        <span className="line-clamp-2">{error.message}</span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
       </div>
 
       {/* Деньги и спрос: три графика внизу страницы. Отдельная секция, потому что
           это другой вопрос, чем «сколько мы зарабатываем вообще» в KPI выше. */}
       {metrics.analytics ? <DeepAnalyticsSection analytics={metrics.analytics} /> : null}
-
-      {metrics.warnings.length > 0 && (
-        <Card className="mt-4 px-5 py-4 sm:px-6">
-          <div className="flex items-start gap-2">
-            <CircleAlert size={14} strokeWidth={1.8} className="mt-0.5 shrink-0 text-agentos-subtle" aria-hidden="true" />
-            <div>
-              <p className="text-[11.5px] font-medium text-agentos-graphite">{t.analytics.warningsTitle}</p>
-              <ul className="mt-1 space-y-0.5 text-[10.5px] leading-[1.5] text-agentos-subtle">
-                {metrics.warnings.map((warning, index) => (
-                  <li key={`${warning}-${index}`}>· {t.metricLabels.warning(warning)}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </Card>
-      )}
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-agentos border border-agentos-line bg-agentos-card px-4 py-3 text-[10.5px] text-agentos-subtle">
         <span className="inline-flex items-center gap-1.5">
@@ -899,18 +709,6 @@ function MiniStat({
       >
         {value}
       </p>
-    </div>
-  );
-}
-
-function TokenBar({ prompt, completion }: { prompt: number; completion: number }) {
-  const total = prompt + completion;
-  const promptPct = total > 0 ? (prompt / total) * 100 : 0;
-
-  return (
-    <div className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-agentos-soft">
-      <div className="h-full bg-agentos-ink" style={{ width: `${promptPct}%` }} />
-      <div className="h-full flex-1 bg-agentos-up/70" />
     </div>
   );
 }

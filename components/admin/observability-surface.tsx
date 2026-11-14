@@ -1,31 +1,27 @@
 'use client';
 
 import { useState, type KeyboardEvent } from 'react';
-import { Activity, Wallet } from 'lucide-react';
+import { Activity, ServerCog, Wallet } from 'lucide-react';
 
 import { ADMIN_FINOPS_EN, ADMIN_FINOPS_RU } from '@/lib/admin-finops-i18n';
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
 import FinopsPanel from './finops-panel';
+import { OpsPanel } from './ops-panel';
 import ObservabilityTimeline from './observability-timeline';
 
 /**
- * Поверхность раздела `/admin/observability`: два подтаба — «Трейсы» (журнал
- * прогонов, существующий `observability-timeline.tsx`) и «FinOps» (деньги,
- * `finops-panel.tsx`).
+ * Поверхность раздела `/admin/observability`: три подтаба — «Трейсы» (журнал
+ * прогонов), «FinOps» (деньги) и «Ops» (LLM, ошибки API, warnings).
  *
- * Подтабы живут здесь, а не в странице: страница остаётся серверной и не
- * тянет клиентское состояние. Обе панели монтируются сразу, но FinOps читает
- * данные только при первом открытии (`active`), чтобы переход на страницу не
- * делал два запроса вместо одного.
- *
- * Клавиатура: Tab — обычный обход, стрелки — переключение внутри tablist, как
- * в `agents-panel.tsx`.
+ * Ops переехал сюда из «Аналитики»: технический контур не должен стоять рядом
+ * с MRR и воронкой. Панель делает свой запрос `/api/admin/metrics` при
+ * открытии; страница отдельная, общего polling у неё нет.
  */
 
-type SurfaceTab = 'traces' | 'finops';
+type SurfaceTab = 'traces' | 'finops' | 'ops';
 
-const TAB_ORDER: readonly SurfaceTab[] = ['traces', 'finops'];
+const TAB_ORDER: readonly SurfaceTab[] = ['traces', 'finops', 'ops'];
 
 export default function ObservabilitySurface() {
   const { lang } = useAdminI18n();
@@ -35,6 +31,7 @@ export default function ObservabilitySurface() {
   const tabs = [
     { id: 'traces' as const, label: copy.surface.traces, icon: Activity },
     { id: 'finops' as const, label: copy.surface.finops, icon: Wallet },
+    { id: 'ops' as const, label: copy.surface.ops, icon: ServerCog },
   ];
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -99,6 +96,15 @@ export default function ObservabilitySurface() {
         hidden={tab !== 'finops'}
       >
         <FinopsPanel active={tab === 'finops'} />
+      </div>
+
+      <div
+        id="admin-surface-panel-ops"
+        role="tabpanel"
+        aria-labelledby="admin-surface-tab-ops"
+        hidden={tab !== 'ops'}
+      >
+        {tab === 'ops' ? <OpsPanel /> : null}
       </div>
     </div>
   );
