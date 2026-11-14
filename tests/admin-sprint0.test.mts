@@ -34,13 +34,15 @@ const funnelsI18nSrc = read('lib/admin-funnels-i18n.ts');
 /* ------------------------------- воронки --------------------------------- */
 
 check(
-  'funnels stay visible: no force-hide mechanism',
-  !settingsSrc.includes('ADMIN_FORCED_HIDDEN_TABS') &&
-    !dashboardSrc.includes('ADMIN_FORCED_HIDDEN_TABS'),
+  'funnels are hidden from the sidebar via the settings constant',
+  /ADMIN_FORCED_HIDDEN_TABS\s*=\s*\['funnels'\]/.test(settingsSrc) &&
+    dashboardSrc.includes('ADMIN_FORCED_HIDDEN_TABS'),
 );
 check(
-  'the funnels tab remains in TABS with its icon',
-  dashboardSrc.includes("id: 'funnels'") && dashboardSrc.includes('icon: Filter'),
+  'the funnels tab stays in TABS, at /admin/funnels and out of the settings list',
+  dashboardSrc.includes("id: 'funnels'") &&
+    dashboardSrc.includes('icon: Filter') &&
+    dashboardSrc.includes("hidden={activeTab !== 'funnels'}"),
 );
 check(
   'the registry gains a B2A funnel instead of hiding the tab',
