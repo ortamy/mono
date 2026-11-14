@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Check } from 'lucide-react';
+import { Check, Pause, Play, Square } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 
 import { fetchAdminAgents } from '@/lib/admin/client';
@@ -171,7 +171,8 @@ function ChatPane({
   splitOptions,
   onChooseSplit,
   onSend,
-  onDiscuss,
+  onPlay,
+  onPause,
   onSummarize,
   onStop,
   onRename,
@@ -188,7 +189,8 @@ function ChatPane({
   splitOptions: AdminChatThread[];
   onChooseSplit: (id: string) => void;
   onSend: (text: string, target?: string) => Promise<boolean>;
-  onDiscuss: () => Promise<void>;
+  onPlay: () => Promise<void>;
+  onPause: () => void;
   onSummarize: () => Promise<void>;
   onStop: () => void;
   onRename: () => void;
@@ -221,9 +223,12 @@ function ChatPane({
 
   const isDuo = thread?.mode === 'duo';
   const empty = pane.loaded && pane.messages.length === 0 && !pending && !pane.sending;
-  const busy = pane.sending || pane.discussing;
+  /** Модель думает (автоход или ответ человеку) — блокирует «дорогие» действия. */
+  const busy = pane.sending || pane.humanSending;
+  const isRunning = pane.discussion === 'running' || pane.discussion === 'pausing';
+  const isPaused = pane.discussion === 'paused';
   const activeParticipants = (thread?.participants ?? []).filter((slug) => !muted.includes(slug));
-  const expectedSpeaker = thread && pane.discussing
+  const expectedSpeaker = thread && isRunning
     ? expectedNextSpeaker(thread.participants, pane.messages, muted)
     : null;
   // Отдельное имя — чтобы счётчик в разметке читался так же, как в тесте
@@ -234,7 +239,7 @@ function ChatPane({
     event?.preventDefault();
 
     const text = draft.trim();
-    if (!text || busy || !thread) return;
+    if (!text || pane.humanSending || !thread) return;
 
     setDraft('');
     setPending(text);
@@ -349,31 +354,51 @@ function ChatPane({
 
           {isDuo && (
             <>
-              {pane.discussing ? (
+              {isRunning ? (
                 <button
                   type="button"
-                  onClick={onStop}
-                  className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-control border border-agentos-down/40 bg-agentos-card px-2 text-meta font-medium text-agentos-down transition-colors hover:border-agentos-down focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-down/30"
+                  onClick={onPause}
+                  disabled={pane.discussion === 'pausing'}
+                  aria-label={copy.pause}
+                  title={copy.pauseHint}
+                  className={cn(GHOST_BUTTON, 'w-7 justify-center px-0')}
                 >
-                  {copy.stop}
+                  <Pause size={14} aria-hidden="true" />
                 </button>
               ) : (
                 <button
                   type="button"
-                  onClick={() => void onDiscuss()}
+                  onClick={() => void onPlay()}
                   disabled={
-                busy || discussionBusy || !thread || pane.messages.length === 0 ||
-                activeParticipants.length === 0
-              }
-                  className={GHOST_BUTTON}
+                    busy ||
+                    discussionBusy ||
+                    !thread ||
+                    pane.messages.length === 0 ||
+                    activeParticipants.length === 0
+                  }
+                  aria-label={isPaused ? copy.resume : copy.discuss}
+                  title={isPaused ? copy.resume : copy.discuss}
+                  className={cn(GHOST_BUTTON, 'w-7 justify-center px-0')}
                 >
-                  {copy.discuss}
+                  <Play size={14} aria-hidden="true" />
                 </button>
               )}
-              {pane.discussing && (
-                <span className="text-meta text-agentos-subtle">
-                  {copy.discussTurns(pane.discussionTurns)}
-                </span>
+
+              {pane.discussion !== 'idle' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={onStop}
+                    aria-label={copy.stop}
+                    title={copy.stopHint}
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control border border-agentos-down/40 bg-agentos-card text-agentos-down transition-colors hover:border-agentos-down focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-down/30"
+                  >
+                    <Square size={12} aria-hidden="true" />
+                  </button>
+                  <span className="text-meta tabular-nums text-agentos-subtle">
+                    {copy.discussTurns(pane.discussionTurns, pane.discussionMax)}
+                  </span>
+                </>
               )}
             </>
           )}
@@ -507,7 +532,7 @@ function ChatPane({
           rows={3}
           maxLength={MAX_MESSAGE_LENGTH}
           placeholder={thread ? copy.placeholder : copy.noRoomSelected}
-          disabled={busy || !thread}
+          disabled={pane.humanSending || !thread}
           className="w-full resize-y rounded-control border border-agentos-line bg-agentos-card px-3 py-2 text-small text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
         />
 
@@ -538,10 +563,10 @@ function ChatPane({
 
           <button
             type="submit"
-            disabled={busy || !thread || draft.trim().length === 0}
+            disabled={pane.humanSending || !thread || draft.trim().length === 0}
             className="inline-flex h-8 items-center whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-meta font-medium text-agentos-bg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
           >
-            {pane.sending ? copy.sending : copy.send}
+            {pane.humanSending ? copy.sending : copy.send}
           </button>
         </div>
       </form>
@@ -574,9 +599,10 @@ export default function ChatPanel({ active }: { active: boolean }) {
     deleteThread,
     clearThread,
     send,
-    discuss,
+    play,
+    pause,
+    stop,
     summarize,
-    stopDiscussion,
   } = useAdminChat(active);
 
   const [agents, setAgents] = useState<Array<{ slug: string; name: string }>>([]);
@@ -911,11 +937,16 @@ export default function ChatPanel({ active }: { active: boolean }) {
             splitOptions={[]}
             onChooseSplit={() => {}}
             onSend={(text, target) => send(activeId ?? '', text, target)}
-            onDiscuss={() => discuss(activeId ?? '')}
+            onPlay={() => play(activeId ?? '')}
+            onPause={() => {
+              if (activeId) pause(activeId);
+            }}
             onSummarize={async () => {
               if (activeId) await summarize(activeId, summaryLang);
             }}
-            onStop={stopDiscussion}
+            onStop={() => {
+              if (activeId) stop(activeId);
+            }}
             onRename={() => {
               if (activePane.thread) void handleRename(activePane.thread.id, activePane.thread.title);
             }}
@@ -929,7 +960,7 @@ export default function ChatPanel({ active }: { active: boolean }) {
             onToggleMuted={(slug) => {
               if (activeId) toggleMuted(activeId, slug);
             }}
-            discussionBusy={discussionActive && !activePane.discussing}
+            discussionBusy={discussionActive && activePane.discussion === 'idle'}
           />
 
           {splitEnabled && splitId && (
@@ -942,11 +973,14 @@ export default function ChatPanel({ active }: { active: boolean }) {
                 splitOptions={splitOptions}
                 onChooseSplit={(id) => void chooseSplit(id)}
                 onSend={(text, target) => send(splitId, text, target)}
-                onDiscuss={() => discuss(splitId)}
+                onPlay={() => play(splitId)}
+            onPause={() => pause(splitId)}
                 onSummarize={async () => {
                   await summarize(splitId, summaryLang);
                 }}
-                onStop={stopDiscussion}
+                onStop={() => {
+                  if (splitId) stop(splitId);
+                }}
                 onRename={() => {
                   if (splitPane.thread) void handleRename(splitPane.thread.id, splitPane.thread.title);
                 }}
@@ -960,7 +994,7 @@ export default function ChatPanel({ active }: { active: boolean }) {
                 onToggleMuted={(slug) => {
                   if (splitId) toggleMuted(splitId, slug);
                 }}
-                discussionBusy={discussionActive && !splitPane.discussing}
+                discussionBusy={discussionActive && splitPane.discussion === 'idle'}
               />
             </div>
           )}

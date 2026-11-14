@@ -72,9 +72,102 @@ export const ADMIN_CHAT_DEFAULT_TOKEN_BUDGET = 150_000;
 /** v1: команда из двух-трёх агентов. Больше — оверинжиниринг и дороже человека. */
 export const ADMIN_CHAT_MAX_PARTICIPANTS = 3;
 /** Строгий потолок реплик агентов подряд без человека. */
-export const ADMIN_CHAT_MAX_AGENT_TURNS = 6;
+export const ADMIN_CHAT_MAX_AGENT_TURNS = 10;
 /** Порог схожести двух последних реплик (Jaccard по словам). */
 export const ADMIN_CHAT_SIMILARITY_THRESHOLD = 0.8;
+
+/**
+ * Ключевые слова ролей для детерминированного роутинга.
+ *
+ * Только основы слов: «архитектур» ловит «архитектура/архитектуры/архитектурный»,
+ * «безопас» — все словоформы. Это не NLP и не словарь синонимов; карта покрывает
+ * три роли из v1, остальные агенты каталога остаются на старом поведении
+ * (последний говоривший / round-robin).
+ */
+const AGENT_KEYWORDS: Record<string, readonly string[]> = {
+  'cto-architect': ['архитектур', 'код', 'баг', 'инфраструктур', 'деплой', 'бд', 'схем', 'api'],
+  'marketing-strategist': ['маркетинг', 'продаж', 'трафик', 'лид', 'воронк', 'реклам', 'контент'],
+  'security-auditor': ['безопас', 'уязвим', 'аудит', 'доступ', 'токен', 'шифрован', 'утечк'],
+};
+
+/** Основы, которые включают автообмен сразу после ответа агента. */
+const DISCUSSION_TRIGGER_STEMS = ['обсуд', 'дискус', 'дебат', 'спор'];
+
+function wordsOf(text: string): string[] {
+  return text
+    .toLowerCase()
+    .split(/[^a-zа-яё0-9]+/i)
+    .filter(Boolean);
+}
+
+/**
+ * Совпадения основ в тексте.
+ *
+ * Короткие основы («код», «баг», «бд») сравниваются целиком: иначе «кодекс»
+ * превратился бы в тему про программирование. Длинные — по префиксу слова.
+ */
+function keywordScore(text: string, stems: readonly string[]): number {
+  const words = wordsOf(text);
+  let score = 0;
+
+  for (const stem of stems) {
+    const matched = words.some((word) =>
+      stem.length <= 3 ? word === stem : word.startsWith(stem),
+    );
+    if (matched) score += 1;
+  }
+
+  return score;
+}
+
+/**
+ * Агент по теме сообщения: единственный лидер по совпадениям.
+ *
+ * `null` — тема не распознана или лидер не один. Оба случая возвращают
+ * вызывающего к старому поведению, а не выбирают «наугад»: неверный адресат
+ * дороже, чем нейтральный последний говоривший.
+ */
+export function keywordSpeaker(
+  text: string | null | undefined,
+  participants: readonly string[],
+): string | null {
+  if (!text) return null;
+
+  let best: string | null = null;
+  let bestScore = 0;
+  let tie = false;
+
+  for (const slug of participants) {
+    const stems = AGENT_KEYWORDS[slug];
+    if (!stems) continue;
+
+    const score = keywordScore(text, stems);
+    if (score > bestScore) {
+      best = slug;
+      bestScore = score;
+      tie = false;
+    } else if (score === bestScore && score > 0) {
+      tie = true;
+    }
+  }
+
+  return bestScore > 0 && !tie ? best : null;
+}
+
+/**
+ * Триггер «обсудите/спор/дискуссия/дебаты» в реплике человека.
+ *
+ * «спорт» исключён отдельно: основа «спор» иначе запускала бы дискуссию на
+ * слове «спортивный».
+ */
+export function isDiscussionTrigger(text: string | null | undefined): boolean {
+  if (!text) return false;
+
+  return wordsOf(text).some((word) => {
+    if (word.startsWith('спорт')) return false;
+    return DISCUSSION_TRIGGER_STEMS.some((stem) => word.startsWith(stem));
+  });
+}
 
 /**
  * Персона агента для комнаты duo.
@@ -590,6 +683,8 @@ function classifyChatFailure(error: unknown): AdminChatLlmError {
  * формулировки модель любит, а стоят денег и зацикливаются.
  *
  *   • `@slug` в реплике человека — говорит он (явный адрес);
+ *   • без адресата — keyword-роутер по теме сообщения (три роли v1); если тема
+ *     не распознана или лидера нет, отвечает последний говоривший;
  *   • `@slug` в ответе агента — следующий он, но упоминание не может вернуть
  *     слово тому, кто говорил перед текущим: иначе A и B бесконечно передают
  *     слово друг другу;
@@ -607,6 +702,8 @@ export function chooseNextSpeaker(input: {
   requestedSlug?: string | null;
   /** Агенты, исключённые из дискуссии на клиенте (localStorage + запрос). */
   excluded?: readonly string[];
+  /** Реплика человека: по ней keyword-роутер выбирает тему (только `reply`). */
+  messageText?: string | null;
   mode: 'reply' | 'continue';
 }): string | null {
   const participants = cleanParticipants(input.participants);
@@ -620,6 +717,12 @@ export function chooseNextSpeaker(input: {
   if (input.mode === 'reply') {
     const requested = normalizeRequested(input.requestedSlug, active);
     if (requested) return requested;
+
+    // Ключевые слова — только среди активных участников комнаты: тема может
+    // совпасть с ролью, которой в комнате нет, и тогда выбирать некого.
+    const topic = keywordSpeaker(input.messageText, active);
+    if (topic) return topic;
+
     if (last?.authorSlug && active.includes(last.authorSlug)) return last.authorSlug;
     return active[0];
   }
@@ -775,7 +878,7 @@ export function repliesTooSimilar(
 export class AdminChatRunLimitError extends Error {
   constructor() {
     super(
-      `Автообмен остановлен: ${ADMIN_CHAT_MAX_AGENT_TURNS} реплик агентов без человека подряд. Продолжите вручную.`,
+      `Автономная дискуссия остановлена (лимит ${ADMIN_CHAT_MAX_AGENT_TURNS} ходов). Продолжите вручную.`,
     );
     this.name = 'AdminChatRunLimitError';
   }

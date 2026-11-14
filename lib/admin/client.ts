@@ -519,6 +519,7 @@ async function request<T>(
   path: string,
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   body?: unknown,
+  signal?: AbortSignal,
 ): Promise<RequestResult<T>> {
   let response: Response;
   try {
@@ -529,8 +530,14 @@ async function request<T>(
       body: body ? JSON.stringify(body) : undefined,
       cache: 'no-store',
       credentials: 'same-origin',
+      ...(signal ? { signal } : {}),
     });
-  } catch {
+  } catch (error) {
+    // Отмена — не «офлайн» и не ошибка модели: вызывающий (Play/Stop) сам решает,
+    // что показать. Остальные потребители сигнал не передают.
+    if (signal?.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
+      return { kind: 'error', status: 0, error: 'Запрос отменён', code: 'aborted' };
+    }
     return { kind: 'offline' };
   }
 
@@ -1758,6 +1765,10 @@ export type AdminChatTurnResult =
         speaker: { slug: string; name: string } | null;
         promptTokens: number;
         completionTokens: number;
+        /** Сервер распознал «обсудите/спор/дискуссию»: клиент запускает Play. */
+        suggestPlay: boolean;
+        /** Сколько реплик агентов всего в этом автозапуске (этот ответ — первый). */
+        playTurns: number;
       };
     }
   | AdminChatFailure;
@@ -1775,6 +1786,8 @@ export async function sendAdminChatTurn(input: {
   continue?: boolean;
   /** Исключённые агенты: сервер выбирает говорящего среди остальных. */
   exclude?: string[];
+  /** Stop в Play: прерывает ожидание ответа (серверную генерацию не отменяет). */
+  signal?: AbortSignal;
 }): Promise<AdminChatTurnResult> {
   const result = await request<{
     ok: true;
@@ -1787,6 +1800,8 @@ export async function sendAdminChatTurn(input: {
       speaker: { slug: string; name: string } | null;
       promptTokens: number;
       completionTokens: number;
+      suggestPlay: boolean;
+      playTurns: number;
     };
   }>('/chat/turn', 'POST', {
     threadId: input.threadId,
@@ -1794,7 +1809,7 @@ export async function sendAdminChatTurn(input: {
     ...(input.targetSlug ? { targetSlug: input.targetSlug } : {}),
     ...(input.continue ? { continue: true } : {}),
     ...(input.exclude?.length ? { exclude: input.exclude } : {}),
-  });
+  }, input.signal);
   if (result.kind !== 'ok') return chatFailure(result);
   return {
     ok: true,

@@ -26,12 +26,16 @@ import type { AdminChatEntry, AdminChatMode, AdminChatThread } from '@/lib/admin
  * Транспорт остаётся здесь: когда появится стриминг, поменяется тело
  * `send`/`discuss` (fetch → SSE), а разметка и композер — нет.
  *
- * Автообмен — клиентский цикл на восемь реплик, не серверный воркер: «Стоп» —
- * это флаг, прекращающий следующие вызовы, и каждый запрос остаётся коротким.
+ * Автообмен — клиентский цикл, не серверный воркер: сервер считает ходы по
+ * истории и держит потолок, а браузер решает, когда остановиться. Поэтому
+ * «Пауза» и «Стоп» — это состояние клиента, а не отмена генерации на сервере.
  */
 
-/** Сколько реплик агентов длится один автообмен. Серверный лимит — те же 6. */
-export const ADMIN_CHAT_DISCUSSION_TURNS = 6;
+/** Сколько реплик агентов длится один автообмен. Серверный лимит — те же 10. */
+export const ADMIN_CHAT_DISCUSSION_TURNS = 10;
+
+/** Автозапуск по словам «обсудите/спор/дискуссия»: 3 реплики всего. */
+export const ADMIN_CHAT_TRIGGER_TURNS = 3;
 
 /** Пауза между репликами: без неё обмен выглядит как один слипшийся ответ. */
 const DISCUSSION_PAUSE_MS = 1_200;
@@ -64,14 +68,21 @@ function writeMuted(threadId: string, slugs: string[]): void {
   }
 }
 
+/** Состояние автономного обсуждения в панели: медиаплеер, не булев флаг. */
+export type AdminChatDiscussionState = 'idle' | 'running' | 'pausing' | 'paused';
+
 export interface AdminChatPaneState {
   messages: AdminChatEntry[];
   /** История хотя бы раз загружена: отличает «пусто» от «ещё не читали». */
   loaded: boolean;
   loading: boolean;
+  /** Ждём ответа модели (автоход или ответ человеку). */
   sending: boolean;
-  discussing: boolean;
+  /** Отправляется реплика человека: композер блокируется только на это время. */
+  humanSending: boolean;
+  discussion: AdminChatDiscussionState;
   discussionTurns: number;
+  discussionMax: number;
   error: string;
   errorCode: string | null;
   /** Момент начала текущего хода: из него считается счётчик секунд. */
@@ -112,14 +123,19 @@ export interface AdminChatController {
   renameThread: (id: string, title: string) => Promise<void>;
   deleteThread: (id: string) => Promise<void>;
   clearThread: (id: string) => Promise<void>;
-  /** `targetSlug` — явный адресат в duo; без него отвечает последний говоривший. */
+  /** `targetSlug` — явный адресат в duo; без него отвечает keyword-роутер. */
   send: (threadId: string, text: string, targetSlug?: string) => Promise<boolean>;
-  /** Запустить автообмен duo (до восьми реплик) в конкретной панели. */
-  discuss: (threadId: string) => Promise<void>;
+  /**
+   * Play: запустить/продолжить автообмен. `maxTurns` — потолок прогона,
+   * `completed` — сколько реплик уже пришло (например, ответ на триггер).
+   */
+  play: (threadId: string, options?: { maxTurns?: number; completed?: number }) => Promise<void>;
+  /** Pause: дождаться текущего ответа и остановиться. */
+  pause: (threadId: string) => void;
+  /** Stop: прервать ожидание и перечитать тред (серверную генерацию не отменяет). */
+  stop: (threadId: string) => void;
   /** Собрать «Итог комнаты» одной репликой и сохранить его в тред. */
   summarize: (threadId: string, lang: 'ru' | 'en') => Promise<boolean>;
-  /** Остановить автообмен после текущего хода. */
-  stopDiscussion: () => void;
   reloadThreads: () => Promise<AdminChatThread[]>;
 }
 
@@ -128,8 +144,10 @@ const EMPTY_PANE: AdminChatPaneState = {
   loaded: false,
   loading: false,
   sending: false,
-  discussing: false,
+  humanSending: false,
+  discussion: 'idle',
   discussionTurns: 0,
+  discussionMax: ADMIN_CHAT_DISCUSSION_TURNS,
   error: '',
   errorCode: null,
   startedAt: null,
@@ -177,7 +195,17 @@ export function useAdminChat(active: boolean): AdminChatController {
   const threadsRef = useRef<AdminChatThread[]>([]);
   const panesRef = useRef<Record<string, AdminChatPaneState>>({});
   const seqRef = useRef<Record<string, number>>({});
-  const discussingRef = useRef<string | null>(null);
+  const discussionRef = useRef<string | null>(null);
+  /** Управляющие флаги прогона: обновляются синхронно, в отличие от state. */
+  const runRef = useRef<{
+    threadId: string;
+    pauseRequested: boolean;
+    stopRequested: boolean;
+  } | null>(null);
+  /** AbortController активного автохода: Stop прерывает ожидание на клиенте. */
+  const abortRef = useRef<Record<string, AbortController>>({});
+  /** Ждущие отправки человека: разрешаются, когда цикл ушёл в паузу. */
+  const pauseWaitersRef = useRef<Record<string, Array<() => void>>>({});
 
   useEffect(() => {
     activeIdRef.current = activeId;
@@ -529,15 +557,193 @@ export function useAdminChat(active: boolean): AdminChatController {
     [mutedByThread],
   );
 
+  const resolvePauseWaiters = useCallback((threadId: string) => {
+    const waiters = pauseWaitersRef.current[threadId];
+    if (!waiters) return;
+    delete pauseWaitersRef.current[threadId];
+    for (const resolve of waiters) resolve();
+  }, []);
+
+  /**
+   * Дождаться, пока цикл уйдёт в паузу.
+   *
+   * Нужен отправке человека во время Play: сначала Pause, потом ждём текущий
+   * ответ, и только затем POST с новой репликой. Параллельных запросов нет —
+   * иначе порядок в треде может стать ложным.
+   */
+  const waitForPause = useCallback((threadId: string): Promise<void> => {
+    const run = runRef.current;
+    if (!run || run.threadId !== threadId) return Promise.resolve();
+
+    return new Promise<void>((resolve) => {
+      const waiters = pauseWaitersRef.current[threadId] ?? [];
+      waiters.push(resolve);
+      pauseWaitersRef.current[threadId] = waiters;
+    });
+  }, []);
+
+  const play = useCallback(
+    async (threadId: string, options: { maxTurns?: number; completed?: number } = {}) => {
+      const thread = threadsRef.current.find((candidate) => candidate.id === threadId);
+      if (!thread || thread.mode !== 'duo') return;
+      if (runRef.current) return;
+
+      const pane = panesRef.current[threadId] ?? EMPTY_PANE;
+
+      const maxTurns = Math.max(
+        1,
+        Math.min(ADMIN_CHAT_DISCUSSION_TURNS, options.maxTurns ?? ADMIN_CHAT_DISCUSSION_TURNS),
+      );
+      const completed = Math.min(
+        options.completed ?? (pane.discussion === 'paused' ? pane.discussionTurns : 0),
+        maxTurns,
+      );
+
+      discussionRef.current = threadId;
+      runRef.current = { threadId, pauseRequested: false, stopRequested: false };
+      patchPane(threadId, {
+        discussion: 'running',
+        discussionTurns: completed,
+        discussionMax: maxTurns,
+        sending: true,
+        humanSending: false,
+        startedAt: Date.now(),
+        error: '',
+        errorCode: null,
+      });
+
+      let failed = false;
+
+      try {
+        for (let turn = completed; turn < maxTurns; turn += 1) {
+          const run = runRef.current;
+          if (!run || run.threadId !== threadId || run.stopRequested || run.pauseRequested) break;
+
+          const controller = new AbortController();
+          abortRef.current[threadId] = controller;
+
+          const result = await sendAdminChatTurn({
+            threadId,
+            continue: true,
+            exclude: mutedFor(threadId),
+            signal: controller.signal,
+          });
+
+          if (abortRef.current[threadId] === controller) delete abortRef.current[threadId];
+
+          const runAfter = runRef.current;
+          if (!runAfter || runAfter.threadId !== threadId || runAfter.stopRequested) break;
+          if (runAfter.pauseRequested) break; // Pause после текущего ответа
+
+          if (!result.ok) {
+            if (result.code === 'aborted') break;
+            failed = true;
+            patchPane(threadId, {
+              error: result.error,
+              errorCode: result.code ?? null,
+              sending: false,
+              startedAt: null,
+            });
+            if (result.unavailable) setUnavailable(true);
+            await loadMessages(threadId);
+            break;
+          }
+
+          appendEntry(threadId, result.reply);
+          markRead(threadId);
+          bumpUsage(threadId, result.meta.promptTokens + result.meta.completionTokens);
+          patchPane(threadId, {
+            discussionTurns: turn + 1,
+            startedAt: turn + 1 < maxTurns ? Date.now() : null,
+          });
+
+          if (runAfter.pauseRequested) break;
+          if (turn + 1 < maxTurns) await sleep(DISCUSSION_PAUSE_MS);
+        }
+      } finally {
+        delete abortRef.current[threadId];
+        const run = runRef.current;
+        const wasStopped = !run || run.threadId !== threadId || run.stopRequested;
+
+        if (runRef.current?.threadId === threadId) runRef.current = null;
+        if (discussionRef.current === threadId) discussionRef.current = null;
+
+        if (wasStopped || failed) {
+          patchPane(threadId, {
+            discussion: 'idle',
+            sending: false,
+            startedAt: null,
+            ...(wasStopped ? { discussionTurns: 0 } : {}),
+          });
+        } else {
+          // Естественный конец прогона или Pause: остаёмся в паузе, счётчик цел.
+          patchPane(threadId, { discussion: 'paused', sending: false, startedAt: null });
+        }
+
+        resolvePauseWaiters(threadId);
+      }
+    },
+    [
+      appendEntry,
+      bumpUsage,
+      loadMessages,
+      markRead,
+      mutedFor,
+      patchPane,
+      resolvePauseWaiters,
+    ],
+  );
+
+  const pause = useCallback(
+    (threadId: string) => {
+      const run = runRef.current;
+      if (run && run.threadId === threadId && !run.stopRequested) {
+        run.pauseRequested = true;
+        patchPane(threadId, { discussion: 'pausing' });
+      }
+    },
+    [patchPane],
+  );
+
+  const stop = useCallback(
+    (threadId: string) => {
+      const run = runRef.current;
+      if (run && run.threadId === threadId) run.stopRequested = true;
+      abortRef.current[threadId]?.abort();
+      delete abortRef.current[threadId];
+
+      patchPane(threadId, {
+        discussion: 'idle',
+        sending: false,
+        startedAt: null,
+        discussionTurns: 0,
+      });
+      resolvePauseWaiters(threadId);
+
+      // Сервер мог успеть записать ответ до отмены — подтягиваем тред.
+      void loadMessages(threadId);
+    },
+    [loadMessages, patchPane, resolvePauseWaiters],
+  );
+
   const send = useCallback(
     async (threadId: string, text: string, targetSlug?: string): Promise<boolean> => {
       const message = text.trim();
       const pane = panesRef.current[threadId];
-      if (!threadId || !message || pane?.sending) return false;
+      if (!threadId || !message || pane?.humanSending) return false;
+
+      // Реплика во время Play: Pause, ждём текущий ответ, только потом POST.
+      const run = runRef.current;
+      const interrupted = Boolean(run && run.threadId === threadId && !run.stopRequested);
+      if (interrupted) {
+        pause(threadId);
+        await waitForPause(threadId);
+        // Вмешательство человека начинает новый прогон: счётчик прошлого не тащим.
+        patchPane(threadId, { discussion: 'idle', discussionTurns: 0 });
+      }
 
       patchPane(threadId, {
-        sending: true,
-        startedAt: Date.now(),
+        humanSending: true,
         error: '',
         errorCode: null,
       });
@@ -549,9 +755,10 @@ export function useAdminChat(active: boolean): AdminChatController {
         exclude: mutedFor(threadId),
       });
 
-      patchPane(threadId, { sending: false, startedAt: null });
+      patchPane(threadId, { humanSending: false });
 
       if (!result.ok) {
+        if (result.code === 'aborted') return false;
         patchPane(threadId, { error: result.error, errorCode: result.code ?? null });
         if (result.unavailable) setUnavailable(true);
         // Реплика могла сохраниться до отказа модели — показываем то, что
@@ -564,72 +771,28 @@ export function useAdminChat(active: boolean): AdminChatController {
       appendEntry(threadId, result.reply);
       bumpUsage(threadId, result.meta.promptTokens + result.meta.completionTokens);
       markRead(threadId);
-      return true;
-    },
-    [appendEntry, bumpUsage, loadMessages, markRead, mutedFor, patchPane],
-  );
 
-  const stopDiscussion = useCallback(() => {
-    discussingRef.current = null;
-  }, []);
-
-  const discuss = useCallback(
-    async (threadId: string) => {
-      const thread = threadsRef.current.find((candidate) => candidate.id === threadId);
-      if (!thread || thread.mode !== 'duo' || discussingRef.current) return;
-
-      discussingRef.current = threadId;
-      patchPane(threadId, {
-        discussing: true,
-        discussionTurns: 0,
-        sending: true,
-        startedAt: Date.now(),
-        error: '',
-        errorCode: null,
-      });
-
-      try {
-        for (let turn = 0; turn < ADMIN_CHAT_DISCUSSION_TURNS; turn += 1) {
-          if (discussingRef.current !== threadId) break;
-
-          const result = await sendAdminChatTurn({
-            threadId,
-            continue: true,
-            exclude: mutedFor(threadId),
-          });
-
-          if (!result.ok) {
-            patchPane(threadId, {
-              error: result.error,
-              errorCode: result.code ?? null,
-              discussionTurns: turn,
-            });
-            if (result.unavailable) setUnavailable(true);
-            await loadMessages(threadId);
-            break;
-          }
-
-          appendEntry(threadId, result.reply);
-          markRead(threadId);
-          bumpUsage(threadId, result.meta.promptTokens + result.meta.completionTokens);
-          patchPane(threadId, {
-            discussionTurns: turn + 1,
-            startedAt: turn + 1 < ADMIN_CHAT_DISCUSSION_TURNS ? Date.now() : null,
-          });
-
-          if (turn < ADMIN_CHAT_DISCUSSION_TURNS - 1) await sleep(DISCUSSION_PAUSE_MS);
-        }
-      } finally {
-        if (discussingRef.current === threadId) discussingRef.current = null;
-        patchPane(threadId, {
-          discussing: false,
-          sending: false,
-          startedAt: null,
-          discussionTurns: 0,
+      // «Обсудите/спор/дискуссия»: первый ответ уже есть, добираем до трёх.
+      if (result.meta.suggestPlay) {
+        void play(threadId, {
+          maxTurns: Math.max(ADMIN_CHAT_TRIGGER_TURNS, result.meta.playTurns || ADMIN_CHAT_TRIGGER_TURNS),
+          completed: 1,
         });
       }
+
+      return true;
     },
-    [appendEntry, bumpUsage, loadMessages, markRead, mutedFor, patchPane],
+    [
+      appendEntry,
+      bumpUsage,
+      loadMessages,
+      markRead,
+      mutedFor,
+      pause,
+      patchPane,
+      play,
+      waitForPause,
+    ],
   );
 
   const summarize = useCallback(
@@ -710,7 +873,9 @@ export function useAdminChat(active: boolean): AdminChatController {
     error,
     errorCode,
     unavailable,
-    discussionActive: Boolean(discussingRef.current) || Object.values(panes).some((p) => p.discussing),
+    discussionActive:
+      Boolean(discussionRef.current) ||
+      Object.values(panes).some((pane) => pane.discussion !== 'idle'),
     mutedFor,
     toggleMuted,
     pane,
@@ -722,9 +887,10 @@ export function useAdminChat(active: boolean): AdminChatController {
     deleteThread,
     clearThread,
     send,
-    discuss,
+    play,
+    pause,
+    stop,
     summarize,
-    stopDiscussion,
     reloadThreads,
   };
 }

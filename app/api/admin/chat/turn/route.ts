@@ -13,6 +13,7 @@ import {
   appendAdminChatMessage,
   assertDiscussionContinueAllowed,
   chooseNextSpeaker,
+  isDiscussionTrigger,
   listChatPersonas,
   mentionInText,
   personaOf,
@@ -147,6 +148,7 @@ export const POST = withAdmin(async (request: NextRequest, login: string) => {
           history: historyBefore,
           requestedSlug: requested,
           excluded,
+          messageText: text ?? null,
           mode: wantContinue ? 'continue' : 'reply',
         });
 
@@ -181,6 +183,10 @@ export const POST = withAdmin(async (request: NextRequest, login: string) => {
         authorSlug: speakerSlug,
       });
 
+      const suggestPlay = Boolean(
+        text && thread.mode === 'duo' && !wantContinue && isDiscussionTrigger(text),
+      );
+
       return noStore({
         ok: true,
         user,
@@ -195,6 +201,9 @@ export const POST = withAdmin(async (request: NextRequest, login: string) => {
             speakerSlug && personas
               ? { slug: speakerSlug, name: personaOf(personas, speakerSlug).name }
               : null,
+          /** Клиент запускает Play на 3 реплики всего: этот ответ уже первый. */
+          suggestPlay,
+          playTurns: suggestPlay ? 3 : 0,
         },
       });
     } catch (error) {

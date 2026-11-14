@@ -1848,7 +1848,12 @@ export interface AdminMessages {
     targetAuto: string;
     discuss: string;
     stop: string;
-    discussTurns: (turns: number) => string;
+    pause: string;
+    resume: string;
+    pauseHint: string;
+    stopHint: string;
+    /** «Обмен 3/10»: сколько реплик агентов уже прошло в этом прогоне. */
+    discussTurns: (turns: number, total: number) => string;
     /** «Сейчас говорит: X» во время автообмена. */
     speakingNow: (name: string) => string;
     excludeHint: string;
@@ -4246,7 +4251,11 @@ const ru: AdminMessages = {
     targetAuto: 'Следующий',
     discuss: 'Обсудить',
     stop: 'Стоп',
-    discussTurns: (turns) => `Обмен ${turns}/6`,
+    pause: 'Пауза',
+    resume: 'Продолжить',
+    pauseHint: 'Остановить после текущего ответа',
+    stopHint: 'Остановить цикл. Текущая генерация на сервере не отменяется.',
+    discussTurns: (turns, total) => `Обмен ${turns}/${total}`,
     speakingNow: (name) => `Сейчас говорит: ${name}`,
     excludeHint: 'Исключить из дискуссии',
     includeHint: 'Вернуть в дискуссию',
@@ -4270,7 +4279,7 @@ const ru: AdminMessages = {
     errorBudget: 'Бюджет комнаты исчерпан. Создайте новую комнату или очистите эту.',
     errorDuoParticipants: 'Для комнаты команды нужны от 2 до 3 разных агентов.',
     errorRunLimit:
-      'Автообмен остановлен: 6 реплик агентов без человека подряд. Продолжите вручную.',
+      'Автономная дискуссия остановлена (лимит 10 ходов). Продолжите вручную.',
     errorRepeatLimit:
       'Обмен пошёл по кругу: две последние реплики почти совпадают. Смените тему или вмешайтесь.',
     errorContinueDirect: 'Автообмен доступен только в комнате команды.',
@@ -6714,7 +6723,11 @@ const en: AdminMessages = {
     targetAuto: 'Next',
     discuss: 'Discuss',
     stop: 'Stop',
-    discussTurns: (turns) => `Exchange ${turns}/6`,
+    pause: 'Pause',
+    resume: 'Resume',
+    pauseHint: 'Stop after the current reply',
+    stopHint: 'Stop the loop. Generation already running on the server is not cancelled.',
+    discussTurns: (turns, total) => `Exchange ${turns}/${total}`,
     speakingNow: (name) => `Speaking: ${name}`,
     excludeHint: 'Exclude from discussion',
     includeHint: 'Include back in discussion',
@@ -6738,7 +6751,7 @@ const en: AdminMessages = {
     errorBudget: 'This room’s budget is exhausted. Create a new room or clear this one.',
     errorDuoParticipants: 'A team room needs two or three different agents.',
     errorRunLimit:
-      'Auto-exchange stopped: 6 agent replies in a row without a human. Continue manually.',
+      'Autonomous discussion stopped (limit 10 turns). Continue manually.',
     errorRepeatLimit:
       'The exchange is going in circles: the last two replies are almost identical. Change the topic or step in.',
     errorContinueDirect: 'Auto-exchange is available only in a team room.',
