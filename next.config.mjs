@@ -83,6 +83,19 @@ const nextConfig = {
   },
 
   /**
+   * Bazaar-расширение платного аудита.
+   *
+   * `withX402` из @x402/next подгружает `@x402/extensions/bazaar` динамическим
+   * `import()` с `webpackIgnore: true` — файловый трейсер Next такой импорт в
+   * standalone-образ может не увидеть. Ошибка импорта не фатальна (SDK ловит и
+   * логирует), но тогда не работает валидация route-схемы, поэтому явно
+   * включаем пакет в трассировку для платного роута.
+   */
+  outputFileTracingIncludes: {
+    '/api/ai-search/audit/paid': ['./node_modules/@x402/extensions/**/*'],
+  },
+
+  /**
    * Playwright бандлить нельзя.
    *
    * Пакеты тянут бинарники (chromium, ffmpeg) и читают их с диска по путям

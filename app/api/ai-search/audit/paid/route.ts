@@ -11,6 +11,10 @@
  * 402/settle делает `withX402` из официального SDK: до вызова handler'а
  * проверяется подпись, settle — только после успешного ответа (2xx). Поэтому
  * за 400/502 клиент не платит.
+ *
+ * Журнал. После ответа — строка в `x402_payments` (миграция 126): успех с tx и
+ * суммой, отказ с причиной. Ошибка записи не влияет на ответ: см.
+ * `lib/x402/payments.ts`. Выручку считать только по `status = 'success'`.
  */
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
@@ -24,7 +28,14 @@ import { IntegrationUrlError } from '@/lib/integrations/url';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { normalizeAuditUrl } from '@/lib/site-facts/fetch';
 import { CANONICAL_HOST } from '@/lib/site';
+import {
+  BAZAAR_EXTENSIONS,
+  X402_RESOURCE_DESCRIPTION,
+  X402_SERVICE_NAME,
+  X402_SERVICE_TAGS,
+} from '@/lib/x402/bazaar';
 import { x402Settings } from '@/lib/x402/config';
+import { logX402Payment } from '@/lib/x402/payments';
 import { x402ServerFor } from '@/lib/x402/server';
 
 export const runtime = 'nodejs';
@@ -88,13 +99,16 @@ async function discovery(): Promise<NextResponse> {
     requirements,
     {
       url: `${CANONICAL_HOST}/api/ai-search/audit/paid/`,
-      description:
-        'mono. AI search audit: full 24-check JSON and B2A readiness report. POST the same body with PAYMENT-SIGNATURE to run it.',
+      description: X402_RESOURCE_DESCRIPTION,
       mimeType: 'application/json',
-      serviceName: 'mono. AI Search Audit',
-      tags: ['audit', 'aeo', 'b2a'],
+      serviceName: X402_SERVICE_NAME,
+      tags: [...X402_SERVICE_TAGS],
     },
     'Payment required',
+    // GET-discovery — тот же контракт входа/выхода, что у платного POST:
+    // агент, который читает только челлендж, должен видеть `{url}` и форму
+    // отчёта. Четвёртый аргумент SDK кладёт объект в `extensions`.
+    BAZAAR_EXTENSIONS,
   );
 
   return NextResponse.json(
@@ -184,10 +198,15 @@ const routeConfig: RouteConfig | null = settings
           payTo: settings.payTo,
         },
       ],
-      description: 'mono. AI search audit: full 24-check JSON and B2A readiness report',
+      description: X402_RESOURCE_DESCRIPTION,
       mimeType: 'application/json',
-      serviceName: 'mono. AI Search Audit',
-      tags: ['audit', 'aeo', 'b2a'],
+      serviceName: X402_SERVICE_NAME,
+      tags: [...X402_SERVICE_TAGS],
+      // `withX402` сам регистрирует bazaar-расширение, если видит этот ключ,
+      // и обогащает его методом/routeTemplate по запросу. Без расширения
+      // Bazaar-каталог CDP не получит input/output, и карточка 402index
+      // останется без схем.
+      extensions: BAZAAR_EXTENSIONS,
     }
   : null;
 
@@ -229,7 +248,18 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!handler) return unavailable();
   const limited = await paymentRateLimit(request);
   if (limited) return limited;
-  return handler(request);
+
+  const response = await handler(request);
+
+  /*
+   * Журнал платежа. К этому моменту settle уже прошёл внутри `withX402`, а сам
+   * факт оплаты виден только в `PAYMENT-RESPONSE` финального ответа. Ждём запись
+   * до отдачи ответа: в serverless недождавшуюся работу может убить процесс.
+   * `logX402Payment` не бросает, поэтому ответ не зависит от состояния БД.
+   */
+  await logX402Payment(request, response, settings);
+
+  return response;
 }
 
 export async function GET(): Promise<NextResponse> {

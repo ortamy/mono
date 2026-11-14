@@ -11,6 +11,19 @@ import { readFileSync } from 'node:fs';
 
 import { X402_DEFAULTS, x402Settings } from '../lib/x402/config.ts';
 import { parseX402Challenge } from '../lib/x402/challenge.ts';
+import {
+  BAZAAR_EXTENSIONS,
+  X402_RESOURCE_DESCRIPTION,
+  X402_SERVICE_NAME,
+  X402_SERVICE_TAGS,
+} from '../lib/x402/bazaar.ts';
+import {
+  isValidServiceName,
+  sanitizeTags,
+  validateAndExtract,
+  validateDiscoveryExtension,
+  validateDiscoveryExtensionSpec,
+} from '@x402/extensions/bazaar';
 
 let pass = 0;
 let fail = 0;
@@ -110,6 +123,49 @@ check(
   parseX402Challenge('A'.repeat(5000)) === null,
 );
 
+/* --------------------------------- bazaar -------------------------------- */
+
+// Контракт входа/выхода, который 402index складывает в карточку как
+// input_schema/output_schema. Схема не пишется руками — её собирает
+// declareDiscoveryExtension, поэтому проверяем и содержимое info, и то, что
+// facilitator сможет провалидировать info по этой схеме.
+const bazaar = (BAZAAR_EXTENSIONS as { bazaar?: Record<string, any> }).bazaar;
+const bazaarInfo = bazaar?.info;
+const bazaarInput = bazaarInfo?.input;
+check(
+  'bazaar extension declares POST json body {url}',
+  bazaar?.info !== undefined &&
+    bazaar?.schema !== undefined &&
+    bazaarInput?.type === 'http' &&
+    bazaarInput?.method === 'POST' &&
+    bazaarInput?.bodyType === 'json' &&
+    bazaarInput?.body?.url === 'https://example.com',
+  bazaarInput ? `${bazaarInput.type}/${bazaarInput.method}/${bazaarInput.bodyType}` : 'missing',
+);
+check(
+  'bazaar output is a json example of the audit report',
+  bazaarInfo?.output?.type === 'json' &&
+    bazaarInfo?.output?.example?.ok === true &&
+    typeof bazaarInfo?.output?.example?.score === 'number' &&
+    Array.isArray(bazaarInfo?.output?.example?.topIssues),
+);
+check(
+  'bazaar info passes protocol and schema validation',
+  bazaar !== undefined &&
+    validateDiscoveryExtensionSpec(bazaar).valid &&
+    validateDiscoveryExtension(bazaar as any).valid &&
+    validateAndExtract(bazaar as any).valid,
+);
+check(
+  'bazaar service metadata is spec-safe',
+  isValidServiceName(X402_SERVICE_NAME) &&
+    X402_SERVICE_TAGS.length <= 5 &&
+    sanitizeTags([...X402_SERVICE_TAGS]).length === X402_SERVICE_TAGS.length &&
+    X402_RESOURCE_DESCRIPTION.length > 0 &&
+    X402_RESOURCE_DESCRIPTION.length <= 500,
+  X402_SERVICE_NAME,
+);
+
 /* --------------------------- опубликованная спека -------------------------- */
 
 const spec = JSON.parse(readFileSync(new URL('../public/openapi.json', import.meta.url), 'utf8')) as {
@@ -150,6 +206,12 @@ check(
     routeSrc.includes('createPaymentRequiredResponse') &&
     routeSrc.includes("'payment-required'") &&
     !routeSrc.includes('GET = withX402'),
+);
+check(
+  'paid route advertises bazaar on both GET discovery and POST route config',
+  (routeSrc.match(/BAZAAR_EXTENSIONS/g) ?? []).length >= 3 &&
+    routeSrc.includes('extensions: BAZAAR_EXTENSIONS') &&
+    /createPaymentRequiredResponse\([\s\S]*?BAZAAR_EXTENSIONS\s*,?\s*\)/.test(routeSrc),
 );
 check(
   'paid route does not hardcode a wallet address',
