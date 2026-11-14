@@ -149,9 +149,11 @@ export function ProductPulse({
         );
       case 'b2a':
         return t.pulse.evidence.b2a(
-          `$${metrics.b2a.revenue30dUsd.toFixed(2)}`,
+          metrics.b2a.source === 'unavailable'
+            ? '—'
+            : `$${metrics.b2a.revenue30dUsd.toFixed(2)}`,
           `$${B2A_REVENUE_TARGET_USD_30D}`,
-          metrics.b2a.settleRate24hPct === null
+          metrics.b2a.source === 'unavailable' || metrics.b2a.settleRate24hPct === null
             ? '—'
             : `${formatPercent(metrics.b2a.settleRate24hPct, 0, lang)} / ${formatPercent(B2A_SETTLE_TARGET_PCT, 0, lang)}`,
         );
