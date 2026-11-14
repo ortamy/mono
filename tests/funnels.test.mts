@@ -600,6 +600,18 @@ check(
   !codes(insightFacts({ projects: { wonNotDelivered: 1, oldestDays: 10 } })).includes('project-delivery-sla'),
 );
 check(
+  'правило: x402 — отказы без settle за сутки',
+  codes(insightFacts({ x402: { hasHistory: true, failed24h: 3, settled24h: 0 } })).includes(
+    'x402-settle-failing',
+  ),
+);
+check(
+  'правило: x402 — отказы есть, settle молчит 72 ч',
+  codes(
+    insightFacts({ x402: { hasHistory: true, failed24h: 1, lastSettledHours: 100 } }),
+  ).includes('x402-silent'),
+);
+check(
   'правила сортируются: critical раньше warning',
   deriveFunnelInsights(
     insightFacts({
