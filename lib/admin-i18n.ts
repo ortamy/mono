@@ -777,6 +777,7 @@ export interface AdminMessages {
     challengeRate: string;
     facilitatorErrors: string;
     noProbes: string;
+    latencyP95: string;
     audienceLabel: string;
     audienceAll: string;
     audienceB2b: string;
@@ -3161,6 +3162,7 @@ const ru: AdminMessages = {
     challengeRate: '402 → settle',
     facilitatorErrors: 'Ошибки фасилитатора',
     noProbes: 'проб нет',
+    latencyP95: 'p95',
     audienceLabel: 'Аудитория',
     audienceAll: 'Все',
     audienceB2b: 'Люди (B2B)',
@@ -5716,6 +5718,7 @@ const en: AdminMessages = {
     challengeRate: '402 → settle',
     facilitatorErrors: 'Facilitator errors',
     noProbes: 'no probes',
+    latencyP95: 'p95',
     audienceLabel: 'Audience',
     audienceAll: 'All',
     audienceB2b: 'People (B2B)',

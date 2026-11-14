@@ -139,6 +139,12 @@ export function B2aWidget({
                 : formatPercent(b2a.challengeToSettlePct, 0, lang)}
             </strong>
           </span>
+          <span>
+            {copy.latencyP95}{' '}
+            <strong className="font-medium tabular-nums text-agentos-ink">
+              {b2a.latencyP95Ms === null ? copy.noData : `${b2a.latencyP95Ms} ms`}
+            </strong>
+          </span>
           {(b2a.errors.find((row) => row.errorClass === 'facilitator')?.count ?? 0) > 0 && (
             <span className="text-agentos-down">
               {copy.facilitatorErrors}:{' '}

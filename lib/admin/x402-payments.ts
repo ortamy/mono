@@ -177,6 +177,14 @@ function roundRate(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
+/** Перцентиль по уже собранным значениям; `null` — данных нет. */
+function percentile(values: readonly number[], p: number): number | null {
+  if (values.length === 0) return null;
+  const sorted = values.slice().sort((left, right) => left - right);
+  const index = Math.max(0, Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1));
+  return Math.round(sorted[index] as number);
+}
+
 function parseMs(value: string): number | null {
   const parsed = Date.parse(value);
   return Number.isFinite(parsed) ? parsed : null;
@@ -235,6 +243,7 @@ export function buildB2aSummary(
   let bazaarDeclared = 0;
   let bazaarAbsent = 0;
   const errorCounts = new Map<string, number>();
+  const latencies: number[] = [];
 
   for (const payment of payments) {
     const at = parseMs(payment.createdAt);
@@ -248,6 +257,9 @@ export function buildB2aSummary(
     if (inWindow) {
       if (payment.bazaarStatus === 'declared') bazaarDeclared += 1;
       else if (payment.bazaarStatus === 'absent') bazaarAbsent += 1;
+      if (typeof payment.latencyMs === 'number' && Number.isFinite(payment.latencyMs)) {
+        latencies.push(payment.latencyMs);
+      }
     }
 
     if (payment.status === 'success') {
@@ -364,6 +376,8 @@ export function buildB2aSummary(
         : null,
     availability24hPct: services.availabilityPct,
     lastProbeAt: services.lastProbeAt,
+    latencyP50Ms: percentile(latencies, 50),
+    latencyP95Ms: percentile(latencies, 95),
     probes: {
       paidApiOk: probes.paid_api ? probes.paid_api.ok : null,
       openapiOk: probes.openapi ? probes.openapi.ok : null,

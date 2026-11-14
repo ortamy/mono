@@ -223,6 +223,9 @@ export interface B2aMetricSummary {
   /** Uptime paid_api за 24 ч из независимых проб. `null` — проб нет. */
   availability24hPct: number | null;
   lastProbeAt: string | null;
+  /** Медиана и p95 времени ответа платного роута за 30 дней. `null` — нет данных. */
+  latencyP50Ms: number | null;
+  latencyP95Ms: number | null;
   /** Последние пробы: чек-лист Bazaar/402index. `null` — пробы не проводились. */
   probes: {
     paidApiOk: boolean | null;

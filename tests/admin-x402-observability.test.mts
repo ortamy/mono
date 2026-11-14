@@ -188,6 +188,11 @@ check(
   summary.daily.length === 90,
   String(summary.daily.length),
 );
+check(
+  'latency p50/p95 come from the journal',
+  summary.latencyP50Ms === 900 && summary.latencyP95Ms === 900,
+  `${summary.latencyP50Ms}/${summary.latencyP95Ms}`,
+);
 
 /* ------------------------------- пробы ----------------------------------- */
 
