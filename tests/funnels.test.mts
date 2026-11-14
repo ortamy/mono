@@ -31,6 +31,7 @@ import type {
   OrderRow,
   ProjectRow,
   RunRow,
+  X402ChallengeRow,
   X402Row,
 } from '../lib/admin/funnels/types.ts';
 
@@ -61,6 +62,7 @@ function sources(partial: Partial<FunnelSources> = {}): FunnelSources {
     payments: [],
     products: [],
     x402: [],
+    x402Challenges: [],
     storage: 'supabase',
     emailConfigured: true,
     blockbeeConfigured: true,
@@ -119,6 +121,17 @@ function x402(partial: Partial<X402Row> & { id: string }): X402Row {
     tx_hash: `0x${partial.id}`,
     payer: '0xaaa',
     error_reason: null,
+    created_at: iso(DAY),
+    request_id: null,
+    ...partial,
+  };
+}
+
+function challenge(partial: Partial<X402ChallengeRow> & { id: string }): X402ChallengeRow {
+  return {
+    kind: 'paid',
+    has_signature: true,
+    request_id: null,
     created_at: iso(DAY),
     ...partial,
   };
@@ -200,8 +213,8 @@ check(
 );
 check(
   'x402-воронка честно объявляет пробелы телеметрии',
-  X402_FUNNEL.dataGaps.includes('x402-challenge-not-logged') &&
-    X402_FUNNEL.dataGaps.includes('x402-verify-failures-not-logged') &&
+  X402_FUNNEL.dataGaps.includes('x402-funnel-since-128') &&
+    X402_FUNNEL.dataGaps.includes('x402-request-id-missing') &&
     X402_FUNNEL.dataGaps.includes('x402-no-buyer-identity'),
 );
 
@@ -902,32 +915,31 @@ check(
 /* -------------------------------------------------------------------------- */
 
 const x402Sources = sources({
+  x402Challenges: [
+    challenge({ id: 'c1', request_id: 'r1', created_at: iso(2 * DAY) }),
+    challenge({ id: 'c2', request_id: 'r2', created_at: iso(DAY) }),
+    // Подписи нет: агент увидел цену и ушёл.
+    challenge({ id: 'c3', request_id: 'r3', has_signature: false, created_at: iso(3 * HOUR) }),
+    // Подпись есть, но settle не прошёл.
+    challenge({ id: 'c4', request_id: 'r4', created_at: iso(4 * HOUR) }),
+    // Челлендж без request_id: с платежом не сшивается, считается потерей.
+    challenge({ id: 'c5', has_signature: true, created_at: iso(5 * HOUR) }),
+    // GET-discovery — индексатор, не покупатель: в когорту не входит.
+    challenge({ id: 'c6', kind: 'discovery', request_id: 'r6', created_at: iso(6 * HOUR) }),
+  ],
   x402: [
-    // Один кошелёк, два успешных вызова — это один покупатель, а не два.
-    x402({ id: 'p1', payer: '0xAAA', created_at: iso(2 * DAY), amount: 1 }),
-    x402({ id: 'p2', payer: '0xaaa', created_at: iso(DAY), amount: 1 }),
-    x402({ id: 'p3', payer: '0xBBB', created_at: iso(2 * HOUR), amount: 1 }),
-    // Отказ с известным кошельком и отказ без адреса: оба обязаны войти в
-    // знаменатель, иначе settle rate выглядел бы лучше, чем есть.
+    x402({ id: 'p1', request_id: 'r1', created_at: iso(2 * DAY), amount: 1 }),
+    x402({ id: 'p2', request_id: 'r2', created_at: iso(DAY), amount: 1 }),
+    // Verify прошёл, обработчик упал — денег нет.
     x402({
-      id: 'p4',
-      payer: '0xCCC',
-      status: 'failed',
-      tx_hash: null,
-      error_reason: 'settlement_failed',
-      created_at: iso(3 * HOUR),
-    }),
-    x402({
-      id: 'p5',
+      id: 'p3',
+      request_id: 'r4',
       payer: null,
       status: 'failed',
       tx_hash: null,
       error_reason: 'handler_failed:502',
       created_at: iso(4 * HOUR),
     }),
-    // Успех без tx: settle прошёл, но транзакция не записалась — это потеря
-    // на стадии «транзакция записана», а не выдуманный успех.
-    x402({ id: 'p6', payer: '0xDDD', created_at: iso(5 * HOUR), tx_hash: null, amount: 1 }),
   ],
 });
 
@@ -939,33 +951,38 @@ const x402Snapshot = computeFunnelSnapshot(X402_FUNNEL, {
 });
 
 check(
-  'x402: в когорте 5 покупателей/попыток, а не 6 строк',
+  'x402: в когорте 5 paid-челленджей, discovery не считается',
   x402Snapshot.entries === 5,
   String(x402Snapshot.entries),
 );
 check(
-  'x402: settle прошли 3',
-  x402Snapshot.stages.find((stage) => stage.id === 'settled')?.count === 3,
+  'x402: подпись предъявлена в 4 из 5',
+  x402Snapshot.stages.find((stage) => stage.id === 'challenge-signed')?.count === 4,
+  String(x402Snapshot.stages.find((stage) => stage.id === 'challenge-signed')?.count),
+);
+check(
+  'x402: settle прошли 2',
+  x402Snapshot.stages.find((stage) => stage.id === 'settled')?.count === 2,
   String(x402Snapshot.stages.find((stage) => stage.id === 'settled')?.count),
 );
 check(
-  'x402: выручка только по успешным и без дублей кошелька',
-  x402Snapshot.moneySuccessUsd === 4,
+  'x402: выручка только по успешным',
+  x402Snapshot.moneySuccessUsd === 2,
   String(x402Snapshot.moneySuccessUsd),
 );
 check(
-  'x402: успех без tx теряется на стадии транзакции',
+  'x402: транзакции записаны у двух успехов',
   x402Snapshot.stages.find((stage) => stage.id === 'tx-recorded')?.count === 2,
   String(x402Snapshot.stages.find((stage) => stage.id === 'tx-recorded')?.count),
 );
 check(
-  'x402: отказы видны как потеря, а не как ноль',
+  'x402: отказы и несвязанные челленджи видны как потеря',
   x402Snapshot.stages.find((stage) => stage.id === 'settled')?.lossCount === 2,
   String(x402Snapshot.stages.find((stage) => stage.id === 'settled')?.lossCount),
 );
 check(
-  'x402: воронка объявляет непокрытый верх (402 без лога)',
-  x402Snapshot.dataGaps.includes('x402-challenge-not-logged'),
+  'x402: воронка объявляет, что начинает с 128',
+  x402Snapshot.dataGaps.includes('x402-funnel-since-128'),
 );
 
 console.log(`\n${pass} passed, ${fail} failed`);

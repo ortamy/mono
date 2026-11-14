@@ -247,18 +247,37 @@ function adaptersFor(def: FunnelDefinition, sources: FunnelSources): Partial<Rec
             amount: row.amount,
             hasTx: Boolean(row.tx_hash),
             payer: row.payer,
+            request_id: row.request_id,
             created_at: row.created_at,
           })),
           /**
-           * Покупатель — кошелёк. Если адреса нет (отказ обработчика до
-           * settlement), считаем попытку отдельной записью: иначе отказ
+           * Связка с челленджем — `request_id`. Если его нет (строки до 128),
+           * остаётся кошелёк, а у отказа — отдельная попытка: иначе отказ
            * выпал бы из знаменателя и settle rate выглядел бы лучше, чем есть.
            */
           identityOf: (row) => {
+            const requestId = toText(row.request_id).trim();
+            if (requestId) return `req:${requestId}`;
             const payer = toText(row.payer).trim().toLowerCase();
             if (payer) return `wallet:${payer}`;
             const id = toText(row.id);
             return id ? `attempt:${id}` : null;
+          },
+          fallbackAtField: 'created_at',
+        },
+        'x402-challenges': {
+          rows: sources.x402Challenges.map((row) => ({
+            id: row.id,
+            kind: row.kind,
+            has_signature: row.has_signature,
+            request_id: row.request_id,
+            created_at: row.created_at,
+          })),
+          identityOf: (row) => {
+            const requestId = toText(row.request_id).trim();
+            if (requestId) return `req:${requestId}`;
+            const id = toText(row.id);
+            return id ? `challenge:${id}` : null;
           },
           fallbackAtField: 'created_at',
         },

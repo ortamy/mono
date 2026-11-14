@@ -214,38 +214,43 @@ export const PROJECT_FUNNEL: FunnelDefinition = {  id: 'project-impl',
 /**
  * B2A: агентская оплата вызова через x402.
  *
- * Что здесь честно измеряется сегодня:
- *   • «оплата предъявлена» — строка журнала `x402_payments` (успех или отказ);
- *   • «settle прошёл» — `status = 'success'`, деньги списаны;
+ * Стадии после 128:
+ *   • «402 выдан» — paid-POST челлендж (`x402_challenges.kind='paid'`);
+ *   • «подпись предъявлена» — `has_signature=true`;
+ *   • «settle прошёл» — `x402_payments.status='success'`;
  *   • «транзакция записана» — у успеха есть `tx_hash`.
  *
- * Чего здесь пока нет и почему:
- *   • 402-челлендж и подпись не логируются, поэтому верх воронки («увидел цену →
- *     заплатил») появится только после `x402_challenges`;
- *   • verify-отказы не пишутся в журнал (в `failed` попадает только отказ
- *     обработчика после verify), поэтому ранние отказы не видны;
- *   • идентичности агента нет: `payer` — кошелёк, и у отказа его может не быть.
- *     Поэтому при отсутствии адреса попытка считается отдельной записью.
+ * Чего здесь честно нет:
+ *   • GET-discovery исключён: индексаторы/сканеры — не покупатели;
+ *   • verify-отказы не попадают в журнал платежей, но видны как подписанный
+ *     челлендж без settle;
+ *   • идентичности агента нет: связка челлендж↔платёж идёт по `request_id`,
+ *     а у строк до 128 его нет — они в эту воронку не входят.
  *
- * Эти пробелы объявлены в `dataGaps`, а не замалчиваются: воронка должна
- * показывать, где именно она недосчитывает.
+ * Эти пробелы объявлены в `dataGaps`, а не замалчиваются.
  */
 export const X402_FUNNEL: FunnelDefinition = {
   id: 'x402-payments',
   kind: 'bespoke',
   owner: 'finance',
   identity: 'wallet',
-  entryStageId: 'payment-presented',
+  entryStageId: 'challenge-issued',
   moneyStageId: 'settled',
   successStageId: 'settled',
   windowDays: [7, 30, 90],
   stages: [
     {
-      id: 'payment-presented',
-      source: 'x402-payments',
-      // Любая строка журнала — попытка с подписью. Выручку на этом шаге не
-      // считаем: у `failed` в `amount` объявленная цена, а не списание.
-      reachedWhen: { field: 'status', op: 'in', value: ['success', 'failed'] },
+      id: 'challenge-issued',
+      source: 'x402-challenges',
+      // Только paid-POST. GET-discovery живёт отдельно и в знаменатель не идёт.
+      reachedWhen: { field: 'kind', op: 'eq', value: 'paid' },
+      atField: 'created_at',
+      hasRealTime: true,
+    },
+    {
+      id: 'challenge-signed',
+      source: 'x402-challenges',
+      reachedWhen: { field: 'has_signature', op: 'eq', value: true },
       atField: 'created_at',
       hasRealTime: true,
     },
@@ -260,15 +265,15 @@ export const X402_FUNNEL: FunnelDefinition = {
     {
       id: 'tx-recorded',
       source: 'x402-payments',
-      // Синтетическое поле адаптера: receipt пришёл с transaction. Это не
-      // отдельное событие в БД, а проверка целостности успешной строки.
+      // Синтетическое поле адаптера: receipt пришёл с transaction.
       reachedWhen: { field: 'hasTx', op: 'eq', value: true },
       atField: 'created_at',
       hasRealTime: true,
     },
   ],
   dataGaps: [
-    'x402-challenge-not-logged',
+    'x402-funnel-since-128',
+    'x402-request-id-missing',
     'x402-verify-failures-not-logged',
     'x402-no-buyer-identity',
   ],

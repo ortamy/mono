@@ -131,7 +131,7 @@ const RU: FunnelsCopy = {
     'widget-subscription': 'Кабинет: регистрация → база знаний → первый диалог → платный план.',
     'marketplace-agent': 'Заказ агента → оплата → доступ → первый успешный прогон.',
     'project-impl': 'Проект: создан → в работе → выигран → сдан.',
-    'x402-payments': 'Агент предъявил оплату → settle прошёл → транзакция записана в журнале.',
+    'x402-payments': '402 выдан → подпись предъявлена → settle прошёл → транзакция записана.',
   },
   stageLabels: {
     'checkout-started': 'Чекаут начат',
@@ -151,6 +151,8 @@ const RU: FunnelsCopy = {
     'project-won': 'Выигран',
     'project-delivered': 'Сдан',
     'payment-presented': 'Оплата предъявлена',
+    'challenge-issued': '402 выдан',
+    'challenge-signed': 'Подпись предъявлена',
     settled: 'Settle прошёл',
     'tx-recorded': 'Транзакция записана',
   },
@@ -255,10 +257,12 @@ const RU: FunnelsCopy = {
       'marketplace-manual-grants-excluded': 'Ручные выдачи без заказа не входят в когорту',
       'marketplace-run-attribution': 'Прогон учитывается только с атрибуцией marketplace',
       'projects-not-linked-to-leads': 'Проект не связан с заявкой — склейка по человеку невозможна',
-      'x402-challenge-not-logged':
-        '402-челлендж не логируется — верх воронки (увидел цену → заплатил) не измеряется',
+      'x402-funnel-since-128':
+        'Воронка измеряется с миграции 128: строки до неё не имеют request_id и в когорту не входят',
+      'x402-request-id-missing':
+        'У части челленджей нет request_id — связка с платежом не сходится, они считаются потерей',
       'x402-verify-failures-not-logged':
-        'Отказы verify не попадают в журнал — видны только отказы обработчика после проверки',
+        'Отказы verify не попадают в журнал платежей — видны только как подписанный челлендж без settle',
       'x402-no-buyer-identity':
         'Идентичности агента нет: плательщик — кошелёк, у отказа адреса может не быть',
       'unlinked-identities': 'Часть строк без личности не попала в счётчики',
@@ -312,7 +316,7 @@ const EN: FunnelsCopy = {
     'widget-subscription': 'Cabinet: signup → knowledge base → first dialog → paid plan.',
     'marketplace-agent': 'Agent order → payment → access → first successful run.',
     'project-impl': 'Project: created → in progress → won → delivered.',
-    'x402-payments': 'Agent presented payment → settle succeeded → transaction recorded.',
+    'x402-payments': '402 issued → signature presented → settled → transaction recorded.',
   },
   stageLabels: {
     'checkout-started': 'Checkout started',
@@ -332,6 +336,8 @@ const EN: FunnelsCopy = {
     'project-won': 'Won',
     'project-delivered': 'Delivered',
     'payment-presented': 'Payment presented',
+    'challenge-issued': '402 issued',
+    'challenge-signed': 'Signature presented',
     settled: 'Settled',
     'tx-recorded': 'Transaction recorded',
   },
@@ -429,10 +435,12 @@ const EN: FunnelsCopy = {
       'marketplace-manual-grants-excluded': 'Manual grants without an order are outside the cohort',
       'marketplace-run-attribution': 'Runs count only with marketplace attribution',
       'projects-not-linked-to-leads': 'A project is not linked to a lead — no person-level join',
-      'x402-challenge-not-logged':
-        'The 402 challenge is not logged — the top of the funnel (saw price → paid) is not measured',
+      'x402-funnel-since-128':
+        'The funnel starts at migration 128: earlier rows have no request_id and are outside the cohort',
+      'x402-request-id-missing':
+        'Some challenges have no request_id — the link to the payment is missing and counts as a loss',
       'x402-verify-failures-not-logged':
-        'Verify failures are not journalled — only handler failures after verification are visible',
+        'Verify failures are not journalled — only a signed challenge without settle is visible',
       'x402-no-buyer-identity':
         'No agent identity: the payer is a wallet, and a failed attempt may have no address',
       'unlinked-identities': 'Some rows had no identity and were not counted',

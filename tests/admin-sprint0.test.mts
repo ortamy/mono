@@ -46,13 +46,13 @@ check(
   'the registry gains a B2A funnel instead of hiding the tab',
   definitionsSrc.includes('X402_FUNNEL') &&
     definitionsSrc.includes("id: 'x402-payments'") &&
-    definitionsSrc.includes('payment-presented'),
+    definitionsSrc.includes('challenge-issued'),
 );
 check(
   'the B2A funnel declares what telemetry is missing',
-  definitionsSrc.includes('x402-challenge-not-logged') &&
-    definitionsSrc.includes('x402-verify-failures-not-logged') &&
-    definitionsSrc.includes('x402-no-buyer-identity'),
+  definitionsSrc.includes('x402-funnel-since-128') &&
+    definitionsSrc.includes('x402-request-id-missing') &&
+    definitionsSrc.includes('x402-verify-failures-not-logged'),
 );
 check(
   'the B2A funnel has RU and EN titles',

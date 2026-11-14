@@ -245,8 +245,10 @@ export function buildB2aSummary(
     const inPrevious = inRange(payment.createdAt, fromPrevious, fromWindow);
     const inDaily = inRange(payment.createdAt, fromDaily, to);
 
-    if (payment.bazaarStatus === 'declared') bazaarDeclared += 1;
-    else if (payment.bazaarStatus === 'absent') bazaarAbsent += 1;
+    if (inWindow) {
+      if (payment.bazaarStatus === 'declared') bazaarDeclared += 1;
+      else if (payment.bazaarStatus === 'absent') bazaarAbsent += 1;
+    }
 
     if (payment.status === 'success') {
       if (in24h) {
@@ -294,7 +296,9 @@ export function buildB2aSummary(
     }
 
     const errorClass = payment.errorClass?.trim() || 'unknown';
-    errorCounts.set(errorClass, (errorCounts.get(errorClass) ?? 0) + 1);
+    if (inWindow) {
+      errorCounts.set(errorClass, (errorCounts.get(errorClass) ?? 0) + 1);
+    }
 
     if (at > lastFailedMs) {
       lastFailedMs = at;
@@ -356,7 +360,7 @@ export function buildB2aSummary(
     discoveryChallenges30d: challenges.discoveryChallenges,
     challengeToSettlePct:
       challenges.paidChallenges > 0
-        ? roundRate((calls30d / challenges.paidChallenges) * 100)
+        ? roundRate(Math.min(100, (calls30d / challenges.paidChallenges) * 100))
         : null,
     availability24hPct: services.availabilityPct,
     lastProbeAt: services.lastProbeAt,

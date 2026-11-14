@@ -18,6 +18,7 @@ import type {
   ProductRow,
   ProjectRow,
   RunRow,
+  X402ChallengeRow,
   X402Row,
 } from './types';
 
@@ -45,6 +46,7 @@ const LIMITS = {
   projects: 2000,
   products: 200,
   x402: 5000,
+  x402Challenges: 5000,
 } as const;
 
 /** Окна чтения: больше максимума воронки, с запасом на «предыдущие 7 дней». */
@@ -112,6 +114,7 @@ async function readRowsSince(
   warnings: string[],
   label: string,
   filter?: { column: string; value: string },
+  fallbackSelect?: string,
 ): Promise<Record<string, unknown>[]> {
   const client = serviceClient();
   if (!client) return [];
@@ -126,6 +129,11 @@ async function readRowsSince(
 
   const { data, error } = await query;
   if (error) {
+    // Колонка 128 может отсутствовать до миграции: читаем без неё, а не
+    // теряем весь журнал. Остальные ошибки — как раньше, в warnings.
+    if (fallbackSelect && /column .* does not exist|could not find the '.*' column/i.test(error.message)) {
+      return readRowsSince(table, fallbackSelect, since, limit, warnings, label, filter);
+    }
     warnings.push(`${label}: ${error.message}${tableHint(error.message)}`);
     return [];
   }
@@ -232,6 +240,20 @@ function mapX402Row(row: Record<string, unknown>): X402Row | null {
     payer: nullableStr(row.payer),
     error_reason: nullableStr(row.error_reason),
     created_at: createdAt,
+    request_id: nullableStr(row.request_id),
+  };
+}
+
+function mapX402ChallengeRow(row: Record<string, unknown>): X402ChallengeRow | null {
+  const id = str(row.id);
+  const createdAt = str(row.created_at);
+  if (!id || !createdAt) return null;
+  return {
+    id,
+    kind: str(row.kind),
+    has_signature: row.has_signature === true,
+    request_id: nullableStr(row.request_id),
+    created_at: createdAt,
   };
 }
 
@@ -300,6 +322,7 @@ export async function loadFunnelSources(now: Date = new Date()): Promise<FunnelS
     intentRows,
     orders,
     x402Rows,
+    x402ChallengeRows,
   ] = await Promise.all([
     safe(
       'AEO-счета',
@@ -411,11 +434,29 @@ export async function loadFunnelSources(now: Date = new Date()): Promise<FunnelS
       () =>
         readRowsSince(
           'x402_payments',
-          'id, status, amount, asset, tx_hash, payer, error_reason, created_at',
+          'id, status, amount, asset, tx_hash, payer, error_reason, created_at, request_id',
           sinceIso(now, LOOKBACK_DAYS.x402),
           LIMITS.x402,
           warnings,
           'x402-платежи',
+          undefined,
+          // До 128 колонки request_id нет: читаем legacy-набор, а не теряем всё.
+          'id, status, amount, asset, tx_hash, payer, error_reason, created_at',
+        ),
+      [],
+      warnings,
+    ),
+    // Верх воронки B2A: 402-челленджи. До 128 таблицы нет — пусто и warning.
+    safe(
+      'x402-челленджи',
+      () =>
+        readRowsSince(
+          'x402_challenges',
+          'id, kind, has_signature, request_id, created_at',
+          sinceIso(now, LOOKBACK_DAYS.x402),
+          LIMITS.x402Challenges,
+          warnings,
+          'x402-челленджи',
         ),
       [],
       warnings,
@@ -450,6 +491,9 @@ export async function loadFunnelSources(now: Date = new Date()): Promise<FunnelS
   }
   if (x402Rows.length >= LIMITS.x402) {
     warnings.push(`x402-платежи: выборка урезана до ${LIMITS.x402} строк.`);
+  }
+  if (x402ChallengeRows.length >= LIMITS.x402Challenges) {
+    warnings.push(`x402-челленджи: выборка урезана до ${LIMITS.x402Challenges} строк.`);
   }
 
   const leads: LeadRow[] = [];
@@ -489,6 +533,12 @@ export async function loadFunnelSources(now: Date = new Date()): Promise<FunnelS
     if (mapped) x402.push(mapped);
   }
 
+  const x402Challenges: X402ChallengeRow[] = [];
+  for (const row of x402ChallengeRows) {
+    const mapped = mapX402ChallengeRow(row);
+    if (mapped) x402Challenges.push(mapped);
+  }
+
   const intents: IntentRow[] = [];
   for (const row of intentRows) {
     const id = str(row.id);
@@ -513,6 +563,7 @@ export async function loadFunnelSources(now: Date = new Date()): Promise<FunnelS
     payments: paymentResult.payments,
     products,
     x402,
+    x402Challenges,
     storage,
     emailConfigured: emailConfigured(),
     blockbeeConfigured: Boolean((process.env.BLOCKBEE_API_KEY ?? '').trim()),

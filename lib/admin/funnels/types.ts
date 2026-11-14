@@ -38,7 +38,8 @@ export type FunnelSourceId =
   | 'installed-agents'
   | 'agent-runs'
   | 'projects'
-  | 'x402-payments';
+  | 'x402-payments'
+  | 'x402-challenges';
 
 export type StageOp = 'eq' | 'neq' | 'in' | 'notNull' | 'gt' | 'gte';
 
@@ -165,6 +166,17 @@ export interface X402Row {
   payer: string | null;
   error_reason: string | null;
   created_at: string;
+  /** Связка с 402-челленджем; null у строк до 128. */
+  request_id: string | null;
+}
+
+/** Строка `x402_challenges`: верх воронки «увидел цену → заплатил». */
+export interface X402ChallengeRow {
+  id: string;
+  kind: string;
+  has_signature: boolean;
+  request_id: string | null;
+  created_at: string;
 }
 
 export interface ProjectRow {
@@ -221,6 +233,8 @@ export interface FunnelSources {
   products: ProductRow[];
   /** Журнал x402: агентский поток. Пустой массив — таблицы нет/не читалась. */
   x402: X402Row[];
+  /** 402-челленджи: верх воронки. Пусто до миграции 128. */
+  x402Challenges: X402ChallengeRow[];
   storage: 'supabase' | 'file';
   emailConfigured: boolean;
   blockbeeConfigured: boolean;
