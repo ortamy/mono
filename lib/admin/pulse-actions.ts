@@ -48,8 +48,8 @@ export interface PulseAction {
   confidence: PulseConfidence;
   /** Куда вести администратора из карточки действия. */
   surface: PulseSurface;
-  /** Компонент health score, из которого выведено действие (если есть). */
-  component?: HealthComponentId;
+  /** Компонент B2B или группа Ops, из которой выведено действие. */
+  component?: HealthComponentId | 'ops';
 }
 
 interface Candidate extends PulseAction {
@@ -77,7 +77,12 @@ function signedPct(delta: number | null): string {
   return `${sign}${Math.round(delta)}%`;
 }
 
-function componentGap(metrics: AdminMetrics, id: HealthComponentId): number {
+function componentGap(metrics: AdminMetrics, id: HealthComponentId | 'ops'): number {
+  if (id === 'ops') {
+    const ops = metrics.health.groups.find((group) => group.id === 'ops');
+    if (!ops) return 0;
+    return (ops.weight * (100 - ops.score)) / 100;
+  }
   const component = metrics.health.components.find((row) => row.id === id);
   if (!component) return 0;
   return (component.weight * (100 - component.score)) / 100;
@@ -186,10 +191,10 @@ export function buildNextBestActions(metrics: AdminMetrics): PulseAction[] {
     });
   }
 
-  if (componentGap(metrics, 'operations') > 5 || metrics.system.errors > 0) {
+  if (componentGap(metrics, 'ops') > 5 || metrics.system.errors > 0) {
     candidates.push({
       id: 'fix-operations',
-      priority: 100 + componentGap(metrics, 'operations'),
+      priority: 100 + componentGap(metrics, 'ops'),
       title: 'Устраните операционные ошибки',
       why: `${metrics.system.errors} ошибок, ${metrics.system.waitingNow} ждут менеджера, ${metrics.warnings.length} предупреждений.`,
       impact: 'Меньше ошибок → меньше ручных разборов и потерянных лидов.',
@@ -197,7 +202,7 @@ export function buildNextBestActions(metrics: AdminMetrics): PulseAction[] {
       effort: 'S',
       confidence: 'high',
       surface: 'analytics',
-      component: 'operations',
+      component: 'ops',
     });
   }
 

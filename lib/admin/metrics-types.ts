@@ -173,6 +173,12 @@ export interface X402DailyPoint {
  */
 export interface B2aMetricSummary {
   source: 'supabase' | 'unavailable';
+  /**
+   * Настроен ли приём x402 (`X402_PAY_TO` и валидный конфиг). `false` — роут
+   * отвечает 503; это не «нет продаж», а «приём выключен». Health v2 режет
+   * оценку B2A в этом случае.
+   */
+  configured: boolean;
   /** Окно основного среза. Сейчас всегда 30 дней. */
   windowDays: number;
   revenue24hUsd: number;
@@ -214,13 +220,19 @@ export interface B2aMetricSummary {
 export const HEALTH_BANDS = ['critical', 'watch', 'stable', 'strong'] as const;
 export type HealthBand = (typeof HEALTH_BANDS)[number];
 
-/** Пять компонентов, из которых собирается оценка 0–100. */
+/**
+ * Компоненты B2B. Ops-контур вынесен в отдельную группу: ошибки API/LLM — не
+ * «здоровье продаж», и смешивать их с выручкой в одном ряду нельзя.
+ *
+ * `retention` появился в v2: раньше просрочка и истечение жили только в
+ * подписях, а на итоговый балл не влияли.
+ */
 export const HEALTH_COMPONENT_IDS = [
   'revenue',
-  'growth',
   'conversion',
+  'retention',
   'engagement',
-  'operations',
+  'growth',
 ] as const;
 export type HealthComponentId = (typeof HEALTH_COMPONENT_IDS)[number];
 
@@ -228,10 +240,32 @@ export interface HealthComponentScore {
   id: HealthComponentId;
   /** 0–100. При нехватке данных — нейтральные 50 и `insufficientData`. */
   score: number;
-  /** Вес компонента, сумма весов = 100. */
+  /** Вес компонента внутри B2B, сумма весов = 100. */
   weight: number;
   /** true — сравнивать не с чем (пустой период, пустая база). */
   insufficientData: boolean;
+}
+
+/** Три группы итоговой оценки. */
+export const HEALTH_GROUP_IDS = ['b2b', 'b2a', 'ops'] as const;
+export type HealthGroupId = (typeof HEALTH_GROUP_IDS)[number];
+
+export interface HealthGroupScore {
+  id: HealthGroupId;
+  score: number;
+  /** Вес группы в итоге, сумма = 100. */
+  weight: number;
+  insufficientData: boolean;
+}
+
+/** Жёсткое ограничение: потолок, который нельзя превысить ростом других групп. */
+export type HealthCapId = 'x402-disabled' | 'settle-rate' | 'no-settle-72h';
+
+export interface HealthCap {
+  id: HealthCapId;
+  /** Потолок B2A (и итога — для x402-disabled). */
+  limit: number;
+  applied: boolean;
 }
 
 /**
@@ -246,7 +280,14 @@ export interface HealthScore {
   band: HealthBand;
   /** Версия формулы; см. `lib/admin/health-config.ts`. */
   version: number;
+  /** Детализация B2B: из этих компонентов собирается группа b2b. */
   components: HealthComponentScore[];
+  /** Три группы: B2B, B2A и Ops. */
+  groups: HealthGroupScore[];
+  /** Сработавшие жёсткие ограничения: их нужно показать текстом. */
+  caps: HealthCap[];
+  /** Настроен ли приём x402. false — B2A-оценка ограничена, даже если данных нет. */
+  b2aConfigured: boolean;
   /** Платные аккаунты с действующим сроком (без просроченных). */
   billablePaidClients: number;
   /** Цель по платным клиентам на момент расчёта. */

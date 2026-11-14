@@ -129,6 +129,8 @@ export interface B2aSummaryOptions {
   windowDays?: number;
   /** `unavailable` — журнал не прочитан; UI обязан показать это, а не нули. */
   source?: 'supabase' | 'unavailable';
+  /** Настроен ли приём x402 (X402_PAY_TO). false — роут отвечает 503. */
+  configured?: boolean;
   /** Лимит выборки: нужен, чтобы честно пометить `truncated`. */
   limit?: number;
 }
@@ -272,6 +274,7 @@ export function buildB2aSummary(
 
   return {
     source,
+    configured: options.configured ?? true,
     windowDays,
     revenue24hUsd: roundMoney(revenue24hUsd),
     revenue30dUsd: roundMoney(revenue30dUsd),

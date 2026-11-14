@@ -13,11 +13,11 @@ import { ThinkingOrb } from './ThinkingOrb';
 
 import type { AdminMessages } from '@/lib/admin-i18n';
 import {
-  ACTIVE_ACCOUNTS_TARGET_PCT,
-  CONVERSION_TARGET_PCT,
+  B2A_REVENUE_TARGET_USD_30D,
+  B2A_SETTLE_TARGET_PCT,
   MRR_TARGET_USD,
 } from '@/lib/admin/health-config';
-import type { AdminMetrics, HealthComponentId } from '@/lib/admin/metrics-types';
+import type { AdminMetrics, HealthGroupId } from '@/lib/admin/metrics-types';
 import { buildNextBestActions, type PulseSurface } from '@/lib/admin/pulse-actions';
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
@@ -139,22 +139,23 @@ export function ProductPulse({
   const health = metrics.health;
   const actions = buildNextBestActions(metrics);
   const band = t.pulse.bands[health.band];
-  const signedDelta = (delta: number | null): string => {
-    if (delta === null || !Number.isFinite(delta)) return '—';
-    return `${delta > 0 ? '+' : ''}${formatPercent(delta, 0, lang)}`;
-  };
 
-  const componentEvidence = (id: HealthComponentId): string => {
+  const groupEvidence = (id: HealthGroupId): string => {
     switch (id) {
-      case 'revenue':
-        return `${formatMoney(metrics.kpi.mrr.current, metrics.kpi.mrr.currency, lang)} / ${formatMoney(MRR_TARGET_USD, 'USD', lang)}`;
-      case 'growth':
-        return `${formatNumber(metrics.kpi.leads.current, lang)} · ${signedDelta(metrics.kpi.leads.deltaPct)}`;
-      case 'conversion':
-        return `${formatPercent(health.activePaidConversionPct, 1, lang)} / ${formatPercent(CONVERSION_TARGET_PCT, 0, lang)}`;
-      case 'engagement':
-        return `${formatPercent(health.activeRatioPct, 1, lang)} / ${formatPercent(ACTIVE_ACCOUNTS_TARGET_PCT, 0, lang)}`;
-      case 'operations':
+      case 'b2b':
+        return t.pulse.evidence.b2b(
+          formatMoney(metrics.kpi.mrr.current, metrics.kpi.mrr.currency, lang),
+          formatMoney(MRR_TARGET_USD, 'USD', lang),
+        );
+      case 'b2a':
+        return t.pulse.evidence.b2a(
+          `$${metrics.b2a.revenue30dUsd.toFixed(2)}`,
+          `$${B2A_REVENUE_TARGET_USD_30D}`,
+          metrics.b2a.settleRate24hPct === null
+            ? '—'
+            : `${formatPercent(metrics.b2a.settleRate24hPct, 0, lang)} / ${formatPercent(B2A_SETTLE_TARGET_PCT, 0, lang)}`,
+        );
+      case 'ops':
         return t.pulse.operationsEvidence(
           metrics.system.waitingNow,
           metrics.system.errors,
@@ -264,25 +265,37 @@ export function ProductPulse({
             </div>
 
             <div className="min-w-0 flex-1 space-y-1.5">
-              {health.components.map((component) => (
-                <div key={component.id}>
+              {health.groups.map((group) => (
+                <div key={group.id}>
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="text-[11px] font-medium text-agentos-ink">
-                      {t.pulse.components[component.id]}
+                      {t.pulse.groups[group.id]}
                     </span>
                     <span className="text-[10px] tabular-nums text-agentos-subtle">
-                      {component.score}/100
-                      {component.insufficientData ? ' ·' : ''}
+                      {group.score}/100
+                      {group.insufficientData ? ' ·' : ''}
                     </span>
                   </div>
-                  <ProgressBar value={component.score} max={100} tone={toneOf(component.score)} />
+                  <ProgressBar value={group.score} max={100} tone={toneOf(group.score)} />
                   <p className="mt-0.5 text-[10px] leading-tight text-agentos-subtle">
-                    {componentEvidence(component.id)}
+                    {groupEvidence(group.id)}
                   </p>
                 </div>
               ))}
             </div>
           </div>
+
+          {health.caps.some((cap) => cap.applied) && (
+            <div className="mt-2 space-y-0.5">
+              {health.caps
+                .filter((cap) => cap.applied)
+                .map((cap) => (
+                  <p key={cap.id} className="text-[10px] leading-normal text-agentos-down">
+                    {t.pulse.caps[cap.id](cap.limit)}
+                  </p>
+                ))}
+            </div>
+          )}
 
           <div className="mt-2.5 flex flex-wrap gap-1.5 text-[10px]">
             <span className="rounded-full border border-agentos-line bg-agentos-bg px-2 py-0.5 text-agentos-muted">
@@ -300,18 +313,18 @@ export function ProductPulse({
             <div className="mt-2 space-y-1.5 text-[10px] leading-normal text-agentos-subtle">
               <p>{t.pulse.formula}</p>
               <ul className="space-y-0.5">
-                {health.components.map((component) => (
-                  <li key={component.id}>
+                {health.groups.map((group) => (
+                  <li key={group.id}>
                     {t.pulse.weightLine(
-                      t.pulse.components[component.id],
-                      component.weight,
-                      component.score,
+                      t.pulse.groups[group.id],
+                      group.weight,
+                      group.score,
                     )}
                   </li>
                 ))}
               </ul>
               <p>{t.pulse.targets}</p>
-              {health.components.some((component) => component.insufficientData) && (
+              {health.groups.some((group) => group.insufficientData) && (
                 <p>{t.pulse.insufficientData}</p>
               )}
             </div>

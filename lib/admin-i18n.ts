@@ -40,7 +40,12 @@ import type { ActionStatus, ActionType, OutreachChannel } from './agents/action-
 // Только тип: lib/admin/notifications.ts читает стор и журнал — в бандл нельзя.
 import type { NotificationKind, NotificationSeverity } from './admin/notifications';
 import type { Language } from './i18n';
-import type { HealthBand, HealthComponentId } from './admin/metrics-types';
+import type {
+  HealthBand,
+  HealthCapId,
+  HealthComponentId,
+  HealthGroupId,
+} from './admin/metrics-types';
 import type { PulseConfidence, PulseEffort } from './admin/pulse-actions';
 import type { ProjectStatus, ProjectType, RetainerStatus } from './types';
 // Только типы: lib/agents/pipeline.ts читает сторы, в клиентский бандл он не идёт.
@@ -692,6 +697,14 @@ export interface AdminMessages {
     scoreSuffix: string;
     bands: Record<HealthBand, string>;
     components: Record<HealthComponentId, string>;
+    /** Три группы итоговой оценки. */
+    groups: Record<HealthGroupId, string>;
+    /** Подписи сработавших caps; аргумент — потолок. */
+    caps: Record<HealthCapId, (limit: number) => string>;
+    evidence: {
+      b2b: (mrr: string, target: string) => string;
+      b2a: (revenue: string, target: string, settle: string) => string;
+    };
     howCalculated: string;
     formula: string;
     weightLine: (label: string, weight: number, score: number) => string;
@@ -800,6 +813,15 @@ export interface AdminMessages {
     widgetPercentNoteAfter: string;
     openToBooking: string;
     formToBooking: string;
+    /** B2A: график успешных/неуспешных попыток x402 по дням. */
+    b2aDailyTitle: string;
+    b2aDailySubtitle: string;
+    b2aSuccess: string;
+    b2aFailed: string;
+    b2aEmpty: string;
+    b2aRangeAria: string;
+    b2aRange7: string;
+    b2aRange30: string;
     llmTitle: string;
     llmSubtitle: string;
     llmRequests: string;
@@ -3046,16 +3068,32 @@ const ru: AdminMessages = {
     },
     components: {
       revenue: 'Выручка',
-      growth: 'Рост',
       conversion: 'Конверсия',
+      retention: 'Удержание',
       engagement: 'Вовлечённость',
-      operations: 'Операции',
+      growth: 'Рост',
+    },
+    groups: {
+      b2b: 'Люди (B2B)',
+      b2a: 'Агенты (B2A)',
+      ops: 'Ops',
+    },
+    caps: {
+      'x402-disabled': (limit) =>
+        `x402 выключен: оценка B2A и итог ограничены ${limit} (нет приёма платежей).`,
+      'settle-rate': (limit) => `Settle rate ниже 80%: B2A ограничен ${limit}.`,
+      'no-settle-72h': (limit) => `Нет успешного settle 72 ч: B2A ограничен ${limit}.`,
+    },
+    evidence: {
+      b2b: (mrr, target) => `MRR ${mrr} / ${target}`,
+      b2a: (revenue, target, settle) => `USDC ${revenue} / ${target} · settle ${settle}`,
     },
     howCalculated: 'Как считается',
-    formula: 'Оценка — взвешенная сумма пяти компонентов; вес указан в скобках.',
+    formula:
+      'Итог — взвешенная сумма трёх групп: люди 35%, агенты 45%, ops 20%. Сверху действуют жёсткие ограничения.',
     weightLine: (label, weight, score) => `${label} (${weight}%): ${score}/100`,
     targets:
-      'Цели: 10 платных клиентов, $990 MRR, конверсия 20%, активность 50%. Для оценки «выручки» MRR берётся только в USD.',
+      'Цели: 10 платных клиентов и $290 MRR (SKU $29), конверсия 20%, удержание 90%; B2A — 100 вызовов и $100 USDC за 30 дней, settle 95%, 3 плательщика. MRR считается только в USD.',
     operationsEvidence: (waiting, errors, warnings) =>
       `HITL: ${waiting} · ошибок: ${errors} · предупреждений: ${warnings}`,
     insufficientData: 'Нет базы сравнения — компонент получил нейтральные 50.',
@@ -3154,6 +3192,15 @@ const ru: AdminMessages = {
       ': старый файловый счётчик накопительный и не делит открытия по периодам.',
     openToBooking: 'Из открытия в заявку:',
     formToBooking: 'Из формы в заявку:',
+    b2aDailyTitle: 'x402: успешные и неуспешные вызовы',
+    b2aDailySubtitle:
+      'Оплата вызовов агентами по дням. Успех — деньги списаны; отказ — settle не прошёл или обработчик упал.',
+    b2aSuccess: 'Успешные',
+    b2aFailed: 'Отказы',
+    b2aEmpty: 'За окно нет попыток оплаты.',
+    b2aRangeAria: 'Период графика x402',
+    b2aRange7: '7 дней',
+    b2aRange30: '30 дней',
     llmTitle: 'LLM и HITL',
     llmSubtitle: 'Запросы к модели, токены и эскалации менеджеру',
     llmRequests: 'Запросов',
@@ -5570,16 +5617,32 @@ const en: AdminMessages = {
     },
     components: {
       revenue: 'Revenue',
-      growth: 'Growth',
       conversion: 'Conversion',
+      retention: 'Retention',
       engagement: 'Engagement',
-      operations: 'Operations',
+      growth: 'Growth',
+    },
+    groups: {
+      b2b: 'People (B2B)',
+      b2a: 'Agents (B2A)',
+      ops: 'Ops',
+    },
+    caps: {
+      'x402-disabled': (limit) =>
+        `x402 is off: the B2A score and the total are capped at ${limit} (payments are not accepted).`,
+      'settle-rate': (limit) => `Settle rate is below 80%: B2A is capped at ${limit}.`,
+      'no-settle-72h': (limit) => `No successful settle for 72h: B2A is capped at ${limit}.`,
+    },
+    evidence: {
+      b2b: (mrr, target) => `MRR ${mrr} / ${target}`,
+      b2a: (revenue, target, settle) => `USDC ${revenue} / ${target} · settle ${settle}`,
     },
     howCalculated: 'How it is calculated',
-    formula: 'The score is a weighted sum of five components; weights are in brackets.',
+    formula:
+      'The total is a weighted sum of three groups: people 35%, agents 45%, ops 20%. Hard caps apply on top.',
     weightLine: (label, weight, score) => `${label} (${weight}%): ${score}/100`,
     targets:
-      'Targets: 10 paying clients, $990 MRR, 20% conversion, 50% active. Revenue uses USD MRR only.',
+      'Targets: 10 paying clients and $290 MRR (the $29 SKU), 20% conversion, 90% retention; B2A — 100 calls and $100 USDC per 30 days, 95% settle, 3 payers. MRR is USD only.',
     operationsEvidence: (waiting, errors, warnings) =>
       `HITL: ${waiting} · errors: ${errors} · warnings: ${warnings}`,
     insufficientData: 'No comparison base — this component gets neutral 50.',
@@ -5678,6 +5741,15 @@ const en: AdminMessages = {
       ': the old file counter is cumulative and does not split opens by period.',
     openToBooking: 'From open to lead:',
     formToBooking: 'From form to lead:',
+    b2aDailyTitle: 'x402: settled vs failed calls',
+    b2aDailySubtitle:
+      'Agent-paid calls by day. Settled means money was charged; failed means settle or the handler failed.',
+    b2aSuccess: 'Settled',
+    b2aFailed: 'Failed',
+    b2aEmpty: 'No payment attempts in the window.',
+    b2aRangeAria: 'x402 chart range',
+    b2aRange7: '7 days',
+    b2aRange30: '30 days',
     llmTitle: 'LLM and HITL',
     llmSubtitle: 'Model requests, tokens and escalations to a manager',
     llmRequests: 'Requests',

@@ -10,6 +10,7 @@ import { widgetStats } from '@/lib/widget-metrics';
 import { listWaitingSessions } from '@/lib/widget-sessions';
 import { listWidgetEventsSince } from '@/lib/widget-events';
 import { MAX_VIEW_ROWS, listSiteViewsSince } from '@/lib/site-analytics';
+import { x402Settings } from '@/lib/x402/config';
 import {
   buildAnalyticsCharts,
   buildSubscriptionMetrics,
@@ -615,6 +616,7 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
     windowDays: RANGE_DAYS,
     limit: 500,
     source: x402Payments?.available ? 'supabase' : 'unavailable',
+    configured: x402Settings() !== null,
   });
   if (x402Payments === null) {
     warnings.push(
@@ -723,6 +725,17 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
     llmRequests: system.llmRequests,
     warningsCount: warnings.length,
     storageMode: mode,
+    b2aConfigured: b2a.configured,
+    b2aSource: b2a.source,
+    b2aRevenue30dUsd: b2a.revenue30dUsd,
+    b2aCalls24h: b2a.calls24h,
+    b2aCalls30d: b2a.calls30d,
+    b2aFailed24h: b2a.failed24h,
+    b2aSettleRate24hPct: b2a.settleRate24hPct,
+    b2aUniquePayers30d: b2a.uniquePayers30d,
+    b2aLastSettledAt: b2a.lastSettledAt,
+    // Проб доступности пока нет: этап 3 добавит service_checks.
+    b2aAvailabilityPct: null,
   });
 
   return {

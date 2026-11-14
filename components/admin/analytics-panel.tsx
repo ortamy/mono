@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Activity,
   BarChart3,
@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { ThinkingOrb } from './ThinkingOrb';
 import { DeepAnalyticsSection } from './charts/deep-analytics-section';
+import { B2aDailyChart } from './charts/b2a-daily';
 
 import type { AdminMetrics, SiteDevice, SiteMetricSummary } from '@/lib/admin/metrics-types';
 import { localeTag, type Language } from '@/lib/i18n';
@@ -83,8 +84,11 @@ export function AnalyticsPanel({
   const { t } = useAdminI18n();
   /**
    * Аудитория отчёта: люди (B2B) и агенты (B2A) покупают по-разному, поэтому
-   * B2A-журнал x402 показывается отдельно. «Все» — обе картины: текущая
-   * аналитика сверху и B2A-виджет под ней.
+   * B2A-журнал x402 показывается отдельно. «Все» — обе картины.
+   *
+   * Состояние живёт в `?flow=`: ссылку на «Агенты» можно отправить себе или
+   * открыть после перезагрузки. Начальное значение читаем в эффекте, чтобы
+   * серверный рендер не зависел от `window`.
    */
   const [audience, setAudience] = useState<'all' | 'b2b' | 'b2a'>('all');
   const audienceOptions = [
@@ -92,6 +96,21 @@ export function AnalyticsPanel({
     { id: 'b2b' as const, label: t.b2aWidget.audienceB2b },
     { id: 'b2a' as const, label: t.b2aWidget.audienceB2a },
   ];
+
+  useEffect(() => {
+    const value = new URLSearchParams(window.location.search).get('flow');
+    // Читаем URL после монтирования, а не в initializer: иначе SSR и клиент
+    // дали бы разную разметку при открытии ссылки с ?flow=b2a.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (value === 'b2b' || value === 'b2a') setAudience(value);
+  }, []);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (audience === 'all') url.searchParams.delete('flow');
+    else url.searchParams.set('flow', audience);
+    window.history.replaceState(window.history.state, '', url);
+  }, [audience]);
 
   return (
     <section aria-labelledby="admin-heading-analytics">
@@ -174,6 +193,11 @@ export function AnalyticsPanel({
       {audience !== 'b2b' && (
         <div className={audience === 'all' ? 'mt-8' : 'mt-4'}>
           <B2aWidget b2a={metrics?.b2a ?? null} loading={loading && !metrics} />
+          {metrics && metrics.b2a.source === 'supabase' && (
+            <div className="mt-4">
+              <B2aDailyChart points={metrics.b2a.daily} />
+            </div>
+          )}
         </div>
       )}
 
