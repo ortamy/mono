@@ -73,6 +73,16 @@ export interface InsightFacts {
     moneyUsd: number;
     oldestDays: number | null;
   };
+  x402: {
+    total: number;
+    settled: number;
+    failed: number;
+    settled24h: number;
+    failed24h: number;
+    lastSettledHours: number | null;
+    lastFailedHours: number | null;
+    hasHistory: boolean;
+  };
 }
 
 function parseMs(value: string | null): number | null {
@@ -236,6 +246,31 @@ export function buildInsightFacts(sources: FunnelSources, nowMs: number): Insigh
     }
   });
 
+  let x402Total = 0;
+  let x402Settled = 0;
+  let x402Failed = 0;
+  let x402Settled24h = 0;
+  let x402Failed24h = 0;
+  let x402LastSettledMs: number | null = null;
+  let x402LastFailedMs: number | null = null;
+
+  sources.x402.forEach((row) => {
+    const at = parseMs(row.created_at);
+    if (at === null) return;
+    x402Total += 1;
+
+    if (row.status === 'success') {
+      x402Settled += 1;
+      if (at >= dayStart24) x402Settled24h += 1;
+      if (x402LastSettledMs === null || at > x402LastSettledMs) x402LastSettledMs = at;
+      return;
+    }
+
+    x402Failed += 1;
+    if (at >= dayStart24) x402Failed24h += 1;
+    if (x402LastFailedMs === null || at > x402LastFailedMs) x402LastFailedMs = at;
+  });
+
   return {
     nowMs,
     aeo: {
@@ -277,6 +312,16 @@ export function buildInsightFacts(sources: FunnelSources, nowMs: number): Insigh
         oldestWonMs === null
           ? null
           : Math.round(((nowMs - oldestWonMs) / DAY_MS) * 10) / 10,
+    },
+    x402: {
+      total: x402Total,
+      settled: x402Settled,
+      failed: x402Failed,
+      settled24h: x402Settled24h,
+      failed24h: x402Failed24h,
+      lastSettledHours: hoursSince(nowMs, x402LastSettledMs),
+      lastFailedHours: hoursSince(nowMs, x402LastFailedMs),
+      hasHistory: x402Total > 0,
     },
   };
 }
@@ -457,6 +502,58 @@ export function deriveFunnelInsights(facts: InsightFacts): FunnelInsight[] {
       },
       moneyUsd: facts.projects.moneyUsd,
       actionTab: 'projects',
+    });
+  }
+
+  /*
+   * B2A: отказы x402. Порог 3 — чтобы одна неудачная попытка не поднимала
+   * критический сигнал: при потоке в единицы вызовов это была бы случайность,
+   * а не сбой. «Нет ни одного settle за сутки при отказах» — уже сбой контура.
+   */
+  if (facts.x402.failed24h >= 3 && facts.x402.settled24h === 0) {
+    insights.push({
+      id: 'x402-settle-failing',
+      code: 'x402-settle-failing',
+      severity: 'critical',
+      funnelId: 'x402-payments',
+      params: {
+        failed: facts.x402.failed24h,
+        settled: facts.x402.settled24h,
+      },
+      moneyUsd: null,
+      actionTab: 'payments',
+    });
+  } else if (facts.x402.failed24h >= 3) {
+    insights.push({
+      id: 'x402-settle-failing',
+      code: 'x402-settle-failing',
+      severity: 'warning',
+      funnelId: 'x402-payments',
+      params: {
+        failed: facts.x402.failed24h,
+        settled: facts.x402.settled24h,
+      },
+      moneyUsd: null,
+      actionTab: 'payments',
+    });
+  }
+
+  if (
+    facts.x402.hasHistory &&
+    facts.x402.failed24h > 0 &&
+    (facts.x402.lastSettledHours === null || facts.x402.lastSettledHours >= 72)
+  ) {
+    insights.push({
+      id: 'x402-silent',
+      code: 'x402-silent',
+      severity: 'warning',
+      funnelId: 'x402-payments',
+      params: {
+        failed: facts.x402.failed24h,
+        hours: facts.x402.lastSettledHours ?? 72,
+      },
+      moneyUsd: null,
+      actionTab: 'payments',
     });
   }
 

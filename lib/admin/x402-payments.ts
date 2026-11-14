@@ -1,5 +1,7 @@
 import { serviceClient } from '@/lib/store/supabase';
 
+import type { B2aMetricSummary, X402DailyPoint } from './metrics-types';
+import { DAY_MS, dateKeyOf, inRange, lastDateKeys } from './time';
 import {
   ADMIN_X402_STATUSES,
   type AdminX402PaymentRow,
@@ -118,6 +120,180 @@ export function summarizeX402Payments(
     failedCount,
     revenueUsd: Math.round(revenueUsd * 100) / 100,
     payers: payers.size,
+  };
+}
+
+export interface B2aSummaryOptions {
+  now?: Date;
+  /** Окно основного среза. По умолчанию 30 дней, как у остальных метрик. */
+  windowDays?: number;
+  /** `unavailable` — журнал не прочитан; UI обязан показать это, а не нули. */
+  source?: 'supabase' | 'unavailable';
+  /** Лимит выборки: нужен, чтобы честно пометить `truncated`. */
+  limit?: number;
+}
+
+function roundMoney(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function roundRate(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+function parseMs(value: string): number | null {
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * B2A-срез из уже прочитанных строк журнала. Чистая функция: сеть и БД не
+ * трогает, поэтому проверяется тестом на фикстурах.
+ *
+ * Границы те же, что у остальных метрик: календарные дни Тбилиси для графика,
+ * полуинтервал `[from, now)` для сумм. Выручка — только `success`; у `failed`
+ * в `amount` объявленная цена, а не списание (миграция 126).
+ *
+ * `uniquePayers` и `repeatPayers` считаются только по успешным вызовам: адрес
+ * плательщика у неуспешной попытки часто отсутствует, и раздувать ими базу
+ * «покупателей» значило бы выдавать попытки за клиентов.
+ */
+export function buildB2aSummary(
+  payments: readonly AdminX402PaymentRow[],
+  options: B2aSummaryOptions = {},
+): B2aMetricSummary {
+  const now = options.now ?? new Date();
+  const windowDays = Math.max(1, Math.floor(options.windowDays ?? 30));
+  const source = options.source ?? 'supabase';
+  const nowMs = now.getTime();
+  const to = nowMs + 1;
+  const from24 = nowMs - DAY_MS;
+  const fromWindow = nowMs - windowDays * DAY_MS;
+  const fromPrevious = fromWindow - windowDays * DAY_MS;
+
+  const keys = lastDateKeys(now, windowDays);
+  const dailyByKey = new Map<string, X402DailyPoint>(
+    keys.map((date) => [date, { date, success: 0, failed: 0, revenueUsd: 0 }]),
+  );
+
+  let revenue24hUsd = 0;
+  let revenue30dUsd = 0;
+  let revenuePrev30dUsd = 0;
+  let calls24h = 0;
+  let calls30d = 0;
+  let callsPrev30d = 0;
+  let failed24h = 0;
+  let failed30d = 0;
+
+  let lastSettledAt: string | null = null;
+  let lastSettledMs = Number.NEGATIVE_INFINITY;
+  let lastSettledUsd: number | null = null;
+  let lastPayer: string | null = null;
+
+  let lastFailedAt: string | null = null;
+  let lastFailedMs = Number.NEGATIVE_INFINITY;
+  let lastErrorReason: string | null = null;
+
+  const payerCalls = new Map<string, { calls: number; revenueUsd: number }>();
+
+  for (const payment of payments) {
+    const at = parseMs(payment.createdAt);
+    if (at === null) continue;
+
+    const in24h = inRange(payment.createdAt, from24, to);
+    const inWindow = inRange(payment.createdAt, fromWindow, to);
+    const inPrevious = inRange(payment.createdAt, fromPrevious, fromWindow);
+
+    if (payment.status === 'success') {
+      if (in24h) {
+        calls24h += 1;
+        revenue24hUsd += payment.amount;
+      }
+      if (inWindow) {
+        calls30d += 1;
+        revenue30dUsd += payment.amount;
+
+        const key = dateKeyOf(payment.createdAt);
+        const point = dailyByKey.get(key);
+        if (point) {
+          point.success += 1;
+          point.revenueUsd = roundMoney(point.revenueUsd + payment.amount);
+        }
+
+        const payer = payment.payer?.trim().toLowerCase() ?? null;
+        if (payer) {
+          const current = payerCalls.get(payer) ?? { calls: 0, revenueUsd: 0 };
+          current.calls += 1;
+          current.revenueUsd += payment.amount;
+          payerCalls.set(payer, current);
+        }
+      }
+      if (inPrevious) {
+        callsPrev30d += 1;
+        revenuePrev30dUsd += payment.amount;
+      }
+
+      if (at > lastSettledMs) {
+        lastSettledMs = at;
+        lastSettledAt = payment.createdAt;
+        lastSettledUsd = payment.amount;
+        lastPayer = payment.payer;
+      }
+      continue;
+    }
+
+    if (in24h) failed24h += 1;
+    if (inWindow) {
+      failed30d += 1;
+      const key = dateKeyOf(payment.createdAt);
+      const point = dailyByKey.get(key);
+      if (point) point.failed += 1;
+    }
+    if (at > lastFailedMs) {
+      lastFailedMs = at;
+      lastFailedAt = payment.createdAt;
+      lastErrorReason = payment.errorReason;
+    }
+  }
+
+  let uniquePayers30d = 0;
+  let repeatPayers30d = 0;
+  let totalRevenue = 0;
+  let topPayerRevenue = 0;
+
+  payerCalls.forEach((entry) => {
+    uniquePayers30d += 1;
+    if (entry.calls >= 2) repeatPayers30d += 1;
+    totalRevenue += entry.revenueUsd;
+    if (entry.revenueUsd > topPayerRevenue) topPayerRevenue = entry.revenueUsd;
+  });
+
+  const attempts24h = calls24h + failed24h;
+
+  return {
+    source,
+    windowDays,
+    revenue24hUsd: roundMoney(revenue24hUsd),
+    revenue30dUsd: roundMoney(revenue30dUsd),
+    revenuePrev30dUsd: roundMoney(revenuePrev30dUsd),
+    calls24h,
+    calls30d,
+    callsPrev30d,
+    failed24h,
+    failed30d,
+    settleRate24hPct: attempts24h > 0 ? roundRate((calls24h / attempts24h) * 100) : null,
+    uniquePayers30d,
+    repeatPayers30d,
+    topPayerSharePct:
+      totalRevenue > 0 ? roundRate((topPayerRevenue / totalRevenue) * 100) : null,
+    lastSettledAt,
+    lastSettledUsd,
+    lastPayer,
+    lastFailedAt,
+    lastErrorReason,
+    daily: keys.map((key) => dailyByKey.get(key) as X402DailyPoint),
+    rowsRead: payments.length,
+    truncated: options.limit !== undefined && payments.length >= options.limit,
   };
 }
 

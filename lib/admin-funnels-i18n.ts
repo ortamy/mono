@@ -97,7 +97,7 @@ export interface FunnelsCopy {
 const RU: FunnelsCopy = {
   title: 'Воронки',
   subtitle:
-    'Путь клиента от входа до продукта: AEO-аудит, подписка, агенты, проекты. Только счётчики, деньги и состояние контура — без email и телефонов.',
+    'Путь клиента и агента от входа до продукта: AEO-аудит, подписка, агенты, проекты, x402. Только счётчики, деньги и состояние контура — без email и телефонов.',
   storageFile: 'Файловый режим: часть источников читается не из Supabase.',
   warningsTitle: 'Источники прочитаны не полностью',
   loading: 'Считаем воронки…',
@@ -124,12 +124,14 @@ const RU: FunnelsCopy = {
     'widget-subscription': 'Подписка на виджет',
     'marketplace-agent': 'Агенты',
     'project-impl': 'Внедрение',
+    'x402-payments': 'Оплата агентов (x402)',
   },
   funnelDescriptions: {
     'aeo-audit': 'Гостевой счёт: начал чекаут → оплатил → получил письмо → аудит выдан.',
     'widget-subscription': 'Кабинет: регистрация → база знаний → первый диалог → платный план.',
     'marketplace-agent': 'Заказ агента → оплата → доступ → первый успешный прогон.',
     'project-impl': 'Проект: создан → в работе → выигран → сдан.',
+    'x402-payments': 'Агент предъявил оплату → settle прошёл → транзакция записана в журнале.',
   },
   stageLabels: {
     'checkout-started': 'Чекаут начат',
@@ -148,6 +150,9 @@ const RU: FunnelsCopy = {
     'project-in-progress': 'В работе',
     'project-won': 'Выигран',
     'project-delivered': 'Сдан',
+    'payment-presented': 'Оплата предъявлена',
+    settled: 'Settle прошёл',
+    'tx-recorded': 'Транзакция записана',
   },
   stage: {
     ofEntry: (percent) => `${percent} от входа`,
@@ -215,6 +220,10 @@ const RU: FunnelsCopy = {
         `${p.withoutEmail} из ${p.total} заявок с форм, где email ожидается, — без него (${p.sharePct}%); часть воронки не сшивается`,
       'project-delivery-sla': (p) =>
         `${p.count} проектов выиграны, но не сданы; старейший ${p.oldestDays} дн`,
+      'x402-settle-failing': (p) =>
+        `x402: ${p.failed} отказов за 24 ч при ${p.settled} успешных — проверьте фасилитатор и обработчик`,
+      'x402-silent': (p) =>
+        `x402: отказы есть, но settle не проходил ${p.hours} ч — проверьте контур`,
     },
     actions: {
       funnels: 'Открыть воронку',
@@ -246,6 +255,12 @@ const RU: FunnelsCopy = {
       'marketplace-manual-grants-excluded': 'Ручные выдачи без заказа не входят в когорту',
       'marketplace-run-attribution': 'Прогон учитывается только с атрибуцией marketplace',
       'projects-not-linked-to-leads': 'Проект не связан с заявкой — склейка по человеку невозможна',
+      'x402-challenge-not-logged':
+        '402-челлендж не логируется — верх воронки (увидел цену → заплатил) не измеряется',
+      'x402-verify-failures-not-logged':
+        'Отказы verify не попадают в журнал — видны только отказы обработчика после проверки',
+      'x402-no-buyer-identity':
+        'Идентичности агента нет: плательщик — кошелёк, у отказа адреса может не быть',
       'unlinked-identities': 'Часть строк без личности не попала в счётчики',
       'missing-timestamps': 'Часть строк без времени входа исключена',
       'empty-window': 'В окне нет записей',
@@ -263,7 +278,7 @@ const RU: FunnelsCopy = {
 const EN: FunnelsCopy = {
   title: 'Funnels',
   subtitle:
-    'The customer path from entry to product: AEO audit, subscription, agents, projects. Counters, money and pipeline health only — no email or phone numbers.',
+    'The path of a customer and an agent from entry to product: AEO audit, subscription, agents, projects, x402. Counters, money and pipeline health only — no email or phone numbers.',
   storageFile: 'File mode: some sources are not read from Supabase.',
   warningsTitle: 'Sources were not fully read',
   loading: 'Computing funnels…',
@@ -290,12 +305,14 @@ const EN: FunnelsCopy = {
     'widget-subscription': 'Widget subscription',
     'marketplace-agent': 'Agents',
     'project-impl': 'Implementation',
+    'x402-payments': 'Agent payments (x402)',
   },
   funnelDescriptions: {
     'aeo-audit': 'Guest checkout: started → paid → email sent → audit delivered.',
     'widget-subscription': 'Cabinet: signup → knowledge base → first dialog → paid plan.',
     'marketplace-agent': 'Agent order → payment → access → first successful run.',
     'project-impl': 'Project: created → in progress → won → delivered.',
+    'x402-payments': 'Agent presented payment → settle succeeded → transaction recorded.',
   },
   stageLabels: {
     'checkout-started': 'Checkout started',
@@ -314,6 +331,9 @@ const EN: FunnelsCopy = {
     'project-in-progress': 'In progress',
     'project-won': 'Won',
     'project-delivered': 'Delivered',
+    'payment-presented': 'Payment presented',
+    settled: 'Settled',
+    'tx-recorded': 'Transaction recorded',
   },
   stage: {
     ofEntry: (percent) => `${percent} of entry`,
@@ -375,6 +395,10 @@ const EN: FunnelsCopy = {
         `${p.withoutEmail} of ${p.total} leads from email-collecting forms lack it (${p.sharePct}%); part of the funnel cannot be joined`,
       'project-delivery-sla': (p) =>
         `${p.count} projects won but not delivered; oldest ${p.oldestDays} days`,
+      'x402-settle-failing': (p) =>
+        `x402: ${p.failed} failures in 24h with ${p.settled} succeeded — check the facilitator and handler`,
+      'x402-silent': (p) =>
+        `x402: failures exist but no settle for ${p.hours}h — check the circuit`,
     },
     actions: {
       funnels: 'Open funnels',
@@ -405,6 +429,12 @@ const EN: FunnelsCopy = {
       'marketplace-manual-grants-excluded': 'Manual grants without an order are outside the cohort',
       'marketplace-run-attribution': 'Runs count only with marketplace attribution',
       'projects-not-linked-to-leads': 'A project is not linked to a lead — no person-level join',
+      'x402-challenge-not-logged':
+        'The 402 challenge is not logged — the top of the funnel (saw price → paid) is not measured',
+      'x402-verify-failures-not-logged':
+        'Verify failures are not journalled — only handler failures after verification are visible',
+      'x402-no-buyer-identity':
+        'No agent identity: the payer is a wallet, and a failed attempt may have no address',
       'unlinked-identities': 'Some rows had no identity and were not counted',
       'missing-timestamps': 'Some rows had no entry time and were excluded',
       'empty-window': 'No records in the window',

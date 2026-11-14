@@ -152,6 +152,59 @@ export interface SystemMetricSummary {
   recentErrors: ApiErrorEntry[];
 }
 
+/** Один день B2A-потока: успешные/неуспешные попытки и фактически списанные USDC. */
+export interface X402DailyPoint {
+  /** Локальная дата Тбилиси, YYYY-MM-DD. */
+  date: string;
+  success: number;
+  failed: number;
+  revenueUsd: number;
+}
+
+/**
+ * B2A-срез: агентские платежи в USDC через x402 (`x402_payments`, миграция 126).
+ *
+ * Почему отдельный блок, а не поля в KPI: у B2B и B2A разные единицы учёта.
+ * MRR — это подписка в USD; здесь — pay-per-call в USDC. Складывать их в одно
+ * число без подписи «≈» нельзя, поэтому контракт намеренно раздельный.
+ *
+ * `source: 'unavailable'` — журнал не прочитан (нет Supabase или таблицы).
+ * Это не ноль: ноль означал бы «агенты не платили», а не «данных нет».
+ */
+export interface B2aMetricSummary {
+  source: 'supabase' | 'unavailable';
+  /** Окно основного среза. Сейчас всегда 30 дней. */
+  windowDays: number;
+  revenue24hUsd: number;
+  revenue30dUsd: number;
+  /** Предыдущие 30 дней — только для дельты, не для «выручки за всё время». */
+  revenuePrev30dUsd: number;
+  calls24h: number;
+  calls30d: number;
+  callsPrev30d: number;
+  failed24h: number;
+  failed30d: number;
+  /** success / (success + failed) за 24 ч. `null` — попыток не было. */
+  settleRate24hPct: number | null;
+  uniquePayers30d: number;
+  /** Плательщики с двумя и более успешными вызовами за 30 дней. */
+  repeatPayers30d: number;
+  /** Доля топ-1 плательщика в выручке, %. `null` — выручки нет. */
+  topPayerSharePct: number | null;
+  lastSettledAt: string | null;
+  lastSettledUsd: number | null;
+  lastPayer: string | null;
+  lastFailedAt: string | null;
+  /** Причина последнего отказа: errorReason фасилитатора или handler_failed. */
+  lastErrorReason: string | null;
+  /** Ровно `windowDays` точек; дни без событий — нули, а не пропуски. */
+  daily: X402DailyPoint[];
+  /** Сколько строк журнала прочитано: подпись честности выборки. */
+  rowsRead: number;
+  /** true — выборка упёрлась в лимит, цифры могут быть занижены. */
+  truncated: boolean;
+}
+
 /**
  * Полоса здоровья продукта.
  *
@@ -281,6 +334,11 @@ export interface AdminMetrics {
   site: SiteMetricSummary;
   parser: ParserMetricSummary;
   system: SystemMetricSummary;
+  /**
+   * Агентский поток: x402-платежи в USDC. Не входит в `kpi.mrr` и в
+   * `revenue` намеренно — это другой рельс с другой единицей учёта.
+   */
+  b2a: B2aMetricSummary;
   /** Некритичные проблемы: нет миграции, упал запрос, файловый fallback. */
   warnings: string[];
 }

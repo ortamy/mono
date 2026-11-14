@@ -24,6 +24,7 @@ import {
 import { listAdminActions, type AdminActionRecord } from './audit';
 import { computeHealthScore } from './health';
 import { PAID_CLIENTS_TARGET } from './health-config';
+import { buildB2aSummary, listX402Payments } from './x402-payments';
 import type {
   AdminMetrics,
   ApiErrorEntry,
@@ -425,6 +426,7 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
     analyticsProducts,
     analyticsSubscriptions,
     osBasePriceUsd,
+    x402Payments,
   ] = await Promise.all([
     safeLoad('режим хранилища', storageMode(), 'file' as const, warnings),
     safeLoad('клиенты', listAccountsForAdmin(), [], warnings),
@@ -445,6 +447,14 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
     // колонок `accounts.plan*` (105:66-71).
     safeLoad('подписки Agent OS', loadAnalyticsSubscriptions(), null, warnings),
     safeLoad('цена Agent OS', loadOsBasePriceUsd(), null, warnings),
+    // Журнал агентских платежей. 60 дней, потому что из него же считается
+    // дельта к предыдущим 30; `null` — таблицы нет или чтение упало.
+    safeLoad(
+      'журнал x402',
+      listX402Payments({ days: RANGE_DAYS * 2, limit: 500 }),
+      null,
+      warnings,
+    ),
   ]);
 
   /**
@@ -594,6 +604,27 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
   const actionsInRange = actions.filter((action) => inRange(action.createdAt, fromMs, nowMs));
   const parser = buildParserSummary(findings, actions, fromMs, nowMs);
   const system = buildSystemSummary(actions, actionsInRange, waitingNow);
+
+  /**
+   * B2A: агентские платежи в USDC через x402. Это отдельный рельс, а не часть
+   * MRR: pay-per-call не имеет месячной периодичности. Если журнал не прочитан,
+   * `source: 'unavailable'` — UI покажет «нет данных», а не ноль.
+   */
+  const b2a = buildB2aSummary(x402Payments?.payments ?? [], {
+    now,
+    windowDays: RANGE_DAYS,
+    limit: 500,
+    source: x402Payments?.available ? 'supabase' : 'unavailable',
+  });
+  if (x402Payments === null) {
+    warnings.push(
+      'Журнал x402 недоступен: B2A-метрики не посчитаны. Примените миграцию 126_x402_payments.sql.',
+    );
+  } else if (b2a.truncated) {
+    warnings.push(
+      'Журнал x402: выборка за 60 дней урезана до 500 строк — суммы B2A могут быть занижены.',
+    );
+  }
 
   let widget: AdminMetrics['widget'];
   if (widgetEvents !== null) {
@@ -755,6 +786,7 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
     site,
     parser,
     system,
+    b2a,
     warnings,
   };
 }

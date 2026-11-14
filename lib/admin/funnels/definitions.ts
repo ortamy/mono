@@ -161,8 +161,7 @@ export const MARKETPLACE_FUNNEL: FunnelDefinition = {
   dataGaps: ['marketplace-manual-grants-excluded', 'marketplace-run-attribution'],
 };
 
-export const PROJECT_FUNNEL: FunnelDefinition = {
-  id: 'project-impl',
+export const PROJECT_FUNNEL: FunnelDefinition = {  id: 'project-impl',
   kind: 'bespoke',
   owner: 'delivery',
   identity: 'record',
@@ -212,11 +211,75 @@ export const PROJECT_FUNNEL: FunnelDefinition = {
   dataGaps: ['projects-not-linked-to-leads'],
 };
 
+/**
+ * B2A: агентская оплата вызова через x402.
+ *
+ * Что здесь честно измеряется сегодня:
+ *   • «оплата предъявлена» — строка журнала `x402_payments` (успех или отказ);
+ *   • «settle прошёл» — `status = 'success'`, деньги списаны;
+ *   • «транзакция записана» — у успеха есть `tx_hash`.
+ *
+ * Чего здесь пока нет и почему:
+ *   • 402-челлендж и подпись не логируются, поэтому верх воронки («увидел цену →
+ *     заплатил») появится только после `x402_challenges`;
+ *   • verify-отказы не пишутся в журнал (в `failed` попадает только отказ
+ *     обработчика после verify), поэтому ранние отказы не видны;
+ *   • идентичности агента нет: `payer` — кошелёк, и у отказа его может не быть.
+ *     Поэтому при отсутствии адреса попытка считается отдельной записью.
+ *
+ * Эти пробелы объявлены в `dataGaps`, а не замалчиваются: воронка должна
+ * показывать, где именно она недосчитывает.
+ */
+export const X402_FUNNEL: FunnelDefinition = {
+  id: 'x402-payments',
+  kind: 'bespoke',
+  owner: 'finance',
+  identity: 'wallet',
+  entryStageId: 'payment-presented',
+  moneyStageId: 'settled',
+  successStageId: 'settled',
+  windowDays: [7, 30, 90],
+  stages: [
+    {
+      id: 'payment-presented',
+      source: 'x402-payments',
+      // Любая строка журнала — попытка с подписью. Выручку на этом шаге не
+      // считаем: у `failed` в `amount` объявленная цена, а не списание.
+      reachedWhen: { field: 'status', op: 'in', value: ['success', 'failed'] },
+      atField: 'created_at',
+      hasRealTime: true,
+    },
+    {
+      id: 'settled',
+      source: 'x402-payments',
+      reachedWhen: { field: 'status', op: 'eq', value: 'success' },
+      atField: 'created_at',
+      moneyField: 'amount',
+      hasRealTime: true,
+    },
+    {
+      id: 'tx-recorded',
+      source: 'x402-payments',
+      // Синтетическое поле адаптера: receipt пришёл с transaction. Это не
+      // отдельное событие в БД, а проверка целостности успешной строки.
+      reachedWhen: { field: 'hasTx', op: 'eq', value: true },
+      atField: 'created_at',
+      hasRealTime: true,
+    },
+  ],
+  dataGaps: [
+    'x402-challenge-not-logged',
+    'x402-verify-failures-not-logged',
+    'x402-no-buyer-identity',
+  ],
+};
+
 export const FUNNEL_DEFINITIONS: readonly FunnelDefinition[] = [
   AEO_FUNNEL,
   SUBSCRIPTION_FUNNEL,
   MARKETPLACE_FUNNEL,
   PROJECT_FUNNEL,
+  X402_FUNNEL,
 ];
 
 export function funnelDefinition(id: string): FunnelDefinition | null {

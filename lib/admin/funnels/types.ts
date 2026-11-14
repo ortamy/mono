@@ -14,7 +14,12 @@ import type { AdminAccountRow } from '@/lib/admin/types';
  * между этапами; в снимок он не попадает.
  */
 
-export type FunnelId = 'aeo-audit' | 'widget-subscription' | 'marketplace-agent' | 'project-impl';
+export type FunnelId =
+  | 'aeo-audit'
+  | 'widget-subscription'
+  | 'marketplace-agent'
+  | 'project-impl'
+  | 'x402-payments';
 
 export type FunnelWindow = 7 | 30 | 90;
 
@@ -32,7 +37,8 @@ export type FunnelSourceId =
   | 'marketplace-orders'
   | 'installed-agents'
   | 'agent-runs'
-  | 'projects';
+  | 'projects'
+  | 'x402-payments';
 
 export type StageOp = 'eq' | 'neq' | 'in' | 'notNull' | 'gt' | 'gte';
 
@@ -85,7 +91,7 @@ export interface FunnelDefinition {
   id: FunnelId;
   kind: 'bespoke' | 'template';
   owner: 'sales' | 'delivery' | 'finance';
-  identity: 'person' | 'account' | 'record';
+  identity: 'person' | 'account' | 'record' | 'wallet';
   /** Первая стадия: по ней строится когорта окна. */
   entryStageId: string;
   /** Где признаётся выручка. */
@@ -143,6 +149,24 @@ export interface RunRow {
   created_at: string;
 }
 
+/**
+ * Строка журнала x402-платежей (`x402_payments`, миграция 126).
+ *
+ * Идентичности покупателя в схеме нет: `payer` — адрес кошелька, и он может
+ * отсутствовать у неуспешной попытки. Воронка использует его, когда он есть, а
+ * иначе считает попытку отдельной записью — это честнее, чем выкидывать отказы.
+ */
+export interface X402Row {
+  id: string;
+  status: string;
+  amount: number;
+  asset: string;
+  tx_hash: string | null;
+  payer: string | null;
+  error_reason: string | null;
+  created_at: string;
+}
+
 export interface ProjectRow {
   id: string;
   status: string;
@@ -195,6 +219,8 @@ export interface FunnelSources {
   intents: IntentRow[];
   payments: AdminPayment[];
   products: ProductRow[];
+  /** Журнал x402: агентский поток. Пустой массив — таблицы нет/не читалась. */
+  x402: X402Row[];
   storage: 'supabase' | 'file';
   emailConfigured: boolean;
   blockbeeConfigured: boolean;

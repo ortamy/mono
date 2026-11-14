@@ -48,6 +48,7 @@ const HEALTH_BY_FUNNEL: Record<FunnelId, readonly HealthCheckId[]> = {
   'widget-subscription': ['blockbee', 'supabase'],
   'marketplace-agent': ['blockbee', 'supabase'],
   'project-impl': ['supabase'],
+  'x402-payments': ['supabase'],
 };
 
 interface Fact {
@@ -232,6 +233,32 @@ function adaptersFor(def: FunnelDefinition, sources: FunnelSources): Partial<Rec
           identityOf: (row) => {
             const id = toText(row.id);
             return id ? `project:${id}` : null;
+          },
+          fallbackAtField: 'created_at',
+        },
+      };
+
+    case 'x402-payments':
+      return {
+        'x402-payments': {
+          rows: sources.x402.map((row) => ({
+            id: row.id,
+            status: row.status,
+            amount: row.amount,
+            hasTx: Boolean(row.tx_hash),
+            payer: row.payer,
+            created_at: row.created_at,
+          })),
+          /**
+           * Покупатель — кошелёк. Если адреса нет (отказ обработчика до
+           * settlement), считаем попытку отдельной записью: иначе отказ
+           * выпал бы из знаменателя и settle rate выглядел бы лучше, чем есть.
+           */
+          identityOf: (row) => {
+            const payer = toText(row.payer).trim().toLowerCase();
+            if (payer) return `wallet:${payer}`;
+            const id = toText(row.id);
+            return id ? `attempt:${id}` : null;
           },
           fallbackAtField: 'created_at',
         },

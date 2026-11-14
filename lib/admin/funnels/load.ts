@@ -18,6 +18,7 @@ import type {
   ProductRow,
   ProjectRow,
   RunRow,
+  X402Row,
 } from './types';
 
 /**
@@ -43,6 +44,7 @@ const LIMITS = {
   runs: 5000,
   projects: 2000,
   products: 200,
+  x402: 5000,
 } as const;
 
 /** Окна чтения: больше максимума воронки, с запасом на «предыдущие 7 дней». */
@@ -54,6 +56,7 @@ const LOOKBACK_DAYS = {
   projects: 180,
   intents: 30,
   payments: 30,
+  x402: 120,
 } as const;
 
 const PLAN_PRICES: Record<AccountPlan, number> = {
@@ -216,6 +219,22 @@ function mapRunRow(row: Record<string, unknown>): RunRow | null {
   };
 }
 
+function mapX402Row(row: Record<string, unknown>): X402Row | null {
+  const id = str(row.id);
+  const createdAt = str(row.created_at);
+  if (!id || !createdAt) return null;
+  return {
+    id,
+    status: str(row.status),
+    amount: num(row.amount),
+    asset: str(row.asset) || 'USDC',
+    tx_hash: nullableStr(row.tx_hash),
+    payer: nullableStr(row.payer),
+    error_reason: nullableStr(row.error_reason),
+    created_at: createdAt,
+  };
+}
+
 function mapOrder(row: {
   id: string;
   accountId: string;
@@ -280,6 +299,7 @@ export async function loadFunnelSources(now: Date = new Date()): Promise<FunnelS
     paymentResult,
     intentRows,
     orders,
+    x402Rows,
   ] = await Promise.all([
     safe(
       'AEO-счета',
@@ -384,6 +404,22 @@ export async function loadFunnelSources(now: Date = new Date()): Promise<FunnelS
       warnings,
     ),
     safe('Заказы маркетплейса', () => listMarketplaceOrders({ limit: LIMITS.orders }), [], warnings),
+    // B2A: журнал x402. Отдельное чтение, потому что у него своя таблица и своя
+    // семантика (сеттл в USDC), а не заказ в USD.
+    safe(
+      'x402-платежи',
+      () =>
+        readRowsSince(
+          'x402_payments',
+          'id, status, amount, asset, tx_hash, payer, error_reason, created_at',
+          sinceIso(now, LOOKBACK_DAYS.x402),
+          LIMITS.x402,
+          warnings,
+          'x402-платежи',
+        ),
+      [],
+      warnings,
+    ),
   ]);
 
   const aeo: AeoRow[] = [];
@@ -411,6 +447,9 @@ export async function loadFunnelSources(now: Date = new Date()): Promise<FunnelS
   }
   if (orders.length >= LIMITS.orders) {
     warnings.push(`Заказы маркетплейса: выборка урезана до ${LIMITS.orders} строк.`);
+  }
+  if (x402Rows.length >= LIMITS.x402) {
+    warnings.push(`x402-платежи: выборка урезана до ${LIMITS.x402} строк.`);
   }
 
   const leads: LeadRow[] = [];
@@ -444,6 +483,12 @@ export async function loadFunnelSources(now: Date = new Date()): Promise<FunnelS
 
   const orderRows = orders.map(mapOrder);
 
+  const x402: X402Row[] = [];
+  for (const row of x402Rows) {
+    const mapped = mapX402Row(row);
+    if (mapped) x402.push(mapped);
+  }
+
   const intents: IntentRow[] = [];
   for (const row of intentRows) {
     const id = str(row.id);
@@ -467,6 +512,7 @@ export async function loadFunnelSources(now: Date = new Date()): Promise<FunnelS
     intents,
     payments: paymentResult.payments,
     products,
+    x402,
     storage,
     emailConfigured: emailConfigured(),
     blockbeeConfigured: Boolean((process.env.BLOCKBEE_API_KEY ?? '').trim()),

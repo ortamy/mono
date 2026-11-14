@@ -19,6 +19,7 @@ import {
   MARKETPLACE_FUNNEL,
   PROJECT_FUNNEL,
   SUBSCRIPTION_FUNNEL,
+  X402_FUNNEL,
 } from '../lib/admin/funnels/definitions.ts';
 import { computeFunnelSnapshot, hashEmailIdentity } from '../lib/admin/funnels/aggregate.ts';
 import { buildInsightFacts, deriveFunnelInsights, type InsightFacts } from '../lib/admin/funnels/insights.ts';
@@ -30,6 +31,7 @@ import type {
   OrderRow,
   ProjectRow,
   RunRow,
+  X402Row,
 } from '../lib/admin/funnels/types.ts';
 
 const NOW = Date.UTC(2026, 10, 6, 0, 0, 0);
@@ -58,6 +60,7 @@ function sources(partial: Partial<FunnelSources> = {}): FunnelSources {
     intents: [],
     payments: [],
     products: [],
+    x402: [],
     storage: 'supabase',
     emailConfigured: true,
     blockbeeConfigured: true,
@@ -108,8 +111,20 @@ function run(partial: Partial<RunRow>): RunRow {
   };
 }
 
-function project(partial: Partial<ProjectRow> & { id: string }): ProjectRow {
+function x402(partial: Partial<X402Row> & { id: string }): X402Row {
   return {
+    status: 'success',
+    amount: 1,
+    asset: 'USDC',
+    tx_hash: `0x${partial.id}`,
+    payer: '0xaaa',
+    error_reason: null,
+    created_at: iso(DAY),
+    ...partial,
+  };
+}
+
+function project(partial: Partial<ProjectRow> & { id: string }): ProjectRow {  return {
     status: 'lead',
     total_value_usd: 0,
     created_at: iso(10 * DAY),
@@ -142,7 +157,7 @@ check('пустой email не даёт личности', hashEmailIdentity('  
 /* 2. Реестр                                                                  */
 /* -------------------------------------------------------------------------- */
 
-check('реестр содержит 4 воронки', FUNNEL_DEFINITIONS.length === 4, String(FUNNEL_DEFINITIONS.length));
+check('реестр содержит 5 воронок', FUNNEL_DEFINITIONS.length === 5, String(FUNNEL_DEFINITIONS.length));
 check(
   'id воронок уникальны',
   new Set(FUNNEL_DEFINITIONS.map((def) => def.id)).size === FUNNEL_DEFINITIONS.length,
@@ -182,6 +197,12 @@ check(
 check(
   'подписка признаёт деньги на стадии оплаты',
   SUBSCRIPTION_FUNNEL.moneyStageId === 'subscription-paid' && SUBSCRIPTION_FUNNEL.successStageId === 'subscription-paid',
+);
+check(
+  'x402-воронка честно объявляет пробелы телеметрии',
+  X402_FUNNEL.dataGaps.includes('x402-challenge-not-logged') &&
+    X402_FUNNEL.dataGaps.includes('x402-verify-failures-not-logged') &&
+    X402_FUNNEL.dataGaps.includes('x402-no-buyer-identity'),
 );
 
 /* -------------------------------------------------------------------------- */
@@ -457,6 +478,7 @@ function insightFacts(overrides: {
   leads?: Partial<InsightFacts['leads']>;
   marketplace?: Partial<InsightFacts['marketplace']>;
   projects?: Partial<InsightFacts['projects']>;
+  x402?: Partial<InsightFacts['x402']>;
 } = {}): InsightFacts {
   return {
     nowMs: NOW,
@@ -500,6 +522,17 @@ function insightFacts(overrides: {
       moneyUsd: 0,
       oldestDays: null,
       ...overrides.projects,
+    },
+    x402: {
+      total: 0,
+      settled: 0,
+      failed: 0,
+      settled24h: 0,
+      failed24h: 0,
+      lastSettledHours: null,
+      lastFailedHours: null,
+      hasHistory: false,
+      ...overrides.x402,
     },
   };
 }
@@ -850,6 +883,77 @@ const intentHealth = buildHealthFacts(intentSources, NOW);
 check(
   'health: оплаченный интент делает контур известным',
   intentHealth.hasAnyPaid && intentHealth.invoicesTotal === 1,
+);
+
+/* -------------------------------------------------------------------------- */
+/* 11. B2A: воронка x402                                                      */
+/* -------------------------------------------------------------------------- */
+
+const x402Sources = sources({
+  x402: [
+    // Один кошелёк, два успешных вызова — это один покупатель, а не два.
+    x402({ id: 'p1', payer: '0xAAA', created_at: iso(2 * DAY), amount: 1 }),
+    x402({ id: 'p2', payer: '0xaaa', created_at: iso(DAY), amount: 1 }),
+    x402({ id: 'p3', payer: '0xBBB', created_at: iso(2 * HOUR), amount: 1 }),
+    // Отказ с известным кошельком и отказ без адреса: оба обязаны войти в
+    // знаменатель, иначе settle rate выглядел бы лучше, чем есть.
+    x402({
+      id: 'p4',
+      payer: '0xCCC',
+      status: 'failed',
+      tx_hash: null,
+      error_reason: 'settlement_failed',
+      created_at: iso(3 * HOUR),
+    }),
+    x402({
+      id: 'p5',
+      payer: null,
+      status: 'failed',
+      tx_hash: null,
+      error_reason: 'handler_failed:502',
+      created_at: iso(4 * HOUR),
+    }),
+    // Успех без tx: settle прошёл, но транзакция не записалась — это потеря
+    // на стадии «транзакция записана», а не выдуманный успех.
+    x402({ id: 'p6', payer: '0xDDD', created_at: iso(5 * HOUR), tx_hash: null, amount: 1 }),
+  ],
+});
+
+const x402Snapshot = computeFunnelSnapshot(X402_FUNNEL, {
+  windowDays: 30,
+  nowMs: NOW,
+  sources: x402Sources,
+  health: [],
+});
+
+check(
+  'x402: в когорте 5 покупателей/попыток, а не 6 строк',
+  x402Snapshot.entries === 5,
+  String(x402Snapshot.entries),
+);
+check(
+  'x402: settle прошли 3',
+  x402Snapshot.stages.find((stage) => stage.id === 'settled')?.count === 3,
+  String(x402Snapshot.stages.find((stage) => stage.id === 'settled')?.count),
+);
+check(
+  'x402: выручка только по успешным и без дублей кошелька',
+  x402Snapshot.moneySuccessUsd === 4,
+  String(x402Snapshot.moneySuccessUsd),
+);
+check(
+  'x402: успех без tx теряется на стадии транзакции',
+  x402Snapshot.stages.find((stage) => stage.id === 'tx-recorded')?.count === 2,
+  String(x402Snapshot.stages.find((stage) => stage.id === 'tx-recorded')?.count),
+);
+check(
+  'x402: отказы видны как потеря, а не как ноль',
+  x402Snapshot.stages.find((stage) => stage.id === 'settled')?.lossCount === 2,
+  String(x402Snapshot.stages.find((stage) => stage.id === 'settled')?.lossCount),
+);
+check(
+  'x402: воронка объявляет непокрытый верх (402 без лога)',
+  x402Snapshot.dataGaps.includes('x402-challenge-not-logged'),
 );
 
 console.log(`\n${pass} passed, ${fail} failed`);
