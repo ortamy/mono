@@ -262,6 +262,13 @@ export const B2A_UI: Record<
 /* Проверки и балл                                                            */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Версия B2A-слоя. Отдельная константа, потому что её пишут и отчёт, и
+ * микро-датасет в `meta.versions`; литерал в двух местах рано или поздно
+ * разъедется.
+ */
+export const B2A_VERSION = 'b2a-readiness-v1' as const;
+
 export const B2A_CHECKS: readonly { id: B2aCheckId; weight: number }[] = [
   { id: 'b2a_api_spec', weight: 30 },
   { id: 'b2a_api_json', weight: 15 },
@@ -388,7 +395,7 @@ export function scoreB2aFacts(facts: B2aFacts): B2aReport {
     .slice(0, 3);
 
   return {
-    version: 'b2a-readiness-v1',
+    version: B2A_VERSION,
     score,
     band: score === null ? null : bandOf(score),
     checks,

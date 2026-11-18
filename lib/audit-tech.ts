@@ -26,6 +26,7 @@ import type {
   AuditStatus,
 } from '@/lib/aeo-audit/types';
 import { formatReportDate, shortDomain } from '@/lib/audit-report-format';
+import { csvTable } from '@/lib/csv';
 
 export type AuditTechStatus = 'pass' | 'fail';
 
@@ -136,12 +137,6 @@ export function fillAuditTechCopy(
 /** Основа имени CSV: `ai-visibility-checks-example.com.csv`. */
 const CSV_FILE_BASE = 'ai-visibility-checks';
 
-/** Ячейка CSV: кавычки, переводы строк и запятые не должны ломать таблицу. */
-function csvCell(value: string): string {
-  const text = value.replace(/\r?\n/g, ' ').trim();
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
 /** Ячейка Markdown-таблицы: `|` внутри evidence иначе создаёт лишний столбец. */
 function markdownCell(value: string): string {
   return value.replace(/\r?\n/g, ' ').replace(/\|/g, '\\|').trim();
@@ -178,7 +173,7 @@ export function auditTechCsv(result: AuditResponse, lang: AuditLang): string {
     ]),
   );
 
-  return [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
+  return csvTable([header, ...rows]);
 }
 
 /**

@@ -28,6 +28,7 @@ import type {
   AuditVisibility,
 } from '@/lib/aeo-audit/types';
 import type { SiteFacts } from '@/lib/site-facts/types';
+import { companyNameFromFacts } from '@/lib/site-facts/company-name';
 
 import {
   DEFAULT_AEO_ASSUMPTIONS,
@@ -444,67 +445,15 @@ function contactValue(href: string | undefined, prefix: 'tel:' | 'mailto:'): str
 }
 
 /**
- * Кандидат в `Organization.name`: короткое имя, не слоган.
- *
- * H1 и title на реальных сайтах часто оказываются предложением
- * («The React Framework for the Web», «Наймите команду AI-агентов…»).
- * Отсекаем длину, число слов, вопросительные/восклицательные знаки и длинные
- * тире. Точку оставляем: `mono.`, `Next.js`, `Vercel Inc.` — нормальные имена.
+ * Кандидат в `Organization.name` и приоритет источников живут в
+ * `lib/site-facts/company-name.ts`: тот же вывод нужен микро-датасету, и копия
+ * здесь разошлась бы с CSV-колонкой Company Name.
  */
-function organizationNameCandidate(value: string | null | undefined): string | null {
-  const text = collapse(value ?? '').replace(/^[\s"'«»“”]+|[\s"'«»“”]+$/g, '');
-  if (!text) return null;
-  if (text.length > 30) return null;
-  if (/[!?;]/.test(text)) return null;
-  if (/[—–|·]/.test(text)) return null;
-  if (/\.\s/.test(text)) return null;
-
-  const words = text.split(/\s+/).filter(Boolean);
-  if (words.length > 4) return null;
-
-  return text;
-}
-
-/** Первый сегмент title до разделителя — обычно бренд, а не слоган. */
-function titleNameCandidate(title: string): string | null {
-  // ASCII-дефис режем только с пробелами: `e-commerce` — часть бренда,
-  // а `Stripe - Financial Infrastructure` — разделитель.
-  const first = title.split(/\s*[|—–·]\s*|\s+-\s+/)[0] ?? '';
-  return organizationNameCandidate(first);
-}
-
-/** Домен — last resort: `clinic.ge` → `Clinic`, `blog.clinic.ge` → `Clinic`. */
-function domainNameCandidate(origin: string): string | null {
-  try {
-    const host = new URL(origin).hostname.toLowerCase().replace(/^www\./, '');
-    const labels = host.split('.').filter(Boolean);
-    if (labels.length < 2) return null;
-
-    const commonSecondLevel = new Set(['co', 'com', 'org', 'net', 'ac', 'gov', 'edu']);
-    let index = labels.length - 2;
-    if (commonSecondLevel.has(labels[index]) && index > 0) index -= 1;
-
-    const base = labels[index];
-    if (!base) return null;
-    return organizationNameCandidate(base.charAt(0).toUpperCase() + base.slice(1));
-  } catch {
-    return null;
-  }
-}
-
 function buildOrganization(facts: SiteFacts | null | undefined): AeoFixArtifact | null {
   if (!facts?.ok) return null;
 
   const org = facts.jsonLd.organization;
-  const orgName = organizationNameCandidate(org?.name);
-  const siteName = organizationNameCandidate(facts.siteName);
-  const h1 = organizationNameCandidate(facts.h1);
-  // Однословный H1 — сильный брендовый сигнал (`<h1>Dentland</h1>`). Длинный H1
-  // почти всегда слоган, поэтому идёт после title и только как fallback.
-  const h1Brand = h1 && h1.split(/\s+/).length === 1 ? h1 : null;
-  const titleName = titleNameCandidate(facts.title);
-  const domainName = domainNameCandidate(facts.origin);
-  const name = orgName || siteName || h1Brand || titleName || h1 || domainName;
+  const name = companyNameFromFacts(facts)?.name ?? null;
   const url = absoluteUrl(org?.url, facts.origin) ?? facts.origin;
   if (!name || !url) return null;
 
