@@ -47,6 +47,17 @@ import type {
   CompetitorReport,
   CompetitorRunSummary,
 } from '@/lib/competitors/types';
+// Только типы: контракт микро-датасетов изоморфный, без Supabase и node:*.
+import type {
+  AdminDatasetDetail,
+  AdminDatasetDetailResult,
+  AdminDatasetInputSkip,
+  AdminDatasetInputWarning,
+  AdminDatasetListResult,
+  AdminDatasetSummary,
+  CreateAdminDatasetInput,
+  CreateAdminDatasetResult,
+} from '@/lib/datasets/admin-types';
 import type { AdminBlogPost, AdminBlogSaveInput, BlogDraft, BlogNiche, BlogTopicIdea } from '@/lib/blog-types';
 // Только тип: lib/admin/content-calendar.ts читает node:fs и в бандл попадать не должен.
 import type { ContentCalendarEntry } from './content-calendar';
@@ -2525,4 +2536,65 @@ export async function fetchAdminFinops(
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
   return { ok: true, data: result.data };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Микро-датасеты (миграция 129)                                              */
+/* -------------------------------------------------------------------------- */
+
+/** Последние 50 датасетов для вкладки «Датасеты». */
+export async function fetchAdminDatasets(): Promise<AdminDatasetListResult> {
+  const result = await get<{ ok: true; datasets: AdminDatasetSummary[] }>('/datasets');
+
+  if (result.kind === 'offline') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'API датасетов недоступен. Проверьте, что сайт запущен на серверной версии.',
+    };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, datasets: result.data.datasets };
+}
+
+/** Создать датасет: сервер поставит прогон в `after()` и вернёт pending-строку. */
+export async function createAdminDataset(
+  input: CreateAdminDatasetInput,
+): Promise<CreateAdminDatasetResult> {
+  const result = await post<{
+    ok: true;
+    dataset: AdminDatasetSummary;
+    warnings: AdminDatasetInputWarning[];
+    skipped: AdminDatasetInputSkip[];
+  }>('/datasets', input);
+
+  if (result.kind === 'offline') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'API датасетов недоступен. Проверьте, что сайт запущен на серверной версии.',
+    };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return {
+    ok: true,
+    dataset: result.data.dataset,
+    warnings: result.data.warnings,
+    skipped: result.data.skipped,
+  };
+}
+
+/** Полный датасет: индекс + строки сайтов. Поллинг детальной страницы. */
+export async function fetchAdminDataset(id: string): Promise<AdminDatasetDetailResult> {
+  const result = await get<{ ok: true; dataset: AdminDatasetDetail }>(`/datasets/${id}`);
+
+  if (result.kind === 'offline') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'API датасетов недоступен. Проверьте, что сайт запущен на серверной версии.',
+    };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, dataset: result.data.dataset };
 }

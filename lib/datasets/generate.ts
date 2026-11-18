@@ -55,7 +55,12 @@ export interface GenerateDatasetOptions {
   /** Проверить только первые N URL: быстрый смоук на реальной сети. */
   limit?: number;
   scan: ScanSite;
-  onSiteDone?: (row: DatasetSiteResult, done: number, total: number) => void;
+  /**
+   * Колбэк после каждого сайта. `async` разрешён: админский воркер сохраняет
+   * строку в БД до того, как возьмёт следующую, и прогресс не теряется при
+   * падении процесса.
+   */
+  onSiteDone?: (row: DatasetSiteResult, done: number, total: number) => void | Promise<void>;
 }
 
 interface RetrySettings {
@@ -188,7 +193,7 @@ export async function generateDataset(
       }
 
       done += 1;
-      options.onSiteDone?.(row, done, total);
+      await options.onSiteDone?.(row, done, total);
       return row;
     },
   );

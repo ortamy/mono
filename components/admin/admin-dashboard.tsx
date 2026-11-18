@@ -13,6 +13,7 @@ import {
   Briefcase,
   Calendar,
   CreditCard,
+  Database,
   FileText,
   Filter,
   GraduationCap,
@@ -75,6 +76,7 @@ import PipelinePanel from './pipeline-panel';
 import RoadmapPanel from './roadmap';
 import PromptbooksPanel from './promptbooks-panel';
 import CompetitorsPanel from './competitors-panel';
+import DatasetsPanel from './datasets-panel';
 import { FeatureLogPanel } from './feature-log-panel';
 
 /**
@@ -119,6 +121,7 @@ export type AdminTabId =
   | 'backlog'
   | 'chat'
   | 'competitors'
+  | 'datasets'
   | 'blog'
   | 'content'
   | 'education'
@@ -167,6 +170,7 @@ const TABS: TabDefinition[] = [
   // с бэклогом, чтобы решения и их обсуждение открывались в одном месте.
   { id: 'chat', icon: Sparkles },
   { id: 'competitors', icon: Radar },
+  { id: 'datasets', icon: Database },
   // «Блог» больше не отдельный пункт меню: Контент-центр объединил его с
   // календарём. Строка остаётся скрытой, чтобы deep links и i18n-ключи не
   // ломались; `hidden` отфильтрован из сайдбара.
@@ -980,6 +984,17 @@ export default function AdminDashboard({
             className="outline-none"
           >
             <CompetitorsPanel active={activeTab === 'competitors'} />
+          </div>
+
+          <div
+            id="admin-panel-datasets"
+            role="tabpanel"
+            aria-labelledby="admin-tab-datasets"
+            tabIndex={-1}
+            hidden={activeTab !== 'datasets'}
+            className="outline-none"
+          >
+            <DatasetsPanel active={activeTab === 'datasets'} />
           </div>
 
           <div

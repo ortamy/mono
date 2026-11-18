@@ -36,6 +36,11 @@ import {
   CONTENT_CENTER_RU,
   type ContentCenterMessages,
 } from './admin-content-i18n';
+import {
+  ADMIN_DATASETS_EN,
+  ADMIN_DATASETS_RU,
+  type AdminDatasetsMessages,
+} from './admin-i18n-datasets';
 import type { ActionStatus, ActionType, OutreachChannel } from './agents/action-types';
 // Только тип: lib/admin/notifications.ts читает стор и журнал — в бандл нельзя.
 import type { NotificationKind, NotificationSeverity } from './admin/notifications';
@@ -83,6 +88,7 @@ export type AdminTabKey =
   | 'backlog'
   | 'chat'
   | 'competitors'
+  | 'datasets'
   | 'blog'
   | 'content'
   | 'education'
@@ -1048,6 +1054,11 @@ export interface AdminMessages {
     underOneSecond: string;
     seconds: (value: string) => string;
   };
+  /**
+   * Вкладка «Датасеты» (миграция 129): микро-датасеты «AEO Readiness Index».
+   * Тексты вынесены в `lib/admin-i18n-datasets.ts`.
+   */
+  datasets: AdminDatasetsMessages;
   /**
    * Вкладка «Конкуренты» (миграция 114): продуктовая разведка.
    *
@@ -2443,6 +2454,12 @@ const ru: AdminMessages = {
         description:
           'Продуктовая разведка: что у конкурентов получается лучше и что из этого стоит забрать в продукт.',
       },
+      datasets: {
+        label: 'Датасеты',
+        title: 'Датасеты',
+        description:
+          'Микро-датасеты «AEO Readiness Index for <ниша>»: 10–30 конкурентов, детерминированный скан и выгрузка CSV/JSON для клиента.',
+      },
       blog: {
         label: 'Блог',
         title: 'Блог',
@@ -3487,6 +3504,7 @@ const ru: AdminMessages = {
     underOneSecond: '<1 с',
     seconds: (value) => `${value} с`,
   },
+  datasets: ADMIN_DATASETS_RU,
   competitors: {
     heading: 'Конкуренты',
     subtitle:
@@ -5022,6 +5040,12 @@ const en: AdminMessages = {
         description:
           'Product intelligence: what competitors do better and which moves are worth taking into our product.',
       },
+      datasets: {
+        label: 'Datasets',
+        title: 'Datasets',
+        description:
+          'Micro-datasets “AEO Readiness Index for <niche>”: 10–30 competitors, a deterministic scan and CSV/JSON export for the client.',
+      },
       blog: {
         label: 'Blog',
         title: 'Blog',
@@ -6041,6 +6065,7 @@ const en: AdminMessages = {
     underOneSecond: '<1 s',
     seconds: (value) => `${value} s`,
   },
+  datasets: ADMIN_DATASETS_EN,
   competitors: {
     heading: 'Competitors',
     subtitle:
