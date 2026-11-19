@@ -5,7 +5,9 @@ import {
   isValidAgentOpsSlug,
 } from '@/lib/agentops/access';
 import { agentOpsBadRequest, agentOpsErrorResponse, agentOpsJson } from '@/lib/agentops/http';
+import { clampRetention } from '@/lib/agentops/plans';
 import {
+  agentOpsPlanForAccount,
   countAgentOpsProjects,
   countStudioAgentOpsProjects,
   createAgentOpsProject,
@@ -76,15 +78,24 @@ export const POST = withAgentOpsTenant(async (request, tenant) => {
 
   try {
     const isStudio = tenant.kind === 'studio';
+    // Лимит проектов — из тарифа. Студия ограничена тем же потолком, что и
+    // раньше, чтобы один аккаунт не завёл бесконечный список.
+    const accountPlan = isStudio ? null : await agentOpsPlanForAccount(tenant.account.id);
+    const projectLimit = isStudio
+      ? AGENTOPS_LIMITS.maxProjectsPerAccount
+      : accountPlan?.plan.limits.projects ?? 1;
+
     const existing = isStudio
       ? await countStudioAgentOpsProjects()
       : await countAgentOpsProjects(tenant.account.id);
 
-    if (existing >= AGENTOPS_LIMITS.maxProjectsPerAccount) {
+    if (existing >= projectLimit) {
       return agentOpsJson(
         {
           ok: false,
-          error: `Лимит ${AGENTOPS_LIMITS.maxProjectsPerAccount} проектов`,
+          error: `Лимит ${projectLimit} проектов на тарифе ${
+            accountPlan?.plan.name ?? 'Free'
+          }`,
         },
         409,
       );
@@ -97,6 +108,9 @@ export const POST = withAgentOpsTenant(async (request, tenant) => {
       name: parsed.data.name,
       slug,
       environment: parsed.data.environment ?? 'production',
+      // Хранение у клиента не может быть дольше тарифа: иначе free-план
+      // получал бы 90 дней, просто создав проект.
+      retentionDays: isStudio ? 90 : clampRetention(accountPlan!.plan, 30),
     });
 
     // Первый ключ выдаётся сразу: без него проект нельзя накормить событиями.

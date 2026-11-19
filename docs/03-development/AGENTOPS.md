@@ -103,6 +103,53 @@ PDF с рендером остаётся на Phase 3: это отдельная
 кириллицу. Когда появится отдельный воркер с Chromium, этот роут станет его
 шаблоном. Ссылка на отчёт стоит в шапке вкладки AgentOps.
 
+## Тарифы и квоты (Phase 3)
+
+Каталог — `marketplace_products` + `marketplace_tiers` (миграция
+`132_agentops_plans.sql`), по одному продукту на план с единственным tier
+`standard`. `limits` — единственный источник правды по квотам; в нём поля
+`eventsPerMonth`, `projects`, `retentionDays`, `seats`, `statusPages`,
+`pdfExportsPerMonth`. Названия продуктов: AgentOps Free, AgentOps Starter,
+AgentOps Growth, AgentOps Scale.
+
+| План | Цена | Событий/мес | Проекты | Хранение | Status Page |
+|---|---|---|---|---|---|
+| Free | $0 | 100 000 | 1 | 7 дн. | — |
+| Starter | $99 | 1 000 000 | 2 | 30 дн. | да |
+| Growth | $299 | 5 000 000 | 5 | 90 дн. | да |
+| Scale | $999 | 25 000 000 | 20 | 365 дн. | да |
+
+- Действующий план — `entitlements(status='active', sku_id LIKE 'agentops-%')`;
+  берётся максимальный из активных. Просроченный entitlement уступает Free.
+- Нет entitlement — Free: консоль работает, но с лимитами free.
+- Доступ по-прежнему требует сессии и разрешения (`/admin` или
+  `AGENTOPS_ALLOWLIST`): публичной регистрации в Phase 3a нет, Free выдаётся
+  вручную/allowlist.
+- Квота считается за календарный месяц UTC. Ingest:
+  - квота исчерпана → `429` с `x-agentops-limit` / `x-agentops-used`;
+  - батч больше остатка → принимается ровно остаток, остальное честно в
+    `quotaSkipped` (события не теряются молча);
+  - успешный ответ тоже несёт `x-agentops-limit` / `x-agentops-used` и блок
+    `quota`.
+- Число проектов и `retention_days` ограничены тарифом: клиент не может создать
+  проект с хранением дольше плана.
+- `GET /api/agentops/usage` (сессия) отдаёт план, лимиты, `monthStart` и расход
+  по проектам. Студия (`/admin`) — без лимита, но с расходом.
+
+Ручная выдача плана (checkout появится отдельным шагом):
+
+```sql
+insert into public.entitlements
+  (account_id, kind, sku_id, product_id, status, source, starts_at, expires_at)
+select a.id, 'product', 'agentops-starter', p.id, 'active', 'manual_grant',
+       now(), now() + interval '30 days'
+  from public.accounts a
+  join public.marketplace_products p on p.slug = 'agentops-starter'
+ where a.email = 'client@example.com'
+on conflict (account_id, sku_id) do update
+  set status = 'active', expires_at = excluded.expires_at;
+```
+
 ## Публичный Status Page
 
 `/status/mono` — живая страница для пользователей API; `/status/demo` —

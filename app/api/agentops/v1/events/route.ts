@@ -6,7 +6,9 @@ import {
 } from '@/lib/agentops/events';
 import { AGENTOPS_NO_STORE, agentOpsErrorResponse } from '@/lib/agentops/http';
 import {
+  agentOpsPlanForAccount,
   insertAgentOpsEvents,
+  monthlyEventUsage,
   projectForAgentOpsIngestKey,
   upsertAgentOpsActors,
 } from '@/lib/agentops/store';
@@ -191,6 +193,47 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
+  /*
+   * Месячная квота тарифа. Считаем только tenant-проекты: у first_party
+   * (mono-main) своего биллинга нет.
+   *
+   * Если квота уже исчерпана — 429: SDK увидит причину и не будет делать вид,
+   * что события приняты. Если батч больше остатка — принимаем ровно остаток и
+   * честно сообщаем `quotaSkipped`, а не теряем события молча.
+   */
+  let quota: { limit: number; used: number; remaining: number } | null = null;
+  if (auth.project.accountId) {
+    const accountPlan = await agentOpsPlanForAccount(auth.project.accountId);
+    const limit = accountPlan.plan.limits.eventsPerMonth;
+    const used = await monthlyEventUsage(auth.project.id);
+    const remaining = Math.max(0, limit - used);
+    quota = { limit, used, remaining };
+
+    if (remaining <= 0) {
+      return json(
+        {
+          ok: false,
+          error: `Месячный лимит тарифа ${accountPlan.plan.name} исчерпан: ${limit} событий`,
+          plan: accountPlan.plan.id,
+          used,
+          limit,
+        },
+        429,
+        {
+          'x-agentops-limit': String(limit),
+          'x-agentops-used': String(used),
+          'retry-after': '86400',
+        },
+      );
+    }
+  }
+
+  let quotaSkipped = 0;
+  if (quota && accepted.length > quota.remaining) {
+    quotaSkipped = accepted.length - quota.remaining;
+    accepted.splice(quota.remaining);
+  }
+
   try {
     const actors = accepted
       .map((event) => event.actor)
@@ -212,10 +255,26 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         accepted: rows.length,
         inserted: stored.inserted,
         sampled,
+        quotaSkipped,
+        ...(quota
+          ? {
+              quota: {
+                limit: quota.limit,
+                used: quota.used + rows.length,
+                remaining: Math.max(0, quota.remaining - rows.length),
+              },
+            }
+          : {}),
         rejected: batch.rejected.slice(0, 20),
         rejectedCount: batch.rejected.length,
       },
       202,
+      quota
+        ? {
+            'x-agentops-limit': String(quota.limit),
+            'x-agentops-used': String(quota.used + rows.length),
+          }
+        : {},
     );
   } catch (error) {
     return agentOpsErrorResponse(error) as NextResponse;

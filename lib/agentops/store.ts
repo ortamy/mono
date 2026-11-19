@@ -15,6 +15,13 @@ import type {
   AgentOpsProjectKind,
   AgentOpsProjectStatus,
 } from './types';
+import {
+  FREE_ACCOUNT_PLAN,
+  betterPlan,
+  monthStartIso,
+  planBySku,
+  type AgentOpsAccountPlan,
+} from './plans';
 
 /**
  * Доступ к таблицам AgentOps (миграции 130/131).
@@ -300,6 +307,8 @@ export interface CreateAgentOpsProjectInput {
   name: string;
   slug: string;
   environment: AgentOpsEnvironment;
+  /** Срок хранения; по умолчанию 30. Для клиента ограничен тарифом. */
+  retentionDays?: number;
 }
 
 /**
@@ -327,6 +336,7 @@ export async function createAgentOpsProject(
       kind: input.kind,
       environment: input.environment,
       status: 'active',
+      retention_days: Math.min(365, Math.max(1, Math.floor(input.retentionDays ?? 30))),
     })
     .select(PROJECT_COLUMNS)
     .abortSignal(AbortSignal.timeout(TIMEOUT_MS))
@@ -503,4 +513,79 @@ export async function upsertAgentOpsActors(
     );
 
   return ids;
+}
+
+/* ----------------------------- Тариф и квота ------------------------------ */
+
+/**
+ * Действующий тариф аккаунта. Нет entitlement (или он истёк) — Free.
+ * Сбой чтения не даёт 500: безопаснее применить free-лимиты, чем открыть
+ * тенанта без ограничений.
+ */
+export async function agentOpsPlanForAccount(accountId: string): Promise<AgentOpsAccountPlan> {
+  const client = serviceClient();
+  if (!client) return FREE_ACCOUNT_PLAN;
+
+  const { data, error } = await client
+    .from('entitlements')
+    .select('sku_id, expires_at')
+    .eq('account_id', accountId)
+    .eq('status', 'active')
+    .like('sku_id', 'agentops-%')
+    .limit(20)
+    .abortSignal(AbortSignal.timeout(TIMEOUT_MS));
+
+  if (error) {
+    if (!MISSING_TABLE_RE.test(error.message)) {
+      console.warn('[agentops/store] plan read failed:', error.message);
+    }
+    return FREE_ACCOUNT_PLAN;
+  }
+
+  const now = Date.now();
+  let best = FREE_ACCOUNT_PLAN;
+
+  ((data ?? []) as unknown as Array<{ sku_id?: unknown; expires_at?: unknown }>).forEach((row) => {
+    const sku = typeof row.sku_id === 'string' ? row.sku_id : null;
+    const plan = planBySku(sku);
+    if (!plan) return;
+
+    const expiresAt = typeof row.expires_at === 'string' ? row.expires_at : null;
+    const expiresMs = expiresAt ? Date.parse(expiresAt) : Number.NaN;
+    if (Number.isFinite(expiresMs) && expiresMs <= now) return;
+
+    best = betterPlan(best, {
+      plan,
+      sku,
+      source: 'entitlement',
+      expiresAt,
+    });
+  });
+
+  return best;
+}
+
+/** Сколько событий проект принял с начала календарного месяца (UTC). */
+export async function monthlyEventUsage(
+  projectId: string,
+  now: Date = new Date(),
+): Promise<number> {
+  const client = serviceClient();
+  if (!client) return 0;
+
+  const { count, error } = await client
+    .from('agentops_events')
+    .select('id', { count: 'exact', head: true })
+    .eq('project_id', projectId)
+    .gte('occurred_at', monthStartIso(now))
+    .abortSignal(AbortSignal.timeout(TIMEOUT_MS));
+
+  if (error) {
+    if (!MISSING_TABLE_RE.test(error.message)) {
+      console.warn('[agentops/store] usage read failed:', error.message);
+    }
+    return 0;
+  }
+
+  return typeof count === 'number' ? count : 0;
 }
