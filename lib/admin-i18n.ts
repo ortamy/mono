@@ -41,6 +41,11 @@ import {
   ADMIN_DATASETS_RU,
   type AdminDatasetsMessages,
 } from './admin-i18n-datasets';
+import {
+  ADMIN_AGENTOPS_EN,
+  ADMIN_AGENTOPS_RU,
+  type AdminAgentOpsMessages,
+} from './admin-agentops-i18n';
 import type { ActionStatus, ActionType, OutreachChannel } from './agents/action-types';
 // Только тип: lib/admin/notifications.ts читает стор и журнал — в бандл нельзя.
 import type { NotificationKind, NotificationSeverity } from './admin/notifications';
@@ -72,6 +77,7 @@ export type AdminTabKey =
   | 'leads'
   | 'parser'
   | 'payments'
+  | 'agentops'
   | 'funnels'
   | 'dialogs'
   | 'clients'
@@ -1059,6 +1065,8 @@ export interface AdminMessages {
    * Тексты вынесены в `lib/admin-i18n-datasets.ts`.
    */
   datasets: AdminDatasetsMessages;
+  /** Вкладка «AgentOps» (Phase 1): дашборд B2A — трафик, identity, отказы, деньги. */
+  agentops: AdminAgentOpsMessages;
   /**
    * Вкладка «Конкуренты» (миграция 114): продуктовая разведка.
    *
@@ -2364,6 +2372,12 @@ const ru: AdminMessages = {
         description:
           'Единая книга заказов: что куплено, сколько это стоит, оплачено ли и какой шлюз выставил счёт.',
       },
+      agentops: {
+        label: 'AgentOps',
+        title: 'AgentOps',
+        description:
+          'Кто из AI-агентов вызывает API, где запросы ломаются и сколько агенты приносят: identity, трафик, отказы и агентские платежи.',
+      },
       funnels: {
         label: 'Воронки',
         title: 'Воронки',
@@ -3505,6 +3519,7 @@ const ru: AdminMessages = {
     seconds: (value) => `${value} с`,
   },
   datasets: ADMIN_DATASETS_RU,
+  agentops: ADMIN_AGENTOPS_RU,
   competitors: {
     heading: 'Конкуренты',
     subtitle:
@@ -4950,6 +4965,12 @@ const en: AdminMessages = {
         description:
           'One orders ledger: what was bought, how much it costs, whether it is paid and which gateway issued the invoice.',
       },
+      agentops: {
+        label: 'AgentOps',
+        title: 'AgentOps',
+        description:
+          'Which AI agents call the API, where requests break and how much agents bring in: identity, traffic, failures and agent payments.',
+      },
       funnels: {
         label: 'Funnels',
         title: 'Funnels',
@@ -6066,6 +6087,7 @@ const en: AdminMessages = {
     seconds: (value) => `${value} s`,
   },
   datasets: ADMIN_DATASETS_EN,
+  agentops: ADMIN_AGENTOPS_EN,
   competitors: {
     heading: 'Competitors',
     subtitle:

@@ -16,6 +16,7 @@ import {
   Database,
   FileText,
   Filter,
+  Gauge,
   GraduationCap,
   Inbox,
   MessagesSquare,
@@ -62,7 +63,9 @@ import { ClientsPanel } from './clients-panel';
 import CrmPanel from './crm-panel';
 import { DialogsPanel } from './dialogs-panel';
 import { LeadsPanel } from './leads-panel';
-import { PaymentsPanel } from './payments-panel';import EducationPanel from './education-panel';
+import { PaymentsPanel } from './payments-panel';
+import { AgentOpsPanel } from './agentops-panel';
+import EducationPanel from './education-panel';
 import FunnelsPanel from './funnels-panel';
 import { useAdminI18n } from './i18n';
 import LeadParser from './lead-parser';
@@ -105,6 +108,7 @@ export type AdminTabId =
   | 'leads'
   | 'parser'
   | 'payments'
+  | 'agentops'
   | 'funnels'
   | 'dialogs'
   | 'clients'
@@ -159,6 +163,7 @@ const TABS: TabDefinition[] = [
   { id: 'notifications', icon: Bell },
   { id: 'leads', icon: Inbox },
   { id: 'payments', icon: CreditCard },
+  { id: 'agentops', icon: Gauge },
   { id: 'funnels', icon: Filter },
   { id: 'agents', icon: Bot },
   { id: 'pipeline', icon: Workflow },
@@ -206,6 +211,7 @@ function tabPath(tab: AdminTabId): string {
   if (tab === 'chat') return '/admin/chat/';
   if (tab === 'competitors') return '/admin/competitors/';
   if (tab === 'content') return '/admin/content/';
+  if (tab === 'agentops') return '/admin/agentops/';
   // Старый «Блог» слился с Контент-центром; ссылки ведут на новый адрес.
   if (tab === 'blog') return '/admin/content/';
   return `/admin/?tab=${tab}`;
@@ -231,6 +237,7 @@ const TAB_FROM_PATH: Record<string, AdminTabId> = {
   '/admin/analytics': 'analytics',
   '/admin/leads': 'leads',
   '/admin/payments': 'payments',
+  '/admin/agentops': 'agentops',
   '/admin/funnels': 'funnels',
   '/admin/dialogs': 'dialogs',
   '/admin/tasks': 'tasks',
@@ -791,6 +798,17 @@ export default function AdminDashboard({
             className="outline-none"
           >
             <PaymentsPanel active={activeTab === 'payments'} />
+          </div>
+
+          <div
+            id="admin-panel-agentops"
+            role="tabpanel"
+            aria-labelledby="admin-tab-agentops"
+            tabIndex={-1}
+            hidden={activeTab !== 'agentops'}
+            className="outline-none"
+          >
+            <AgentOpsPanel active={activeTab === 'agentops'} />
           </div>
 
           <div

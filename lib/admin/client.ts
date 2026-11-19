@@ -37,6 +37,8 @@ import type {
 } from './types';
 // Только типы: журнал x402 (`x402_payments`, миграция 126) — изоморфный контракт.
 import type { AdminX402PaymentRow, AdminX402PaymentsSummary } from './types';
+// Только тип: агрегаты AgentOps читают Supabase — в клиентский бандл нельзя.
+import type { AgentOpsAdminOverview } from './agentops';
 // Только типы: контракт конкурентной разведки изоморфный, без node:* и Supabase.
 import type {
   Competitor,
@@ -1925,6 +1927,30 @@ export async function fetchAdminX402Payments(
     summary: result.data.summary,
     available: result.data.available,
   };
+}
+
+/**
+ * Дашборд AgentOps (вкладка «AgentOps»).
+ *
+ * Импорт типа — только `import type`: модуль агрегатов читает Supabase и не
+ * должен попасть в клиентский бандл. Тот же приём, что у `/api/admin/metrics`.
+ */
+export type AdminAgentOpsResult =
+  | { ok: true; overview: AgentOpsAdminOverview }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function fetchAdminAgentOps(
+  params: { days?: number; projectSlug?: string } = {},
+): Promise<AdminAgentOpsResult> {
+  const result = await post<{ ok: true; overview: AgentOpsAdminOverview }>(
+    '/agentops',
+    params,
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, overview: result.data.overview };
 }
 
 export interface BlockAccountInput {

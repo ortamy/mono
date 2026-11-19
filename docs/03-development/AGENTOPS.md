@@ -1,8 +1,8 @@
-# AgentOps: приём событий и Agent Identity
+# AgentOps: приём событий, Agent Identity и дашборд
 
 AgentOps — контур B2A: клиент видит, кто из AI-агентов вызывает его API, где
-запросы ломаются и сколько приносят. Phase 0 — фундамент без UI: схема,
-ingest, tenant-API и догфуд собственного платного x402-роута.
+запросы ломаются и сколько приносят. Phase 0 — фундамент (схема, ingest,
+tenant-API, догфуд); Phase 1 — дашборд в админке.
 
 Исходные решения и границы фаз — `.arch-notes/2026-11-19-agentops-phase0.md`.
 
@@ -14,7 +14,47 @@ ingest, tenant-API и догфуд собственного платного x40
 - `POST /api/agentops/projects/[id]/keys`, `DELETE .../keys/[keyId]` — выдача
   и отзыв ключей.
 - Догфуд: `POST /api/ai-search/audit/paid` пишет событие в проект `mono-main`.
+- Вкладка **AgentOps** в `/admin` (`/admin/agentops/`) — дашборд поверх
+  `agentops_events`; данные отдаёт `POST /api/admin/agentops`.
 - Миграции `130_agentops_foundation.sql` и `131_agentops_mono_project.sql`.
+
+## Дашборд в админке
+
+Вкладка стоит сразу после «Платежей» и открывается по прямому адресу
+`/admin/agentops/`. Пока вкладка не открыта, запрос не уходит: агрегат дорогой.
+
+Что на экране:
+
+- **KPI**: вызовы, success rate, ошибки, p95, settled USDC, число агентов
+  (в подписи — identity coverage).
+- **График по дням**: вызовы и ошибки за окно; дни — календарь Тбилиси.
+- **Топ-5 агентов**: имя, бейдж доверия (Проверен / Заявлен / Неизвестен),
+  доля вызовов, ошибки, p95, settled USDC. «Unknown agent» всегда в списке,
+  чтобы доли складывались в 100%.
+- **Причины отказов**: нормализованные `decline_code`, доля считается от
+  ошибок окна, а не от всех вызовов.
+- **Последние запросы**: маршрут, статус, агент, latency, оплата.
+
+Правила цифр:
+
+| Метрика | Формула |
+|---|---|
+| Вызовы | события проекта в окне |
+| Success rate | 2xx / вызовы |
+| p95 | перцентиль по `latency_ms`; `—`, если latency не пишется |
+| Settled USDC | `sum(amount_usd)` только при `payment_status='settled'` |
+| 402 | `payment_status='required'`, в выручку не входит |
+| Identity coverage | вызовы с `identity_tier ≥ 1` / вызовы |
+| Verified coverage | `identity_tier ≥ 2` / вызовы (сейчас 0 до Phase 4) |
+
+Состояния честные, а не нулевые: «событий пока нет», «хранилище недоступно»
+(503 с номером миграции) и «выборка урезана» (`truncated` при 20 000 строк).
+Окно — закрытый список 7/30/90, «за всё время» намеренно нет: это полный скан.
+
+Реализация: `lib/admin/agentops.ts` (чистый агрегат + чтение),
+`components/admin/agentops-panel.tsx`, `app/api/admin/agentops/route.ts`,
+словари `lib/admin-agentops-i18n.ts`. Тест — `tests/admin-agentops.test.mts`.
+
 
 ## Доступ
 
@@ -191,6 +231,7 @@ aops_live_<32 символа>
 
 ```bash
 npx tsx tests/agentops-foundation.test.mts
+npx tsx tests/admin-agentops.test.mts
 npm run typecheck
 ```
 
