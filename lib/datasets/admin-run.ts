@@ -36,6 +36,14 @@ function classifyRunError(error: unknown): AdminDatasetErrorCode {
   return 'internal';
 }
 
+/** Строку отменили или закрыли: воркер обязан остановиться без `failDataset`. */
+class DatasetStoppedError extends Error {
+  constructor() {
+    super('dataset stopped');
+    this.name = 'DatasetStoppedError';
+  }
+}
+
 export async function runDatasetGeneration(id: string): Promise<void> {
   let claimed;
   try {
@@ -69,27 +77,39 @@ export async function runDatasetGeneration(id: string): Promise<void> {
         else if (row.status === 'js_rendered') counts.jsRendered += 1;
         else if (row.status === 'error') counts.errored += 1;
 
-        await updateDatasetProgress(id, {
+        const alive = await updateDatasetProgress(id, {
           done,
           total,
           readable: counts.readable,
           jsRendered: counts.jsRendered,
           errored: counts.errored,
         });
+        if (!alive) throw new DatasetStoppedError();
       },
     });
 
-    await completeDataset(id, {
+    const completed = await completeDataset(id, {
       meta: result.meta,
       summary: result.summary,
       attempts: claimed.attempts,
     });
+
+    if (!completed) {
+      // Пока шёл последний сайт, датасет отменили или закрыли свипом.
+      console.info(`[datasets/run] ${id}: stopped before completion`);
+      return;
+    }
 
     console.info(
       `[datasets/run] ${id} completed: ${result.summary.ok}/${result.summary.sites} readable, ` +
         `${result.summary.errors} error, avg ${result.summary.score.average ?? 'n/a'}`,
     );
   } catch (error) {
+    if (error instanceof DatasetStoppedError) {
+      console.info(`[datasets/run] ${id}: stopped by request`);
+      return;
+    }
+
     console.warn(`[datasets/run] ${id} failed:`, errorMessageOf(error));
     await failDataset(id, {
       code: classifyRunError(error),

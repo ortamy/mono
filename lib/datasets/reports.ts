@@ -574,6 +574,161 @@ export async function failDataset(
   return Array.isArray(data) ? data.length > 0 : Boolean(data);
 }
 
+/** Переименование: меняет только нишу и заголовок индекса, слаг/файл остаются. */
+export async function renameDataset(
+  id: string,
+  niche: string,
+): Promise<AdminDatasetSummary | null> {
+  const client = await requireClient();
+  const trimmed = niche.trim();
+
+  const { data: currentData, error: readError } = await client
+    .from(DATASETS_TABLE)
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (readError) throw storageError(readError);
+  if (!currentData) return null;
+
+  const current = currentData as DatasetRow;
+  const meta =
+    current.meta && typeof current.meta === 'object' && !Array.isArray(current.meta)
+      ? {
+          ...(current.meta as Record<string, unknown>),
+          title: `AEO Readiness Index for ${trimmed}`,
+        }
+      : current.meta;
+
+  const { data, error } = await client
+    .from(DATASETS_TABLE)
+    .update({ niche: trimmed, meta })
+    .eq('id', id)
+    .select('*')
+    .maybeSingle();
+
+  if (error) throw storageError(error);
+  return data ? summaryFromRow(data as DatasetRow) : null;
+}
+
+/**
+ * Удаление датасета и всех его строк (cascade). Активный прогон удалять нельзя:
+ * воркер продолжит писать в удалённые строки. Сначала `cancelDataset`.
+ */
+export async function deleteDataset(id: string): Promise<boolean | null> {
+  const client = await requireClient();
+
+  const { data: currentData, error: readError } = await client
+    .from(DATASETS_TABLE)
+    .select('id, status')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (readError) throw storageError(readError);
+  if (!currentData) return null;
+
+  const current = currentData as unknown as { id: string; status: AdminDatasetStatus };
+  if (current.status === 'pending' || current.status === 'running') {
+    throw new DatasetStorageError(
+      'Нельзя удалить активный прогон: сначала отмените его.',
+      'active_exists',
+    );
+  }
+
+  const { error } = await client.from(DATASETS_TABLE).delete().eq('id', id);
+  if (error) throw storageError(error);
+  return true;
+}
+
+/**
+ * Отмена: `failed` + `error_code = canceled`. Отдельный статус потребовал бы
+ * миграции ради одного UI-состояния; код ошибки различает «отменили» и «упало».
+ * Воркер увидит, что `updateDatasetProgress` больше не обновляет строку, и
+ * остановится, не затирая уже собранные сайты.
+ */
+export async function cancelDataset(id: string): Promise<AdminDatasetSummary | null> {
+  const client = await requireClient();
+  const nowIso = new Date().toISOString();
+
+  const { data, error } = await client
+    .from(DATASETS_TABLE)
+    .update({
+      status: 'failed',
+      error_code: 'canceled',
+      error_message: 'прогон отменён',
+      completed_at: nowIso,
+    })
+    .eq('id', id)
+    .in('status', ['pending', 'running'])
+    .select('*');
+
+  if (error) throw storageError(error);
+  const first = Array.isArray(data) ? data[0] : data;
+  return first ? summaryFromRow(first as DatasetRow) : null;
+}
+
+export interface RetrySource {
+  niche: string;
+  slug: string;
+  b2a: boolean;
+  concurrency: number;
+  urls: string[];
+}
+
+/**
+ * Источник для «повторить только ошибки»: новый датасет из строк `error`
+ * прошлого прогона. JS-каркасы и `unreadable` сюда не входят — повтор их не
+ * исправит, а пользователь просил именно ошибки.
+ */
+export async function getRetrySource(id: string): Promise<RetrySource | null> {
+  const client = await requireClient();
+
+  const { data: rowData, error: rowError } = await client
+    .from(DATASETS_TABLE)
+    .select('id, niche, slug, b2a, concurrency')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (rowError) throw storageError(rowError);
+  if (!rowData) return null;
+
+  const row = rowData as unknown as {
+    id: string;
+    niche: string;
+    slug: string;
+    b2a: boolean;
+    concurrency: number;
+  };
+
+  const { data: siteData, error: siteError } = await client
+    .from(SITES_TABLE)
+    .select('input_url')
+    .eq('dataset_id', id)
+    .eq('status', 'error')
+    .order('line', { ascending: true });
+
+  if (siteError) throw storageError(siteError);
+
+  const urls = (siteData ?? [])
+    .map((site) => (site as unknown as { input_url: string }).input_url)
+    .filter((url) => typeof url === 'string' && url.trim().length > 0);
+
+  if (urls.length === 0) {
+    throw new DatasetStorageError('В датасете нет строк Error — повторять нечего.', 'invalid_input');
+  }
+
+  const niche = `${row.niche} · повтор`.slice(0, 80).trim();
+  const slug = `${row.slug}-retry`.slice(0, 60).replace(/-+$/, '');
+
+  return {
+    niche,
+    slug: slug || 'retry',
+    b2a: row.b2a,
+    concurrency: row.concurrency,
+    urls,
+  };
+}
+
 export async function getDataset(id: string): Promise<AdminDatasetDetail | null> {
   const client = await requireClient();
 

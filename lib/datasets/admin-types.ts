@@ -16,7 +16,9 @@ export type AdminDatasetErrorCode =
   | 'input_invalid'
   | 'storage'
   | 'timeout'
-  | 'internal';
+  | 'internal'
+  /** Прогон отменён человеком: статус `failed`, но это не ошибка сканера. */
+  | 'canceled';
 
 /** Сколько сайтов уже обработано и с каким исходом. */
 export interface AdminDatasetProgress {
@@ -95,3 +97,14 @@ export type AdminDatasetListResult =
 export type AdminDatasetDetailResult =
   | { ok: true; dataset: AdminDatasetDetail }
   | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Отменённый прогон живёт в статусе `failed` с кодом `canceled`: отдельное
+ * значение статуса потребовало бы миграции ради одного UI-состояния, а
+ * семантика «не completed и не удалось само» уже покрыта кодом ошибки.
+ */
+export function isCanceledDataset(
+  dataset: Pick<AdminDatasetSummary, 'status' | 'errorCode'>,
+): boolean {
+  return dataset.status === 'failed' && dataset.errorCode === 'canceled';
+}

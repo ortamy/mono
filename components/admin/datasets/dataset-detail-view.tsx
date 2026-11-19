@@ -13,10 +13,15 @@
 
 import { ArrowLeft, Download } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { fetchAdminDataset } from '@/lib/admin/client';
-import type { AdminDatasetDetail, AdminDatasetStatus } from '@/lib/datasets/admin-types';
+import {
+  isCanceledDataset,
+  type AdminDatasetDetail,
+  type AdminDatasetStatus,
+} from '@/lib/datasets/admin-types';
 import {
   b2aReady,
   missingJsonLd,
@@ -29,18 +34,13 @@ import { publicPath } from '@/lib/site';
 import { cn } from '@/lib/utils';
 
 import { useAdminI18n } from '../i18n';
+import DatasetActions from './dataset-actions';
+import { datasetStatusLabel, datasetStatusTone } from './status';
 
 const POLL_INTERVAL_MS = 2_000;
 
 function isBusy(status: AdminDatasetStatus): boolean {
   return status === 'pending' || status === 'running';
-}
-
-function statusTone(status: AdminDatasetStatus): string {
-  if (status === 'completed') return 'border border-agentos-upLine bg-agentos-upSoft text-agentos-upText';
-  if (status === 'failed') return 'border border-agentos-downLine bg-agentos-downSoft text-agentos-downText';
-  if (status === 'running') return 'border border-agentos-warn/40 bg-agentos-warn/5 text-agentos-warn';
-  return 'border border-agentos-line bg-agentos-soft text-agentos-muted';
 }
 
 type TabId = 'table' | 'index' | 'method';
@@ -57,11 +57,13 @@ function scoreTone(value: number | null): string {
 export default function DatasetDetailView({ datasetId }: { datasetId: string }) {
   const { t } = useAdminI18n();
   const copy = t.datasets;
+  const router = useRouter();
 
   const [detail, setDetail] = useState<AdminDatasetDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [pollError, setPollError] = useState('');
+  const [reloadToken, setReloadToken] = useState(0);
   const [tab, setTab] = useState<TabId>('table');
   const [filter, setFilter] = useState<FilterId>('all');
   const [query, setQuery] = useState('');
@@ -104,7 +106,7 @@ export default function DatasetDetailView({ datasetId }: { datasetId: string }) 
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [load]);
+  }, [load, reloadToken]);
 
   const summary = useMemo(
     () => (detail ? detail.summary ?? summarizeDataset(detail.sites) : null),
@@ -175,10 +177,10 @@ export default function DatasetDetailView({ datasetId }: { datasetId: string }) 
             <span
               className={cn(
                 'inline-flex items-center rounded-full px-2 py-0.5 font-medium',
-                statusTone(detail.status),
+                datasetStatusTone(detail),
               )}
             >
-              {copy.statuses[detail.status]}
+              {datasetStatusLabel(detail, copy)}
             </span>
           </p>
         </div>
@@ -202,6 +204,13 @@ export default function DatasetDetailView({ datasetId }: { datasetId: string }) 
           </div>
         ) : null}
       </header>
+
+      <DatasetActions
+        dataset={detail}
+        onChanged={() => setReloadToken((token) => token + 1)}
+        onDeleted={() => router.push('/admin/datasets')}
+        onRetried={(next) => router.push(`/admin/datasets/${next.id}`)}
+      />
 
       {pollError ? (
         <div role="status" className="rounded-control border border-agentos-line bg-agentos-soft px-3 py-2 text-meta text-agentos-muted">
@@ -227,12 +236,22 @@ export default function DatasetDetailView({ datasetId }: { datasetId: string }) 
       ) : null}
 
       {detail.status === 'failed' ? (
-        <div role="alert" className="rounded-agentos border border-agentos-downLine bg-agentos-downSoft px-4 py-3 text-small text-agentos-downText">
-          {detail.errorCode}: {detail.errorMessage ?? '—'}
+        <div
+          role={isCanceledDataset(detail) ? 'status' : 'alert'}
+          className={cn(
+            'rounded-agentos border px-4 py-3 text-small',
+            isCanceledDataset(detail)
+              ? 'border-agentos-line bg-agentos-soft text-agentos-muted'
+              : 'border-agentos-downLine bg-agentos-downSoft text-agentos-downText',
+          )}
+        >
+          {isCanceledDataset(detail)
+            ? copy.canceledHint
+            : `${detail.errorCode}: ${detail.errorMessage ?? '—'}`}
         </div>
       ) : null}
 
-      {summary && detail.status !== 'failed' ? (
+      {summary && (detail.status !== 'failed' || isCanceledDataset(detail)) ? (
         <div className="flex flex-wrap gap-4 border-b border-agentos-line pb-1">
           {(
             [

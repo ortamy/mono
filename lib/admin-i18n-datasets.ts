@@ -39,6 +39,27 @@ export interface AdminDatasetsMessages {
   downloadCsv: string;
   downloadJson: string;
   statuses: Record<AdminDatasetStatus, string>;
+  canceled: string;
+  canceledHint: string;
+  actions: string;
+  rename: string;
+  renameTitle: string;
+  renameHint: string;
+  save: string;
+  saving: string;
+  delete: string;
+  deleteTitle: string;
+  deleteHint: string;
+  deleteConfirm: string;
+  cancelRun: string;
+  cancelTitle: string;
+  cancelHint: string;
+  cancelConfirm: string;
+  retryErrors: string;
+  retryTitle: string;
+  retryHint: string;
+  retried: string;
+  actionFailed: string;
   progress: (done: number, total: number) => string;
   readableLabel: string;
   errorsLabel: string;
@@ -124,6 +145,27 @@ export const ADMIN_DATASETS_RU: AdminDatasetsMessages = {
     completed: 'Готов',
     failed: 'Ошибка',
   },
+  canceled: 'Отменён',
+  canceledHint: 'Прогон отменён. Уже собранные строки сохранены, повтор ошибок доступен.',
+  actions: 'Действия',
+  rename: 'Переименовать',
+  renameTitle: 'Переименовать датасет',
+  renameHint: 'Меняется только название ниши и заголовок индекса. Имя файла остаётся прежним.',
+  save: 'Сохранить',
+  saving: 'Сохраняем…',
+  delete: 'Удалить',
+  deleteTitle: 'Удалить датасет?',
+  deleteHint: 'Датасет и все строки сайтов будут удалены безвозвратно. Активный прогон сначала отмените.',
+  deleteConfirm: 'Удалить навсегда',
+  cancelRun: 'Отменить прогон',
+  cancelTitle: 'Отменить прогон?',
+  cancelHint: 'Сканирование остановится после текущего сайта. Уже собранные строки останутся.',
+  cancelConfirm: 'Остановить',
+  retryErrors: 'Повторить ошибки',
+  retryTitle: 'Повторить только ошибки?',
+  retryHint: 'Создастся новый датасет из строк Error. Текущий останется в истории.',
+  retried: 'Повтор создан',
+  actionFailed: 'Не удалось выполнить действие',
   progress: (done, total) => `${done} из ${total}`,
   readableLabel: 'читаемых',
   errorsLabel: 'ошибок',
@@ -213,6 +255,27 @@ export const ADMIN_DATASETS_EN: AdminDatasetsMessages = {
     completed: 'Ready',
     failed: 'Failed',
   },
+  canceled: 'Canceled',
+  canceledHint: 'The run was canceled. Collected rows are kept and retrying errors is available.',
+  actions: 'Actions',
+  rename: 'Rename',
+  renameTitle: 'Rename dataset',
+  renameHint: 'Only the niche title and the index heading change. The file name stays the same.',
+  save: 'Save',
+  saving: 'Saving…',
+  delete: 'Delete',
+  deleteTitle: 'Delete this dataset?',
+  deleteHint: 'The dataset and all site rows will be deleted permanently. Cancel an active run first.',
+  deleteConfirm: 'Delete permanently',
+  cancelRun: 'Cancel run',
+  cancelTitle: 'Cancel the run?',
+  cancelHint: 'Scanning stops after the current site. Already collected rows are kept.',
+  cancelConfirm: 'Stop',
+  retryErrors: 'Retry errors',
+  retryTitle: 'Retry only the errors?',
+  retryHint: 'A new dataset is created from Error rows. The current one stays in history.',
+  retried: 'Retry created',
+  actionFailed: 'The action failed',
   progress: (done, total) => `${done} of ${total}`,
   readableLabel: 'readable',
   errorsLabel: 'errors',

@@ -2598,3 +2598,70 @@ export async function fetchAdminDataset(id: string): Promise<AdminDatasetDetailR
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
   return { ok: true, dataset: result.data.dataset };
 }
+
+export type AdminDatasetActionResult =
+  | { ok: true; dataset: AdminDatasetSummary }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+function datasetActionError(
+  result: { kind: 'offline' } | { kind: 'error'; status: number; error: string },
+): AdminDatasetActionResult {
+  if (result.kind === 'offline') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'API датасетов недоступен. Проверьте, что сайт запущен на серверной версии.',
+    };
+  }
+  return { ok: false, status: result.status, error: result.error };
+}
+
+/** Переименовать нишу. Слаг и имя файла не меняются: ссылки остаются живыми. */
+export async function renameAdminDataset(
+  id: string,
+  niche: string,
+): Promise<AdminDatasetActionResult> {
+  const result = await request<{ ok: true; dataset: AdminDatasetSummary }>(
+    `/datasets/${id}`,
+    'PATCH',
+    { niche },
+  );
+  if (result.kind !== 'ok') return datasetActionError(result);
+  return { ok: true, dataset: result.data.dataset };
+}
+
+/** Удалить датасет и строки. Активный сервер не даст удалить — вернёт 409. */
+export async function deleteAdminDataset(
+  id: string,
+): Promise<{ ok: true } | { ok: false; error: string; status?: number; unavailable?: boolean }> {
+  const result = await request<{ ok: true }>(`/datasets/${id}`, 'DELETE');
+  if (result.kind === 'offline') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'API датасетов недоступен. Проверьте, что сайт запущен на серверной версии.',
+    };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true };
+}
+
+/** Отменить активный прогон: статус станет failed с кодом canceled. */
+export async function cancelAdminDataset(id: string): Promise<AdminDatasetActionResult> {
+  const result = await request<{ ok: true; dataset: AdminDatasetSummary }>(
+    `/datasets/${id}/cancel`,
+    'POST',
+  );
+  if (result.kind !== 'ok') return datasetActionError(result);
+  return { ok: true, dataset: result.data.dataset };
+}
+
+/** Новый датасет только из строк Error прошлого прогона. */
+export async function retryAdminDataset(id: string): Promise<AdminDatasetActionResult> {
+  const result = await request<{ ok: true; dataset: AdminDatasetSummary }>(
+    `/datasets/${id}/retry`,
+    'POST',
+  );
+  if (result.kind !== 'ok') return datasetActionError(result);
+  return { ok: true, dataset: result.data.dataset };
+}

@@ -9,6 +9,7 @@
 
 import { readFileSync } from 'node:fs';
 
+import { isCanceledDataset } from '../lib/datasets/admin-types.ts';
 import { generateDataset, type ScanSite } from '../lib/datasets/generate.ts';
 import { isDatasetClaimable, DATASET_RUNNING_STALE_MS } from '../lib/datasets/reports.ts';
 import { ADMIN_DATASETS_EN, ADMIN_DATASETS_RU } from '../lib/admin-i18n-datasets.ts';
@@ -194,11 +195,14 @@ check('async onSiteDone: пул не ждёт по одной — паралле
 const listRoute = read('app/api/admin/datasets/route.ts');
 const detailRoute = read('app/api/admin/datasets/[id]/route.ts');
 const exportRoute = read('app/api/admin/datasets/[id]/export/route.ts');
+const cancelRoute = read('app/api/admin/datasets/[id]/cancel/route.ts');
+const retryRoute = read('app/api/admin/datasets/[id]/retry/route.ts');
 const reports = read('lib/datasets/reports.ts');
 const adminRun = read('lib/datasets/admin-run.ts');
 const client = read('lib/admin/client.ts');
 const panel = read('components/admin/datasets-panel.tsx');
 const detailView = read('components/admin/datasets/dataset-detail-view.tsx');
+const actions = read('components/admin/datasets/dataset-actions.tsx');
 const dashboard = read('components/admin/admin-dashboard.tsx');
 const i18n = read('lib/admin-i18n.ts');
 
@@ -223,6 +227,41 @@ check(
   exportRoute.includes('datasetCsv') && exportRoute.includes('datasetJson'),
 );
 check(
+  'API: CRUD и отмена закрыты withAdmin',
+  detailRoute.includes('export async function PATCH') &&
+    detailRoute.includes('export async function DELETE') &&
+    detailRoute.includes('withAdmin(') &&
+    cancelRoute.includes('export async function POST') &&
+    cancelRoute.includes('withAdmin(') &&
+    retryRoute.includes('export async function POST') &&
+    retryRoute.includes('withAdmin('),
+);
+check(
+  'API: повтор ошибок создаёт новый прогон и ставит его в after()',
+  retryRoute.includes('getRetrySource') &&
+    retryRoute.includes('createDataset') &&
+    retryRoute.includes('after('),
+);
+check(
+  'storage: rename/delete/cancel/retry-источник',
+  reports.includes('export async function renameDataset') &&
+    reports.includes('export async function deleteDataset') &&
+    reports.includes('export async function cancelDataset') &&
+    reports.includes('export async function getRetrySource') &&
+    reports.includes("error_code: 'canceled'"),
+);
+check(
+  'worker: отмена останавливает воркер без failDataset',
+  adminRun.includes('DatasetStoppedError') &&
+    adminRun.includes('if (!alive) throw new DatasetStoppedError()'),
+);
+check(
+  'canceled: failed + canceled — отдельное UI-состояние',
+  isCanceledDataset({ status: 'failed', errorCode: 'canceled' }) &&
+    !isCanceledDataset({ status: 'failed', errorCode: 'timeout' }) &&
+    !isCanceledDataset({ status: 'completed', errorCode: null }),
+);
+check(
   'storage: claim/complete/fail и миграционная подсказка',
   reports.includes('export async function claimDataset') &&
     reports.includes('export async function completeDataset') &&
@@ -238,6 +277,22 @@ check(
   client.includes('fetchAdminDatasets') &&
     client.includes('createAdminDataset') &&
     client.includes('fetchAdminDataset'),
+);
+check(
+  'client: CRUD-вызовы датасетов',
+  client.includes('renameAdminDataset') &&
+    client.includes('deleteAdminDataset') &&
+    client.includes('cancelAdminDataset') &&
+    client.includes('retryAdminDataset'),
+);
+check(
+  'UI: действия датасета на месте',
+  actions.includes('renameAdminDataset') &&
+    actions.includes('deleteAdminDataset') &&
+    actions.includes('cancelAdminDataset') &&
+    actions.includes('retryAdminDataset') &&
+    panel.includes('DatasetActions') &&
+    detailView.includes('DatasetActions'),
 );
 check(
   'UI: панель и таблица используют общие правила Error/n/a',
@@ -265,6 +320,13 @@ check(
   'i18n: статусы одинаковы в обоих словарях',
   Object.keys(ADMIN_DATASETS_RU.statuses).join(',') ===
     Object.keys(ADMIN_DATASETS_EN.statuses).join(','),
+);
+check(
+  'i18n: отмена, CRUD и подтверждения переведены',
+  Boolean(ADMIN_DATASETS_RU.canceled && ADMIN_DATASETS_EN.canceled) &&
+    Boolean(ADMIN_DATASETS_RU.deleteHint && ADMIN_DATASETS_EN.deleteHint) &&
+    Boolean(ADMIN_DATASETS_RU.retryHint && ADMIN_DATASETS_EN.retryHint) &&
+    Boolean(ADMIN_DATASETS_RU.cancelHint && ADMIN_DATASETS_EN.cancelHint),
 );
 check(
   'страницы /admin/datasets и /admin/datasets/[id] существуют',

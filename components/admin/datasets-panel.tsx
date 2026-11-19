@@ -17,23 +17,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { fetchAdminDatasets } from '@/lib/admin/client';
 import { publicPath } from '@/lib/site';
-import type { AdminDatasetSummary } from '@/lib/datasets/admin-types';
+import { isCanceledDataset, type AdminDatasetSummary } from '@/lib/datasets/admin-types';
 import { cn } from '@/lib/utils';
 
 import { useAdminI18n } from './i18n';
+import DatasetActions from './datasets/dataset-actions';
 import DatasetAddModal from './datasets/dataset-add-modal';
+import { datasetStatusLabel, datasetStatusTone } from './datasets/status';
 
 const POLL_INTERVAL_MS = 3_000;
 
 function isBusy(dataset: AdminDatasetSummary): boolean {
   return dataset.status === 'pending' || dataset.status === 'running';
-}
-
-function statusTone(status: AdminDatasetSummary['status']): string {
-  if (status === 'completed') return 'border border-agentos-upLine bg-agentos-upSoft text-agentos-upText';
-  if (status === 'failed') return 'border border-agentos-downLine bg-agentos-downSoft text-agentos-downText';
-  if (status === 'running') return 'border border-agentos-warn/40 bg-agentos-warn/5 text-agentos-warn';
-  return 'border border-agentos-line bg-agentos-soft text-agentos-muted';
 }
 
 export default function DatasetsPanel({ active }: { active: boolean }) {
@@ -149,10 +144,10 @@ export default function DatasetsPanel({ active }: { active: boolean }) {
                     <span
                       className={cn(
                         'inline-flex items-center rounded-full px-2 py-0.5 text-meta font-medium',
-                        statusTone(dataset.status),
+                        datasetStatusTone(dataset),
                       )}
                     >
-                      {copy.statuses[dataset.status]}
+                      {datasetStatusLabel(dataset, copy)}
                     </span>
                     {busy ? (
                       <span className="text-meta text-agentos-muted">
@@ -231,10 +226,24 @@ export default function DatasetsPanel({ active }: { active: boolean }) {
               </dl>
 
               {dataset.status === 'failed' && dataset.errorMessage ? (
-                <p className="mt-2 text-meta text-agentos-downText">
-                  {dataset.errorCode}: {dataset.errorMessage}
+                <p
+                  className={cn(
+                    'mt-2 text-meta',
+                    isCanceledDataset(dataset) ? 'text-agentos-muted' : 'text-agentos-downText',
+                  )}
+                >
+                  {isCanceledDataset(dataset)
+                    ? copy.canceledHint
+                    : `${dataset.errorCode}: ${dataset.errorMessage}`}
                 </p>
               ) : null}
+
+              <div className="mt-3 border-t border-agentos-line pt-3">
+                <DatasetActions
+                  dataset={dataset}
+                  onChanged={() => setReloadToken((token) => token + 1)}
+                />
+              </div>
             </li>
           );
         })}
