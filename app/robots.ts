@@ -36,7 +36,7 @@ const AI_CRAWLERS = [
 ] as const;
 
 /** Один список для всех правил: внутренние экраны закрыты везде одинаково. */
-const DISALLOW = ['/agentos', '/admin', '/api/'];
+const DISALLOW = ['/agentos', '/admin', '/api/', '/status/demo'];
 
 export default function robots(): MetadataRoute.Robots {
   return {

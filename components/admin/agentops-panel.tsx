@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Activity, Bot, CircleAlert, Download, RefreshCw } from 'lucide-react';
+import { Activity, Bot, CircleAlert, Download, FileText, RefreshCw } from 'lucide-react';
 
 import type { AgentOpsAdminOverview, AgentOpsTopAgent } from '@/lib/admin/agentops';
 import { agentOpsExportHref, fetchAdminAgentOps } from '@/lib/admin/client';
@@ -273,6 +273,20 @@ export function AgentOpsPanel({ active }: { active: boolean }) {
         >
           <Download size={12} strokeWidth={1.8} aria-hidden="true" />
           {copy.exportSummary}
+        </a>
+
+        <a
+          href={`/admin/print/agentops/?days=${days}${
+            projectSlug || data?.project?.slug
+              ? `&project=${encodeURIComponent(projectSlug || data?.project?.slug || '')}`
+              : ''
+          }`}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+        >
+          <FileText size={12} strokeWidth={1.8} aria-hidden="true" />
+          {copy.pdfReport}
         </a>
       </div>
 

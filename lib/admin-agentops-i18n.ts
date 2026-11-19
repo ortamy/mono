@@ -75,6 +75,7 @@ export interface AdminAgentOpsMessages {
   overviewTab: string;
   requestsTab: string;
   exportSummary: string;
+  pdfReport: string;
 
   requests: {
     title: string;
@@ -198,6 +199,7 @@ export const ADMIN_AGENTOPS_RU: AdminAgentOpsMessages = {
   overviewTab: 'Обзор',
   requestsTab: 'Запросы',
   exportSummary: 'Экспорт CSV',
+  pdfReport: 'PDF-отчёт',
 
   requests: {
     title: 'Запросы',
@@ -322,6 +324,7 @@ export const ADMIN_AGENTOPS_EN: AdminAgentOpsMessages = {
   overviewTab: 'Overview',
   requestsTab: 'Requests',
   exportSummary: 'Export CSV',
+  pdfReport: 'PDF report',
 
   requests: {
     title: 'Requests',
