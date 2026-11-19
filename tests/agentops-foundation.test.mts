@@ -15,6 +15,7 @@ import { join, relative } from 'node:path';
 
 import {
   agentOpsAccessReason,
+  agentOpsSessionDecision,
   deriveAgentOpsSlug,
   isAgentOpsProjectOwned,
   isValidAgentOpsSlug,
@@ -345,6 +346,23 @@ check('unknown email is refused', agentOpsAccessReason({ role: 'user', email: 'n
 check('empty allowlist refuses everyone', agentOpsAccessReason({ role: 'user', email: 'a@b.c' }, {}) === 'none');
 check('allowlist parser drops blanks', parseAgentOpsAllowlist(' a@b.c, ,B@C.d ').join(',') === 'a@b.c,b@c.d');
 
+check(
+  'admin session outranks an account session',
+  agentOpsSessionDecision({ hasAdminSession: true, accountAllowed: true, hasAccountSession: true }) === 'studio',
+);
+check(
+  'allowed account without admin gets account scope',
+  agentOpsSessionDecision({ hasAdminSession: false, accountAllowed: true, hasAccountSession: true }) === 'account',
+);
+check(
+  'account session without access is forbidden',
+  agentOpsSessionDecision({ hasAdminSession: false, accountAllowed: false, hasAccountSession: true }) === 'forbidden',
+);
+check(
+  'no session is unauthenticated',
+  agentOpsSessionDecision({ hasAdminSession: false, accountAllowed: false, hasAccountSession: false }) === 'unauthenticated',
+);
+
 check('slug is derived from an ascii name', deriveAgentOpsSlug('Acme API') === 'acme-api');
 check('slug is trimmed of dashes', deriveAgentOpsSlug('  --Acme  API--  ') === 'acme-api');
 check('non-ascii name gives no slug', deriveAgentOpsSlug('Клиент №1') === null);
@@ -453,6 +471,27 @@ check('ingest answers 202', ingestSource.includes('202'));
 check('ingest dedupes by event id', ingestSource.includes('insertAgentOpsEvents'));
 check('ingest has rate limiting', ingestSource.includes('checkRateLimit'));
 
+/* ---------------------- Доступ через админку (studio) --------------------- */
+
+const tenantSource = readFileSync(join(ROOT, 'lib/agentops/tenant.ts'), 'utf8');
+check(
+  'tenant resolves the admin cookie',
+  tenantSource.includes('readAdminToken') && tenantSource.includes('ADMIN_COOKIE_NAME'),
+);
+check('studio scope uses first-party projects', tenantSource.includes('agentOpsProjectForStudio'));
+
+const storeSource = readFileSync(join(ROOT, 'lib/agentops/store.ts'), 'utf8');
+check('store can read first-party projects', storeSource.includes('agentOpsProjectForStudio'));
+check('store lists studio projects', storeSource.includes('listStudioAgentOpsProjects'));
+
+const projectsSource = readFileSync(join(ROOT, 'app/api/agentops/projects/route.ts'), 'utf8');
+check(
+  'studio creates first-party projects without an account',
+  projectsSource.includes("kind: isStudio ? 'first_party' : 'tenant'") &&
+    projectsSource.includes('accountId: isStudio ? null : tenant.account.id'),
+);
+check('projects list reports the scope', projectsSource.includes('scope: tenant.kind'));
+
 /* ------------------------------ Документация ----------------------------- */
 
 const docsRegistry = readFileSync(join(ROOT, 'lib', 'docs.ts'), 'utf8');
@@ -462,6 +501,7 @@ check('agentops doc has a short title', docsRegistry.includes("'03-development/A
 const docsFile = readFileSync(join(ROOT, 'docs', '03-development', 'AGENTOPS.md'), 'utf8');
 check('agentops doc starts with an H1', docsFile.trimStart().startsWith('# '));
 check('agentops doc describes the claim rule', docsFile.includes('claim'));
+check('agentops doc explains the admin entry', docsFile.includes('admin_token'));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail > 0) process.exit(1);

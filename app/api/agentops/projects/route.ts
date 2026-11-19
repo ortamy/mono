@@ -7,9 +7,11 @@ import {
 import { agentOpsBadRequest, agentOpsErrorResponse, agentOpsJson } from '@/lib/agentops/http';
 import {
   countAgentOpsProjects,
+  countStudioAgentOpsProjects,
   createAgentOpsProject,
   issueAgentOpsIngestKey,
   listAgentOpsProjects,
+  listStudioAgentOpsProjects,
 } from '@/lib/agentops/store';
 import { withAgentOpsTenant } from '@/lib/agentops/tenant';
 import { AGENTOPS_LIMITS } from '@/lib/agentops/types';
@@ -17,8 +19,13 @@ import { AGENTOPS_LIMITS } from '@/lib/agentops/types';
 /**
  * /api/agentops/projects — проекты тенанта.
  *
+ * Два входа (см. `lib/agentops/tenant.ts`):
+ *   • админка (`admin_token`) — студия: видит `first_party`-проекты
+ *     (`mono-main`) и создаёт новые собственные;
+ *   • сессия аккаунта — только свои проекты.
+ *
  * `account_id` берётся только из сессии (`withAgentOpsTenant`), никогда из тела
- * или query. Список возвращает строго свои проекты: чужой сюда не попадёт,
+ * или query. Список возвращает строго свой скоуп: чужой проект сюда не попадёт,
  * даже если знать его id.
  */
 export const runtime = 'nodejs';
@@ -33,8 +40,12 @@ const createSchema = z.object({
 
 export const GET = withAgentOpsTenant(async (_request, tenant) => {
   try {
-    const projects = await listAgentOpsProjects(tenant.account.id);
-    return agentOpsJson({ ok: true, projects });
+    const projects =
+      tenant.kind === 'studio'
+        ? await listStudioAgentOpsProjects()
+        : await listAgentOpsProjects(tenant.account.id);
+
+    return agentOpsJson({ ok: true, scope: tenant.kind, projects });
   } catch (error) {
     return agentOpsErrorResponse(error);
   }
@@ -64,19 +75,25 @@ export const POST = withAgentOpsTenant(async (request, tenant) => {
   }
 
   try {
-    const existing = await countAgentOpsProjects(tenant.account.id);
+    const isStudio = tenant.kind === 'studio';
+    const existing = isStudio
+      ? await countStudioAgentOpsProjects()
+      : await countAgentOpsProjects(tenant.account.id);
+
     if (existing >= AGENTOPS_LIMITS.maxProjectsPerAccount) {
       return agentOpsJson(
         {
           ok: false,
-          error: `Лимит ${AGENTOPS_LIMITS.maxProjectsPerAccount} проектов на аккаунт`,
+          error: `Лимит ${AGENTOPS_LIMITS.maxProjectsPerAccount} проектов`,
         },
         409,
       );
     }
 
     const project = await createAgentOpsProject({
-      accountId: tenant.account.id,
+      // Студия создаёт first_party: у проекта нет клиентского аккаунта.
+      accountId: isStudio ? null : tenant.account.id,
+      kind: isStudio ? 'first_party' : 'tenant',
       name: parsed.data.name,
       slug,
       environment: parsed.data.environment ?? 'production',

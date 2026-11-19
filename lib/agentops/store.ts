@@ -223,6 +223,56 @@ export async function countAgentOpsProjects(accountId: string): Promise<number> 
 }
 
 /**
+ * Проекты студии: `account_id is null`. Это скоуп входа через админку
+ * (`mono-main` и собственные проекты, созданные из `/admin`).
+ */
+export async function listStudioAgentOpsProjects(): Promise<AgentOpsProject[]> {
+  const client = requireClient('READ_FAILED');
+  const { data, error } = await client
+    .from('agentops_projects')
+    .select(PROJECT_COLUMNS)
+    .is('account_id', null)
+    .order('created_at', { ascending: true })
+    .limit(50)
+    .abortSignal(AbortSignal.timeout(TIMEOUT_MS));
+
+  if (error) throw mapStoreError(error, 'READ_FAILED');
+
+  return ((data ?? []) as unknown[])
+    .map(agentOpsProjectFromRow)
+    .filter((project): project is AgentOpsProject => project !== null);
+}
+
+export async function countStudioAgentOpsProjects(): Promise<number> {
+  const client = requireClient('READ_FAILED');
+  const { count, error } = await client
+    .from('agentops_projects')
+    .select('id', { count: 'exact', head: true })
+    .is('account_id', null)
+    .abortSignal(AbortSignal.timeout(TIMEOUT_MS));
+
+  if (error) throw mapStoreError(error, 'READ_FAILED');
+  return typeof count === 'number' ? count : 0;
+}
+
+/** Проект студии по id. `null` — нет или он клиентский. */
+export async function agentOpsProjectForStudio(
+  projectId: string,
+): Promise<AgentOpsProject | null> {
+  const client = requireClient('READ_FAILED');
+  const { data, error } = await client
+    .from('agentops_projects')
+    .select(PROJECT_COLUMNS)
+    .eq('id', projectId)
+    .is('account_id', null)
+    .abortSignal(AbortSignal.timeout(TIMEOUT_MS))
+    .maybeSingle();
+
+  if (error) throw mapStoreError(error, 'READ_FAILED');
+  return data ? agentOpsProjectFromRow(data) : null;
+}
+
+/**
  * Проект по `(projectId, accountId)`. `null` — не существует ИЛИ чужой.
  * Роут обязан отвечать 404 в обоих случаях: 403 подтвердил бы существование.
  */
@@ -244,16 +294,29 @@ export async function agentOpsProjectForAccount(
 }
 
 export interface CreateAgentOpsProjectInput {
-  accountId: string;
+  /** `null` — проект студии (`first_party`), иначе проект клиента. */
+  accountId: string | null;
+  kind: AgentOpsProjectKind;
   name: string;
   slug: string;
   environment: AgentOpsEnvironment;
 }
 
-/** Новый tenant-проект. `first_party` здесь создать нельзя — это не про клиента. */
+/**
+ * Новый проект. `tenant` требует аккаунт, `first_party` — наоборот; та же
+ * пара условий стоит CHECK-ом в миграции 130, здесь она даёт понятную ошибку
+ * до INSERT-а, а не 23514 из Postgres.
+ */
 export async function createAgentOpsProject(
   input: CreateAgentOpsProjectInput,
 ): Promise<AgentOpsProject> {
+  if ((input.kind === 'tenant') !== (input.accountId !== null)) {
+    throw new AgentOpsStoreError(
+      'Проект: tenant требует аккаунт, first_party — нет',
+      'WRITE_FAILED',
+    );
+  }
+
   const client = requireClient('WRITE_FAILED');
   const { data, error } = await client
     .from('agentops_projects')
@@ -261,7 +324,7 @@ export async function createAgentOpsProject(
       account_id: input.accountId,
       slug: input.slug,
       name: input.name,
-      kind: 'tenant',
+      kind: input.kind,
       environment: input.environment,
       status: 'active',
     })

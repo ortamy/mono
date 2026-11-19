@@ -6,11 +6,11 @@ import {
   agentOpsJson,
   agentOpsNotFound,
 } from '@/lib/agentops/http';
+import { issueAgentOpsIngestKey } from '@/lib/agentops/store';
 import {
-  agentOpsProjectForAccount,
-  issueAgentOpsIngestKey,
-} from '@/lib/agentops/store';
-import { withAgentOpsTenantParams } from '@/lib/agentops/tenant';
+  agentOpsProjectForTenant,
+  withAgentOpsTenantParams,
+} from '@/lib/agentops/tenant';
 
 /**
  * POST /api/agentops/projects/[id]/keys — новый ключ ingest.
@@ -40,7 +40,7 @@ export const POST = withAgentOpsTenantParams<{ id: string }>(
     }
 
     try {
-      const project = await agentOpsProjectForAccount(params.id, tenant.account.id);
+      const project = await agentOpsProjectForTenant(tenant, params.id);
       if (!project) return agentOpsNotFound();
       if (project.status !== 'active') {
         return agentOpsJson(

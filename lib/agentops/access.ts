@@ -4,9 +4,17 @@
  * Отдельный чистый модуль (без Next и Supabase), потому что это граница
  * продукта: ошибка здесь открывает чужому аккаунту тенантский контур.
  *
- * Phase 0: доступ у студии (`accounts.role='admin'`) и у почт из
- * `AGENTOPS_ALLOWLIST`. Биллинговый entitlement появится в Phase 3; точка
- * расширения одна — `agentOpsAccessReason`, а не проверки по роутам.
+ * Два входа:
+ *   • **админка** (`admin_token`, HMAC-кука студии) — основной путь владельца:
+ *     он работает в браузере, где уже открыт `/admin`, и не требует ни почты,
+ *     ни allowlist. Это «studio»-скоуп: проекты `first_party` (например
+ *     `mono-main`) и создание новых собственных.
+ *   • **сессия аккаунта** (`mono_account`) — путь клиента: доступ, если у
+ *     аккаунта `role='admin'` или почта в `AGENTOPS_ALLOWLIST`. Биллинговый
+ *     entitlement появится в Phase 3; точка расширения — `agentOpsAccessReason`.
+ *
+ * Приоритет у админки: это самый сильный креденшл (пароль из env), и владелец
+ * не должен «терять» студийные проекты, случайно оставшись в клиентской сессии.
  */
 
 export type AgentOpsAccessReason = 'admin' | 'allowlist' | 'none';
@@ -32,6 +40,37 @@ export function agentOpsAccessReason(
   return parseAgentOpsAllowlist(env.AGENTOPS_ALLOWLIST).indexOf(email) >= 0
     ? 'allowlist'
     : 'none';
+}
+
+export type AgentOpsSessionDecision =
+  | 'studio'
+  | 'account'
+  | 'forbidden'
+  | 'unauthenticated';
+
+export interface AgentOpsSessionPresence {
+  /** Есть ли cookie/Bearer сессии аккаунта. */
+  hasAccountSession: boolean;
+  /** Аккаунт найден и ему разрешён AgentOps (role=admin или allowlist). */
+  accountAllowed: boolean;
+  /** Валидна ли HMAC-кука админки. */
+  hasAdminSession: boolean;
+}
+
+/**
+ * Что делать с запросом. Чистая функция: решение тестируется без Next, а
+ * `tenant.ts` только подставляет реальные проверки.
+ *
+ * Порядок: админка → разрешённый аккаунт → 403 (сессия есть, доступа нет) →
+ * 401 (сессии нет вообще).
+ */
+export function agentOpsSessionDecision(
+  state: AgentOpsSessionPresence,
+): AgentOpsSessionDecision {
+  if (state.hasAdminSession) return 'studio';
+  if (state.accountAllowed) return 'account';
+  if (state.hasAccountSession) return 'forbidden';
+  return 'unauthenticated';
 }
 
 /** Тот же формат, что CHECK в миграции 130: слаг попадает в URL и доки. */

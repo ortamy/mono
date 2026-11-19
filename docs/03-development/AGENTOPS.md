@@ -18,34 +18,57 @@ ingest, tenant-API и догфуд собственного платного x40
 
 ## Доступ
 
-Tenant-API работает по сессии аккаунта (`Authorization: Bearer` или HttpOnly
-`mono_account`), а не по cookie админки. Доступ выдаётся, если у аккаунта
-`role='admin'` (студия) или почта перечислена в `AGENTOPS_ALLOWLIST`.
-Биллинговый entitlement — Phase 3.
+Два входа, один контракт (`lib/agentops/tenant.ts`):
+
+| Вход | Кто | Скоуп | Что видит |
+|---|---|---|---|
+| **Админка** — HMAC-кука `admin_token` | владелец студии | `studio` | проекты `first_party` (`mono-main`) и создание новых |
+| **Сессия аккаунта** — `Authorization: Bearer` или HttpOnly `mono_account` | клиент | `account` | только свои проекты; нужен `role='admin'` или `AGENTOPS_ALLOWLIST` |
+
+Приоритет у админки: это самый сильный креденшл, и владелец не должен «терять»
+студийные проекты, случайно оставшись в клиентской сессии. Биллинговый
+entitlement для клиентов — Phase 3.
+
+### Студия: доступ через админку
+
+Почта и allowlist **не нужны** — вход тем же паролем, что и в панель.
+
+1. Открыть `/admin` и войти (`ADMIN_LOGIN` / `ADMIN_PASSWORD`).
+2. В том же браузере открыть `https://getmono.site/api/agentops/projects/`.
+3. Ожидаемый ответ: `{"ok":true,"scope":"studio","projects":[{"slug":"mono-main",…}]}`.
+
+Новый собственный проект — `POST /api/agentops/projects/` с JSON
+`{"name":"Acme API","slug":"acme-api"}`; он создастся как `first_party`
+(`account_id = null`). Ключ ingest выдаётся тем же входом:
+`POST /api/agentops/projects/<id>/keys/`.
+
+### Клиент: сессия аккаунта
+
+Клиенту нужен вход в свой аккаунт (`/login`) и разрешение: `role='admin'` в
+`public.accounts` либо почта в `AGENTOPS_ALLOWLIST`. Это временный механизм до
+биллинга (Phase 3), поэтому по умолчанию список пуст.
+
+`AGENTOPS_ALLOWLIST` — серверная переменная без `NEXT_PUBLIC_`; Next читает
+`.env*` при старте процесса.
+
+| Окружение | Куда |
+|---|---|
+| Локально | `.env.local`: `AGENTOPS_ALLOWLIST=client@acme.com`, затем перезапуск `npm run dev` |
+| Прод (Fly) | `flyctl secrets set AGENTOPS_ALLOWLIST="client@acme.com"` — не `fly.toml [env]`: почта не должна попасть в репозиторий |
+| Не нужен | `flyctl secrets unset AGENTOPS_ALLOWLIST` — студийный вход от него не зависит |
+
+Несколько почт — через запятую, регистр не важен.
+
+### Ответы
+
+| Ответ | Что значит |
+|---|---|
+| `200 {"ok":true,"scope":…}` | доступ есть |
+| `403` | сессия аккаунта есть, но AgentOps аккаунту не открыт; для студии — протухла кука `/admin` |
+| `401` | сессии нет: войти в `/admin` или в аккаунт |
+| `503` | миграции 130/131 не применены |
 
 Чужой проект отвечает **404**, а не 403: ответ не подтверждает существование.
-
-### Где задавать `AGENTOPS_ALLOWLIST`
-
-Переменная **серверная**: без префикса `NEXT_PUBLIC_`, в браузер не попадает.
-Читается в рантайме (`lib/agentops/access.ts`), но Next загружает `.env*` при
-старте процесса — после правки нужен перезапуск.
-
-| Окружение | Куда | Как проверить |
-|---|---|---|
-| Локально | `.env.local` (в git не попадает): `AGENTOPS_ALLOWLIST=owner@acme.com` | перезапустить `npm run dev`, войти на сайт, открыть `http://localhost:3000/api/agentops/projects/` |
-| Прод (Fly) | `flyctl secrets set AGENTOPS_ALLOWLIST="owner@acme.com"` — **не** `fly.toml [env]`: почта клиента не должна попасть в репозиторий | после автоматического перезапуска открыть `https://getmono.site/api/agentops/projects/` под сессией аккаунта |
-
-Ответ `{"ok":true,"projects":[]}` — доступ есть (список пуст, проектов ещё нет).
-Ответ `403 «AgentOps не включён для этого аккаунта»` — почта не совпала с
-`accounts.email` или секрет не подхватился; `401` — нет сессии, сначала вход.
-
-Несколько почт — через запятую, регистр не важен. Пустое значение = доступ
-только у `role='admin'`.
-
-Альтернатива без env: `update public.accounts set role='admin' where
-email='owner@acme.com';` — но эта же роль показывает в шапке ссылку
-«Админ-панель», поэтому для реального клиента она не подходит.
 
 ## Ключ ingest
 

@@ -3,11 +3,11 @@ import {
   agentOpsJson,
   agentOpsNotFound,
 } from '@/lib/agentops/http';
+import { revokeAgentOpsIngestKey } from '@/lib/agentops/store';
 import {
-  agentOpsProjectForAccount,
-  revokeAgentOpsIngestKey,
-} from '@/lib/agentops/store';
-import { withAgentOpsTenantParams } from '@/lib/agentops/tenant';
+  agentOpsProjectForTenant,
+  withAgentOpsTenantParams,
+} from '@/lib/agentops/tenant';
 
 /**
  * DELETE /api/agentops/projects/[id]/keys/[keyId] — отзыв ключа.
@@ -21,7 +21,7 @@ export const dynamic = 'force-dynamic';
 export const DELETE = withAgentOpsTenantParams<{ id: string; keyId: string }>(
   async (_request, tenant, params) => {
     try {
-      const project = await agentOpsProjectForAccount(params.id, tenant.account.id);
+      const project = await agentOpsProjectForTenant(tenant, params.id);
       if (!project) return agentOpsNotFound();
 
       const revoked = await revokeAgentOpsIngestKey(project.id, params.keyId);
