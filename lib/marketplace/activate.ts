@@ -1,4 +1,5 @@
 import { logAdminAction, logSystemEvent } from '@/lib/admin/audit';
+import { extendEntitlementExpiry, isAgentOpsPlanSku } from '@/lib/agentops/plans';
 import type { PaymentMethod } from '@/lib/admin/types';
 import { createCommissionForPayment } from '@/lib/partners/server';
 
@@ -174,6 +175,15 @@ async function grantSubscription(
   tier: { tier: MarketplaceTier; termDays: number | null },
   input: GrantOrderInput,
 ): Promise<GrantOrderResult> {
+  /*
+   * AgentOps-тариф — это product-доступ со сроком, а не период Agent OS.
+   * Без этой ветки покупка `agentops-*` выдавала бы `os-base` и открывала
+   * чужой продукт, а AgentOps-консоль осталась бы на Free.
+   */
+  if (isAgentOpsPlanSku(product.slug)) {
+    return grantAgentOpsPlan(order, product, tier, input);
+  }
+
   const days = daysFromOrder(order, tier.termDays) ?? 30;
 
   const subscription = await activateSubscription({
@@ -205,6 +215,66 @@ async function grantSubscription(
     tier: tier.tier,
     system: input.system,
     details: { days, plan: 'os-base' },
+  });
+
+  await ensurePartnerCommission({
+    accountId: order.accountId,
+    amountUsd: order.amountUsd,
+    productSlug: product.slug,
+    orderId: order.id,
+  });
+
+  return { status: 'granted', order: updated, install, paymentId: null };
+}
+
+/**
+ * Выдача AgentOps-плана: `entitlements(kind='product', sku_id='agentops-*')`.
+ *
+ * Почему не `activateSubscription`: та функция пишет период `os-base` и
+ * открывает кабинет Agent OS. AgentOps — отдельная продуктовая линия, поэтому
+ * доступ живёт в `entitlements` со сроком, а продление считается от текущего
+ * `expires_at`, а не от «сейчас» (иначе досрочная оплата срезала бы дни).
+ */
+async function grantAgentOpsPlan(
+  order: MarketplaceOrder,
+  product: MarketplaceCatalogItem,
+  tier: { tier: MarketplaceTier; termDays: number | null },
+  input: GrantOrderInput,
+): Promise<GrantOrderResult> {
+  const days = daysFromOrder(order, tier.termDays) ?? 30;
+  const existing = await getInstall(order.accountId, product.id);
+  const expiresAt = extendEntitlementExpiry(existing?.expiresAt ?? null, days);
+
+  const install = await upsertInstall({
+    accountId: order.accountId,
+    productId: product.id,
+    skuId: product.slug,
+    kind: 'product',
+    status: 'active',
+    source: 'purchase',
+    tier: tier.tier,
+    orderId: order.id,
+    expiresAt,
+  });
+
+  const updated = await updateMarketplaceOrder(order.id, {
+    status: 'granted',
+    grantedAt: new Date().toISOString(),
+    grantExpiresAt: expiresAt,
+    ...(input.recordPayment ? { paidAt: input.paidAt ?? new Date().toISOString() } : {}),
+  });
+
+  if (!updated) throw new MarketplaceOrderStateError('Заказ исчез во время выдачи');
+
+  await audit({
+    actor: input.actor,
+    action: 'marketplace.agentops.granted',
+    accountId: order.accountId,
+    orderId: order.id,
+    productId: product.id,
+    tier: tier.tier,
+    system: input.system,
+    details: { days, sku: product.slug, expiresAt },
   });
 
   await ensurePartnerCommission({

@@ -136,7 +136,17 @@ AgentOps Growth, AgentOps Scale.
 - `GET /api/agentops/usage` (сессия) отдаёт план, лимиты, `monthStart` и расход
   по проектам. Студия (`/admin`) — без лимита, но с расходом.
 
-Ручная выдача плана (checkout появится отдельным шагом):
+### Checkout
+
+Покупка идёт общим marketplace-checkout. В `lib/marketplace/activate.ts`
+`grantSubscription` распознаёт `agentops-*` и выдаёт **product-entitlement**
+(`kind='product'`, `sku_id='agentops-…'`, `source='purchase'`) со сроком 30 дней;
+период Agent OS при этом не создаётся. Продление считается от текущего
+`expires_at`, поэтому досрочная оплата не срезает уже оплаченные дни. Выдача
+идемпотентна по `(account_id, sku_id)` и пишет аудит
+`marketplace.agentops.granted`.
+
+Ручная выдача (для пилотов и тестов):
 
 ```sql
 insert into public.entitlements

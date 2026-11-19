@@ -122,6 +122,24 @@ export function monthStartIso(now: Date = new Date()): string {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
 }
 
+/**
+ * Срок нового entitlement. Продление считается от текущего срока, если он ещё
+ * в будущем, а не от «сейчас»: иначе повторная оплата до окончания периода
+ * срезала бы уже оплаченные дни.
+ */
+export function extendEntitlementExpiry(
+  existingExpiresAt: string | null | undefined,
+  days: number,
+  now: Date = new Date(),
+): string {
+  const nowMs = now.getTime();
+  const existingMs =
+    typeof existingExpiresAt === 'string' ? Date.parse(existingExpiresAt) : Number.NaN;
+  const base = Number.isFinite(existingMs) && existingMs > nowMs ? existingMs : nowMs;
+  const term = Math.max(1, Math.floor(days));
+  return new Date(base + term * 24 * 60 * 60 * 1000).toISOString();
+}
+
 export interface AgentOpsAccountPlan {
   plan: AgentOpsPlan;
   /** SKU действующего entitlement; `null` — плана нет, работает Free. */

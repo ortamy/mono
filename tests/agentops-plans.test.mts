@@ -10,6 +10,7 @@ import {
   FREE_ACCOUNT_PLAN,
   betterPlan,
   clampRetention,
+  extendEntitlementExpiry,
   isAgentOpsPlanSku,
   monthStartIso,
   planById,
@@ -86,6 +87,55 @@ check(
   monthStartIso(new Date('2026-11-19T23:59:00.000Z')) === '2026-11-01T00:00:00.000Z',
   monthStartIso(new Date('2026-11-19T23:59:00.000Z')),
 );
+
+/* ------------------------------ Продление срока --------------------------- */
+
+const NOW = new Date('2026-11-19T12:00:00.000Z');
+const DAY = 24 * 60 * 60 * 1000;
+
+check(
+  'new entitlement starts from now',
+  extendEntitlementExpiry(null, 30, NOW) === new Date(NOW.getTime() + 30 * DAY).toISOString(),
+  extendEntitlementExpiry(null, 30, NOW),
+);
+check(
+  'renewal extends the current period, not today',
+  extendEntitlementExpiry(new Date(NOW.getTime() + 10 * DAY).toISOString(), 30, NOW) ===
+    new Date(NOW.getTime() + 40 * DAY).toISOString(),
+  extendEntitlementExpiry(new Date(NOW.getTime() + 10 * DAY).toISOString(), 30, NOW),
+);
+check(
+  'expired entitlement restarts from now',
+  extendEntitlementExpiry(new Date(NOW.getTime() - 10 * DAY).toISOString(), 30, NOW) ===
+    new Date(NOW.getTime() + 30 * DAY).toISOString(),
+);
+check(
+  'broken expiry restarts from now',
+  extendEntitlementExpiry('not-a-date', 30, NOW) === new Date(NOW.getTime() + 30 * DAY).toISOString(),
+);
+check(
+  'term is at least one day',
+  extendEntitlementExpiry(null, 0, NOW) === new Date(NOW.getTime() + DAY).toISOString(),
+);
+
+/* ------------------------------- Выдача плана ----------------------------- */
+
+const activate = read('lib/marketplace/activate.ts');
+check('activation detects agentops products', activate.includes('isAgentOpsPlanSku(product.slug)'));
+check(
+  'agentops branch runs before the OS subscription',
+  activate.indexOf('isAgentOpsPlanSku(product.slug)') < activate.indexOf('await activateSubscription('),
+);
+check('grant writes a product entitlement', activate.includes("kind: 'product'") && activate.includes("source: 'purchase'"));
+check('grant uses the plan sku', activate.includes('skuId: product.slug'));
+check('grant extends the expiry', activate.includes('extendEntitlementExpiry(existing?.expiresAt'));
+check('grant is audited', activate.includes("'marketplace.agentops.granted'"));
+const agentOpsGrant = activate.slice(
+  activate.indexOf('async function grantAgentOpsPlan'),
+  activate.indexOf('async function grantBundle'),
+);
+check('agentops grant does not touch the OS subscription', !agentOpsGrant.includes('activateSubscription('));
+check('expiry is stored on the order', agentOpsGrant.includes('grantExpiresAt: expiresAt'));
 
 /* ------------------------------- Миграция --------------------------------- */
 
