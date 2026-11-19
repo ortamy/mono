@@ -192,7 +192,7 @@ try {
   );
   check(
     'the architecture counts the new tab and names it',
-    architecture.includes('23 вкладки') && architecture.includes('feature-log'),
+    architecture.includes('24 вкладки') && architecture.includes('feature-log'),
   );
 
   /* -------------------------------- гейт -------------------------------- */
