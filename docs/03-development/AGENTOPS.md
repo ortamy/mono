@@ -1,0 +1,157 @@
+# AgentOps: приём событий и Agent Identity
+
+AgentOps — контур B2A: клиент видит, кто из AI-агентов вызывает его API, где
+запросы ломаются и сколько приносят. Phase 0 — фундамент без UI: схема,
+ingest, tenant-API и догфуд собственного платного x402-роута.
+
+Исходные решения и границы фаз — `.arch-notes/2026-11-19-agentops-phase0.md`.
+
+## Что уже работает
+
+- `POST /api/agentops/v1/events` — публичный приём событий по ключу ingest.
+- `GET /api/agentops/v1/config` — лимиты, список заголовков и проект ключа.
+- `GET|POST /api/agentops/projects` — проекты аккаунта (сессия, не ключ).
+- `POST /api/agentops/projects/[id]/keys`, `DELETE .../keys/[keyId]` — выдача
+  и отзыв ключей.
+- Догфуд: `POST /api/ai-search/audit/paid` пишет событие в проект `mono-main`.
+- Миграции `130_agentops_foundation.sql` и `131_agentops_mono_project.sql`.
+
+## Доступ
+
+Tenant-API работает по сессии аккаунта (`Authorization: Bearer` или HttpOnly
+`mono_account`), а не по cookie админки. Доступ выдаётся, если у аккаунта
+`role='admin'` (студия) или почта перечислена в `AGENTOPS_ALLOWLIST`.
+Биллинговый entitlement — Phase 3.
+
+Чужой проект отвечает **404**, а не 403: ответ не подтверждает существование.
+
+## Ключ ingest
+
+```text
+aops_live_<32 символа>
+```
+
+В БД хранится только SHA-256 и публичный префикс (`aops_live_ab12cd`). Секрет
+показывается один раз при выдаче; восстановить его нельзя, можно только
+выпустить новый и отозвать старый. Отзыв — `revoked_at`, строка не удаляется.
+
+Если Supabase не настроен, ingest отвечает 503, а не «принято»: потерянные
+события хуже честной ошибки.
+
+## Событие
+
+```json
+{
+  "id": "evt_01H...",
+  "occurredAt": "2026-11-19T12:00:00.000Z",
+  "route": "/v1/search",
+  "method": "POST",
+  "status": 200,
+  "latencyMs": 120,
+  "requestId": "req_123",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "sessionId": "run_abc",
+  "country": "GE",
+  "userAgent": "acme-agent/1.2",
+  "identity": {
+    "id": "urn:agent:acme:support-bot",
+    "name": "Support Bot",
+    "version": "2.3.1",
+    "operator": "acme.com",
+    "framework": "langgraph/0.3",
+    "runId": "run_abc"
+  },
+  "payment": {
+    "rail": "x402",
+    "status": "settled",
+    "amountUsd": 0.01,
+    "asset": "USDC",
+    "network": "eip155:8453",
+    "txHash": "0x…",
+    "payer": "0x…"
+  },
+  "error": { "class": "rate_limited", "detail": "limit 60/min" },
+  "costUsd": 0.002,
+  "meta": { "model": "gpt-5-mini" }
+}
+```
+
+Батч: `{ "events": [ … ] }`, до 100 событий, до 256 КБ, одно событие до 16 КБ.
+`occurredAt` — не старше 7 дней и не позже +5 минут. `status` по умолчанию 200,
+`method` — `POST`.
+
+Ответ `202`:
+
+```json
+{ "ok": true, "accepted": 10, "inserted": 9, "sampled": 0,
+  "rejected": [{ "index": 4, "reason": "occurred_at_in_future" }],
+  "rejectedCount": 1 }
+```
+
+`inserted < accepted` — дедупликация: повтор того же `event_id` в проекте
+ничего не создаёт. Это не ошибка.
+
+Причины отказа по одному событию: `invalid_shape`, `invalid_event_id`,
+`duplicate_event_id`, `invalid_occurred_at`, `occurred_at_in_future`,
+`occurred_at_too_old`, `route_too_long`, `invalid_method`, `event_too_large`,
+`meta_too_large`.
+
+## Agent Identity: claim ≠ fact
+
+Заголовки (все опциональны, но без них топ-агентов — это «Unknown agent»):
+
+| Заголовок | Поле | Лимит |
+|---|---|---|
+| `X-Agent-Id` | id | 128 |
+| `X-Agent-Name` | name | 80 |
+| `X-Agent-Operator` | operator | 120 |
+| `X-Agent-Version` | version | 32 |
+| `X-Agent-Framework` | framework | 64 |
+| `X-Agent-Run-Id` | runId | 128 |
+| `Signature-Agent` | signatureAgent (хост) | 160 |
+
+Уровни доверия:
+
+| tier | Что значит | Кто ставит |
+|---|---|---|
+| 0 | identity нет (только UA/ip_hash) | сервер |
+| 1 | claim: клиент так сказал | ingest |
+| 2 | кошелёк, привязанный к агенту | Phase 1 |
+| 3 | проверенная подпись | Phase 4 |
+| 4 | first-party principal | Phase 1+ |
+
+**Ingest никогда не ставит выше 1.** `X-Agent-Id` — заявление, а не
+доказательство: иначе поддельный заголовок превращался бы в «Verified» в
+дашборде. `identity_source` (`claim`, `signature_unverified`, …) хранится рядом,
+чтобы UI мог честно подписать источник.
+
+`User-Agent` актора не создаёт: иначе топ-агентов стал бы топом библиотек.
+`ip_hash` — SHA-256 первых 32 hex, сырой IP не хранится.
+
+## Приватность
+
+- Хранится только allowlist identity-полей (`raw_claims` ≤ 4 КБ).
+- `route` пишется без query: в параметрах бывают email и токены.
+- Тело запроса/ответа по умолчанию не сохраняется.
+- `meta` ≤ 4 КБ и не является хранилищем логов.
+- Удаление проекта каскадно удаляет события и акторов.
+
+**Платёжные поля из тела — данные клиента, а не доказательство.** `payment.*`
+в ingest — это то, что прислал SDK. Доказанный факт оплаты появляется только у
+серверного рекордера (наш x402-роут читает `PAYMENT-RESPONSE`), поэтому в
+дашборде Phase 1 такие суммы будут помечены источником. Выдавать их за
+сверенную выручку нельзя.
+
+## Проверка
+
+```bash
+npx tsx tests/agentops-foundation.test.mts
+npm run typecheck
+```
+
+После применения миграций:
+
+```sql
+select slug, kind from public.agentops_projects where slug = 'mono-main';
+select count(*) from public.agentops_events;
+```

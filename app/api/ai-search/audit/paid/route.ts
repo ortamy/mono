@@ -23,6 +23,7 @@ import { withX402 } from '@x402/next';
 import type { RouteConfig } from '@x402/core/server';
 
 import { profileById, topIssuesForProfile } from '@/lib/admin/aeo/profiles';
+import { recordMonoAgentOpsEvent } from '@/lib/agentops/record';
 import { runAeoScan } from '@/lib/aeo-audit/run';
 import type { AuditResponse } from '@/lib/aeo-audit/types';
 import { IntegrationUrlError } from '@/lib/integrations/url';
@@ -367,16 +368,22 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   /*
-   * Журнал платежа. К этому моменту settle уже прошёл внутри `withX402`, а сам
-   * факт оплаты виден только в `PAYMENT-RESPONSE` финального ответа. Ждём запись
-   * до отдачи ответа: в serverless недождавшуюся работу может убить процесс.
-   * `logX402Payment` не бросает и ограничен таймаутом, поэтому ответ не зависит
-   * от состояния БД.
+   * Две независимые записи, обе — после settle внутри `withX402`:
+   *   • `logX402Payment` — книга денег (`x402_payments`, миграции 126–128);
+   *   • `recordMonoAgentOpsEvent` — продуктовая телеметрия AgentOps
+   *     (`agentops_events`, миграции 130–131). Это догфуд: наш платный роут —
+   *     первый проект платформы, и по нему проверяется схема на живом трафике.
+   *
+   * Ждём обе до отдачи ответа: в serverless недождавшуюся работу может убить
+   * процесс. Ни одна не бросает и обе ограничены таймаутом, поэтому ответ не
+   * зависит от состояния БД. Параллельно, а не последовательно: два независимых
+   * INSERT-а не должны складывать задержку.
    */
-  await logX402Payment(request, response, settings, {}, {
-    latencyMs: Date.now() - startedAt,
-    requestId,
-  });
+  const latencyMs = Date.now() - startedAt;
+  await Promise.all([
+    logX402Payment(request, response, settings, {}, { latencyMs, requestId }),
+    recordMonoAgentOpsEvent(request, response, { latencyMs, requestId }),
+  ]);
 
   // 402 — это «увидел цену и ушёл»; пишем отдельно, чтобы отличить от платежа.
   if (response.status === 402) {
