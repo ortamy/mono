@@ -28,8 +28,11 @@ const TOP_FAILURES = 8;
 const RECENT_ROWS = 12;
 
 export const AGENTOPS_UNKNOWN_AGENT = 'Unknown agent';
+/** Ключ «без identity» в фильтрах и паспорте. */
+export const UNKNOWN_AGENT_KEY = '__unknown__';
 
 export interface AgentOpsAdminEventRow {
+  id: string;
   occurred_at: string;
   status_code: number;
   status_class: string;
@@ -42,6 +45,7 @@ export interface AgentOpsAdminEventRow {
   payment_status: string;
   amount_usd: number | null;
   decline_code: string | null;
+  raw_claims: Record<string, string> | null;
 }
 
 export interface AgentOpsAdminActorRow {
@@ -52,6 +56,7 @@ export interface AgentOpsAdminActorRow {
   framework: string | null;
   trust_tier: number;
   identity_source: string;
+  first_seen_at: string;
   last_seen_at: string;
 }
 
@@ -93,6 +98,8 @@ export interface AgentOpsFailureRow {
 
 export interface AgentOpsRecentRow {
   id: string;
+  /** `agent_actor_id` или `__unknown__`: ссылка на паспорт агента. */
+  agentKey: string;
   occurredAt: string;
   route: string;
   method: string;
@@ -170,6 +177,41 @@ function projectDto(project: AgentOpsProject): AgentOpsAdminProject {
     slug: project.slug,
     name: project.name,
     environment: project.environment,
+  };
+}
+
+/** Окно из запроса: только закрытый список 7/30/90, иначе 30. */
+export function normalizeAdminWindow(days: number | undefined): AgentOpsAdminWindow {
+  return (AGENTOPS_ADMIN_WINDOWS as readonly number[]).indexOf(days ?? 30) >= 0
+    ? ((days ?? 30) as AgentOpsAdminWindow)
+    : 30;
+}
+
+function eventInWindow(occurredAt: string, from: number, to: number): boolean {
+  const at = Date.parse(occurredAt);
+  return Number.isFinite(at) && at >= from && at < to;
+}
+
+/** Строка последних запросов из события: один маппинг для обзора, списка и CSV. */
+function toRecentRow(
+  event: AgentOpsAdminEventRow,
+  actorById: Record<string, AgentOpsAdminActorRow>,
+): AgentOpsRecentRow {
+  const actor = event.agent_actor_id ? actorById[event.agent_actor_id] : null;
+  return {
+    id: event.id,
+    agentKey: event.agent_actor_id ?? UNKNOWN_AGENT_KEY,
+    occurredAt: event.occurred_at,
+    route: event.route,
+    method: event.method,
+    statusCode: event.status_code,
+    statusClass: event.status_class,
+    latencyMs: event.latency_ms,
+    agentName: actor ? actor.display_name || actor.identity_key : AGENTOPS_UNKNOWN_AGENT,
+    tier: actor ? actor.trust_tier : 0,
+    paymentStatus: event.payment_status,
+    amountUsd: typeof event.amount_usd === 'number' ? roundMoney(event.amount_usd) : null,
+    declineCode: event.decline_code,
   };
 }
 
@@ -341,24 +383,7 @@ export function buildAgentOpsAdminOverview(input: BuildAgentOpsInput): AgentOpsA
     })
     .sort((left, right) => right.occurred_at.localeCompare(left.occurred_at))
     .slice(0, RECENT_ROWS)
-    .map((event, index) => {
-      const actor = event.agent_actor_id ? actorById[event.agent_actor_id] : null;
-      return {
-        id: `${event.occurred_at}-${event.route}-${index}`,
-        occurredAt: event.occurred_at,
-        route: event.route,
-        method: event.method,
-        statusCode: event.status_code,
-        statusClass: event.status_class,
-        latencyMs: event.latency_ms,
-        agentName: actor ? actor.display_name || actor.identity_key : AGENTOPS_UNKNOWN_AGENT,
-        tier: actor ? actor.trust_tier : 0,
-        paymentStatus: event.payment_status,
-        amountUsd:
-          typeof event.amount_usd === 'number' ? roundMoney(event.amount_usd) : null,
-        declineCode: event.decline_code,
-      };
-    });
+    .map((event) => toRecentRow(event, actorById));
 
   return {
     source: input.source ?? 'supabase',
@@ -421,11 +446,12 @@ function emptyOverview(
 const MISSING_TABLE_RE = /does not exist|schema cache|Could not find the table|42P01/i;
 
 const EVENT_COLUMNS =
-  'occurred_at, status_code, status_class, route, method, latency_ms, ' +
-  'agent_actor_id, identity_tier, identity_source, payment_status, amount_usd, decline_code';
+  'id, occurred_at, status_code, status_class, route, method, latency_ms, ' +
+  'agent_actor_id, identity_tier, identity_source, payment_status, amount_usd, ' +
+  'decline_code, raw_claims';
 
 const ACTOR_COLUMNS =
-  'id, identity_key, display_name, operator, framework, trust_tier, identity_source, last_seen_at';
+  'id, identity_key, display_name, operator, framework, trust_tier, identity_source, first_seen_at, last_seen_at';
 
 function isMissingTable(error: { code?: string | null; message: string }): boolean {
   return error.code === '42P01' || MISSING_TABLE_RE.test(error.message);
@@ -537,4 +563,478 @@ export async function loadAgentOpsAdminOverview(
     now,
     truncated,
   });
+}
+
+/* ------------------------------ Запросы ----------------------------------- */
+
+export interface AgentOpsRequestFilters {
+  agents: { key: string; name: string; calls: number }[];
+  statusClasses: { value: string; calls: number }[];
+  declineCodes: { value: string; calls: number }[];
+}
+
+export interface AgentOpsRequestQuery {
+  agentKey?: string;
+  statusClass?: string;
+  declineCode?: string;
+  route?: string;
+  offset?: number;
+  limit?: number;
+}
+
+export interface AgentOpsRequestPage {
+  total: number;
+  offset: number;
+  limit: number;
+  rows: AgentOpsRecentRow[];
+  filters: AgentOpsRequestFilters;
+}
+
+export interface AgentOpsRequestsResponse extends AgentOpsRequestPage {
+  source: 'supabase' | 'unavailable';
+  windowDays: number;
+  project: AgentOpsAdminProject | null;
+  truncated: boolean;
+}
+
+const STATUS_CLASS_ORDER = ['2xx', '3xx', '4xx', '5xx', '1xx'];
+
+function normalizePaging(query: AgentOpsRequestQuery): { offset: number; limit: number } {
+  const offset = Math.max(0, Math.floor(query.offset ?? 0));
+  const limit = Math.min(50_000, Math.max(1, Math.floor(query.limit ?? 25)));
+  return { offset, limit };
+}
+
+function matchesRequestQuery(event: AgentOpsAdminEventRow, query: AgentOpsRequestQuery): boolean {
+  if (query.agentKey) {
+    if (query.agentKey === UNKNOWN_AGENT_KEY) {
+      if (event.agent_actor_id) return false;
+    } else if (event.agent_actor_id !== query.agentKey) {
+      return false;
+    }
+  }
+  if (query.statusClass && event.status_class !== query.statusClass) return false;
+  if (query.declineCode && event.decline_code !== query.declineCode) return false;
+  if (query.route) {
+    const needle = query.route.trim().toLowerCase();
+    if (needle && event.route.toLowerCase().indexOf(needle) < 0) return false;
+  }
+  return true;
+}
+
+export interface BuildAgentOpsRequestsInput {
+  events: readonly AgentOpsAdminEventRow[];
+  actors: readonly AgentOpsAdminActorRow[];
+  windowDays: number;
+  now: Date;
+  query?: AgentOpsRequestQuery;
+}
+
+/**
+ * Список запросов с фильтрами. Чистая функция: фильтры считаются по всему окну
+ * (фацеты), а применяются к строкам уже после — иначе выбранный фильтр
+ * вычищал бы собственный список значений.
+ */
+export function buildAgentOpsRequests(input: BuildAgentOpsRequestsInput): AgentOpsRequestPage {
+  const query = input.query ?? {};
+  const windowDays = input.windowDays;
+  const nowMs = input.now.getTime();
+  const from = nowMs - windowDays * DAY_MS;
+  const to = nowMs + 1;
+
+  const actorById: Record<string, AgentOpsAdminActorRow> = {};
+  input.actors.forEach((actor) => {
+    actorById[actor.id] = actor;
+  });
+
+  const inWindow = input.events.filter((event) => eventInWindow(event.occurred_at, from, to));
+
+  const agentCounts: Record<string, number> = {};
+  const statusCounts: Record<string, number> = {};
+  const declineCounts: Record<string, number> = {};
+
+  inWindow.forEach((event) => {
+    const key = event.agent_actor_id ?? UNKNOWN_AGENT_KEY;
+    agentCounts[key] = (agentCounts[key] ?? 0) + 1;
+    statusCounts[event.status_class] = (statusCounts[event.status_class] ?? 0) + 1;
+    if (event.decline_code) {
+      declineCounts[event.decline_code] = (declineCounts[event.decline_code] ?? 0) + 1;
+    }
+  });
+
+  const filters: AgentOpsRequestFilters = {
+    agents: Object.keys(agentCounts)
+      .map((key) => {
+        const actor = key === UNKNOWN_AGENT_KEY ? null : actorById[key];
+        return {
+          key,
+          name: actor ? actor.display_name || actor.identity_key : AGENTOPS_UNKNOWN_AGENT,
+          calls: agentCounts[key],
+        };
+      })
+      .sort((left, right) => right.calls - left.calls)
+      .slice(0, 20),
+    statusClasses: STATUS_CLASS_ORDER.filter((value) => (statusCounts[value] ?? 0) > 0).map(
+      (value) => ({ value, calls: statusCounts[value] }),
+    ),
+    declineCodes: Object.keys(declineCounts)
+      .map((value) => ({ value, calls: declineCounts[value] }))
+      .sort((left, right) => right.calls - left.calls)
+      .slice(0, 20),
+  };
+
+  const matched = inWindow
+    .filter((event) => matchesRequestQuery(event, query))
+    .sort((left, right) => right.occurred_at.localeCompare(left.occurred_at));
+
+  const { offset, limit } = normalizePaging(query);
+
+  return {
+    total: matched.length,
+    offset,
+    limit,
+    rows: matched.slice(offset, offset + limit).map((event) => toRecentRow(event, actorById)),
+    filters,
+  };
+}
+
+/* ------------------------------ Паспорт агента ----------------------------- */
+
+export interface AgentOpsAgentRouteRow {
+  route: string;
+  method: string;
+  calls: number;
+  errors: number;
+  p95Ms: number | null;
+}
+
+export interface AgentOpsAgentClaim {
+  field: string;
+  values: string[];
+}
+
+export interface AgentOpsAgentDetail {
+  key: string;
+  name: string;
+  operator: string | null;
+  framework: string | null;
+  tier: number;
+  identityKey: string | null;
+  identitySource: string;
+  firstSeenAt: string | null;
+  lastSeenAt: string | null;
+  calls: number;
+  errors: number;
+  successRatePct: number | null;
+  p50Ms: number | null;
+  p95Ms: number | null;
+  sharePct: number;
+  settledUsd: number;
+  settledCalls: number;
+  claims: AgentOpsAgentClaim[];
+  routes: AgentOpsAgentRouteRow[];
+  failures: AgentOpsFailureRow[];
+  daily: AgentOpsDailyPoint[];
+  recent: AgentOpsRecentRow[];
+}
+
+export interface AgentOpsAgentResponse {
+  source: 'supabase' | 'unavailable';
+  windowDays: number;
+  project: AgentOpsAdminProject | null;
+  truncated: boolean;
+  detail: AgentOpsAgentDetail | null;
+}
+
+const CLAIM_FIELDS = ['id', 'name', 'operator', 'version', 'framework', 'run_id', 'signature_agent'];
+
+export interface BuildAgentOpsAgentInput {
+  events: readonly AgentOpsAdminEventRow[];
+  actors: readonly AgentOpsAdminActorRow[];
+  agentKey: string;
+  windowDays: number;
+  now: Date;
+}
+
+/**
+ * Паспорт агента: доказательства identity, маршруты, ошибки, деньги.
+ * `null` — такого агента нет ни среди акторов, ни среди событий окна (404).
+ */
+export function buildAgentOpsAgentDetail(
+  input: BuildAgentOpsAgentInput,
+): AgentOpsAgentDetail | null {
+  const windowDays = input.windowDays;
+  const nowMs = input.now.getTime();
+  const from = nowMs - windowDays * DAY_MS;
+  const to = nowMs + 1;
+
+  const actorById: Record<string, AgentOpsAdminActorRow> = {};
+  input.actors.forEach((actor) => {
+    actorById[actor.id] = actor;
+  });
+
+  const isUnknown = input.agentKey === UNKNOWN_AGENT_KEY;
+  const actor = isUnknown ? null : actorById[input.agentKey] ?? null;
+
+  const inWindow = input.events.filter((event) => eventInWindow(event.occurred_at, from, to));
+  const agentEvents = inWindow.filter((event) =>
+    isUnknown ? !event.agent_actor_id : event.agent_actor_id === input.agentKey,
+  );
+
+  if (!actor && agentEvents.length === 0) return null;
+
+  let success = 0;
+  let errors = 0;
+  let settledCalls = 0;
+  let settledUsd = 0;
+  let firstSeen: string | null = actor ? actor.first_seen_at : null;
+  let lastSeen: string | null = actor ? actor.last_seen_at : null;
+  let tier = actor ? actor.trust_tier : 0;
+  let identitySource = actor ? actor.identity_source : 'none';
+
+  const latencies: number[] = [];
+  const routeStats: Record<
+    string,
+    { route: string; method: string; calls: number; errors: number; latencies: number[] }
+  > = {};
+  const failureStats: Record<string, { calls: number; lastSeenAt: string }> = {};
+  const claims: Record<string, Record<string, true>> = {};
+
+  const dailyKeys = lastDateKeys(input.now, windowDays);
+  const dailyByKey: Record<string, AgentOpsDailyPoint> = {};
+  dailyKeys.forEach((date) => {
+    dailyByKey[date] = { date, calls: 0, errors: 0, settledUsd: 0 };
+  });
+
+  agentEvents.forEach((event) => {
+    if (event.status_class === '2xx') success += 1;
+    const isError = event.status_class === '4xx' || event.status_class === '5xx';
+    if (isError) errors += 1;
+
+    if (event.identity_tier > tier) {
+      tier = event.identity_tier;
+      identitySource = event.identity_source;
+    }
+    if (!firstSeen || event.occurred_at < firstSeen) firstSeen = event.occurred_at;
+    if (!lastSeen || event.occurred_at > lastSeen) lastSeen = event.occurred_at;
+
+    if (event.payment_status === 'settled') {
+      settledCalls += 1;
+      settledUsd += Math.max(0, Number(event.amount_usd) || 0);
+    }
+
+    if (typeof event.latency_ms === 'number' && Number.isFinite(event.latency_ms)) {
+      latencies.push(event.latency_ms);
+    }
+
+    const routeKey = `${event.method} ${event.route}`;
+    const routeStat = routeStats[routeKey] ?? {
+      route: event.route,
+      method: event.method,
+      calls: 0,
+      errors: 0,
+      latencies: [],
+    };
+    routeStat.calls += 1;
+    if (isError) routeStat.errors += 1;
+    if (typeof event.latency_ms === 'number' && Number.isFinite(event.latency_ms)) {
+      routeStat.latencies.push(event.latency_ms);
+    }
+    routeStats[routeKey] = routeStat;
+
+    if (isError && event.decline_code) {
+      const failure = failureStats[event.decline_code] ?? {
+        calls: 0,
+        lastSeenAt: event.occurred_at,
+      };
+      failure.calls += 1;
+      if (event.occurred_at > failure.lastSeenAt) failure.lastSeenAt = event.occurred_at;
+      failureStats[event.decline_code] = failure;
+    }
+
+    const day = dailyByKey[dateKeyOf(event.occurred_at)];
+    if (day) {
+      day.calls += 1;
+      if (isError) day.errors += 1;
+      if (event.payment_status === 'settled') {
+        day.settledUsd = roundMoney(day.settledUsd + Math.max(0, Number(event.amount_usd) || 0));
+      }
+    }
+
+    if (event.raw_claims) {
+      CLAIM_FIELDS.forEach((field) => {
+        const value = event.raw_claims ? event.raw_claims[field] : undefined;
+        if (typeof value !== 'string' || !value.trim()) return;
+        const bucket = claims[field] ?? {};
+        bucket[value.trim()] = true;
+        claims[field] = bucket;
+      });
+    }
+  });
+
+  const calls = agentEvents.length;
+
+  return {
+    key: input.agentKey,
+    name: actor ? actor.display_name || actor.identity_key : AGENTOPS_UNKNOWN_AGENT,
+    operator: actor ? actor.operator : null,
+    framework: actor ? actor.framework : null,
+    tier,
+    identityKey: actor ? actor.identity_key : null,
+    identitySource,
+    firstSeenAt: firstSeen,
+    lastSeenAt: lastSeen,
+    calls,
+    errors,
+    successRatePct: calls > 0 ? roundRate((success / calls) * 100) : null,
+    p50Ms: percentile(latencies, 50),
+    p95Ms: percentile(latencies, 95),
+    sharePct: inWindow.length > 0 ? roundRate((calls / inWindow.length) * 100) : 0,
+    settledUsd: roundMoney(settledUsd),
+    settledCalls,
+    claims: CLAIM_FIELDS.filter((field) => claims[field]).map((field) => ({
+      field,
+      values: Object.keys(claims[field]).slice(0, 5),
+    })),
+    routes: Object.keys(routeStats)
+      .map((key) => {
+        const stat = routeStats[key];
+        return {
+          route: stat.route,
+          method: stat.method,
+          calls: stat.calls,
+          errors: stat.errors,
+          p95Ms: percentile(stat.latencies, 95),
+        };
+      })
+      .sort((left, right) => right.calls - left.calls)
+      .slice(0, 10),
+    failures: Object.keys(failureStats)
+      .map((code) => ({
+        code,
+        calls: failureStats[code].calls,
+        sharePct: errors > 0 ? roundRate((failureStats[code].calls / errors) * 100) : 0,
+        lastSeenAt: failureStats[code].lastSeenAt,
+      }))
+      .sort((left, right) => right.calls - left.calls)
+      .slice(0, TOP_FAILURES),
+    daily: dailyKeys.map((key) => dailyByKey[key] as AgentOpsDailyPoint),
+    recent: agentEvents
+      .slice()
+      .sort((left, right) => right.occurred_at.localeCompare(left.occurred_at))
+      .slice(0, RECENT_ROWS)
+      .map((event) => toRecentRow(event, actorById)),
+  };
+}
+
+/* --------------------------- Загрузчики Phase 2 ---------------------------- */
+
+interface AdminScope {
+  projects: AgentOpsProject[];
+  project: AgentOpsProject;
+  events: AgentOpsAdminEventRow[];
+  actors: AgentOpsAdminActorRow[];
+  truncated: boolean;
+  windowDays: AgentOpsAdminWindow;
+  now: Date;
+}
+
+function pickProject(
+  projects: readonly AgentOpsProject[],
+  slug: string | undefined,
+): AgentOpsProject | null {
+  return (
+    projects.find((item) => item.slug === slug) ??
+    projects.find((item) => item.slug === 'mono-main') ??
+    projects[0] ??
+    null
+  );
+}
+
+/** `null` — Supabase не настроен; пустой список проектов — не ошибка. */
+async function readAdminScope(query: AgentOpsAdminQuery): Promise<AdminScope | null> {
+  const client = serviceClient();
+  if (!client) return null;
+
+  const projects = await listStudioAgentOpsProjects();
+  const project = pickProject(projects, query.projectSlug);
+  if (!project) return null;
+
+  const windowDays = normalizeAdminWindow(query.days);
+  const now = new Date();
+  const since = new Date(now.getTime() - windowDays * DAY_MS).toISOString();
+  const [{ events, truncated }, actors] = await Promise.all([
+    readEvents(project.id, since),
+    readActors(project.id),
+  ]);
+
+  return { projects, project, events, actors, truncated, windowDays, now };
+}
+
+export async function loadAgentOpsAdminRequests(
+  query: AgentOpsAdminQuery & AgentOpsRequestQuery = {},
+): Promise<AgentOpsRequestsResponse> {
+  const windowDays = normalizeAdminWindow(query.days);
+  const scope = await readAdminScope(query);
+
+  if (!scope) {
+    return {
+      source: 'unavailable',
+      windowDays,
+      project: null,
+      truncated: false,
+      total: 0,
+      offset: 0,
+      limit: 25,
+      rows: [],
+      filters: { agents: [], statusClasses: [], declineCodes: [] },
+    };
+  }
+
+  const page = buildAgentOpsRequests({
+    events: scope.events,
+    actors: scope.actors,
+    windowDays: scope.windowDays,
+    now: scope.now,
+    query,
+  });
+
+  return {
+    source: 'supabase',
+    windowDays: scope.windowDays,
+    project: projectDto(scope.project),
+    truncated: scope.truncated,
+    ...page,
+  };
+}
+
+export async function loadAgentOpsAgentDetail(
+  query: AgentOpsAdminQuery & { agentKey?: string } = {},
+): Promise<AgentOpsAgentResponse> {
+  const windowDays = normalizeAdminWindow(query.days);
+  const scope = await readAdminScope(query);
+
+  if (!scope) {
+    return {
+      source: 'unavailable',
+      windowDays,
+      project: null,
+      truncated: false,
+      detail: null,
+    };
+  }
+
+  return {
+    source: 'supabase',
+    windowDays: scope.windowDays,
+    project: projectDto(scope.project),
+    truncated: scope.truncated,
+    detail: buildAgentOpsAgentDetail({
+      events: scope.events,
+      actors: scope.actors,
+      agentKey: query.agentKey ?? UNKNOWN_AGENT_KEY,
+      windowDays: scope.windowDays,
+      now: scope.now,
+    }),
+  };
 }

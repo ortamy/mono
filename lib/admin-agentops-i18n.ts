@@ -71,6 +71,57 @@ export interface AdminAgentOpsMessages {
 
   updated: (time: string) => string;
   coverageHint: string;
+
+  overviewTab: string;
+  requestsTab: string;
+  exportSummary: string;
+
+  requests: {
+    title: string;
+    subtitle: string;
+    filterAgent: string;
+    filterStatus: string;
+    filterDecline: string;
+    filterRoute: string;
+    routePlaceholder: string;
+    allAgents: string;
+    allStatuses: string;
+    allDeclines: string;
+    apply: string;
+    reset: string;
+    empty: string;
+    loading: string;
+    exportCsv: string;
+    prev: string;
+    next: string;
+    pageOf: (from: number, to: number, total: number) => string;
+    colTime: string;
+    colRoute: string;
+    colStatus: string;
+    colAgent: string;
+    colLatency: string;
+    colPayment: string;
+    openAgent: string;
+  };
+
+  passport: {
+    back: string;
+    title: string;
+    subtitle: string;
+    evidence: string;
+    identityKey: string;
+    firstSeen: string;
+    lastSeen: string;
+    claims: string;
+    noClaims: string;
+    routesTitle: string;
+    routesEmpty: string;
+    recentTitle: string;
+    recentEmpty: string;
+    exportCsv: string;
+    notFound: string;
+    unknownHint: string;
+  };
 }
 
 export const ADMIN_AGENTOPS_RU: AdminAgentOpsMessages = {
@@ -143,6 +194,58 @@ export const ADMIN_AGENTOPS_RU: AdminAgentOpsMessages = {
   updated: (time) => `обновлено ${time}`,
   coverageHint:
     'Покрытие identity — доля вызовов с заголовками агента. Проверенных (кошелёк/подпись) пока 0: это Phase 4.',
+
+  overviewTab: 'Обзор',
+  requestsTab: 'Запросы',
+  exportSummary: 'Экспорт CSV',
+
+  requests: {
+    title: 'Запросы',
+    subtitle: 'Каждый вызов с фильтрами: кто, куда, с каким статусом и оплатой.',
+    filterAgent: 'Агент',
+    filterStatus: 'Статус',
+    filterDecline: 'Причина',
+    filterRoute: 'Маршрут',
+    routePlaceholder: 'например /v1/search',
+    allAgents: 'Все агенты',
+    allStatuses: 'Все статусы',
+    allDeclines: 'Все причины',
+    apply: 'Применить',
+    reset: 'Сбросить',
+    empty: 'Запросов по фильтрам нет',
+    loading: 'Загружаем запросы…',
+    exportCsv: 'Экспорт CSV',
+    prev: 'Назад',
+    next: 'Вперёд',
+    pageOf: (from, to, total) => `${from}–${to} из ${total}`,
+    colTime: 'Время',
+    colRoute: 'Маршрут',
+    colStatus: 'Статус',
+    colAgent: 'Агент',
+    colLatency: 'Latency',
+    colPayment: 'Оплата',
+    openAgent: 'Открыть',
+  },
+
+  passport: {
+    back: 'Назад',
+    title: 'Паспорт агента',
+    subtitle: 'Доказательства identity, маршруты и деньги одного агента.',
+    evidence: 'Доказательства',
+    identityKey: 'Ключ identity',
+    firstSeen: 'Первый визит',
+    lastSeen: 'Последний визит',
+    claims: 'Заявленные поля',
+    noClaims: 'Агент не присылал identity-полей',
+    routesTitle: 'Маршруты',
+    routesEmpty: 'Маршрутов нет',
+    recentTitle: 'Последние запросы',
+    recentEmpty: 'Запросов нет',
+    exportCsv: 'Экспорт CSV',
+    notFound: 'Агент не найден',
+    unknownHint:
+      'Это трафик без заголовков X-Agent-*: имя и оператор неизвестны, поэтому и доказательств нет.',
+  },
 };
 
 export const ADMIN_AGENTOPS_EN: AdminAgentOpsMessages = {
@@ -215,4 +318,56 @@ export const ADMIN_AGENTOPS_EN: AdminAgentOpsMessages = {
   updated: (time) => `updated ${time}`,
   coverageHint:
     'Identity coverage is the share of calls with agent headers. Verified ones (wallet/signature) are still 0: that is Phase 4.',
+
+  overviewTab: 'Overview',
+  requestsTab: 'Requests',
+  exportSummary: 'Export CSV',
+
+  requests: {
+    title: 'Requests',
+    subtitle: 'Every call with filters: who, where, with which status and payment.',
+    filterAgent: 'Agent',
+    filterStatus: 'Status',
+    filterDecline: 'Reason',
+    filterRoute: 'Route',
+    routePlaceholder: 'e.g. /v1/search',
+    allAgents: 'All agents',
+    allStatuses: 'All statuses',
+    allDeclines: 'All reasons',
+    apply: 'Apply',
+    reset: 'Reset',
+    empty: 'No requests match the filters',
+    loading: 'Loading requests…',
+    exportCsv: 'Export CSV',
+    prev: 'Prev',
+    next: 'Next',
+    pageOf: (from, to, total) => `${from}–${to} of ${total}`,
+    colTime: 'Time',
+    colRoute: 'Route',
+    colStatus: 'Status',
+    colAgent: 'Agent',
+    colLatency: 'Latency',
+    colPayment: 'Payment',
+    openAgent: 'Open',
+  },
+
+  passport: {
+    back: 'Back',
+    title: 'Agent passport',
+    subtitle: 'Identity evidence, routes and money for a single agent.',
+    evidence: 'Evidence',
+    identityKey: 'Identity key',
+    firstSeen: 'First seen',
+    lastSeen: 'Last seen',
+    claims: 'Claimed fields',
+    noClaims: 'This agent sent no identity fields',
+    routesTitle: 'Routes',
+    routesEmpty: 'No routes',
+    recentTitle: 'Recent requests',
+    recentEmpty: 'No requests',
+    exportCsv: 'Export CSV',
+    notFound: 'Agent not found',
+    unknownHint:
+      'This is traffic without X-Agent-* headers: name and operator are unknown, so there is no evidence to show.',
+  },
 };

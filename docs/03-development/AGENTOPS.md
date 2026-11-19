@@ -55,6 +55,42 @@ tenant-API, догфуд); Phase 1 — дашборд в админке.
 `components/admin/agentops-panel.tsx`, `app/api/admin/agentops/route.ts`,
 словари `lib/admin-agentops-i18n.ts`. Тест — `tests/admin-agentops.test.mts`.
 
+## Phase 2: запросы, паспорт агента и CSV
+
+Внутри вкладки два подраздела: **Обзор** и **Запросы**.
+
+### Запросы
+
+- файлы `components/admin/agentops/requests.tsx`, API `POST /api/admin/agentops/requests`;
+- фильтры: агент, класс статуса, класс отказа, поиск по маршруту; фацеты приходят
+  вместе со строками — в выпадающем списке нет значений, которых нет в окне;
+- пагинация `offset/limit` по 25: браузер не получает 20 000 строк ради экрана;
+- клик по агенту открывает его паспорт.
+
+### Паспорт агента
+
+`POST /api/admin/agentops/agent` → `buildAgentOpsAgentDetail`:
+
+- доказательства identity: `identity_key`, tier, источник, заявленные поля
+  (`raw_claims` из событий), первый и последний визит;
+- KPI: вызовы, success rate, ошибки, p95, settled USDC, доля в трафике;
+- маршруты (calls/errors/p95), Pareto отказов, последние запросы;
+- `agentKey = __unknown__` — трафик без заголовков; экран честно пишет, что
+  доказательств нет.
+
+### CSV
+
+`GET /api/admin/agentops/export?days=30&scope=summary|events` под той же
+админской кукой. Синхронно: сводка — сотни строк, события ограничены чтением
+20 000 (потолок `MAX_EXPORT_ROWS`). Правила формата — `lib/admin/agentops-csv.ts`:
+
+- BOM + CRLF, чтобы Excel открыл кириллицу;
+- формулы (`= + - @`) нейтрализуются апострофом — CSV injection не проходит;
+- имя файла санитизируется (`agentops-<slug>-<days>d-<date>-<scope>.csv`);
+- `summary` — дни и итоги, `events` — строки с текущими фильтрами, включая агента.
+
+PDF с рендером остаётся на Phase 3: это отдельная фоновая задача и отдельный
+воркер, клиент не должен ждать Chromium.
 
 ## Доступ
 

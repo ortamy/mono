@@ -38,7 +38,11 @@ import type {
 // Только типы: журнал x402 (`x402_payments`, миграция 126) — изоморфный контракт.
 import type { AdminX402PaymentRow, AdminX402PaymentsSummary } from './types';
 // Только тип: агрегаты AgentOps читают Supabase — в клиентский бандл нельзя.
-import type { AgentOpsAdminOverview } from './agentops';
+import type {
+  AgentOpsAdminOverview,
+  AgentOpsAgentResponse,
+  AgentOpsRequestsResponse,
+} from './agentops';
 // Только типы: контракт конкурентной разведки изоморфный, без node:* и Supabase.
 import type {
   Competitor,
@@ -1951,6 +1955,79 @@ export async function fetchAdminAgentOps(
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
   return { ok: true, overview: result.data.overview };
+}
+
+/** Список запросов AgentOps с фильтрами (Phase 2). */
+export type AdminAgentOpsRequestsResult =
+  | { ok: true; page: AgentOpsRequestsResponse }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function fetchAdminAgentOpsRequests(
+  params: {
+    days?: number;
+    projectSlug?: string;
+    agentKey?: string;
+    statusClass?: string;
+    declineCode?: string;
+    route?: string;
+    offset?: number;
+    limit?: number;
+  } = {},
+): Promise<AdminAgentOpsRequestsResult> {
+  const result = await post<{ ok: true; page: AgentOpsRequestsResponse }>(
+    '/agentops/requests',
+    params,
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, page: result.data.page };
+}
+
+/** Паспорт агента (Phase 2). */
+export type AdminAgentOpsAgentResult =
+  | { ok: true; agent: AgentOpsAgentResponse }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function fetchAdminAgentOpsAgent(params: {
+  days?: number;
+  projectSlug?: string;
+  agentKey: string;
+}): Promise<AdminAgentOpsAgentResult> {
+  const result = await post<{ ok: true; agent: AgentOpsAgentResponse }>(
+    '/agentops/agent',
+    params,
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, agent: result.data.agent };
+}
+
+/**
+ * Прямая ссылка на CSV. Открывается навигацией браузера: кука админки
+ * HttpOnly, поэтому `fetch` + blob не нужен и не ломает скачивание.
+ */
+export function agentOpsExportHref(params: {
+  days: number;
+  projectSlug?: string;
+  scope: 'summary' | 'events';
+  agentKey?: string;
+  statusClass?: string;
+  declineCode?: string;
+  route?: string;
+}): string {
+  const query = new URLSearchParams();
+  query.set('days', String(params.days));
+  query.set('scope', params.scope);
+  if (params.projectSlug) query.set('project', params.projectSlug);
+  if (params.agentKey) query.set('agent', params.agentKey);
+  if (params.statusClass) query.set('status', params.statusClass);
+  if (params.declineCode) query.set('decline', params.declineCode);
+  if (params.route) query.set('route', params.route);
+  return `${API_BASE}/agentops/export/?${query.toString()}`;
 }
 
 export interface BlockAccountInput {

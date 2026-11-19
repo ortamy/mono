@@ -1,16 +1,28 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Activity, Bot, CircleAlert, RefreshCw } from 'lucide-react';
+import { Activity, Bot, CircleAlert, Download, RefreshCw } from 'lucide-react';
 
 import type { AgentOpsAdminOverview, AgentOpsTopAgent } from '@/lib/admin/agentops';
-import { fetchAdminAgentOps } from '@/lib/admin/client';
+import { agentOpsExportHref, fetchAdminAgentOps } from '@/lib/admin/client';
 import type { AdminAgentOpsMessages } from '@/lib/admin-agentops-i18n';
-import { localeTag, type Language } from '@/lib/i18n';
+import type { Language } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
-import { formatNumber, formatPercent } from './metrics-ui';
+import { formatNumber } from './metrics-ui';
 import { ThinkingOrb } from './ThinkingOrb';
+import { AgentOpsPassport } from './agentops/passport';
+import { AgentOpsRequests } from './agentops/requests';
+import {
+  Kpi,
+  StatusPill,
+  TierBadge,
+  dayLabel,
+  latency,
+  pct,
+  shortTime,
+  usdc,
+} from './agentops/ui';
 import { Card } from './ui';
 
 /**
@@ -30,114 +42,35 @@ import { Card } from './ui';
 const PERIODS = [7, 30, 90] as const;
 type Period = (typeof PERIODS)[number];
 
-/** Цвет пилюли статуса: 2xx — успех, 4xx — предупреждение, 5xx — отказ. */
-function statusTone(statusClass: string): string {
-  if (statusClass === '2xx') return 'border-agentos-upLine bg-agentos-upSoft text-agentos-upText';
-  if (statusClass === '4xx') return 'border-agentos-warn/40 bg-agentos-warn/10 text-agentos-warn';
-  return 'border-agentos-downLine bg-agentos-downSoft text-agentos-down';
-}
-
-/** Бейдж доверия identity. Tier 0 — «неизвестен», а не «verified». */
-function tierTone(tier: number): string {
-  if (tier >= 2) return 'border-agentos-upLine bg-agentos-upSoft text-agentos-upText';
-  if (tier === 1) return 'border-agentos-line bg-agentos-bg text-agentos-graphite';
-  return 'border-agentos-line bg-agentos-bg text-agentos-subtle';
-}
-
-function shortTime(iso: string, lang: Language): string {
-  const ms = Date.parse(iso);
-  if (!Number.isFinite(ms)) return '—';
-  return new Date(ms).toLocaleTimeString(localeTag(lang), {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-function dayLabel(dateKey: string, lang: Language): string {
-  const ms = Date.parse(`${dateKey}T12:00:00`);
-  if (!Number.isFinite(ms)) return dateKey;
-  return new Date(ms).toLocaleDateString(localeTag(lang), { day: '2-digit', month: 'short' });
-}
-
-function usdc(value: number, lang: Language): string {
-  return value.toLocaleString(localeTag(lang), {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
-
-function latency(value: number | null): string {
-  return value === null ? '—' : `${value} ms`;
-}
-
-function pct(value: number | null, lang: Language): string {
-  return value === null ? '—' : formatPercent(value, 1, lang);
-}
-
-/** Карточка KPI: одна цифра, подпись и (опционально) пояснение. */
-function Kpi({
-  label,
-  value,
-  hint,
-  tone,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  tone?: 'down';
-}) {
-  return (
-    <div className="rounded-agentos border border-agentos-line bg-agentos-bg px-3 py-2.5">
-      <div className="text-[9.5px] uppercase tracking-[0.08em] text-agentos-subtle">{label}</div>
-      <div
-        className={cn(
-          'mt-1 text-[20px] font-semibold leading-none tabular-nums',
-          tone === 'down' ? 'text-agentos-down' : 'text-agentos-ink',
-        )}
-      >
-        {value}
-      </div>
-      {hint ? <div className="mt-1 text-[10px] leading-[1.45] text-agentos-faint">{hint}</div> : null}
-    </div>
-  );
-}
-
 function TopAgentRow({
   agent,
   rank,
   copy,
   lang,
+  onOpen,
 }: {
   agent: AgentOpsTopAgent;
   rank: number;
   copy: AdminAgentOpsMessages;
   lang: Language;
+  onOpen: (key: string) => void;
 }) {
   const name = agent.key === '__unknown__' ? copy.unknownAgent : agent.name;
-  const tierLabel =
-    agent.tier >= 2
-      ? copy.tierVerified
-      : agent.tier === 1
-        ? copy.tierClaimed
-        : agent.key === '__unknown__'
-          ? copy.tierUnknown
-          : copy.tierInferred;
 
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-agentos-line py-2 first:border-t-0 first:pt-0">
       <span className="w-4 shrink-0 text-[10.5px] tabular-nums text-agentos-faint">{rank}</span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-1.5">
-          <span className="truncate text-[12.5px] font-medium text-agentos-ink">{name}</span>
-          <span
-            className={cn(
-              'rounded-[4px] border px-1.5 py-[1px] text-[9.5px] font-medium',
-              tierTone(agent.tier),
-            )}
-            title={copy.coverageHint}
+          <button
+            type="button"
+            onClick={() => onOpen(agent.key)}
+            className="max-w-full truncate text-left text-[12.5px] font-medium text-agentos-ink underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+            title={copy.passport.title}
           >
-            {tierLabel}
-          </span>
+            {name}
+          </button>
+          <TierBadge tier={agent.tier} copy={copy} title={copy.coverageHint} />
           {agent.operator ? (
             <span className="truncate text-[10px] text-agentos-faint">{agent.operator}</span>
           ) : null}
@@ -150,7 +83,7 @@ function TopAgentRow({
             />
           </span>
           <span className="shrink-0 text-[10px] tabular-nums text-agentos-subtle">
-            {formatPercent(agent.sharePct, 1, lang)}
+            {pct(agent.sharePct, lang)}
           </span>
         </span>
       </span>
@@ -182,6 +115,8 @@ export function AgentOpsPanel({ active }: { active: boolean }) {
 
   const [days, setDays] = useState<Period>(30);
   const [projectSlug, setProjectSlug] = useState('');
+  const [view, setView] = useState<'overview' | 'requests' | 'agent'>('overview');
+  const [agentKey, setAgentKey] = useState('');
   const [overview, setOverview] = useState<AgentOpsAdminOverview | null>(null);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -304,6 +239,45 @@ export function AgentOpsPanel({ active }: { active: boolean }) {
         </div>
       </div>
 
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div
+          role="group"
+          aria-label={copy.heading}
+          className="inline-flex items-center gap-0.5 rounded-control border border-agentos-line bg-agentos-card p-0.5"
+        >
+          {(['overview', 'requests'] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              aria-pressed={view === tab}
+              onClick={() => setView(tab)}
+              className={cn(
+                'inline-flex h-7 items-center whitespace-nowrap rounded-[4px] px-2.5 text-[11.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
+                view === tab
+                  ? 'bg-agentos-soft text-agentos-ink'
+                  : 'text-agentos-muted hover:text-agentos-ink',
+              )}
+            >
+              {tab === 'overview' ? copy.overviewTab : copy.requestsTab}
+            </button>
+          ))}
+        </div>
+
+        <a
+          href={agentOpsExportHref({
+            days,
+            projectSlug: projectSlug || data?.project?.slug,
+            scope: 'summary',
+          })}
+          className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+        >
+          <Download size={12} strokeWidth={1.8} aria-hidden="true" />
+          {copy.exportSummary}
+        </a>
+      </div>
+
+      {view === 'overview' ? (
+        <>
       {error ? (
         <div
           role="alert"
@@ -433,7 +407,7 @@ export function AgentOpsPanel({ active }: { active: boolean }) {
                           {failure.code}
                         </span>
                         <span className="shrink-0 tabular-nums text-agentos-subtle">
-                          {formatNumber(failure.calls, lang)} · {formatPercent(failure.sharePct, 0, lang)}
+                          {formatNumber(failure.calls, lang)} · {pct(failure.sharePct, lang)}
                         </span>
                       </div>
                       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-agentos-soft">
@@ -466,6 +440,10 @@ export function AgentOpsPanel({ active }: { active: boolean }) {
                       rank={index + 1}
                       copy={copy}
                       lang={lang}
+                      onOpen={(key) => {
+                        setAgentKey(key);
+                        setView('agent');
+                      }}
                     />
                   ))}
                 </ul>
@@ -502,14 +480,7 @@ export function AgentOpsPanel({ active }: { active: boolean }) {
                             {row.method} {row.route}
                           </td>
                           <td className="py-1.5">
-                            <span
-                              className={cn(
-                                'inline-flex rounded-[4px] border px-1.5 py-[1px] text-[9.5px] font-medium tabular-nums',
-                                statusTone(row.statusClass),
-                              )}
-                            >
-                              {row.statusCode}
-                            </span>
+                            <StatusPill code={row.statusCode} statusClass={row.statusClass} />
                           </td>
                           <td className="max-w-[130px] truncate py-1.5 text-agentos-graphite" title={row.agentName}>
                             <span className="inline-flex items-center gap-1">
@@ -550,6 +521,30 @@ export function AgentOpsPanel({ active }: { active: boolean }) {
             {data.truncated ? <span className="text-agentos-warn">{copy.truncated}</span> : null}
           </p>
         </>
+      ) : null}
+        </>
+      ) : null}
+
+      {view === 'requests' ? (
+        <AgentOpsRequests
+          active={active}
+          days={days}
+          projectSlug={projectSlug || data?.project?.slug || ''}
+          onOpenAgent={(key) => {
+            setAgentKey(key);
+            setView('agent');
+          }}
+        />
+      ) : null}
+
+      {view === 'agent' && agentKey ? (
+        <AgentOpsPassport
+          active={active}
+          days={days}
+          projectSlug={projectSlug || data?.project?.slug || ''}
+          agentKey={agentKey}
+          onBack={() => setView('overview')}
+        />
       ) : null}
     </section>
   );
