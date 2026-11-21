@@ -156,6 +156,27 @@ AgentOps Growth, AgentOps Scale.
 `AGENTOPS_PLANS`, сам checkout — из общего каталога по `slug`; если миграция 132
 не применена, секция не рендерится, а не показывает пустые карточки.
 
+### Консоль клиента `/agentops`
+
+`app/agentops/page.tsx` — первый клиентский экран AgentOps (Phase 4). Серверный,
+требует сессии аккаунта (`redirect('/login?next=/agentops')`), закрыт `noindex`.
+
+Что показывает:
+
+- план (`agentOpsPlanForAccount`), срок действия и источник (entitlement/Free);
+- расход месячной квоты (`monthlyEventUsage`) с полосой; `quotaPercent` — чистая
+  функция в `lib/agentops/plans.ts`;
+- проекты аккаунта и их расход;
+- мастер первого проекта `components/agentops/create-project.tsx`: название и
+  slug → `POST /api/agentops/projects`, после успеха ключ ingest показывается
+  **один раз** (в состоянии компонента, без localStorage), список обновляется
+  `router.refresh()`;
+- инструкция подключения: endpoint, `Authorization: Bearer aops_live_…`,
+  `X-Agent-Id`/`X-Agent-Name`.
+
+Free-план без allowlist форму не показывает — доступ выдаётся вручную. Ссылка на
+консоль стоит в секции AgentOps на `/pricing`.
+
 Ручная выдача (для пилотов и тестов):
 
 ```sql

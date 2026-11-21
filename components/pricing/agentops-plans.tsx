@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 
 import { MarketplaceCheckoutModal } from '@/components/marketplace/checkout-modal';
 import { marketplaceCopy, type MarketplaceLang } from '@/components/marketplace/copy';
@@ -36,6 +37,7 @@ const COPY = {
     buy: 'Купить',
     perMonth: 'в месяц',
     pilot: 'Free-план для пилотов — по запросу в поддержку.',
+    openConsole: 'Открыть консоль',
     limits: {
       events: (value: string) => `${value} событий/мес`,
       projects: (value: number) => `${value} ${value === 1 ? 'проект' : value < 5 ? 'проекта' : 'проектов'}`,
@@ -50,6 +52,7 @@ const COPY = {
     buy: 'Buy',
     perMonth: 'per month',
     pilot: 'Free plan for pilots is available on request.',
+    openConsole: 'Open console',
     limits: {
       events: (value: string) => `${value} events/mo`,
       projects: (value: number) => `${value} ${value === 1 ? 'project' : 'projects'}`,
@@ -196,6 +199,14 @@ export function AgentOpsPlans({ lang }: { lang: MarketplaceLang }) {
       </div>
 
       <p className="mt-3 text-meta text-agentos-subtle">{copy.pilot}</p>
+
+      <Link
+        href="/agentops"
+        className="mt-3 inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-3 text-ui font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
+      >
+        {copy.openConsole}
+        <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
+      </Link>
 
       <MarketplaceCheckoutModal
         product={selected}

@@ -122,6 +122,14 @@ export function monthStartIso(now: Date = new Date()): string {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
 }
 
+/** Процент израсходованной квоты; `null` — лимита нет. */
+export function quotaPercent(used: number, limit: number | null): number | null {
+  if (limit === null || !Number.isFinite(limit)) return null;
+  if (limit <= 0) return 100;
+  const safeUsed = Number.isFinite(used) && used > 0 ? used : 0;
+  return Math.min(100, Math.round((safeUsed / limit) * 1000) / 10);
+}
+
 /**
  * Срок нового entitlement. Продление считается от текущего срока, если он ещё
  * в будущем, а не от «сейчас»: иначе повторная оплата до окончания периода
