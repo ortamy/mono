@@ -353,6 +353,48 @@ export async function createAgentOpsProject(
 
 /* -------------------------------- Ключи ----------------------------------- */
 
+export interface AgentOpsIngestKeyRow {
+  id: string;
+  label: string;
+  prefix: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+}
+
+/**
+ * Ключи проекта для UI. Секрет и хеш сюда не попадают: в списке только
+ * публичный префикс — иначе ключ «утёк бы» через обычный GET.
+ */
+export async function listAgentOpsIngestKeys(
+  projectId: string,
+): Promise<AgentOpsIngestKeyRow[]> {
+  const client = requireClient('READ_FAILED');
+  const { data, error } = await client
+    .from('agentops_ingest_keys')
+    .select('id, label, key_prefix, created_at, last_used_at, revoked_at')
+    .eq('project_id', projectId)
+    .order('created_at', { ascending: false })
+    .limit(50)
+    .abortSignal(AbortSignal.timeout(TIMEOUT_MS));
+
+  if (error) throw mapStoreError(error, 'READ_FAILED');
+
+  return ((data ?? []) as unknown as Array<Record<string, unknown>>).flatMap((row) => {
+    if (typeof row.id !== 'string' || typeof row.key_prefix !== 'string') return [];
+    return [
+      {
+        id: row.id,
+        label: typeof row.label === 'string' ? row.label : '',
+        prefix: row.key_prefix,
+        createdAt: typeof row.created_at === 'string' ? row.created_at : '',
+        lastUsedAt: typeof row.last_used_at === 'string' ? row.last_used_at : null,
+        revokedAt: typeof row.revoked_at === 'string' ? row.revoked_at : null,
+      },
+    ];
+  });
+}
+
 export interface IssuedAgentOpsIngestKey {
   id: string;
   prefix: string;

@@ -6,13 +6,14 @@ import {
   agentOpsJson,
   agentOpsNotFound,
 } from '@/lib/agentops/http';
-import { issueAgentOpsIngestKey } from '@/lib/agentops/store';
+import { issueAgentOpsIngestKey, listAgentOpsIngestKeys } from '@/lib/agentops/store';
 import {
   agentOpsProjectForTenant,
   withAgentOpsTenantParams,
 } from '@/lib/agentops/tenant';
 
 /**
+ * GET  /api/agentops/projects/[id]/keys — список ключей (без секретов).
  * POST /api/agentops/projects/[id]/keys — новый ключ ingest.
  *
  * Владение проверяется парой `(projectId, accountId)`: чужой id даёт 404, а не
@@ -24,6 +25,20 @@ export const dynamic = 'force-dynamic';
 const bodySchema = z.object({
   label: z.string().trim().max(80).optional(),
 });
+
+export const GET = withAgentOpsTenantParams<{ id: string }>(
+  async (_request, tenant, params) => {
+    try {
+      const project = await agentOpsProjectForTenant(tenant, params.id);
+      if (!project) return agentOpsNotFound();
+
+      const keys = await listAgentOpsIngestKeys(project.id);
+      return agentOpsJson({ ok: true, keys });
+    } catch (error) {
+      return agentOpsErrorResponse(error);
+    }
+  },
+);
 
 export const POST = withAgentOpsTenantParams<{ id: string }>(
   async (request, tenant, params) => {

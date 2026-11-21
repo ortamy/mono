@@ -171,6 +171,10 @@ AgentOps Growth, AgentOps Scale.
   slug → `POST /api/agentops/projects`, после успеха ключ ingest показывается
   **один раз** (в состоянии компонента, без localStorage), список обновляется
   `router.refresh()`;
+- управление ключами `components/agentops/project-keys.tsx`: список (только
+  префиксы — `GET` не отдаёт секрет), выпуск нового и отзыв старого;
+  `DELETE /api/agentops/keys/[keyId]` ставит `revoked_at`, строка остаётся в
+  истории; после отзыва приложения с ключом получают 401;
 - инструкция подключения: endpoint, `Authorization: Bearer aops_live_…`,
   `X-Agent-Id`/`X-Agent-Name`.
 

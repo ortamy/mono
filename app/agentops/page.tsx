@@ -6,6 +6,7 @@ import { ArrowRight, Check, KeyRound, Server } from 'lucide-react';
 import SiteFooter from '@/components/site-footer';
 import SiteHeader from '@/components/site-header-server';
 import { CreateAgentOpsProject } from '@/components/agentops/create-project';
+import { ProjectKeys } from '@/components/agentops/project-keys';
 import { accountByToken } from '@/lib/accounts/server';
 import { sessionCookieToken } from '@/lib/accounts/request-session';
 import { agentOpsAccessReason } from '@/lib/agentops/access';
@@ -168,6 +169,7 @@ export default async function AgentOpsConsolePage() {
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-agentos-soft">
                       <div className="h-full rounded-full bg-agentos-ink/70" style={{ width: `${percent ?? 0}%` }} />
                     </div>
+                    {canUseConsole ? <ProjectKeys projectId={project.id} /> : null}
                   </li>
                 );
               })}
