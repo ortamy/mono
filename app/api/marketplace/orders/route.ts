@@ -19,6 +19,7 @@ import {
 } from '@/lib/marketplace/orders';
 import { getAccessSnapshot, getSubscription, isSubscriptionLive } from '@/lib/marketplace/subscriptions';
 import { isOneTimeProduct } from '@/lib/marketplace/purchase-mode';
+import { isAgentOpsPlanSku } from '@/lib/agentops/plans';
 import { assertPublicHttpUrl, IntegrationUrlError } from '@/lib/integrations/url-policy';
 import { normalizeAuditUrl } from '@/lib/site-facts/fetch';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -128,6 +129,12 @@ export async function POST(request: NextRequest) {
     const isBundle = product.kind === 'bundle';
     /** Разовый товар: заказ создаётся и без живой Agent OS. */
     const oneTime = isOneTimeProduct(product.slug);
+    /**
+     * AgentOps-тариф — самостоятельная подписка, как и разовый товар: он не
+     * открывает кабинет Agent OS и не должен требовать её покупки. Иначе
+     * клиент, который пришёл именно за AgentOps, упирался бы в OS_REQUIRED.
+     */
+    const standalonePlan = isAgentOpsPlanSku(product.slug);
 
     /*
      * Сайт принимаем только у разового товара. Для остальных SKU поле
@@ -206,7 +213,7 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      if (!snapshot.canBuyAgents && !oneTime) {
+      if (!snapshot.canBuyAgents && !oneTime && !standalonePlan) {
         return NextResponse.json(
           {
             ok: false,

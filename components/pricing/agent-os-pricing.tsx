@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { ArrowRight, Check, MessageSquare } from 'lucide-react';
 
 import { OsPurchaseCard } from '@/components/pricing/os-purchase-card';
+import { AgentOpsPlans } from '@/components/pricing/agentops-plans';
 import { Card, Eyebrow } from '@/components/dashboard/ui';
 import type { MarketplaceLang } from '@/components/marketplace/copy';
 
@@ -129,6 +130,10 @@ export function AgentOsPricing({ lang }: { lang: MarketplaceLang }) {
       >
         <OsPurchaseCard />
       </Suspense>
+
+      {/* AgentOps — отдельная подписка: показываем сразу после Agent OS, чтобы
+          API-провайдер не искал её в каталоге агентов. */}
+      <AgentOpsPlans lang={lang} />
 
       {/* Партнёрский блок — сразу под тарифом: агентство видит, как продавать
           отчёты под своим брендом, до того как уйдёт в каталог агентов. */}

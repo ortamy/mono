@@ -11,7 +11,11 @@ import {
   type AgentOpsAccessReason,
 } from './access';
 import { AGENTOPS_NO_STORE } from './http';
-import { agentOpsProjectForAccount, agentOpsProjectForStudio } from './store';
+import {
+  agentOpsPlanForAccount,
+  agentOpsProjectForAccount,
+  agentOpsProjectForStudio,
+} from './store';
 import type { AgentOpsProject } from './types';
 
 /**
@@ -56,9 +60,20 @@ export async function resolveAgentOpsTenant(request: NextRequest): Promise<Agent
   const access = account ? agentOpsAccessReason(account) : 'none';
   const adminLogin = readAdminToken(request.cookies.get(ADMIN_COOKIE_NAME)?.value);
 
+  /*
+   * Платящий клиент не должен ждать ручного allowlist: активный entitlement
+   * `agentops-*` сам открывает тенантский контур. Проверку делаем только когда
+   * других оснований нет — это лишний запрос к БД, но он не касается студии.
+   */
+  let accountAllowed = access !== 'none';
+  if (account && !accountAllowed) {
+    const plan = await agentOpsPlanForAccount(account.id);
+    accountAllowed = plan.source === 'entitlement';
+  }
+
   const decision = agentOpsSessionDecision({
     hasAccountSession: Boolean(token),
-    accountAllowed: access !== 'none',
+    accountAllowed,
     hasAdminSession: Boolean(adminLogin),
   });
 

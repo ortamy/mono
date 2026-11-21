@@ -146,6 +146,16 @@ AgentOps Growth, AgentOps Scale.
 идемпотентна по `(account_id, sku_id)` и пишет аудит
 `marketplace.agentops.granted`.
 
+Заказ на `agentops-*` создаётся **без Agent OS**: в
+`app/api/marketplace/orders/route.ts` такие SKU исключены из OS-гейта
+(`standalonePlan`). Это самостоятельная подписка на телеметрию, а не вход в
+кабинет Agent OS.
+
+Витрина — компонент `AgentOpsPlans` (`components/pricing/agentops-plans.tsx`) на
+`/pricing` и `/en/pricing` (три платных тарифа). Цены и лимиты берутся из
+`AGENTOPS_PLANS`, сам checkout — из общего каталога по `slug`; если миграция 132
+не применена, секция не рендерится, а не показывает пустые карточки.
+
 Ручная выдача (для пилотов и тестов):
 
 ```sql
@@ -193,11 +203,15 @@ on conflict (account_id, sku_id) do update
 | Вход | Кто | Скоуп | Что видит |
 |---|---|---|---|
 | **Админка** — HMAC-кука `admin_token` | владелец студии | `studio` | проекты `first_party` (`mono-main`) и создание новых |
-| **Сессия аккаунта** — `Authorization: Bearer` или HttpOnly `mono_account` | клиент | `account` | только свои проекты; нужен `role='admin'` или `AGENTOPS_ALLOWLIST` |
+| **Сессия аккаунта** — `Authorization: Bearer` или HttpOnly `mono_account` | клиент | `account` | только свои проекты; нужен активный `entitlements(agentops-*)`, `role='admin'` или `AGENTOPS_ALLOWLIST` |
 
 Приоритет у админки: это самый сильный креденшл, и владелец не должен «терять»
-студийные проекты, случайно оставшись в клиентской сессии. Биллинговый
-entitlement для клиентов — Phase 3.
+студийные проекты, случайно оставшись в клиентской сессии.
+
+**Платящий клиент не ждёт allowlist:** активный entitlement `agentops-*`
+открывает tenant-контур сам (проверка в `lib/agentops/tenant.ts`, только если
+других оснований нет). Allowlist остаётся для пилотов без оплаты, а Free-план
+выдаётся вручную.
 
 ### Студия: доступ через админку
 
