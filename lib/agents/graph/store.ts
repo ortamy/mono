@@ -246,6 +246,78 @@ export async function createGraph(input: CreateGraphInput): Promise<Graph> {
   return graph;
 }
 
+export interface UpdateGraphInput {
+  name?: string;
+  status?: GraphStatus;
+  definition?: GraphDefinition;
+}
+
+/**
+ * Обновить определение графа с оптимистичной блокировкой по версии.
+ *
+ * `expectedVersion` — версия, которую редактор загрузил. Если её уже нет
+ * (параллельная вкладка сохранила раньше), возвращаем null: API превратит это
+ * в 409, а не перезапишет чужую правку. Успешное сохранение всегда поднимает
+ * версию на единицу.
+ */
+export async function updateGraph(
+  id: string,
+  input: UpdateGraphInput,
+  expectedVersion?: number,
+): Promise<Graph | null> {
+  const definition = input.definition ? parseGraphDefinition(input.definition) : undefined;
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase client is not configured');
+
+    // Без `expectedVersion` версию берём из текущей строки. Это путь для
+    // служебных вызовов; HTTP-роут всегда передаёт версию явно.
+    let baseVersion = expectedVersion;
+    if (baseVersion === undefined) {
+      const current = await getGraph(id);
+      if (!current) return null;
+      baseVersion = current.version;
+    }
+
+    const row: Record<string, unknown> = {
+      version: baseVersion + 1,
+      updated_at: new Date().toISOString(),
+    };
+    if (input.name !== undefined) row.name = input.name;
+    if (input.status !== undefined) row.status = input.status;
+    if (definition !== undefined) row.definition_json = definition;
+
+    const { data, error } = await client
+      .from('agent_graphs')
+      .update(row)
+      .match(expectedVersion === undefined ? { id } : { id, version: expectedVersion })
+      .select('*')
+      .maybeSingle();
+    if (error) throw new Error(`agent_graphs update failed: ${error.message}`);
+    return data ? mapGraph(data as GraphRow) : null;
+  }
+
+  const graphs = readJsonArray<Graph>(GRAPHS_FILE);
+  const index = graphs.findIndex((graph) => graph.id === id);
+  if (index === -1) return null;
+
+  const current = graphs[index];
+  if (expectedVersion !== undefined && current.version !== expectedVersion) return null;
+
+  const next: Graph = {
+    ...current,
+    ...(input.name !== undefined ? { name: input.name } : {}),
+    ...(input.status !== undefined ? { status: input.status } : {}),
+    ...(definition !== undefined ? { definition } : {}),
+    version: current.version + 1,
+    updatedAt: new Date().toISOString(),
+  };
+  graphs[index] = next;
+  writeJsonArray(GRAPHS_FILE, graphs);
+  return next;
+}
+
 export async function getGraph(id: string): Promise<Graph | null> {
   if (await isSupabaseReady()) {
     const client = serviceClient();

@@ -4,7 +4,7 @@ import type { Agent, Task } from '../types';
 import type { NodeRunner } from './engine';
 import { executionFromError, type NodeExecution } from './retry';
 import type { GraphNode } from './schema';
-import type { GraphState } from './state';
+import { getGraphInput, type GraphState } from './state';
 
 /**
  * Реальные узлы Execution Graph: `NodeRunner`, который исполняет роль через
@@ -176,15 +176,19 @@ function collectOutputs(state: GraphState): Record<string, CompactNodeOutput> {
 }
 
 /**
- * Собрать контекст для узла из компактных выходов предыдущих узлов.
+ * Собрать контекст для узла: стартовый вход и компактные выходы прошлых узлов.
  *
- * Каждый выход — одна строка JSON. Никакого Markdown: только структурированные
+ * Каждый блок — одна строка JSON. Никакого Markdown: только структурированные
  * данные, поэтому следующий узел не может «переписать» чужое эссе в свой промпт.
- * Порядок — порядок вставки (порядок исполнения узлов), что для цепочки совпадает
- * с порядком шагов.
+ * Вход идёт первым и присутствует на каждом шаге — задача пользователя не
+ * теряется, даже если узел не первый. Порядок выходов — порядок исполнения.
  */
 export function buildNodeContext(state: GraphState): string {
   const blocks: string[] = [];
+  const input = getGraphInput(state);
+  if (input && Object.keys(input).length > 0) {
+    blocks.push(`### Вход\n${JSON.stringify(input)}`);
+  }
   for (const [nodeId, output] of Object.entries(collectOutputs(state))) {
     blocks.push(`### Узел «${nodeId}»\n${JSON.stringify(output)}`);
   }

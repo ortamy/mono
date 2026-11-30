@@ -11,6 +11,7 @@ import {
   DEFAULT_LIMITS,
   DEFAULT_MAX_ATTEMPTS,
   END_NODE_ID,
+  GRAPH_INPUT_KEY,
   type GraphDefinition,
   type GraphEdge,
   type GraphNode,
@@ -98,7 +99,10 @@ async function loadValidGraph(graphId: string): Promise<Graph> {
 }
 
 function createRunFor(graph: Graph, input: GraphState): Promise<GraphRun> {
-  const state = setBookkeeping(mergeState({}, input), emptyBookkeeping());
+  // Вход — отдельный канал, а не плоский merge: так условие `input.status` не
+  // конфликтует с патчем узла `status`, а `buildNodeContext` может отдать его
+  // первому агенту. `mergeState` защищает канал от записи узлами.
+  const state = setBookkeeping({ [GRAPH_INPUT_KEY]: input }, emptyBookkeeping());
   return store.createGraphRun({
     graphId: graph.id,
     status: 'queued',

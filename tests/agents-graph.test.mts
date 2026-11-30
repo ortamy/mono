@@ -52,6 +52,16 @@ try {
   check('parse fills default limits', parsed.limits.maxSteps === 100 && parsed.limits.maxNodeVisits === 3);
   check('parse fills retry defaults when retry present', parsed.nodes[0].retry?.maxAttempts === 3);
 
+  const positioned = schema.parseGraphDefinition({
+    entry: 'a',
+    nodes: [{ id: 'a', kind: 'agent', agent: 'x', position: { x: 120.5, y: -40 } }],
+    edges: [],
+  });
+  check(
+    'parse preserves node position',
+    positioned.nodes[0].position?.x === 120.5 && positioned.nodes[0].position?.y === -40,
+  );
+
   let invalidOpThrew = false;
   try {
     schema.graphDefinitionSchema.parse({
@@ -110,6 +120,15 @@ try {
     roundtrip.lastNode === 'a' && roundtrip.stepCount === 2 && roundtrip.visits.a === 1,
   );
 
+  const mergedInput = stateMod.mergeState(
+    { input: { goal: 'keep' } },
+    { input: { goal: 'hacked' }, extra: 1 },
+  );
+  check(
+    'merge protects the input channel',
+    (mergedInput.input as { goal?: string }).goal === 'keep' && mergedInput.extra === 1,
+  );
+
   // --- Компилятор ----------------------------------------------------------
   const linear = {
     entry: 'a',
@@ -140,6 +159,16 @@ try {
   check(
     'compile errors on agent without agent field',
     compile.compileGraph(agentNoRef).errors.some((e) => e.includes('agent')),
+  );
+
+  const reservedId = {
+    entry: 'input',
+    nodes: [{ id: 'input', kind: 'agent', agent: 'x' }],
+    edges: [],
+  } as const;
+  check(
+    'compile rejects node ids reserved by the engine',
+    compile.compileGraph(reservedId).errors.some((e) => e.includes('зарезервирован')),
   );
 
   const cycle = {
@@ -196,11 +225,34 @@ try {
     'state flows between nodes',
     linearRun.state.a === 'done-a' && linearRun.state.b === 'done-b',
   );
+  check(
+    'start input is stored under the input channel',
+    (linearRun.state.input as { goal?: string } | undefined)?.goal === 'test',
+  );
   check('history records both nodes', linearRun.history.length === 2);
   check(
     'completed run is persisted',
     (await graphStore.getGraphRun(linearRun.id))?.status === 'completed',
   );
+
+  // --- Стор: обновление определения и оптимистичная версия ------------------
+  const editable = await graphStore.createGraph({ name: 'editable', definition: linear });
+  const nextDefinition = schema.parseGraphDefinition(linear);
+  nextDefinition.limits.maxSteps = 30;
+  const updated = await graphStore.updateGraph(
+    editable.id,
+    { name: 'editable v2', definition: nextDefinition },
+    editable.version,
+  );
+  check(
+    'updateGraph bumps version and saves the definition',
+    updated?.version === editable.version + 1 &&
+      updated.name === 'editable v2' &&
+      updated.definition.limits.maxSteps === 30,
+    JSON.stringify({ version: updated?.version, name: updated?.name }),
+  );
+  const stale = await graphStore.updateGraph(editable.id, { name: 'stale' }, editable.version);
+  check('updateGraph rejects a stale version', stale === null);
 
   // --- Движок: ветвление на ошибку → fix → повторный анализ → HITL ---------
   const seenError: string[] = [];

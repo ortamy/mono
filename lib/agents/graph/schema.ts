@@ -49,6 +49,16 @@ export const END_NODE_ID = 'end';
  */
 export const GRAPH_RESERVED_KEY = '__graph';
 
+/**
+ * Канал стартового payload пользователя.
+ *
+ * Движок кладёт сюда `input_payload` при создании прогона, а `buildNodeContext`
+ * вставляет его в контекст каждого узла (иначе первый агент не увидит задачу).
+ * Узлы писать в канал не могут: `mergeState` отбрасывает ключ — входные данные
+ * остаются неизменными на всём протяжении прогона.
+ */
+export const GRAPH_INPUT_KEY = 'input';
+
 /** Умолчания политики повтора узла: 3 попытки (1 + 2 повтора), backoff 500 мс. */
 export const DEFAULT_MAX_ATTEMPTS = 3;
 export const DEFAULT_BACKOFF_MS = 500;
@@ -60,6 +70,20 @@ const retryPolicySchema = z
   .object({
     maxAttempts: z.number().int().min(1).max(10).default(DEFAULT_MAX_ATTEMPTS),
     backoffMs: z.number().int().min(0).max(60_000).default(DEFAULT_BACKOFF_MS),
+  })
+  .strict();
+
+/**
+ * Координаты узла на холсте визуального редактора.
+ *
+ * Движок их не читает: поле существует только для того, чтобы редактор мог
+ * восстановить раскладку после сохранения и перезагрузки. Ограничение конечных
+ * значений защищает JSON от `NaN`/`Infinity`, которые не переживают JSONB.
+ */
+const positionSchema = z
+  .object({
+    x: z.number().finite(),
+    y: z.number().finite(),
   })
   .strict();
 
@@ -85,6 +109,7 @@ const nodeSchema = z
     retry: retryPolicySchema.optional(),
     title: z.string().trim().max(200).optional(),
     options: z.array(z.string().trim().min(1).max(100)).max(10).optional(),
+    position: positionSchema.optional(),
   })
   .strict();
 
@@ -135,6 +160,8 @@ export interface GraphNode {
   title?: string;
   /** Варианты решения HITL-узла. Пусто — движок подставит [approve, reject]. */
   options?: string[];
+  /** Координаты на холсте редактора; движок поле игнорирует. */
+  position?: { x: number; y: number };
 }
 
 export interface GraphEdge {

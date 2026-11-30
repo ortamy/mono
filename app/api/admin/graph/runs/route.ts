@@ -10,12 +10,16 @@ import {
   continueGraphRun,
 } from '@/lib/agents/graph/engine';
 import { runAgentNode } from '@/lib/agents/graph/nodes';
+import { GRAPH_RESERVED_KEY } from '@/lib/agents/graph/schema';
 
 /**
  * POST /api/admin/graph/runs — запустить прогон графа.
  *
  * Создаёт прогон и сразу отвечает `{ runId }`; исполнение идёт фоном с реальным
- * `runAgentNode` (агенты + передача контекста). Клиент опрашивает
+ * `runAgentNode` (агенты + передача контекста). Стартовые данные пользователя
+ * приходят в `input_payload` (алиас `input`), попадают в канал `state.input` и
+ * вставляются в контекст каждого узла. Клиент слушает
+ * `GET /api/admin/graph/runs/[id]/stream` (SSE) или опрашивает снимок
  * `GET /api/admin/graph/runs/[id]`. Если граф доходит до HITL — прогон замирает
  * в `interrupted`, и решение отправляется в `/approve`.
  */
@@ -24,9 +28,17 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
+/** Потолок стартового payload: запас до лимита `state_json` (256 КБ). */
+const MAX_INPUT_BYTES = 64 * 1024;
+
+const inputSchema = z.record(z.string(), z.unknown());
+
 const schema = z.object({
   graphId: z.string().uuid('Некорректный id графа'),
-  input: z.record(z.string(), z.unknown()).optional(),
+  /** Каноническое имя стартовых данных. */
+  input_payload: inputSchema.optional(),
+  /** Старое имя; поддерживаем на один релиз, пока UI не перейдёт. */
+  input: inputSchema.optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -50,15 +62,40 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const input = parsed.data.input_payload ?? parsed.data.input ?? {};
+
+  if (Object.prototype.hasOwnProperty.call(input, GRAPH_RESERVED_KEY)) {
+    return NextResponse.json(
+      { ok: false, error: `Ключ «${GRAPH_RESERVED_KEY}» зарезервирован движком` },
+      { status: 400 },
+    );
+  }
+
+  let inputBytes = 0;
   try {
-    const run = await beginGraphRun(parsed.data.graphId, parsed.data.input ?? {});
+    inputBytes = Buffer.byteLength(JSON.stringify(input), 'utf8');
+  } catch {
+    return NextResponse.json({ ok: false, error: 'Payload не сериализуется в JSON' }, { status: 400 });
+  }
+  if (inputBytes > MAX_INPUT_BYTES) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: `Стартовые данные больше ${MAX_INPUT_BYTES / 1024} КБ`,
+      },
+      { status: 413 },
+    );
+  }
+
+  try {
+    const run = await beginGraphRun(parsed.data.graphId, input);
 
     await logAdminAction({
       actor,
       action: 'graph.run_started',
       entityType: 'graph_run',
       entityId: run.id,
-      details: { graphId: parsed.data.graphId },
+      details: { graphId: parsed.data.graphId, inputBytes },
     });
 
     // Фон: роут отвечает сразу, клиент опрашивает статус.

@@ -1,5 +1,7 @@
 import {
   END_NODE_ID,
+  GRAPH_INPUT_KEY,
+  GRAPH_RESERVED_KEY,
   type GraphDefinition,
   type GraphEdge,
   type GraphNode,
@@ -62,6 +64,12 @@ export function compileGraph(definition: GraphDefinition): CompileResult {
   for (const node of definition.nodes) {
     if (seenIds.has(node.id)) errors.push(`дублирующийся id узла «${node.id}»`);
     seenIds.add(node.id);
+
+    // Id узла становится корневым ключом состояния (HITL пишет туда решение).
+    // Каналы движка заняты: иначе решение HITL молча отбросит `mergeState`.
+    if (node.id === GRAPH_INPUT_KEY || node.id === GRAPH_RESERVED_KEY) {
+      errors.push(`id узла «${node.id}» зарезервирован движком`);
+    }
 
     if (node.kind === 'agent' && !node.agent) {
       errors.push(`узел «${node.id}» типа agent требует поле agent`);

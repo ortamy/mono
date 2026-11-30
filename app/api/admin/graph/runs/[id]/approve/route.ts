@@ -9,6 +9,7 @@ import {
   continueGraphRun,
   resolveGraphInterrupt,
 } from '@/lib/agents/graph/engine';
+import { runAgentNode } from '@/lib/agents/graph/nodes';
 
 /**
  * POST /api/admin/graph/runs/[id]/approve — HITL: записать решение и продолжить.
@@ -75,7 +76,10 @@ export async function POST(request: NextRequest, { params }: Params) {
     // Исполнение — фоном: роут отвечает до первого тяжёлого узла. Ошибка
     // фонового цикла не должна ронять HTTP-ответ, но должна быть в логе.
     if (run.status === 'running') {
-      void continueGraphRun(run.id).catch((error: unknown) => {
+      // Без runner движок бросает `no_runner` на первом агентском узле, и
+      // прогон навсегда остаётся `running`. Передаём боевой исполнитель так же,
+      // как стартовый роут.
+      void continueGraphRun(run.id, { runNode: runAgentNode }).catch((error: unknown) => {
         console.error(
           '[api/admin/graph/runs/:id/approve] background execution:',
           error instanceof Error ? error.message.slice(0, 300) : 'unknown error',

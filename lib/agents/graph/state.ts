@@ -1,4 +1,4 @@
-import { GRAPH_RESERVED_KEY } from './schema';
+import { GRAPH_INPUT_KEY, GRAPH_RESERVED_KEY } from './schema';
 
 /**
  * Состояние графа и его резервная бухгалтерия.
@@ -10,6 +10,18 @@ import { GRAPH_RESERVED_KEY } from './schema';
  */
 
 export type GraphState = Record<string, unknown>;
+
+/**
+ * Стартовый payload прогона, если он есть и имеет форму объекта.
+ *
+ * Читается защитно: старые прогоны не имеют канала `input`, а битая строка из
+ * БД не должна ронять сборку контекста.
+ */
+export function getGraphInput(state: GraphState): Record<string, unknown> | null {
+  const raw = state[GRAPH_INPUT_KEY];
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  return raw as Record<string, unknown>;
+}
 
 /** Служебная бухгалтерия движка (живёт под `__graph`). */
 export interface GraphBookkeeping {
@@ -61,9 +73,9 @@ export function setBookkeeping(state: GraphState, bookkeeping: GraphBookkeeping)
 /**
  * Слить патч узла в состояние.
  *
- * Резервный ключ `__graph` узел перезаписать не может — он отбрасывается, как и
- * ключи со значением `undefined`. Это держит инвариант «движок владеет
- * бухгалтерией» даже при некорректном узле.
+ * Резервные каналы `__graph` и `input` узел перезаписать не может — они
+ * отбрасываются, как и ключи со значением `undefined`. Это держит инвариант
+ * «движок владеет бухгалтерией и стартовым входом» даже при некорректном узле.
  */
 export function mergeState(
   base: GraphState,
@@ -71,7 +83,7 @@ export function mergeState(
 ): GraphState {
   const next: GraphState = { ...base };
   for (const [key, value] of Object.entries(patch ?? {})) {
-    if (key === GRAPH_RESERVED_KEY) continue;
+    if (key === GRAPH_RESERVED_KEY || key === GRAPH_INPUT_KEY) continue;
     if (value === undefined) continue;
     next[key] = value;
   }

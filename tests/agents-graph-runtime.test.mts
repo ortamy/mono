@@ -124,6 +124,43 @@ try {
     seen[1].context.slice(0, 120),
   );
 
+  // --- 2b. Стартовый input_payload доходит до контекста каждого узла -------
+  const inputContexts: string[] = [];
+  const inputGraph = await graphStore.createGraph({
+    name: 'input-context',
+    definition: {
+      entry: 'only',
+      nodes: [{ id: 'only', kind: 'agent', agent: 'cto-architect', task: 'Разбери вход.' }],
+      edges: [{ from: 'only', to: 'end' }],
+    },
+  });
+  const inputRun = await engine.startGraphRun(
+    inputGraph.id,
+    { goal: 'Найди стоматологии в Тбилиси' },
+    {
+      runNode: async (_node, state) => {
+        inputContexts.push(nodes.buildNodeContext(state));
+        return { status: 'ok', patch: {}, report: 'ok' };
+      },
+    },
+  );
+  check(
+    'start payload reaches the node context',
+    inputRun.status === 'completed' &&
+      inputContexts.length === 1 &&
+      inputContexts[0].includes('### Вход') &&
+      inputContexts[0].includes('Найди стоматологии в Тбилиси'),
+    inputContexts[0]?.slice(0, 160) ?? '',
+  );
+
+  const pureInputContext = nodes.buildNodeContext({
+    input: { goal: 'Найди стоматологии в Тбилиси' },
+  });
+  check(
+    'buildNodeContext renders the input block without prior outputs',
+    pureInputContext.startsWith('### Вход') && pureInputContext.includes('стоматологии'),
+  );
+
   // --- 3. HITL: остановка, решение и продолжение -------------------------
   const hitlDef = {
     entry: 'scan',

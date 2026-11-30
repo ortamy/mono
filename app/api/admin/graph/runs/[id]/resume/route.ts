@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { logAdminAction } from '@/lib/admin/audit';
 import { adminRequestLogin } from '@/lib/admin/auth';
 import { continueGraphRun } from '@/lib/agents/graph/engine';
+import { runAgentNode } from '@/lib/agents/graph/nodes';
 import { getGraphRun } from '@/lib/agents/graph/store';
 
 /**
@@ -56,7 +57,8 @@ export async function POST(request: NextRequest, { params }: Params) {
       details: { fromStatus: run.status, currentNodeId: run.currentNodeId },
     });
 
-    void continueGraphRun(run.id).catch((error: unknown) => {
+    // Восстановление без runner падало бы в `no_runner` на первом агенте.
+    void continueGraphRun(run.id, { runNode: runAgentNode }).catch((error: unknown) => {
       console.error(
         '[api/admin/graph/runs/:id/resume] background execution:',
         error instanceof Error ? error.message.slice(0, 300) : 'unknown error',
