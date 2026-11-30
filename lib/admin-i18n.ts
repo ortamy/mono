@@ -178,6 +178,7 @@ export interface AdminMessages {
     panelTitle: string;
     panelCaption: string;
     sections: string;
+    allSections: string;
     sectionsAria: string;
     sectionsMobileAria: string;
     logout: string;
@@ -2529,6 +2530,7 @@ const ru: AdminMessages = {
     panelTitle: 'Панель управления',
     panelCaption: 'Внутренний доступ',
     sections: 'Разделы',
+    allSections: 'Все разделы',
     sectionsAria: 'Разделы админки',
     sectionsMobileAria: 'Разделы админки — мобильные',
     logout: 'Выйти',
@@ -5121,6 +5123,7 @@ const en: AdminMessages = {
     panelTitle: 'Control panel',
     panelCaption: 'Internal access',
     sections: 'Sections',
+    allSections: 'All sections',
     sectionsAria: 'Admin sections',
     sectionsMobileAria: 'Admin sections — mobile',
     logout: 'Sign out',

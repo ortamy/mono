@@ -4,14 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  ArrowLeft,
   ArrowUpRight,
   BarChart3,
   Bell,
-  BookOpen,
   Bot,
   Briefcase,
   Calendar,
+  ChevronDown,
   CreditCard,
   Database,
   FileText,
@@ -24,7 +23,6 @@ import {
   LayoutDashboard,
   ListChecks,
   ListTodo,
-  LogOut,
   Map as MapIcon,
   NotebookPen,
   Radar,
@@ -32,13 +30,11 @@ import {
   Rocket,
   Search,
   Send,
-  Settings as SettingsIcon,
   ShieldCheck,
   Sparkles,
   Users,
   Workflow,
 } from 'lucide-react';
-import { ThinkingOrb } from './ThinkingOrb';
 import type { LucideIcon } from 'lucide-react';
 
 import { adminLogout, fetchAdminCro, fetchAdminMetrics, fetchAdminNotifications, fetchAdminOverview, fetchAdminWatchdog } from '@/lib/admin/client';
@@ -196,6 +192,20 @@ const TABS: TabDefinition[] = [
 const TAB_IDS = new Set<AdminTabId>(TABS.map((tab) => tab.id));
 
 /**
+ * Рабочая навигация — то, что всегда видно в сайдбаре без раскрытия.
+ * Остальные разделы сворачиваются в группу «Все разделы», чтобы основной
+ * список не растягивался, но ни один раздел не терялся.
+ */
+const WORK_TAB_IDS = new Set<AdminTabId>([
+  'overview',
+  'agents',
+  'pipeline',
+  'actions',
+  'promptbooks',
+  'roadmap',
+]);
+
+/**
  * Канонический адрес вкладки.
  *
  * Рабочие разделы открываются на /admin?tab=<id> и не пересоздают панель:
@@ -326,6 +336,15 @@ export default function AdminDashboard({
           (tab.id === 'overview' || !settings.hiddenTabs.includes(tab.id)),
       ),
     [settings.hiddenTabs],
+  );
+  // Рабочая навигация всегда сверху; остальное — в группе «Все разделы».
+  const workTabs = useMemo(
+    () => visibleTabs.filter((tab) => WORK_TAB_IDS.has(tab.id)),
+    [visibleTabs],
+  );
+  const moreTabs = useMemo(
+    () => visibleTabs.filter((tab) => !WORK_TAB_IDS.has(tab.id)),
+    [visibleTabs],
   );
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
@@ -627,27 +646,27 @@ export default function AdminDashboard({
     }
   }
 
-  function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (visibleTabs.length === 0) return;
+  function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>, list: TabDefinition[]) {
+    if (list.length === 0) return;
 
-    const currentIndex = visibleTabs.findIndex((tab) => tab.id === activeTab);
+    const currentIndex = list.findIndex((tab) => tab.id === activeTab);
     const startIndex = currentIndex === -1 ? 0 : currentIndex;
     let nextIndex = startIndex;
 
     if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
-      nextIndex = (startIndex + 1) % visibleTabs.length;
+      nextIndex = (startIndex + 1) % list.length;
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
-      nextIndex = (startIndex - 1 + visibleTabs.length) % visibleTabs.length;
+      nextIndex = (startIndex - 1 + list.length) % list.length;
     } else if (event.key === 'Home') {
       nextIndex = 0;
     } else if (event.key === 'End') {
-      nextIndex = visibleTabs.length - 1;
+      nextIndex = list.length - 1;
     } else {
       return;
     }
 
     event.preventDefault();
-    const nextTab = visibleTabs[nextIndex];
+    const nextTab = list[nextIndex];
     handleSelectTab(nextTab.id);
     document.getElementById(`admin-tab-${nextTab.id}`)?.focus();
   }
@@ -666,12 +685,11 @@ export default function AdminDashboard({
       className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased lg:flex"
     >
       <DesktopSidebar
-        tabs={visibleTabs}
+        tabs={workTabs}
+        moreTabs={moreTabs}
         activeTab={activeTab}
         onSelect={handleSelectTab}
         onKeyDown={handleTabKeyDown}
-        onLogout={handleLogout}
-        loggingOut={loggingOut}
         unreadCount={unreadCount}
       />
 
@@ -691,7 +709,8 @@ export default function AdminDashboard({
             onLogout={handleLogout}
           />
           <MobileHeader
-            tabs={visibleTabs}
+            tabs={workTabs}
+            moreTabs={moreTabs}
             activeTab={activeTab}
             onSelect={handleSelectTab}
             unreadCount={unreadCount}
@@ -1103,22 +1122,74 @@ export default function AdminDashboard({
 
 function DesktopSidebar({
   tabs,
+  moreTabs,
   activeTab,
   onSelect,
   onKeyDown,
-  onLogout,
-  loggingOut,
   unreadCount,
 }: {
   tabs: TabDefinition[];
+  moreTabs: TabDefinition[];
   activeTab: AdminTabId;
   onSelect: (tab: AdminTabId) => void;
-  onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
-  onLogout: () => void;
-  loggingOut: boolean;
+  onKeyDown: (event: KeyboardEvent<HTMLDivElement>, list: TabDefinition[]) => void;
   unreadCount: number;
 }) {
   const { t } = useAdminI18n();
+  const [moreOpen, setMoreOpen] = useState(() =>
+    moreTabs.some((tab) => tab.id === activeTab),
+  );
+
+  // Прямая ссылка или `?tab=` открыли раздел из «Все разделы» — раскрываем
+  // группу, чтобы активная вкладка не осталась невидимой.
+  useEffect(() => {
+    if (moreTabs.some((tab) => tab.id === activeTab)) setMoreOpen(true);
+  }, [activeTab, moreTabs]);
+
+  const renderTab = (tab: TabDefinition) => {
+    const Icon = tab.icon;
+    const isActive = tab.id === activeTab;
+
+    return (
+      <button
+        key={tab.id}
+        id={`admin-tab-${tab.id}`}
+        type="button"
+        role="tab"
+        aria-selected={isActive}
+        aria-controls={`admin-panel-${tab.id}`}
+        tabIndex={isActive ? 0 : -1}
+        onClick={() => onSelect(tab.id)}
+        className={cn(
+          'group relative flex w-full items-center justify-start gap-3 rounded-control px-3 py-2.5 text-left text-[13px] transition-colors duration-200',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
+          isActive
+            ? 'bg-agentos-soft font-medium text-agentos-ink'
+            : 'text-agentos-muted hover:bg-agentos-soft/60 hover:text-agentos-ink',
+        )}
+      >
+        <Icon
+          size={16}
+          strokeWidth={1.7}
+          aria-hidden="true"
+          className={cn(
+            'transition-colors duration-200',
+            isActive ? 'text-agentos-ink' : 'text-agentos-subtle group-hover:text-agentos-ink',
+          )}
+        />
+        <span className="flex-1">{t.shell.tabs[tab.id].label}</span>
+        {tab.id === 'notifications' && unreadCount > 0 && (
+          <span
+            title={t.notifications.unread(unreadCount)}
+            className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-agentos-ink px-1 text-[10px] font-medium tabular-nums text-white"
+          >
+            {unreadCount > 9 ? '9+' : unreadCount}
+          </span>
+        )}
+        {isActive && <span className="h-1 w-1 rounded-full bg-agentos-ink" aria-hidden="true" />}
+      </button>
+    );
+  };
 
   return (
     <aside
@@ -1162,123 +1233,41 @@ function DesktopSidebar({
           aria-label={t.shell.sectionsAria}
           aria-orientation="vertical"
           className="flex w-full flex-col gap-0.5"
-          onKeyDown={onKeyDown}
+          onKeyDown={(event) => onKeyDown(event, tabs)}
         >
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = tab.id === activeTab;
-
-            return (
-              <button
-                key={tab.id}
-                id={`admin-tab-${tab.id}`}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                aria-controls={`admin-panel-${tab.id}`}
-                tabIndex={isActive ? 0 : -1}
-                onClick={() => onSelect(tab.id)}
-                className={cn(
-                  'group relative flex w-full items-center justify-start gap-3 rounded-control px-3 py-2.5 text-left text-[13px] transition-colors duration-200',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
-                  isActive
-                    ? 'bg-agentos-soft font-medium text-agentos-ink'
-                    : 'text-agentos-muted hover:bg-agentos-soft/60 hover:text-agentos-ink',
-                )}
-              >
-                <Icon
-                  size={16}
-                  strokeWidth={1.7}
-                  aria-hidden="true"
-                  className={cn(
-                    'transition-colors duration-200',
-                    isActive ? 'text-agentos-ink' : 'text-agentos-subtle group-hover:text-agentos-ink',
-                  )}
-                />
-                <span className="flex-1">{t.shell.tabs[tab.id].label}</span>
-                {tab.id === 'notifications' && unreadCount > 0 && (
-                  <span
-                    title={t.notifications.unread(unreadCount)}
-                    className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-agentos-ink px-1 text-[10px] font-medium tabular-nums text-white"
-                  >
-                    {unreadCount > 9 ? '9+' : unreadCount}
-                  </span>
-                )}
-                {isActive && <span className="h-1 w-1 rounded-full bg-agentos-ink" aria-hidden="true" />}
-              </button>
-            );
-          })}
+          {tabs.map(renderTab)}
         </div>
-      </nav>
 
-      <div className="shrink-0 border-t border-agentos-line p-3">
-        <Link
-          href="/dashboard"
-          className="flex items-center gap-2.5 rounded-control px-3 py-2 text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
-        >
-          <LayoutDashboard size={15} strokeWidth={1.7} aria-hidden="true" />
-          {t.common.clientDashboard}
-          <ArrowUpRight size={13} strokeWidth={1.7} aria-hidden="true" className="ml-auto text-agentos-subtle" />
-        </Link>
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 rounded-control px-3 py-2 text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
-        >
-          <ArrowLeft size={15} strokeWidth={1.7} aria-hidden="true" />
-          {t.common.backToSite}
-        </Link>
-        {/*
-          «Документация» и «Настройки» стоят в подвале, над «Выйти»: это не
-          ежедневные разделы, и они не должны растягивать основной список.
-          «Документация» ведёт на отдельный маршрут с build-time контентом.
-        */}
-        <button
-          type="button"
-          id="admin-tab-docs"
-          aria-controls="admin-panel-docs"
-          aria-current={activeTab === 'docs' ? 'page' : undefined}
-          onClick={() => onSelect('docs')}
-          className={cn(
-            'flex w-full items-center gap-2.5 rounded-control px-3 py-2 text-left text-caption transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
-            activeTab === 'docs'
-              ? 'bg-agentos-soft font-medium text-agentos-ink'
-              : 'text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink',
-          )}
-        >
-          <BookOpen size={15} strokeWidth={1.7} aria-hidden="true" />
-          {t.shell.tabs.docs.label}
-        </button>
-        <button
-          type="button"
-          id="admin-tab-settings"
-          aria-controls="admin-panel-settings"
-          aria-current={activeTab === 'settings' ? 'page' : undefined}
-          onClick={() => onSelect('settings')}
-          className={cn(
-            'flex w-full items-center gap-2.5 rounded-control px-3 py-2 text-left text-[12px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
-            activeTab === 'settings'
-              ? 'bg-agentos-soft font-medium text-agentos-ink'
-              : 'text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink',
-          )}
-        >
-          <SettingsIcon size={15} strokeWidth={1.7} aria-hidden="true" />
-          {t.shell.tabs.settings.label}
-        </button>
-        <button
-          type="button"
-          onClick={onLogout}
-          disabled={loggingOut}
-          className="mt-1 flex w-full items-center gap-2.5 rounded-control px-3 py-2 text-left text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-60"
-        >
-          {loggingOut ? (
-            <ThinkingOrb state="working" size={20} label="Загрузка" />
-          ) : (
-            <LogOut size={15} strokeWidth={1.7} aria-hidden="true" />
-          )}
-          {t.shell.logout}
-        </button>
-        <p className="px-3 pt-3 text-[10px] text-agentos-subtle">{t.shell.copyright}</p>
-      </div>
+        {moreTabs.length > 0 && (
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={() => setMoreOpen((open) => !open)}
+              aria-expanded={moreOpen}
+              className="flex w-full items-center gap-2.5 rounded-control px-3 py-2 text-left text-[11px] font-medium uppercase tracking-[0.14em] text-agentos-subtle transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+            >
+              <ChevronDown
+                size={14}
+                strokeWidth={1.7}
+                aria-hidden="true"
+                className={cn('transition-transform duration-200', moreOpen && 'rotate-180')}
+              />
+              {t.shell.allSections}
+            </button>
+            {moreOpen && (
+              <div
+                role="tablist"
+                aria-label={t.shell.allSections}
+                aria-orientation="vertical"
+                className="mt-1 flex w-full flex-col gap-0.5"
+                onKeyDown={(event) => onKeyDown(event, moreTabs)}
+              >
+                {moreTabs.map(renderTab)}
+              </div>
+            )}
+          </div>
+        )}
+      </nav>
     </aside>
   );
 }
@@ -1289,56 +1278,95 @@ function DesktopSidebar({
  */
 function MobileHeader({
   tabs,
+  moreTabs,
   activeTab,
   onSelect,
   unreadCount,
 }: {
   tabs: TabDefinition[];
+  moreTabs: TabDefinition[];
   activeTab: AdminTabId;
   onSelect: (tab: AdminTabId) => void;
   unreadCount: number;
 }) {
   const { t } = useAdminI18n();
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  // Прямая ссылка открыла раздел из «Все разделы» — показываем вторую ленту.
+  useEffect(() => {
+    if (moreTabs.some((tab) => tab.id === activeTab)) setMoreOpen(true);
+  }, [activeTab, moreTabs]);
+
+  const renderChip = (tab: TabDefinition) => {
+    const Icon = tab.icon;
+    const isActive = tab.id === activeTab;
+
+    return (
+      <button
+        key={tab.id}
+        type="button"
+        aria-pressed={isActive}
+        onClick={() => onSelect(tab.id)}
+        className={cn(
+          'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-[11px] font-medium transition-colors duration-200',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
+          isActive
+            ? 'bg-agentos-ink text-white'
+            : 'text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink',
+        )}
+      >
+        <Icon size={13} strokeWidth={1.7} aria-hidden="true" />
+        {t.shell.tabs[tab.id].label}
+        {tab.id === 'notifications' && unreadCount > 0 && (
+          <span
+            title={t.notifications.unread(unreadCount)}
+            className={cn(
+              'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-medium tabular-nums',
+              isActive ? 'bg-white text-agentos-ink' : 'bg-agentos-ink text-white',
+            )}
+          >
+            {unreadCount > 9 ? '9+' : unreadCount}
+          </span>
+        )}
+      </button>
+    );
+  };
 
   return (
     <nav
       aria-label={t.shell.sectionsMobileAria}
-      className="flex gap-1 overflow-x-auto border-b border-agentos-line bg-agentos-bg px-3 py-1.5 lg:hidden"
+      className="border-b border-agentos-line bg-agentos-bg px-3 py-1.5 lg:hidden"
     >
-      {tabs.map((tab) => {
-        const Icon = tab.icon;
-        const isActive = tab.id === activeTab;
-
-        return (
+      <div className="flex gap-1 overflow-x-auto">
+        {tabs.map(renderChip)}
+        {moreTabs.length > 0 && (
           <button
-            key={tab.id}
             type="button"
-            aria-pressed={isActive}
-            onClick={() => onSelect(tab.id)}
+            onClick={() => setMoreOpen((open) => !open)}
+            aria-expanded={moreOpen}
             className={cn(
               'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-[11px] font-medium transition-colors duration-200',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
-              isActive
+              moreOpen
                 ? 'bg-agentos-ink text-white'
                 : 'text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink',
             )}
           >
-            <Icon size={13} strokeWidth={1.7} aria-hidden="true" />
-            {t.shell.tabs[tab.id].label}
-            {tab.id === 'notifications' && unreadCount > 0 && (
-              <span
-                title={t.notifications.unread(unreadCount)}
-                className={cn(
-                  'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-medium tabular-nums',
-                  isActive ? 'bg-white text-agentos-ink' : 'bg-agentos-ink text-white',
-                )}
-              >
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </span>
-            )}
+            <ChevronDown
+              size={13}
+              strokeWidth={1.7}
+              aria-hidden="true"
+              className={cn('transition-transform duration-200', moreOpen && 'rotate-180')}
+            />
+            {t.shell.allSections}
           </button>
-        );
-      })}
+        )}
+      </div>
+      {moreOpen && moreTabs.length > 0 && (
+        <div className="mt-1 flex gap-1 overflow-x-auto">
+          {moreTabs.map(renderChip)}
+        </div>
+      )}
     </nav>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { BookOpen, LogOut, Settings as SettingsIcon, ShieldCheck } from 'lucide-react';
+import { ExternalLink, HelpCircle, LayoutDashboard, LogOut, Settings as SettingsIcon, ShieldCheck } from 'lucide-react';
 import { ThinkingOrb } from './ThinkingOrb';
 
 import { LanguageToggle } from '@/components/i18n/language-toggle';
@@ -14,8 +14,9 @@ import { useAdminI18n } from './i18n';
  * Раньше шапка была страницей внутри страницы: надзаголовок, H1 и описание
  * вкладки съедали ~165 px и уводили «Пульс продукта» вниз. Здесь остались только
  * сигналы, которые действительно нужны на каждом экране: состояние хранилища,
- * уровень доступа, язык и вход в настройки. Название раздела живёт в скрытом h1
- * для скринридеров, а не в визуальном заголовке.
+ * уровень доступа, язык, переходы на главный сайт/клиентский кабинет, справка,
+ * настройки и выход. Название раздела живёт в скрытом h1 для скринридеров, а не
+ * в визуальном заголовке.
  *
  * Статус БД — точка, а не чип: цвет читается мгновенно, подпись уходит в
  * подсказку и sr-only текст. Файловое хранилище — нейтральная точка: это не
@@ -52,11 +53,32 @@ export function AdminTopBar({
       <div className="mx-auto flex h-11 w-full max-w-[1120px] items-center gap-2 px-4 sm:px-6">
         <h1 className="sr-only">{title}</h1>
 
+        {/*
+          Вторичные ссылки из подвала сайдбара: главный сайт и клиентский
+          кабинет. Иконки без текста — на мобильном шапка не расползается.
+        */}
+        <Link
+          href="/"
+          aria-label={t.common.backToSite}
+          title={t.common.backToSite}
+          className={iconButton}
+        >
+          <ExternalLink size={15} strokeWidth={1.7} aria-hidden="true" />
+        </Link>
+        <Link
+          href="/dashboard"
+          aria-label={t.common.clientDashboard}
+          title={t.common.clientDashboard}
+          className={iconButton}
+        >
+          <LayoutDashboard size={15} strokeWidth={1.7} aria-hidden="true" />
+        </Link>
+
         <Link
           href="/admin"
-          className="shrink-0 text-[15px] font-semibold tracking-tight transition-opacity duration-200 hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg lg:hidden"
+          className="hidden shrink-0 text-[15px] font-semibold tracking-tight transition-opacity duration-200 hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg sm:inline lg:hidden"
         >
-          mono.<span className="text-agentos-muted"> / admin</span>
+          mono.<span className="hidden text-agentos-muted sm:inline"> / admin</span>
         </Link>
 
         <div className="flex min-w-0 items-center gap-2">
@@ -91,21 +113,19 @@ export function AdminTopBar({
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <LanguageToggle label={t.common.languageLabel} />
-          {/*
-            На мобильном и планшете сайдбара с подвалом нет: входа в
-            документацию иначе не было бы. С lg её роль играет пункт в подвале.
-          */}
           <button
             type="button"
+            id="admin-tab-docs"
             onClick={onOpenDocs}
             aria-label={t.shell.tabs.docs.title}
             title={t.shell.tabs.docs.title}
-            className={cn(iconButton, 'lg:hidden')}
+            className={iconButton}
           >
-            <BookOpen size={15} strokeWidth={1.7} aria-hidden="true" />
+            <HelpCircle size={15} strokeWidth={1.7} aria-hidden="true" />
           </button>
           <button
             type="button"
+            id="admin-tab-settings"
             onClick={onOpenSettings}
             aria-label={t.shell.tabs.settings.label}
             title={t.shell.tabs.settings.title}
@@ -119,7 +139,7 @@ export function AdminTopBar({
             disabled={loggingOut}
             aria-label={t.shell.logoutAria}
             title={t.shell.logoutTitle}
-            className={cn(iconButton, 'lg:hidden')}
+            className={iconButton}
           >
             {loggingOut ? (
               <ThinkingOrb state="working" size={20} label="Загрузка" />
