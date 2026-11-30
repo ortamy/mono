@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowUpRight,
@@ -33,6 +34,7 @@ import {
   ShieldCheck,
   Sparkles,
   Users,
+  Waypoints,
   Workflow,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -79,6 +81,17 @@ import DatasetsPanel from './datasets-panel';
 import { FeatureLogPanel } from './feature-log-panel';
 
 /**
+ * Редактор графов грузится отдельно: React Flow и его CSS не нужны ни одной
+ * другой вкладке админки. `ssr: false` — холст работает только в браузере.
+ */
+const PipelinesPanel = dynamic(() => import('./pipelines/pipelines-panel'), {
+  ssr: false,
+  loading: () => (
+    <div className="h-[540px] animate-pulse rounded-agentos border border-agentos-line bg-agentos-soft" />
+  ),
+});
+
+/**
  * Админка: вкладки — обзор, лиды, клиенты, партнёры, аналитика, задачи, агенты,
  * пайплайн Hunter, промптбуки, стратегия, бэклог, блог, контент и обучение.
  *
@@ -115,6 +128,7 @@ export type AdminTabId =
   | 'tasks'
   | 'agents'
   | 'pipeline'
+  | 'pipelines'
   | 'actions'
   | 'promptbooks'
   | 'roadmap'
@@ -163,6 +177,7 @@ const TABS: TabDefinition[] = [
   { id: 'funnels', icon: Filter },
   { id: 'agents', icon: Bot },
   { id: 'pipeline', icon: Workflow },
+  { id: 'pipelines', icon: Waypoints },
   { id: 'actions', icon: Send },
   { id: 'promptbooks', icon: NotebookPen },
   { id: 'roadmap', icon: MapIcon },
@@ -222,6 +237,7 @@ function tabPath(tab: AdminTabId): string {
   if (tab === 'competitors') return '/admin/competitors/';
   if (tab === 'content') return '/admin/content/';
   if (tab === 'agentops') return '/admin/agentops/';
+  if (tab === 'pipelines') return '/admin/pipelines/';
   // Старый «Блог» слился с Контент-центром; ссылки ведут на новый адрес.
   if (tab === 'blog') return '/admin/content/';
   return `/admin/?tab=${tab}`;
@@ -252,6 +268,7 @@ const TAB_FROM_PATH: Record<string, AdminTabId> = {
   '/admin/dialogs': 'dialogs',
   '/admin/tasks': 'tasks',
   '/admin/agents': 'agents',
+  '/admin/pipelines': 'pipelines',
   '/admin/promptbooks': 'promptbooks',
   '/admin/roadmap': 'roadmap',
   '/admin/backlog': 'backlog',
@@ -291,6 +308,7 @@ function adminNextPath(path: string): string {
   if (path.startsWith('/admin/dialogs')) return withSearch('/admin/dialogs');
   if (path.startsWith('/admin/tasks')) return withSearch('/admin/tasks');
   if (path.startsWith('/admin/agents')) return withSearch('/admin/agents');
+  if (path.startsWith('/admin/pipelines')) return withSearch('/admin/pipelines');
   if (path.startsWith('/admin/promptbooks')) return withSearch('/admin/promptbooks');
   if (path.startsWith('/admin/roadmap')) return withSearch('/admin/roadmap');
   if (path.startsWith('/admin/backlog')) return `/admin/backlog${search}`;
@@ -953,6 +971,23 @@ export default function AdminDashboard({
             className="outline-none"
           >
             <PipelinePanel active={activeTab === 'pipeline'} />
+          </div>
+
+          <div
+            id="admin-panel-pipelines"
+            role="tabpanel"
+            aria-labelledby="admin-tab-pipelines"
+            tabIndex={-1}
+            hidden={activeTab !== 'pipelines'}
+            className="outline-none"
+          >
+            {/*
+              Единственная панель, которая не остаётся смонтированной: она
+              живёт на отдельном маршруте, а её состояние — большой React Flow
+              холст. При уходе с вкладки маршрут меняется и состояние всё равно
+              теряется, поэтому держать скрытый холст в памяти не нужно.
+            */}
+            {activeTab === 'pipelines' ? <PipelinesPanel active /> : null}
           </div>
 
           <div

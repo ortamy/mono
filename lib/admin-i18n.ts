@@ -42,6 +42,11 @@ import {
   type AdminDatasetsMessages,
 } from './admin-i18n-datasets';
 import {
+  ADMIN_PIPELINES_EN,
+  ADMIN_PIPELINES_RU,
+  type AdminPipelinesMessages,
+} from './admin-pipelines-i18n';
+import {
   ADMIN_AGENTOPS_EN,
   ADMIN_AGENTOPS_RU,
   type AdminAgentOpsMessages,
@@ -88,6 +93,7 @@ export type AdminTabKey =
   | 'tasks'
   | 'agents'
   | 'pipeline'
+  | 'pipelines'
   | 'actions'
   | 'promptbooks'
   | 'roadmap'
@@ -1066,6 +1072,8 @@ export interface AdminMessages {
    * Тексты вынесены в `lib/admin-i18n-datasets.ts`.
    */
   datasets: AdminDatasetsMessages;
+  /** Вкладка «Пиплайны»: визуальный конструктор Execution Graph. */
+  pipelines: AdminPipelinesMessages;
   /** Вкладка «AgentOps» (Phase 1): дашборд B2A — трафик, identity, отказы, деньги. */
   agentops: AdminAgentOpsMessages;
   /**
@@ -2439,6 +2447,12 @@ const ru: AdminMessages = {
         description:
           'Путь одного запуска: проспект, обогащение, черновик, очередь. Видно, где застревают данные и что ждёт человека.',
       },
+      pipelines: {
+        label: 'Пиплайны',
+        title: 'Конструктор пайплайнов',
+        description:
+          'Визуальный редактор Execution Graph: агенты, HITL, инструкции, повторы и условные переходы. Сохраните граф и запустите его.',
+      },
       actions: {
         label: 'Очередь',
         title: 'Очередь действий',
@@ -3521,6 +3535,7 @@ const ru: AdminMessages = {
     seconds: (value) => `${value} с`,
   },
   datasets: ADMIN_DATASETS_RU,
+  pipelines: ADMIN_PIPELINES_RU,
   agentops: ADMIN_AGENTOPS_RU,
   competitors: {
     heading: 'Конкуренты',
@@ -5033,6 +5048,12 @@ const en: AdminMessages = {
         description:
           'One run from prospect to queue. See where data gets stuck and what is waiting for a human.',
       },
+      pipelines: {
+        label: 'Pipelines',
+        title: 'Pipeline builder',
+        description:
+          'Visual Execution Graph editor: agents, HITL, instructions, retries and conditional edges. Save the graph and run it.',
+      },
       actions: {
         label: 'Actions',
         title: 'Action queue',
@@ -6090,6 +6111,7 @@ const en: AdminMessages = {
     seconds: (value) => `${value} s`,
   },
   datasets: ADMIN_DATASETS_EN,
+  pipelines: ADMIN_PIPELINES_EN,
   agentops: ADMIN_AGENTOPS_EN,
   competitors: {
     heading: 'Competitors',
