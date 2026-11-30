@@ -3,8 +3,10 @@ import LeadGenLanding from '@/components/lead-gen/landing';
 import { AiSearchServiceJsonLd, FaqJsonLd } from '@/components/seo/json-ld';
 import SiteFooter from '@/components/site-footer';
 import SiteHeader from '@/components/site-header-server';
+import WebMcpAeoAuditTool from '@/components/webmcp/aeo-audit-tool';
 import { leadGenCopy } from '@/data/lead-gen';
 import { buildMetadata } from '@/lib/meta';
+import { webmcpEnabled } from '@/lib/webmcp/enabled';
 
 /**
  * AI Search (AEO) — канонический русский лендинг продукта.
@@ -41,6 +43,12 @@ export default function LeadGenPage() {
         <FaqJsonLd items={copy.faq.items} />
         <AiSearchServiceJsonLd lang="ru" />
         <LeadGenLanding lang="ru" />
+        {/* WebMCP: экспозиция сканера агентам браузера. Включается серверным
+            флагом WEBMCP_ENABLED (см. lib/webmcp/enabled.ts) — пока
+            спецификация в origin trial, инструмент не должен появляться у всех.
+            Компонент ничего не рисует и снимает регистрацию при уходе со
+            страницы; сам скан выполняет виджет аудита, а не инструмент. */}
+        {webmcpEnabled() ? <WebMcpAeoAuditTool /> : null}
       </main>
 
       <SiteFooter lang="ru" />

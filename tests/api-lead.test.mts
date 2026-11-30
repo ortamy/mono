@@ -302,6 +302,43 @@ check('high-ticket EN row: source=high_ticket_en', hteRow.source === 'high_ticke
 check('high-ticket EN row: same landing_leads insert', captured.supabase[hteBefore].url.includes('landing_leads'));
 check('high-ticket EN row: no marketplace savings', hteRow.calculated_savings === null, String(hteRow.calculated_savings));
 
+// 10d. Заявка с /waitlist: source='waitlist' — ниша, CRM и Telegram вместо
+// телефона и оборота. Ниша/CRM дополнительно лежат в payload, а product
+// собирается для менеджера.
+const wlBefore = captured.supabase.length;
+const wlRes = await POST(
+  req(
+    {
+      name: 'Елена',
+      phone: '',
+      email: '',
+      telegram: '@elena_clinic',
+      turnover: '',
+      niche: 'Стоматология',
+      crm: 'Altegio / YCLIENTS',
+      product: 'Стоматология · Altegio / YCLIENTS',
+      source: 'waitlist',
+      agent_interest: 'waitlist-double-control',
+      page_path: '/waitlist',
+    },
+    { 'x-forwarded-for': '10.9.0.3' },
+  ),
+);
+check('waitlist lead without phone/turnover -> 200', wlRes.status === 200, `status=${wlRes.status}`);
+const wlText = captured.telegram[captured.telegram.length - 1].text;
+check('waitlist lead marked in telegram', wlText.includes('/waitlist') && wlText.includes('пилот'));
+check('waitlist keeps niche and CRM', wlText.includes('Стоматология') && wlText.includes('Altegio / YCLIENTS'));
+check('waitlist keeps telegram contact', wlText.includes('@elena_clinic'));
+check('waitlist has no turnover line', !wlText.includes('Оборот:'));
+const wlRow = JSON.parse(captured.supabase[wlBefore].body);
+check('waitlist row: source=waitlist', wlRow.source === 'waitlist', String(wlRow.source));
+check('waitlist row: no marketplace savings', wlRow.calculated_savings === null, String(wlRow.calculated_savings));
+check(
+  'waitlist row: niche and crm in payload',
+  wlRow.payload?.niche === 'Стоматология' && wlRow.payload?.crm === 'Altegio / YCLIENTS',
+  JSON.stringify(wlRow.payload),
+);
+
 // 11. Без source телефон по-прежнему обязателен: лендинг и /audit без него ломаются.
 const noPhone = await POST(req(
   { name: 'Анна', phone: '@anna', turnover: '1-3M', product: 'x', source: 'landing' },

@@ -49,10 +49,24 @@ type MonoWidgetWindow = Window & {
    * виджета старый экземпляр не блокировал показ новому.
    */
   __monoWidgetTeaserHost?: HTMLElement | null;
+  /**
+   * Контроллер регистрации WebMCP-инструментов (public/widget.js). Скрипт живёт
+   * в своём замыкании и не отдаёт метод снятия, поэтому контроллер публикуется
+   * на window — иначе при смене клиента/языка инструменты клиники остались бы
+   * зарегистрированными на чужой странице.
+   */
+  __monoWidgetWebmcp?: AbortController;
 };
 
-/** Версия клиентского скрипта: бампается, когда меняется UI-протокол. */
-const WIDGET_SCRIPT_VERSION = 2;
+/**
+ * Версия клиентского скрипта: бампается, когда меняется UI-протокол.
+ *
+ * 3 — WebMCP-инструменты на сайте клиента (public/widget.js): дескриптор
+ * приходит в /api/widget/config, регистрация живёт в том же скрипте. Без бампа
+ * посетители с закэшированным `?v=2` не получили бы новый код и не увидели
+ * инструменты — при этом старый скрипт продолжил бы работать.
+ */
+const WIDGET_SCRIPT_VERSION = 3;
 
 /** Подпись серверной кнопки на языке маршрута: её читает скринридер. */
 const LAUNCHER_LABELS = {
@@ -74,7 +88,7 @@ function withWidgetVersion(src: string): string {
 type Props = {
   /** Публичный ключ из личного кабинета: с ним виджет запрашивает конфиг. */
   apiKey: string;
-  /** Путь до скрипта; по умолчанию /widget.js?v=2 с учётом basePath деплоя. */
+  /** Путь до скрипта; по умолчанию /widget.js?v=3 с учётом basePath деплоя. */
   src?: string;
   /**
    * Язык маршрута. Уходит в data-lang скрипта: на своих страницах widget.js
@@ -116,6 +130,11 @@ function teardownWidget(win: MonoWidgetWindow): void {
   delete win.__monoWidgetTeaser;
   delete win.__monoWidgetTeaserHost;
   delete win.MonoWidget;
+  // WebMCP: инструменты зарегистрированы от имени клиники. При смене контекста
+  // их надо снять — иначе агент увидит «записаться в Dental House» на странице
+  // другого клиента. Скрипт доступа к замыканию не даёт, контроллер — на window.
+  win.__monoWidgetWebmcp?.abort();
+  delete win.__monoWidgetWebmcp;
   // Намерение «открыть чат» относится к снятому виджету: чужой контекст не
   // должен открываться сам на новой странице.
   win.__monoWidgetOpenPending = false;

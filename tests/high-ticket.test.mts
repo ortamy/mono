@@ -169,7 +169,7 @@ check('api treats both tags as high-ticket for the turnover rule', api.includes(
 check('api still writes landing_leads', api.includes(".from('landing_leads')"));
 check(
   'high_ticket skips marketplace savings',
-  api.includes('|| isHighTicket || isMarketplace ? null : savings'),
+  /isHighTicket[^?]*\?\s*null\s*:\s*savings/.test(api),
 );
 // Магазин агентов — та же воронка лидов, но не маркетплейс-экономия: заявка на
 // товар без цены не должна получать «потенциальную экономию» в уведомлении.

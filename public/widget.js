@@ -47,7 +47,7 @@
    * `widget.js` у клиента, поэтому новая разметка всегда приходит аддитивно:
    * старый скрипт видит только `reply`, новый — ещё и `ui`.
    */
-  window.__monoWidgetVersion = 2;
+  window.__monoWidgetVersion = 3;
 
   /* ------------------------------------------------------------------ */
   /* 1. Конфигурация из тега <script>                                    */
@@ -1998,6 +1998,170 @@
     });
 
     return rendered;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* WebMCP: инструменты для агентов браузера                            */
+  /* ------------------------------------------------------------------ */
+
+  /**
+   * Контроллер регистрации. Один на экземпляр виджета: AbortSignal — это и есть
+   * способ снять инструменты (другого API в спецификации нет).
+   *
+   * Лежит на window для widget-launcher: при мягкой навигации он снимает
+   * скрипт, но не имеет доступа к его замыканию. Без этого агент видел бы
+   * «записаться в Dental House» на странице другого клиента.
+   */
+  var webmcpController = null;
+
+  /**
+   * Дескриптор из конфига → безопасный аргумент registerTool.
+   *
+   * Конфиг приходит с нашего сервера, но проверяем как данные: имя должно быть
+   * валидным для спецификации (1–64 символа, латиница/цифры/`_ - .`), описание
+   * — непустым, схема — объектом. Иначе tool с мусорным именем сломает
+   * регистрацию всему набору.
+   */
+  function normalizeWebmcpTool(tool) {
+    if (!tool || typeof tool !== 'object') return null;
+    if (typeof tool.name !== 'string' || !/^[a-z0-9_.-]{1,64}$/.test(tool.name)) return null;
+    if (typeof tool.description !== 'string' || !tool.description.trim()) return null;
+    if (!tool.inputSchema || typeof tool.inputSchema !== 'object') return null;
+
+    return {
+      name: tool.name,
+      description: tool.description.trim().slice(0, 500),
+      inputSchema: tool.inputSchema,
+      annotations:
+        tool.annotations && typeof tool.annotations === 'object' ? tool.annotations : undefined,
+    };
+  }
+
+  /**
+   * `mono_prepare_booking`: открыть панель записи с предзаполненными полями.
+   *
+   * Бронь не создаёт. Строку ответа для агента собирает сервер
+   * (`tool_output`), потому что контракт вывода живёт в TS-модуле и второй
+   * копии в этом файле быть не должно.
+   */
+  function runPrepareBooking(args, options) {
+    var payload = {
+      api_key: apiKey,
+      lang: lang,
+      service: args && typeof args.service === 'string' ? args.service : '',
+    };
+    if (args && typeof args.date === 'string' && args.date) payload.date = args.date;
+    if (args && typeof args.time === 'string' && args.time) payload.time = args.time;
+    if (args && typeof args.name === 'string' && args.name) payload.name = args.name;
+    if (args && typeof args.phone === 'string' && args.phone) payload.phone = args.phone;
+
+    return fetch(apiBase + '/api/widget/prepare/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(payload),
+      credentials: 'omit',
+      signal: options && options.signal,
+    })
+      .then(function (response) {
+        return response
+          .json()
+          .catch(function () {
+            return null;
+          })
+          .then(function (data) {
+            return { ok: response.ok, status: response.status, data: data };
+          });
+      })
+      .then(function (result) {
+        var data = result.data && typeof result.data === 'object' ? result.data : {};
+        if (!result.ok || data.ok !== true) {
+          // Текст отказа сервера полезнее общего: лимит, домен, закрытая
+          // запись. Агент должен увидеть причину, а не «не удалось».
+          var reason = typeof data.error === 'string' && data.error ? data.error : t('netError');
+          throw new Error(reason);
+        }
+
+        var blocks = readUiPayload(data);
+        if (blocks.length) {
+          // Вызов инструмента обязан быть видимым: открываем виджет и рисуем
+          // ту же панель, что пришла бы из чата.
+          open();
+          push({
+            role: 'assistant',
+            kind: 'ui',
+            blocks: blocks,
+            text: typeof data.reply === 'string' ? data.reply.trim() : '',
+          });
+          reportEvent('webmcp_prepare', { blocks: blocks.length });
+        } else if (typeof data.reply === 'string' && data.reply.trim()) {
+          open();
+          push({ role: 'assistant', text: data.reply.trim() });
+        }
+
+        return typeof data.tool_output === 'string' && data.tool_output
+          ? data.tool_output
+          : JSON.stringify({ ok: true });
+      });
+  }
+
+  var WEBMCP_EXECUTORS = {
+    mono_prepare_booking: runPrepareBooking,
+  };
+
+  /**
+   * Регистрация инструментов из `config.webmcp`.
+   *
+   * Выключено по умолчанию: поля нет — ничего не делаем. Нет
+   * `document.modelContext` (обычный Chrome без флага/токена) — молча выходим:
+   * виджет не должен зависеть от экспериментального API.
+   */
+  function registerWebmcpTools(config) {
+    var spec = config && config.webmcp;
+    if (!spec || spec.enabled !== true || !Array.isArray(spec.tools) || !spec.tools.length) return;
+    if (typeof document === 'undefined' || !document.modelContext) return;
+    if (typeof document.modelContext.registerTool !== 'function') return;
+    // Конфиг приходит повторно при смене языка и refresh — второй регистрации
+    // с тем же именем быть не должно.
+    if (webmcpController) return;
+
+    var controller = new AbortController();
+    webmcpController = controller;
+    window.__monoWidgetWebmcp = controller;
+
+    spec.tools.forEach(function (rawTool) {
+      var tool = normalizeWebmcpTool(rawTool);
+      if (!tool) return;
+      var execute = WEBMCP_EXECUTORS[tool.name];
+      if (typeof execute !== 'function') return;
+
+      try {
+        var registered = document.modelContext.registerTool(
+          {
+            name: tool.name,
+            description: tool.description,
+            inputSchema: tool.inputSchema,
+            annotations: tool.annotations,
+            execute: execute,
+          },
+          { signal: controller.signal }
+        );
+        if (registered && typeof registered.catch === 'function') {
+          registered.catch(function (error) {
+            // NotAllowedError = запрещено Permissions Policy, TypeError = битая
+            // схема. Оба не должны ломать чат: инструменты — надстройка.
+            console.warn(
+              '[mono widget] webmcp registerTool failed:',
+              error && error.message ? error.message : error
+            );
+          });
+        }
+      } catch (error) {
+        console.warn(
+          '[mono widget] webmcp registerTool threw:',
+          error && error.message ? error.message : error
+        );
+      }
+    });
   }
 
   function padTwo(value) {
@@ -4095,6 +4259,10 @@
 
     restorePassSummary();
     applyLocale();
+    // WebMCP: дескриптор инструмента пришёл в конфиге — регистрируем. Без
+    // `document.modelContext` функция молча выходит, поэтому старые браузеры
+    // и сборки без флага ничего не замечают.
+    registerWebmcpTools(config);
   }
 
   /** Вернуть компактный pass после перезагрузки ровно один раз. */
@@ -4663,7 +4831,7 @@
   // Небольшой публичный API — пригодится для кнопок «открыть чат» на сайте.
   window.MonoWidget = {
     /** Версия скрипта: новый сервер может проверить поддержку UI-блоков. */
-    version: 2,
+    version: 3,
     /** Версия протокола блоков, которую понимает этот скрипт. */
     uiVersion: 1,
     open: open,

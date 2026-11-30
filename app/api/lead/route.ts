@@ -43,6 +43,13 @@ const schema = z.object({
   email: z.union([z.email('Некорректный email'), z.literal('')]).optional().default(''),
   telegram: z.string().trim().max(100).optional().default(''),
   /**
+   * Поля кампанийного waitlist: ниша и CRM. Отдельных колонок в landing_leads
+   * под них нет, поэтому они дополнительно кладутся в payload, а в product
+   * уходит готовая строка для менеджера.
+   */
+  niche: z.string().trim().max(120).optional().default(''),
+  crm: z.string().trim().max(80).optional().default(''),
+  /**
    * Оборот обязателен для маркетплейс-воронок, но не для демо-брони: на
    * /demo/* человек бронирует номер или стол, а не выбирает диапазон оборота.
    * Требование вынесено в superRefine ниже, чтобы не менять поведение остальных
@@ -94,6 +101,7 @@ const schema = z.object({
       'high_ticket',
       'high_ticket_en',
       'marketplace',
+      'waitlist',
     ])
     .optional()
     .default('landing'),
@@ -104,20 +112,30 @@ const schema = z.object({
   // человек выбирает агента и тариф, а не рассказывает про бизнес; контакт
   // (email или Telegram) обязателен, иначе лид некуда отправить.
   const isMarketplace = data.source === 'marketplace';
+  // Waitlist /waitlist: ниша, CRM и Telegram-контакт. Телефон и оборот не
+  // спрашиваем — это заявка на пилот, а не звонок в отдел продаж.
+  const isWaitlist = data.source === 'waitlist';
 
   // /ai-agents/clinics-hotels собирает email или Telegram вместо телефона: это B2B-аудит,
   // а не заявка на звонок. Контакт всё равно обязателен — иначе лид некуда
   // отправить, даже если имя и описание утечки заполнены.
-  if (data.source !== 'web' && !isAgentic && !isMarketplace && data.phone.length < 10) {
+  if (data.source !== 'web' && !isAgentic && !isMarketplace && !isWaitlist && data.phone.length < 10) {
     ctx.addIssue({ code: 'custom', path: ['phone'], message: 'Укажите телефон' });
   }
-  if ((isAgentic || isMarketplace) && !data.email && !data.telegram) {
+  if ((isAgentic || isMarketplace || isWaitlist) && !data.email && !data.telegram) {
     ctx.addIssue({ code: 'custom', path: ['email'], message: 'Укажите email или Telegram' });
   }
   // Демо-бронь, внедрение под ключ и AI-аудит обходятся без оборота: это не
   // магазин и не маркетплейс, а услуга/бронь. Оборот у high-ticket не
   // спрашиваем — для не-IT заказчика лишний вопрос только повышает барьер.
-  if (data.source !== 'demo' && !isHighTicket && !isAgentic && !isMarketplace && !data.turnover) {
+  if (
+    data.source !== 'demo' &&
+    !isHighTicket &&
+    !isAgentic &&
+    !isMarketplace &&
+    !isWaitlist &&
+    !data.turnover
+  ) {
     ctx.addIssue({ code: 'custom', path: ['turnover'], message: 'Выберите оборот' });
   }
 });
@@ -259,6 +277,7 @@ export async function POST(req: NextRequest) {
   // Заявка из магазина агентов: пришёл не с лендинга, а с карточки товара.
   // В уведомлении важно, КАКОЙ агент и тариф выбран.
   const isMarketplace = data.source === 'marketplace';
+  const isWaitlist = data.source === 'waitlist';
   // High-ticket: внедрение консьержа под ключ с /concierge или с английского
   // /en/concierge. В заявке нет оборота и площадок — только контакт и запрос
   // на консультацию. Тег source различает страницы, чтобы в дашборде было
@@ -281,9 +300,11 @@ export async function POST(req: NextRequest) {
                 ? '🏨 Бронь с демо-сайта'
                 : isVoice
                   ? '🎙️ Заявка на голосового AI-администратора (/voice)'
-                  : isMarketplace
-                    ? '🛒 Заявка из магазина агентов (/marketplace)'
-                    : '🔥 Новая заявка с лендинга mono';
+                  : isWaitlist
+                    ? '🛡️ Заявка в пилот getmono.site (/waitlist)'
+                    : isMarketplace
+                      ? '🛒 Заявка из магазина агентов (/marketplace)'
+                      : '🔥 Новая заявка с лендинга mono';
   const lines = [
     `<b>${title}</b>`,
     '',
@@ -305,7 +326,7 @@ export async function POST(req: NextRequest) {
   // компания и тариф. У демо-брони — даты проживания/визита, у high-ticket —
   // контакт и запрос консультации. Печатать «Оборот: —» во всех трёх случаях
   // бессмысленно.
-  if (!isVoice && !isDemo && !isHighTicket && !isAgentic && !isMarketplace) {
+  if (!isVoice && !isDemo && !isHighTicket && !isAgentic && !isMarketplace && !isWaitlist) {
     lines.push(
       `Оборот: ${escapeHtml(turnoverLabel(data.turnover))}`,
       `Сфера: ${data.leadSphare ? escapeHtml(data.leadSphare) : '—'}`,
@@ -334,6 +355,13 @@ export async function POST(req: NextRequest) {
     // У английской формы product уже английский («Turnkey implementation»),
     // поэтому подставляем только если поле пустое.
     lines.push(`Формат: ${data.product ? escapeHtml(data.product) : 'Внедрение под ключ'}`);
+  } else if (isWaitlist) {
+    // Заявка в пилот: менеджеру нужны ниша и CRM, чтобы понять, подходит ли
+    // компания под первые 10 мест. Оборот и площадки здесь не спрашивают.
+    lines.push(
+      `Ниша: ${data.niche ? escapeHtml(data.niche) : '—'}`,
+      `CRM: ${data.crm ? escapeHtml(data.crm) : '—'}`,
+    );
   } else if (isMarketplace) {
     // Агент и тариф: в одной строке, потому что это единственное, что нужно
     // менеджеру для ответа. Оборот и площадки у такой заявки не спрашивают.
@@ -370,7 +398,9 @@ export async function POST(req: NextRequest) {
     // экономия маркетплейса не считается — площадок у заявки нет, поэтому в БД
     // пишется NULL, а не бессмысленное число.
     calculated_savings:
-      isAudit || isAgents || isAgentic || isWeb || isVoice || isDemo || isHighTicket || isMarketplace ? null : savings,
+      isAudit || isAgents || isAgentic || isWeb || isVoice || isDemo || isHighTicket || isMarketplace || isWaitlist
+        ? null
+        : savings,
     lead_sphere: data.leadSphare,
     lead_daily_chats: data.leadDailyChats,
     lead_knowledge_base: data.leadKnowledgeBase,
@@ -379,6 +409,9 @@ export async function POST(req: NextRequest) {
     payload: {
       consent: data.consent ?? null,
       utm: { ...utmFrom(req), ...(data.utm ?? {}) },
+      // Ниша и CRM нужны для разбора waitlist-заявки; отдельных колонок под
+      // них нет, поэтому они живут в JSONB рядом с атрибуцией.
+      ...(isWaitlist ? { niche: data.niche, crm: data.crm } : {}),
     },
   };
 

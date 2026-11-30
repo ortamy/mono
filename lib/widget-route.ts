@@ -83,6 +83,13 @@ const ENTERPRISE_PREFIXES = ['/enterprise', '/en/enterprise', '/enterprise-os', 
 const AEO_PREFIXES = ['/ai-search', '/en/ai-search'] as const
 
 /**
+ * /waitlist — кампанийный лендинг закрытого пилота с единственным CTA
+ * «Получить доступ». Плавающий консьерж здесь конкурирует за клик и уводит
+ * в другой продукт, поэтому страница исключена из виджета.
+ */
+const WAITLIST_PREFIXES = ['/waitlist'] as const
+
+/**
  * Кампанийный лендинг /ai-agents/clinics-hotels. Проверка по границе сегмента, чтобы
  * /agentic-foo не считался исключением.
  */
@@ -147,7 +154,8 @@ export function isWidgetRouteExcluded(pathname: string | null | undefined): bool
     INTERNAL_PREFIXES.some((prefix) => underPrefix(path, prefix)) ||
     AGENTIC_PREFIXES.some((prefix) => underPrefix(path, prefix)) ||
     AGENT_OS_PREFIXES.some((prefix) => underPrefix(path, prefix)) ||
-    ENTERPRISE_PREFIXES.some((prefix) => underPrefix(path, prefix))
+    ENTERPRISE_PREFIXES.some((prefix) => underPrefix(path, prefix)) ||
+    WAITLIST_PREFIXES.some((prefix) => underPrefix(path, prefix))
   )
 }
 

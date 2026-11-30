@@ -1771,6 +1771,12 @@ export async function runAgentReport(
     traceId?: string;
     /** Номер шага плана 0…7; у одиночного запуска `null`. */
     stepIndex?: number | null;
+    /**
+     * Контекст графа (Фаза 3): отчёты предыдущих узлов. Уходит отдельным
+     * wrapUntrusted-блоком — это данные, а не инструкции. Без него промпт
+     * не меняется ни на символ.
+     */
+    context?: string;
   } = {},
 ): Promise<ExecutiveReport> {
   /**
@@ -1883,9 +1889,12 @@ export async function runAgentReport(
           : agent.slug === REVENUE_SCOUT_SLUG
             ? REVENUE_SCOUT_MAX_TOKENS
             : REPORT_MAX_TOKENS;
+  const userWithContext = options.context?.trim()
+    ? [request.user, wrapUntrusted('GRAPH_CONTEXT', options.context.trim())].join('\n\n')
+    : request.user;
   const result = await callAgentText({
     system: request.system,
-    user: request.user,
+    user: userWithContext,
     // 0.3 у разведки: отчёт про цифры и допущения, а не креативный текст.
     // Разброс температур здесь давал бы разные «оценки» на одном и том же входе.
     // У ведущего разработчика 0.35: структура ТЗ фиксирована, но формулировки

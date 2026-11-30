@@ -62,6 +62,16 @@ export type PilotClient = {
   manager?: WidgetManager
   /** Аварийный выключатель UI-блоков для этого клиента. */
   uiV2?: boolean
+  /**
+   * WebMCP: инструменты для агентов браузера на сайте клиента.
+   *
+   * Включается per-client, а не глобально: скрипт виджета живёт на чужом домене
+   * и регистрирует инструменты от имени клиники. Пока спецификация в origin
+   * trial, включаем точечно — на демо Dental House, где идёт показ.
+   * Дескриптор инструмента отдаёт `/api/widget/config`, подготовку — только
+   * `/api/widget/prepare` и только для клиентов с этим флагом.
+   */
+  webmcp?: boolean
   greeting: string
   knowledge: string
   knowledge_ka?: string
@@ -103,6 +113,10 @@ const DENTAL_HOUSE: PilotClient = {
   knowledge: demoClient.knowledge,
   knowledge_ka: demoClient.knowledge_ka,
   demo: true,
+  // Пилот WebMCP: на демо-странице агент браузера может открыть панель записи
+  // с предзаполненными полями. Бронь при этом создаёт человек кликом — см.
+  // lib/webmcp/booking-tool.ts.
+  webmcp: true,
 }
 
 /**

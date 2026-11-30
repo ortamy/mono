@@ -6,6 +6,7 @@ import { accountByApiKey, usageFor } from '@/lib/accounts/server'
 import { isSelfServeKey } from '@/lib/accounts/types'
 import { normalizeLeadButton, normalizeWidgetLang, normalizeWidgetMode, widgetAppearanceOf, type WidgetAppearance } from '@/lib/widget-config'
 import { localizedWidgetContent } from '@/lib/widget-content'
+import { prepareToolDescriptor } from '@/lib/webmcp/booking-tool'
 
 /**
  * Виджет (public/widget.js) встраивается на чужие домены, поэтому браузер
@@ -133,6 +134,11 @@ export async function GET(request: Request) {
         mode: normalizeWidgetMode(pilot.mode),
         leadButton: normalizeLeadButton(pilot.leadButton),
         demo: pilot.demo === true,
+        // WebMCP: не флаг «включено», а сам дескриптор инструмента. Скрипт
+        // виджета версионируется и кэшируется на чужих сайтах, поэтому схему,
+        // описание и аннотации присылает сервер: правка контракта не требует
+        // обновлять widget.js у клиентов. Нет поля — инструментов нет.
+        ...(pilot.webmcp === true ? { webmcp: prepareToolDescriptor() } : {}),
       }),
       { status: 200, headers: corsJsonHeaders },
     )

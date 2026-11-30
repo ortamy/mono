@@ -84,7 +84,7 @@
       "category": "audit",
       "status": "live",
       "featured": true,
-      "isBeta": false,
+      "isBeta": true,
       "sortOrder": 10,
       "icon": "scan-search",
       "coverUrl": null,
@@ -131,7 +131,9 @@
             "maxToolCallsPerRun": 6,
             "safetyRunsPerDay": 20,
             "maxPagesPerRun": 1,
-            "artifacts": [],
+            "artifacts": [
+              "jsonld"
+            ],
             "modes": [
               "contract"
             ],
@@ -208,7 +210,7 @@
       "agentId": "0482b3fb-d4ae-422e-ad83-4460ad771fed",
       "agentSlug": "client-aeo-auditor",
       "kind": "agent",
-      "deliveryMode": "self-serve",
+      "deliveryMode": "assisted",
       "category": "marketing",
       "status": "live",
       "featured": true,
@@ -657,6 +659,78 @@
       ]
     },
     {
+      "id": "da9755c3-c124-441f-8680-e819cf1fe1bc",
+      "slug": "agentops-free",
+      "agentId": null,
+      "agentSlug": null,
+      "kind": "subscription",
+      "deliveryMode": "self-serve",
+      "category": "other",
+      "status": "live",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 40,
+      "icon": "gauge",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "AgentOps Free",
+          "summary": "1 проект, 100 000 событий в месяц, хранение 7 дней.",
+          "description": "Стартовый AgentOps: один проект, базовый дашборд и CSV. Хватает, чтобы увидеть, кто вызывает API и где он ломается.",
+          "features": [
+            "1 проект",
+            "100 000 событий/мес",
+            "Хранение 7 дней",
+            "CSV-экспорт"
+          ]
+        },
+        "en": {
+          "name": "AgentOps Free",
+          "summary": "1 project, 100,000 events per month, 7-day retention.",
+          "description": "Starter AgentOps: one project, the core dashboard and CSV. Enough to see who calls the API and where it breaks.",
+          "features": [
+            "1 project",
+            "100k events/month",
+            "7-day retention",
+            "CSV export"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-19T20:23:06.902812+00:00",
+      "updatedAt": "2026-11-21T13:02:29.689811+00:00",
+      "tiers": [
+        {
+          "id": "007e74fa-010a-4d1c-9455-e69c82386395",
+          "productId": "da9755c3-c124-441f-8680-e819cf1fe1bc",
+          "tier": "standard",
+          "title": "Free",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 0,
+            "creditsPerMonth": null,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 0,
+            "maxPagesPerRun": 0,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 1200
+          },
+          "features": [
+            "1 проект",
+            "100 000 событий/мес",
+            "Хранение 7 дней",
+            "CSV-экспорт"
+          ],
+          "isActive": true,
+          "sortOrder": 10
+        }
+      ]
+    },
+    {
       "id": "fa996851-0702-40df-a6a2-2fa68bc2c69b",
       "slug": "legal-compliance",
       "agentId": "b36d0370-13bc-4e89-8de6-1cc69dc3f871",
@@ -766,6 +840,231 @@
           "features": [],
           "isActive": true,
           "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "462aceeb-43da-47ad-baf3-3c9aa323f32b",
+      "slug": "agentops-starter",
+      "agentId": null,
+      "agentSlug": null,
+      "kind": "subscription",
+      "deliveryMode": "self-serve",
+      "category": "other",
+      "status": "live",
+      "featured": true,
+      "isBeta": false,
+      "sortOrder": 41,
+      "icon": "gauge",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "AgentOps Starter",
+          "summary": "2 проекта, 1 млн событий в месяц, хранение 30 дней.",
+          "description": "Для первого API-провайдера: два проекта (prod/staging), топ агентов, паспорт агента и отчёты.",
+          "features": [
+            "2 проекта",
+            "1 000 000 событий/мес",
+            "Хранение 30 дней",
+            "Паспорт агента",
+            "PDF-отчёт"
+          ]
+        },
+        "en": {
+          "name": "AgentOps Starter",
+          "summary": "2 projects, 1M events per month, 30-day retention.",
+          "description": "For a first API provider: two projects (prod/staging), top agents, agent passport and reports.",
+          "features": [
+            "2 projects",
+            "1M events/month",
+            "30-day retention",
+            "Agent passport",
+            "PDF report"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-19T20:23:06.902812+00:00",
+      "updatedAt": "2026-11-21T13:02:29.689811+00:00",
+      "tiers": [
+        {
+          "id": "774717f8-22c3-44d0-aa40-dd2b249111a3",
+          "productId": "462aceeb-43da-47ad-baf3-3c9aa323f32b",
+          "tier": "standard",
+          "title": "Starter",
+          "priceUsd": 99,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 0,
+            "creditsPerMonth": null,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 0,
+            "maxPagesPerRun": 0,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 1200
+          },
+          "features": [
+            "2 проекта",
+            "1 000 000 событий/мес",
+            "Хранение 30 дней",
+            "Паспорт агента",
+            "PDF-отчёт"
+          ],
+          "isActive": true,
+          "sortOrder": 10
+        }
+      ]
+    },
+    {
+      "id": "aa9384ad-a144-4284-b01d-0118dd7de08c",
+      "slug": "agentops-growth",
+      "agentId": null,
+      "agentSlug": null,
+      "kind": "subscription",
+      "deliveryMode": "self-serve",
+      "category": "other",
+      "status": "live",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 42,
+      "icon": "gauge",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "AgentOps Growth",
+          "summary": "5 проектов, 5 млн событий в месяц, хранение 90 дней.",
+          "description": "Для продукта с несколькими API и команды: больше проектов, длинная история и публичный Status Page с брендом.",
+          "features": [
+            "5 проектов",
+            "5 000 000 событий/мес",
+            "Хранение 90 дней",
+            "Status Page",
+            "10 мест"
+          ]
+        },
+        "en": {
+          "name": "AgentOps Growth",
+          "summary": "5 projects, 5M events per month, 90-day retention.",
+          "description": "For a product with several APIs and a team: more projects, longer history and a branded public Status Page.",
+          "features": [
+            "5 projects",
+            "5M events/month",
+            "90-day retention",
+            "Status Page",
+            "10 seats"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-19T20:23:06.902812+00:00",
+      "updatedAt": "2026-11-21T13:02:29.689811+00:00",
+      "tiers": [
+        {
+          "id": "f1efa116-719f-4df6-a9e3-69ce1b53c29f",
+          "productId": "aa9384ad-a144-4284-b01d-0118dd7de08c",
+          "tier": "standard",
+          "title": "Growth",
+          "priceUsd": 299,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 0,
+            "creditsPerMonth": null,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 0,
+            "maxPagesPerRun": 0,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 1200
+          },
+          "features": [
+            "5 проектов",
+            "5 000 000 событий/мес",
+            "Хранение 90 дней",
+            "Status Page",
+            "10 мест"
+          ],
+          "isActive": true,
+          "sortOrder": 10
+        }
+      ]
+    },
+    {
+      "id": "5e9a71f0-ef78-4e00-8c4c-4f011de5e8dc",
+      "slug": "agentops-scale",
+      "agentId": null,
+      "agentSlug": null,
+      "kind": "subscription",
+      "deliveryMode": "self-serve",
+      "category": "other",
+      "status": "live",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 43,
+      "icon": "gauge",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "AgentOps Scale",
+          "summary": "20 проектов, 25 млн событий в месяц, хранение 365 дней.",
+          "description": "Для платформы: много проектов, год истории, кастомный домен Status Page и приоритетная поддержка.",
+          "features": [
+            "20 проектов",
+            "25 000 000 событий/мес",
+            "Хранение 365 дней",
+            "Кастомный домен",
+            "50 мест"
+          ]
+        },
+        "en": {
+          "name": "AgentOps Scale",
+          "summary": "20 projects, 25M events per month, 365-day retention.",
+          "description": "For a platform: many projects, a year of history, a custom Status Page domain and priority support.",
+          "features": [
+            "20 projects",
+            "25M events/month",
+            "365-day retention",
+            "Custom domain",
+            "50 seats"
+          ]
+        }
+      },
+      "version": "1.0.0",
+      "createdAt": "2026-11-19T20:23:06.902812+00:00",
+      "updatedAt": "2026-11-21T13:02:29.689811+00:00",
+      "tiers": [
+        {
+          "id": "eed57bdf-5085-4c5a-8f3e-6c4b83c4421e",
+          "productId": "5e9a71f0-ef78-4e00-8c4c-4f011de5e8dc",
+          "tier": "standard",
+          "title": "Scale",
+          "priceUsd": 999,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 0,
+            "creditsPerMonth": null,
+            "maxCreditsPerRun": null,
+            "maxToolCallsPerRun": null,
+            "safetyRunsPerDay": 0,
+            "maxPagesPerRun": 0,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 1200
+          },
+          "features": [
+            "20 проектов",
+            "25 000 000 событий/мес",
+            "Хранение 365 дней",
+            "Кастомный домен",
+            "50 мест"
+          ],
+          "isActive": true,
+          "sortOrder": 10
         }
       ]
     },
@@ -1342,9 +1641,9 @@
       "kind": "agent",
       "deliveryMode": "self-serve",
       "category": "ops",
-      "status": "live",
+      "status": "draft",
       "featured": false,
-      "isBeta": false,
+      "isBeta": true,
       "sortOrder": 100,
       "icon": "chart-column",
       "coverUrl": null,
@@ -1435,6 +1734,121 @@
           "limits": {
             "runsPerMonth": 30,
             "creditsPerMonth": 150,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 12,
+            "safetyRunsPerDay": 120,
+            "maxPagesPerRun": 3,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 4800
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 30
+        }
+      ]
+    },
+    {
+      "id": "75c6937c-3b22-4100-b461-84d2def012a6",
+      "slug": "customer-insights",
+      "agentId": "a05e3c12-d54f-4719-a209-f9a658171d3d",
+      "agentSlug": "customer-insights",
+      "kind": "agent",
+      "deliveryMode": "self-serve",
+      "category": "analytics",
+      "status": "draft",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 110,
+      "icon": "chart-column",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "Агент-исследователь болей",
+          "summary": "Находит реальные боли клиентов на основе отзывов и обсуждений в сети.",
+          "description": "Собирает публичные высказывания людей — отзывы, обсуждения, вопросы — и превращает их в проверяемые инсайты: в чём именно боль, как её решают сейчас и сколько это стоит, кто платит и когда, какая фича закрывает разрыв. У каждого утверждения есть ссылка на источник, а оценка возможности считается формулой, а не «на глаз».",
+          "features": [
+            "Боли с доказательствами: цитата, ссылка, дата",
+            "Как люди решают проблему сейчас и чем платят",
+            "Приоритизация по частоте, интенсивности и цене обхода",
+            "Идея фичи с границами MVP и критериями отказа"
+          ]
+        },
+        "en": {
+          "name": "Customer Insights Agent",
+          "summary": "Finds real customer pains in reviews and public discussions across the web.",
+          "description": "Collects public statements — reviews, discussions, questions — and turns them into verifiable insights: what the pain actually is, how people cope with it today and what that costs, who pays and when, and which feature closes the gap. Every claim links to its source, and the opportunity score is computed by a formula, not guessed.",
+          "features": [
+            "Pains with evidence: quote, link, date",
+            "Current workarounds and what people already pay",
+            "Prioritisation by frequency, intensity and cost of coping",
+            "Feature idea with MVP scope and kill criteria"
+          ]
+        }
+      },
+      "version": "0.1.0",
+      "createdAt": "2026-11-09T12:04:11.693523+00:00",
+      "updatedAt": "2026-11-09T12:04:11.693523+00:00",
+      "tiers": [
+        {
+          "id": "c56a2421-854f-410d-934c-9e166e1bb95f",
+          "productId": "75c6937c-3b22-4100-b461-84d2def012a6",
+          "tier": "standard",
+          "title": "Standard",
+          "priceUsd": 149,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 4,
+            "creditsPerMonth": 7,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 6,
+            "safetyRunsPerDay": 20,
+            "maxPagesPerRun": 1,
+            "artifacts": [],
+            "modes": [
+              "contract"
+            ],
+            "maxOutputTokens": 2400
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 10
+        },
+        {
+          "id": "c1473ba3-6066-464e-a915-61011a0aa5c1",
+          "productId": "75c6937c-3b22-4100-b461-84d2def012a6",
+          "tier": "mindful",
+          "title": "Mindful",
+          "priceUsd": 521.5,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 10,
+            "creditsPerMonth": 28,
+            "maxCreditsPerRun": 8,
+            "maxToolCallsPerRun": 8,
+            "safetyRunsPerDay": 60,
+            "maxPagesPerRun": 2,
+            "artifacts": [],
+            "modes": [],
+            "maxOutputTokens": 3200
+          },
+          "features": [],
+          "isActive": true,
+          "sortOrder": 20
+        },
+        {
+          "id": "94608117-0482-4b68-8759-57244efe643c",
+          "productId": "75c6937c-3b22-4100-b461-84d2def012a6",
+          "tier": "super-smart",
+          "title": "Super Smart",
+          "priceUsd": 0,
+          "currency": "USD",
+          "termDays": 30,
+          "limits": {
+            "runsPerMonth": 30,
+            "creditsPerMonth": 70,
             "maxCreditsPerRun": 8,
             "maxToolCallsPerRun": 12,
             "safetyRunsPerDay": 120,
@@ -1555,121 +1969,6 @@
             "artifacts": [],
             "modes": [],
             "maxOutputTokens": 2000
-          },
-          "features": [],
-          "isActive": true,
-          "sortOrder": 30
-        }
-      ]
-    },
-    {
-      "id": "75c6937c-3b22-4100-b461-84d2def012a6",
-      "slug": "customer-insights",
-      "agentId": "a05e3c12-d54f-4719-a209-f9a658171d3d",
-      "agentSlug": "customer-insights",
-      "kind": "agent",
-      "deliveryMode": "self-serve",
-      "category": "analytics",
-      "status": "draft",
-      "featured": false,
-      "isBeta": false,
-      "sortOrder": 110,
-      "icon": "chart-column",
-      "coverUrl": null,
-      "copy": {
-        "ru": {
-          "name": "Агент-исследователь болей",
-          "summary": "Находит реальные боли клиентов на основе отзывов и обсуждений в сети.",
-          "description": "Собирает публичные высказывания людей — отзывы, обсуждения, вопросы — и превращает их в проверяемые инсайты: в чём именно боль, как её решают сейчас и сколько это стоит, кто платит и когда, какая фича закрывает разрыв. У каждого утверждения есть ссылка на источник, а оценка возможности считается формулой, а не «на глаз».",
-          "features": [
-            "Боли с доказательствами: цитата, ссылка, дата",
-            "Как люди решают проблему сейчас и чем платят",
-            "Приоритизация по частоте, интенсивности и цене обхода",
-            "Идея фичи с границами MVP и критериями отказа"
-          ]
-        },
-        "en": {
-          "name": "Customer Insights Agent",
-          "summary": "Finds real customer pains in reviews and public discussions across the web.",
-          "description": "Collects public statements — reviews, discussions, questions — and turns them into verifiable insights: what the pain actually is, how people cope with it today and what that costs, who pays and when, and which feature closes the gap. Every claim links to its source, and the opportunity score is computed by a formula, not guessed.",
-          "features": [
-            "Pains with evidence: quote, link, date",
-            "Current workarounds and what people already pay",
-            "Prioritisation by frequency, intensity and cost of coping",
-            "Feature idea with MVP scope and kill criteria"
-          ]
-        }
-      },
-      "version": "0.1.0",
-      "createdAt": "2026-11-09T12:04:11.693523+00:00",
-      "updatedAt": "2026-11-09T12:04:11.693523+00:00",
-      "tiers": [
-        {
-          "id": "c56a2421-854f-410d-934c-9e166e1bb95f",
-          "productId": "75c6937c-3b22-4100-b461-84d2def012a6",
-          "tier": "standard",
-          "title": "Standard",
-          "priceUsd": 149,
-          "currency": "USD",
-          "termDays": 30,
-          "limits": {
-            "runsPerMonth": 4,
-            "creditsPerMonth": 7,
-            "maxCreditsPerRun": 8,
-            "maxToolCallsPerRun": 6,
-            "safetyRunsPerDay": 20,
-            "maxPagesPerRun": 1,
-            "artifacts": [],
-            "modes": [
-              "contract"
-            ],
-            "maxOutputTokens": 2400
-          },
-          "features": [],
-          "isActive": true,
-          "sortOrder": 10
-        },
-        {
-          "id": "c1473ba3-6066-464e-a915-61011a0aa5c1",
-          "productId": "75c6937c-3b22-4100-b461-84d2def012a6",
-          "tier": "mindful",
-          "title": "Mindful",
-          "priceUsd": 521.5,
-          "currency": "USD",
-          "termDays": 30,
-          "limits": {
-            "runsPerMonth": 10,
-            "creditsPerMonth": 28,
-            "maxCreditsPerRun": 8,
-            "maxToolCallsPerRun": 8,
-            "safetyRunsPerDay": 60,
-            "maxPagesPerRun": 2,
-            "artifacts": [],
-            "modes": [],
-            "maxOutputTokens": 3200
-          },
-          "features": [],
-          "isActive": true,
-          "sortOrder": 20
-        },
-        {
-          "id": "94608117-0482-4b68-8759-57244efe643c",
-          "productId": "75c6937c-3b22-4100-b461-84d2def012a6",
-          "tier": "super-smart",
-          "title": "Super Smart",
-          "priceUsd": 0,
-          "currency": "USD",
-          "termDays": 30,
-          "limits": {
-            "runsPerMonth": 30,
-            "creditsPerMonth": 70,
-            "maxCreditsPerRun": 8,
-            "maxToolCallsPerRun": 12,
-            "safetyRunsPerDay": 120,
-            "maxPagesPerRun": 3,
-            "artifacts": [],
-            "modes": [],
-            "maxOutputTokens": 4800
           },
           "features": [],
           "isActive": true,
@@ -1902,6 +2201,47 @@
           "sortOrder": 30
         }
       ]
+    },
+    {
+      "id": "6ee2db4f-5181-483e-a1df-e99dee3cecdb",
+      "slug": "eval-agent",
+      "agentId": "2bf015bf-4c6f-455d-95aa-2a767e3d9c3d",
+      "agentSlug": "eval-agent",
+      "kind": "agent",
+      "deliveryMode": "self-serve",
+      "category": "internal",
+      "status": "draft",
+      "featured": false,
+      "isBeta": false,
+      "sortOrder": 120,
+      "icon": "shield",
+      "coverUrl": null,
+      "copy": {
+        "ru": {
+          "name": "Контролёр качества",
+          "summary": "Автоматически тестирует других AI-агентов на «Золотом датасете», находит регрессии и предлагает правки в промпты.",
+          "description": "Прогоняет агентов по заранее размеченному «Золотому датасету»: сравнивает ответ с эталоном и рубрикой, фиксирует падение качества между версиями промпта и объясняет, какой именно пункт инструкции сломался. На выходе — отчёт с регрессиями и конкретной правкой промпта, а не общая оценка «стало хуже».",
+          "features": [
+            "Прогон агента по «Золотому датасету» с рубрикой оценки",
+            "Сравнение версий промпта и поиск регрессий",
+            "Конкретные правки в промпт с доказательством из фикстуры"
+          ]
+        },
+        "en": {
+          "name": "Quality Evaluator",
+          "summary": "Automatically tests other AI agents against a golden dataset, catches regressions and proposes prompt fixes.",
+          "description": "Runs agents against a pre-labelled golden dataset: compares each answer with the reference and the rubric, records quality drops between prompt versions, and explains which instruction broke. The output is a regression report with a concrete prompt fix, not a vague \"it got worse\".",
+          "features": [
+            "Golden-dataset runs scored against a rubric",
+            "Prompt-version comparison and regression detection",
+            "Concrete prompt fixes backed by a failing fixture"
+          ]
+        }
+      },
+      "version": "0.1.0",
+      "createdAt": "2026-11-13T19:59:32.325512+00:00",
+      "updatedAt": "2026-11-13T19:59:32.325512+00:00",
+      "tiers": []
     },
     {
       "id": "8f04247c-62cc-4ab4-9e02-bfa8b31941eb",

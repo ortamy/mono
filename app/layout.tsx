@@ -12,6 +12,7 @@ import { AGENT_PRICE_RANGE } from '@/data/agent-packages';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
 import { LANG_INIT_SCRIPT } from '@/lib/locale';
 import { ANNOUNCEMENT_INIT_SCRIPT } from '@/lib/announcement';
+import { webmcpEnabled, webmcpOriginTrialToken } from '@/lib/webmcp/enabled';
 import AnnouncementBanner from '@/components/layout/announcement-banner';
 import DevAgentation from '@/components/dev/dev-agentation';
 import HtmlLangSync from '@/components/html-lang-sync';
@@ -115,6 +116,13 @@ const structuredData = JSON.stringify({
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const lang = await documentLang();
+  /**
+   * Токен origin trial WebMCP. Только при включённом флаге: без него тег в
+   * `<head>` ничего не открывает, а лишний `<meta>` — лишний шум в HTML.
+   * Токен привязан к origin, поэтому на preview и на проде нужны разные
+   * значения переменной; пустая строка — тега нет (пилот идёт за флагом).
+   */
+  const originTrial = webmcpEnabled() ? webmcpOriginTrialToken() : '';
   return (
     // data-theme="light" — тема по умолчанию для всех страниц. Тёмную ставит
     // переключатель; THEME_INIT_SCRIPT повторяет сохранённый выбор до отрисовки,
@@ -134,6 +142,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           id="mono-announcement-init"
           dangerouslySetInnerHTML={{ __html: ANNOUNCEMENT_INIT_SCRIPT }}
         />
+        {/* Origin trial WebMCP. Токен публичен по дизайну (он в HTML), но
+            привязан к origin: для preview и прода нужны разные значения
+            WEBMCP_ORIGIN_TRIAL_TOKEN. Без токена инструменты видят только те,
+            кто включил chrome://flags/#enable-webmcp-testing вручную. */}
+        {originTrial ? <meta httpEquiv="origin-trial" content={originTrial} /> : null}
         {/* Шрифты грузятся через @import в globals.css: прогреваем соединение
             с fonts.googleapis.com/gstatic, иначе первый рендер ждёт лишний
             round-trip. Полный self-host через next/font — отдельная задача. */}

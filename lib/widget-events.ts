@@ -39,6 +39,14 @@ export const WIDGET_TRACK_EVENTS = [
   'pass_action',
   'handoff_shown',
   'handoff_first_reply',
+  /**
+   * Вызов WebMCP-инструмента подготовки записи (`mono_prepare_booking`).
+   *
+   * Событие — единственная точка замера воронки «агент → панель»: пишется,
+   * когда панель с сеткой уже открыта, то есть видимый эффект состоялся.
+   * Без него в allowlist трекер отвечал 400, и замер терялся.
+   */
+  'webmcp_prepare',
 ] as const
 
 export type WidgetTrackEvent = (typeof WIDGET_TRACK_EVENTS)[number]

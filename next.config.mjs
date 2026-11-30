@@ -49,7 +49,12 @@ const securityHeaders = [
   { key: 'Content-Security-Policy', value: contentSecurityPolicy },
   // Микрофон нужен голосовому вводу в демо-консьерже и виджете; камера,
   // геолокация и платежи по-прежнему не используются.
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=(), payment=()' },
+  //
+  // `tools=(self)` — Permissions Policy для WebMCP (document.modelContext):
+  // дефолт и так `self`, но перечисляем явно, чтобы будущая правка заголовка
+  // не выключила инструменты молча. Кросс-оригинные iframe (`allow="tools"`)
+  // не открываем: инструменты работают только на нашем origin.
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=(), payment=(), tools=(self)' },
   // HSTS только на сервере: статический экспорт заголовки не отдаёт.
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
 ];

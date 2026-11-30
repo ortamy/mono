@@ -28,13 +28,11 @@ import {
   bookingOwnerKey,
   cancelBooking,
   createBooking,
-  listActiveBookings,
-  takenByDateFromBookings,
 } from '@/lib/bookings'
-import { DEFAULT_WORKING_HOURS, bookingStartEnd, upcomingSlots, type Availability } from '@/lib/booking'
-import { fetchBusySlots } from '@/lib/integrations/calendar'
+import { bookingStartEnd, type Availability } from '@/lib/booking'
 import { exportBookingIcs } from '@/lib/integrations/calendar'
 import { deliverLeadWebhook } from '@/lib/integrations/webhook'
+import { widgetAvailability } from '@/lib/widget-availability'
 import { type WidgetLang, type WidgetManager, type WidgetMode } from '@/lib/widget-config'
 import {
   parseChatRequest,
@@ -931,56 +929,18 @@ function logTextForOutcome(outcome: AgentOutcome): string {
 }
 
 /**
- * Свободные окна для сценария записи (lib/booking.ts).
+ * Свободные окна для сценария записи.
  *
- * Считаются на каждый запрос, а не кэшируются: в 17:40 сегодняшние слоты уже
- * не должны предлагаться. Если у аккаунта задан ICS-календарь, его занятость
- * вычитается из сетки — бот не предложит время, куда администратор уже
- * записал клиента руками. Ошибка календаря не блокирует запись: работаем по
- * своим слотам и пишем предупреждение в лог.
- *
- * Отель, ресторан и B2B-заявка сюда не ходят: у первых двух время — часть
- * брони, у третьей даты нет вообще. Для них возвращаем undefined, и промпт
- * остаётся прежним.
+ * Считает `lib/widget-availability.ts`: тем же кодом пользуется
+ * prepare-роут WebMCP-инструмента. Второй копии занятости быть не должно —
+ * иначе виджет предложит время, которое сам же и занял.
  */
 async function availabilityFor(context: ChatContext): Promise<Availability | undefined> {
-  // Сетка нужна всем сценариям «услуга + дата + время»; отель/ресторан/лид
-  // живут по своим правилам и сюда не ходят.
-  if (!isCanvasMode(context.mode ?? 'booking')) return undefined
-
-  let takenByDate: Record<string, { start: string; end: string }[]> | undefined
-
-  if (context.icsUrl) {
-    const busy = await fetchBusySlots(context.icsUrl)
-    if (busy.ok) {
-      takenByDate = busy.byDate
-    } else {
-      console.warn('[widget/chat] calendar unavailable:', busy.error)
-    }
-  }
-
-  try {
-    const ownerKey = bookingOwnerKey(context)
-    const nowIso = new Date().toISOString()
-    const toIso = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
-    const bookings = await listActiveBookings(ownerKey, nowIso, toIso)
-    const bookingTaken = takenByDateFromBookings(bookings)
-    const merged: Record<string, { start: string; end: string }[]> = { ...(takenByDate ?? {}) }
-    for (const [date, ranges] of Object.entries(bookingTaken)) {
-      merged[date] = [...(merged[date] ?? []), ...ranges]
-    }
-    takenByDate = merged
-  } catch (error) {
-    // Не показываем слоты, если хранилище броней недоступно: лучше «нет окон»,
-    // чем два подтверждения одного времени.
-    console.error(
-      '[widget/chat] bookings availability failed:',
-      error instanceof Error ? error.message : error,
-    )
-    return { days: [] }
-  }
-
-  return { days: upcomingSlots({ count: 10, workingHours: DEFAULT_WORKING_HOURS, takenByDate }) }
+  return widgetAvailability({
+    mode: context.mode,
+    icsUrl: context.icsUrl,
+    ownerKey: bookingOwnerKey(context),
+  })
 }
 
 /**

@@ -23,12 +23,12 @@ const check = (name: string, ok: boolean, extra = '') => {
 };
 
 // 1. Скрипт объявляет версию, которую может проверить сервер/хост.
-check('widget sets __monoWidgetVersion = 2', /window\.__monoWidgetVersion = 2;/.test(widget));
-check('MonoWidget exposes version 2', /version:\s*2,/.test(widget));
+check('widget sets __monoWidgetVersion = 3', /window\.__monoWidgetVersion = 3;/.test(widget));
+check('MonoWidget exposes version 3', /version:\s*3,/.test(widget));
 check('MonoWidget exposes uiVersion 1', /uiVersion:\s*1,/.test(widget));
 
 // 2. Загрузчик страницы ставит версию и в preload, и в script.
-check('launcher has WIDGET_SCRIPT_VERSION = 2', /WIDGET_SCRIPT_VERSION = 2;/.test(launcher));
+check('launcher has WIDGET_SCRIPT_VERSION = 3', /WIDGET_SCRIPT_VERSION = 3;/.test(launcher));
 check('launcher appends v= to the script URL', /withWidgetVersion/.test(launcher));
 check('launcher sets data-widget-version', /data-widget-version/.test(launcher));
 // /ai-search отключает тизер: атрибут ставит загрузчик, читает widget.js.

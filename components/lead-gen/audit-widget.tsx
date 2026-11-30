@@ -46,6 +46,7 @@ import type { AuditAccess, AuditResponse } from '@/lib/aeo-audit/types';
 import { isAdminAccess } from '@/lib/aeo-audit/paywall';
 import { shortDomain } from '@/lib/audit-report-format';
 import { cn } from '@/lib/utils';
+import { registerAuditRunner } from '@/lib/webmcp/audit-bridge';
 import type { AuditBuy, AuditUiStatus } from '@/components/lead-gen/audit-result-modal';
 
 /**
@@ -110,6 +111,22 @@ function waitFor(ms: number, signal: AbortSignal) {
     signal.addEventListener('abort', finish, { once: true });
   });
 }
+
+/**
+ * Отмена — не ошибка сценария: её ловит вызывающий и молча игнорирует, а
+ * WebMCP-хук отличает её от отказа и не показывает агенту как ошибку.
+ */
+function auditAbortError(): DOMException {
+  return new DOMException('The audit was cancelled.', 'AbortError');
+}
+
+/**
+ * Отказ сценария с готовым текстом.
+ *
+ * Нужен, чтобы отличить «роут ответил ошибкой и мы уже показали её человеку»
+ * от неожиданного сбоя: `runAudit` пробрасывает его без перезаписи текста.
+ */
+class AuditRunError extends Error {}
 
 /**
  * «Чек» — то, что остаётся на карточке после закрытия модалки.
@@ -251,11 +268,21 @@ export default function AuditWidget({
     [],
   );
 
-  async function runAudit(value: string) {
+  /**
+   * Единственный путь скана: и кнопка «Проверить сайт», и WebMCP-инструмент
+   * (через lib/webmcp/audit-bridge.ts) приходят сюда.
+   *
+   * Возвращает результат или бросает: `AuditRunError` — отказ с текстом для
+   * человека и агента, `AbortError` — отмена (закрыли модалку, ушли со
+   * страницы, агент отменил вызов). Раньше функция ничего не возвращала и
+   * молча выходила; инструменту нужен результат, а молчание не отличить от
+   * зависания.
+   */
+  async function runAudit(value: string): Promise<AuditResponse> {
     const trimmed = value.trim();
     if (!trimmed) {
       setHint(copy.errorHint);
-      return;
+      throw new AuditRunError(copy.errorHint);
     }
 
     abortRef.current?.abort();
@@ -288,11 +315,11 @@ export default function AuditWidget({
 
       // Модалку закрыли, пока шёл запрос: состояние уже сброшено, результат
       // показывать некуда.
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) throw auditAbortError();
 
       const elapsed = Date.now() - startedAt;
       if (elapsed < MIN_SCAN_MS) await waitFor(MIN_SCAN_MS - elapsed, controller.signal);
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) throw auditAbortError();
 
       if (!response.ok || !data || !('ok' in data) || data.ok !== true) {
         // Роут отвечает по-русски и иногда с конкретной причиной (кривой URL,
@@ -300,9 +327,10 @@ export default function AuditWidget({
         // чтобы в английском интерфейсе не всплывала кириллица.
         const failure = data && 'ok' in data && data.ok === false ? data : null;
         const detail = failure && typeof failure.error === 'string' ? failure.error.trim() : '';
-        setErrorText(lang === 'ru' && detail ? detail : copy.errorHint);
+        const message = lang === 'ru' && detail ? detail : copy.errorHint;
+        setErrorText(message);
         setStatus('error');
-        return;
+        throw new AuditRunError(message);
       }
 
       setResult(data);
@@ -313,17 +341,65 @@ export default function AuditWidget({
       setAccess(isAdminAccess(data.access) ? 'admin' : 'guest');
       setStatus('result');
       onResult?.(data);
-    } catch {
-      if (controller.signal.aborted) return;
+
+      return data;
+    } catch (error) {
+      if (controller.signal.aborted) throw auditAbortError();
 
       const elapsed = Date.now() - startedAt;
       if (elapsed < MIN_SCAN_MS) await waitFor(MIN_SCAN_MS - elapsed, controller.signal);
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) throw auditAbortError();
+
+      // Текст отказа уже показан человеку (иногда — конкретная причина от API,
+      // например лимит): агенту отдаём его же, не перезаписывая общим «не
+      // удалось».
+      if (error instanceof AuditRunError) throw error;
 
       setErrorText(copy.errorHint);
       setStatus('error');
+      throw new AuditRunError(copy.errorHint);
     }
   }
+
+  /**
+   * Актуальная версия `runAudit` для моста.
+   *
+   * Функция пересоздаётся каждый рендер и замыкает `lang`, `copy` и `profile`,
+   * поэтому мост не имеет права держать ссылку, полученную при монтировании:
+   * после смены языка скан ушёл бы со старыми текстами ошибок.
+   */
+  const runAuditRef = useRef(runAudit);
+  useEffect(() => {
+    runAuditRef.current = runAudit;
+  });
+
+  /**
+   * Мост для WebMCP-инструмента (lib/webmcp/audit-bridge.ts).
+   *
+   * Агент просит скан — виджет выполняет его тем же путём, что и кнопка, и
+   * сразу открывает модалку: вызов инструмента обязан быть видимым, а не
+   * «тихим» запросом в фоне. Свой fetch инструмент не делает — иначе появился
+   * бы второй владелец контракта `/api/ai-search/audit/`.
+   */
+  useEffect(
+    () =>
+      registerAuditRunner(inputId, (targetUrl, signal) => {
+        setHint('');
+        setUrl(targetUrl);
+        setOpen(true);
+        setEverOpened(true);
+
+        // Отмена агентом должна гасить тот же запрос, что и закрытие модалки, —
+        // иначе скан продолжит жечь лимит после отмены.
+        const cancel = () => abortRef.current?.abort();
+        signal?.addEventListener('abort', cancel, { once: true });
+
+        return runAuditRef.current(targetUrl).finally(() => {
+          signal?.removeEventListener('abort', cancel);
+        });
+      }),
+    [inputId],
+  );
 
   /**
    * Закрытие модалки — единственный путь сброса. Esc, клик по оверлею и
@@ -374,7 +450,9 @@ export default function AuditWidget({
     setHint('');
     setOpen(true);
     setEverOpened(true);
-    void runAudit(url);
+    void runAudit(url).catch(() => {
+      // Отказ и отмену уже показал сам runAudit; здесь гасим только rejection.
+    });
   }
 
   function handleUrlChange(event: React.ChangeEvent<HTMLInputElement>) {
@@ -387,7 +465,9 @@ export default function AuditWidget({
       reset();
       return;
     }
-    void runAudit(url);
+    void runAudit(url).catch(() => {
+      // Отказ и отмену уже показал сам runAudit; здесь гасим только rejection.
+    });
   }
 
   /**

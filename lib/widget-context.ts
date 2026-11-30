@@ -11,6 +11,8 @@
  *   2. База знаний — базовый RAG по ключевым словам: выбираем релевантные
  *      фрагменты, а не весь документ. Это не эмбеддинги: дешёвый детерминированный
  *      отбор, который не требует индекса и работает в одном процессе.
+ *   3. Память диалога — при истории длиннее `MEMORY_SUMMARY_THRESHOLD` старые
+ *      реплики сжимаются в абзац, а дословно идут только последние две.
  *
  * `estimatePromptTokens` — консервативная оценка (3 символа на токен): русский
  * текст токенизируется хуже английского, и оптимистичные «4 символа = токен»
@@ -50,6 +52,67 @@ export function windowHistory<T extends { text: string }>(items: readonly T[]): 
     ...item,
     text: item.text.slice(0, HISTORY_TEXT_LIMIT),
   }));
+}
+
+/* ----------------------------- Память диалога ------------------------------ */
+
+/**
+ * Порог истории: длиннее — старые реплики сжимаются в один абзац памяти.
+ *
+ * Почему 8, а не «всегда»: до 8 реплик дешевле передать дословно, чем платить
+ * отдельным вызовом модели за сводку. Сжатие включается только там, где окно
+ * истории гарантированно больше двух последних реплик.
+ */
+export const MEMORY_SUMMARY_THRESHOLD = 8;
+
+/** Последние реплики, которые всегда уходят в модель дословно. */
+export const MEMORY_RECENT_MESSAGES = 2;
+
+/** Потолок абзаца памяти: короткая сводка, а не второй диалог. */
+export const MEMORY_SUMMARY_MAX_CHARS = 600;
+
+/** Порог можно поднять/опустить без деплоя: `WIDGET_MEMORY_THRESHOLD`. */
+export function memoryThreshold(): number {
+  const raw = Number(process.env.WIDGET_MEMORY_THRESHOLD);
+  return Number.isFinite(raw) && raw > MEMORY_RECENT_MESSAGES
+    ? Math.trunc(raw)
+    : MEMORY_SUMMARY_THRESHOLD;
+}
+
+export interface HistoryMemoryPlan<T> {
+  /** Старые реплики — их нужно сжать в память. */
+  older: T[];
+  /** Последние реплики — уходят в модель как есть. */
+  recent: T[];
+}
+
+/**
+ * Разделить историю на «сжать» и «оставить дословно».
+ *
+ * Пустой `older` — истории мало, сжатие не нужно и модель вызывать не надо.
+ */
+export function planHistoryMemory<T>(
+  items: readonly T[],
+  threshold: number = MEMORY_SUMMARY_THRESHOLD,
+): HistoryMemoryPlan<T> {
+  if (items.length <= threshold) return { older: [], recent: [...items] };
+  const recent = items.slice(-MEMORY_RECENT_MESSAGES);
+  return { older: items.slice(0, items.length - recent.length), recent };
+}
+
+/** Транскрипт старых реплик для суммаризатора: роль + текст, без разметки. */
+export function memoryTranscript(items: readonly { role: string; text: string }[]): string {
+  return items
+    .map((item) => `${item.role === 'user' ? 'Клиент' : 'Консьерж'}: ${item.text}`)
+    .join('\n');
+}
+
+/**
+ * Сводка должна быть одним абзацем: модель иногда добавляет заголовок, список
+ * или пустую строку, а в промпт должен уйти компактный факт-блок.
+ */
+export function clampMemorySummary(text: string): string {
+  return text.replace(/\s+/g, ' ').trim().slice(0, MEMORY_SUMMARY_MAX_CHARS).trim();
 }
 
 /** Ограничить вопрос: модель не должна получать километровый ввод. */

@@ -344,6 +344,17 @@ export interface BookingCanvasInput {
   service?: ServiceLike | null
   services?: ServiceLike[]
   prefill?: { name?: string; phone?: string }
+  /**
+   * Что подсветить при открытии: день и/или время.
+   *
+   * Нужно WebMCP-инструменту подготовки записи: агент приносит «хочу в
+   * четверг в 15:00», и панель должна открыться на этом слоте, а не заставить
+   * человека искать его заново. Схема canvas это поле уже поддерживала —
+   * виджет выставляет по нему `canvasState`, — но собрать его было нечем.
+   * Невалидные значения отбрасываются: лучше без подсветки, чем панель,
+   * открытая на несуществующем дне.
+   */
+  selection?: { date?: string; time?: string }
   error?: { code: 'slot_taken' | 'no_slots' | 'invalid' | 'handoff'; message: string }
   generatedAt?: string
 }
@@ -389,6 +400,16 @@ export function buildBookingCanvas(input: BookingCanvasInput): BookingCanvasBloc
       prefill.phone = input.prefill.phone.trim().slice(0, 60)
     }
     if (Object.keys(prefill).length > 0) props.prefill = prefill
+  }
+  if (input.selection) {
+    const selection: NonNullable<BookingCanvasProps['selection']> = {}
+    if (typeof input.selection.date === 'string' && isIsoDate(input.selection.date)) {
+      selection.date = input.selection.date
+    }
+    if (typeof input.selection.time === 'string' && TIME_RE.test(input.selection.time)) {
+      selection.time = input.selection.time
+    }
+    if (Object.keys(selection).length > 0) props.selection = selection
   }
   if (input.error && input.error.message.trim()) {
     props.error = {

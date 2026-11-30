@@ -57,6 +57,10 @@ for (const path of [
   '/enterprise-os/',
   '/en/enterprise-os',
   '/en/enterprise-os/',
+  // /waitlist — кампанийный лендинг пилота с единственным CTA: плавающий
+  // консьерж конкурирует за клик и уводит в другой продукт.
+  '/waitlist',
+  '/waitlist/',
 ]) {
   check(`${path} is excluded`, isWidgetRouteExcluded(path), JSON.stringify(resolveWidgetRoute(path)));
   check(`${path} resolves to no widget`, keyOf(path) === null);

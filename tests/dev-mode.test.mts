@@ -449,7 +449,10 @@ check(
   'панель: dev mode, живой MRR, стартовая вкладка, сброс',
   ['devModeEnabled', 'liveMrr', 'startTab', 'resetAdminSettings'].every((key) => panel.includes(key)),
 );
-check('настройки в подвале меню над «Выйти»', read('components/admin/admin-dashboard.tsx').includes("onSelect('settings')"));
+check(
+  'настройки открываются из шапки',
+  read('components/admin/admin-dashboard.tsx').includes("handleSelectTab('settings')"),
+);
 check(
   'вкладка настроек есть в типах и панели',
   dashboardSrc.includes("| 'settings'") && dashboardSrc.includes('admin-panel-settings'),
