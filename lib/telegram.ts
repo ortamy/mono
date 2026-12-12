@@ -28,6 +28,15 @@ export interface TelegramSendOptions {
   bot?: TelegramBot
   /** Telegram reply_markup: inline-кнопки, web_app и т. п. */
   replyMarkup?: Record<string, unknown>
+  /**
+   * Показывать ли предпросмотр ссылок.
+   *
+   * По умолчанию **выключен**: операционные сообщения (алерт, заявка, ответ
+   * менеджера) должны оставаться компактным текстом с быстрым переходом, а не
+   * раздутой карточкой сайта. Включать точечно — только там, где превью полезно
+   * (например, счёт на оплату).
+   */
+  linkPreview?: boolean
 }
 
 export type TelegramResult = {
@@ -89,6 +98,20 @@ export async function sendTelegram(
       parse_mode: 'HTML',
     }
     if (options.replyMarkup) body.reply_markup = options.replyMarkup
+
+    /**
+     * Превью ссылок. `link_preview_options` — актуальное поле Bot API,
+     * `disable_web_page_preview` — устаревший флаг; отправляем оба, чтобы
+     * поведение не зависело от версии клиента, который получил сообщение.
+     *
+     * Без этого каждая ссылка в алерте превращалась в карточку сайта: чат
+     * занимал экран, а находка («402, нет баланса») уезжала за пределы видимой
+     * области.
+     */
+    if (options.linkPreview !== true) {
+      body.link_preview_options = { is_disabled: true }
+      body.disable_web_page_preview = true
+    }
 
     const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST',

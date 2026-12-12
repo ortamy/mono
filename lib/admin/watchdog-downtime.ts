@@ -12,7 +12,9 @@ import { classifyLlmFailure } from '@/lib/llm/failures';
  * `agent_runs` не хранит `started_at` (запись терминальная), поэтому метрика
  * считается от `createdAt` успешных прогонов: это честное «время с последнего
  * результата», а не выдуманная длительность. Кандидаты — агенты с включённой
- * задачей или с прогонами за окно: иначе алерт вечно висел бы на ручных ролях.
+ * задачей или хотя бы одним прогоном в истории: иначе алерт вечно висел бы на
+ * ручных ролях, которые никто и не собирался запускать. Агент, который раньше
+ * работал и перестал, остаётся в отчёте помеченным `stale`, а не исчезает.
  */
 
 function envHours(name: string, fallback: number): number {
@@ -45,6 +47,15 @@ export interface AgentDowntimeFacts {
   failedSinceSuccess: number;
   /** Текст последней ошибки: нужен для подсказки в алерте. */
   lastError: string | null;
+  /**
+   * Агент был в работе, но за окно не запускался вовсе.
+   *
+   * Отдельный флаг, потому что это не «сломанное исполнение», а незакрытое
+   * расписание: такой агент не должен давать красный инцидент каждые 4 часа,
+   * но и исчезать из отчёта он не имеет права (иначе мёртвый месяц агент
+   * выглядит как здоровый).
+   */
+  stale?: boolean;
 }
 
 export interface AgentDowntimeEntry extends AgentDowntimeFacts {
@@ -88,7 +99,14 @@ export function deriveAgentDowntime(
         lastMs === null ? null : Math.max(0, Math.round(((nowMs - lastMs) / 3_600_000) * 10) / 10);
 
       let state: AgentDowntimeState = 'ok';
-      if (hoursSinceSuccess === null) {
+      if (entry.stale) {
+        /**
+         * «Не запускался» — это настройка, а не падение: warn без инцидента.
+         * Красный здесь означал бы, что один забытый агент держит канал в
+         * тревоге месяцами, и настоящая авария теряется в шуме.
+         */
+        state = 'warn';
+      } else if (hoursSinceSuccess === null) {
         if (entry.failedSinceSuccess >= 3) state = 'red';
         else if (entry.failedSinceSuccess > 0) state = 'warn';
       } else if (hoursSinceSuccess >= thresholds.criticalHours) {
@@ -96,7 +114,7 @@ export function deriveAgentDowntime(
       } else if (hoursSinceSuccess >= thresholds.warnHours) {
         state = 'warn';
       }
-      if (entry.failedSinceSuccess >= 3) state = 'red';
+      if (!entry.stale && entry.failedSinceSuccess >= 3) state = 'red';
 
       return {
         ...entry,
@@ -167,11 +185,32 @@ export async function loadAgentDowntime(now = new Date()): Promise<{
       return at !== null && nowMs - at <= windowMs;
     });
 
-    const active = scheduledAgentIds.has(agent.id) || recentRuns.length > 0;
-    // Без задачи и без свежих прогонов агент не «простаивает» — он не в работе.
+    const active = scheduledAgentIds.has(agent.id) || agentRuns.length > 0;
+    // Без задачи и без прогонов вообще агент не «простаивает» — он не в работе.
     if (!active) continue;
-    // Ни одного прогона за окно: это «не запускался», а не «не смог».
-    if (recentRuns.length === 0) continue;
+    /**
+     * Был в работе, но за окно не запускался: это не «не смог», это «не
+     * запускали». Раньше такая запись молча выпадала из отчёта — и через
+     * WATCHDOG_DOWNTIME_WINDOW_DAYS дней мёртвый агент исчезал из проверки
+     * целиком, а его инцидент закрывался как «восстановлено».
+     *
+     * История ограничена RUN_READ_LIMIT последними прогонами: если агент
+     * настолько забыт, что его прогоны не попали в это окно, он остаётся
+     * невидимым — это ограничение чтения, а не вывод «всё хорошо».
+     */
+    if (recentRuns.length === 0) {
+      if (agentRuns.length === 0) continue;
+      const lastSuccessEver = agentRuns.find((run) => run.status === 'success') ?? null;
+      facts.push({
+        slug: agent.slug,
+        name: agent.name,
+        lastSuccessAt: lastSuccessEver?.createdAt ?? null,
+        failedSinceSuccess: 0,
+        lastError: null,
+        stale: true,
+      });
+      continue;
+    }
 
     const lastSuccess = recentRuns.find((run) => run.status === 'success') ?? null;
     const lastSuccessMs = lastSuccess ? parseIso(lastSuccess.createdAt) : null;

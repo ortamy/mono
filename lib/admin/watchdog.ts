@@ -7,6 +7,7 @@ import { HUNTER_SLUG } from '@/lib/outreach/hunter';
 import { countProspectsByStatus } from '@/lib/outreach/prospects';
 import { pageUrl } from '@/lib/site';
 import { escapeHtml } from '@/lib/telegram';
+import { ADMIN_TAB_LABELS, adminTabUrl, tgLink, type AdminTab } from '@/lib/telegram-links';
 import { tbilisiDateKey } from '@/lib/widget-metrics';
 import {
   loadProviderHealth,
@@ -16,11 +17,12 @@ import {
   loadAgentDowntime,
   WATCHDOG_AGENT_DOWNTIME_CRITICAL_HOURS,
   WATCHDOG_AGENT_DOWNTIME_WARN_HOURS,
+  WATCHDOG_DOWNTIME_WINDOW_DAYS,
   type AgentDowntimeEntry,
 } from './watchdog-downtime';
 
 /**
- * Agent Watchdog: три проверки «система жива» и одно сообщение в Telegram.
+ * Agent Watchdog: пять проверок «система жива» и одно сообщение в Telegram.
  *
  * Зачем отдельный модуль, а не ещё один блок `buildAdminOverview`: проверки
  * читают очередь действий, запуски агентов и журнал аудита — источники, которых
@@ -36,6 +38,9 @@ import {
  * Action Queue: очередь существует для того, чтобы человек одобрил сообщение
  * наружу, а алерт о собственном простое некому одобрять. Аудит отправки —
  * запись `watchdog_alert` в `admin_actions`; она же служит идемпотентностью.
+ *
+ * Честность важнее красоты: «нет данных» никогда не печатается как «всё
+ * хорошо», а исчезновение агента из снимка — как «восстановлено».
  */
 
 /* -------------------------------------------------------------------------- */
@@ -107,6 +112,20 @@ export const WATCHDOG_CHECK_LABELS: Record<WatchdogCheckId, string> = {
   'agent-downtime': 'Простой агентов',
 };
 
+/**
+ * Куда ведёт ссылка пункта: вкладка админки, где проблему закрывают.
+ *
+ * Одно место правды: и ежедневный дайджест, и инциденты берут ссылку отсюда,
+ * поэтому ссылка не может разъехаться между двумя сообщениями.
+ */
+const CHECK_TABS: Record<WatchdogCheckId, AdminTab> = {
+  'overdue-tasks': 'tasks',
+  'stale-queue': 'actions',
+  'critical-errors': 'agents',
+  'llm-providers': 'agents',
+  'agent-downtime': 'agents',
+};
+
 export interface WatchdogItem {
   id: WatchdogCheckId;
   severity: WatchdogSeverity;
@@ -116,6 +135,13 @@ export interface WatchdogItem {
   evidence: string;
   /** Куда идти и что сделать. Пусто у `ok`. */
   hint: string;
+  /**
+   * Вкладка админки для прямой ссылки в Telegram.
+   *
+   * Правило знает, где оператор реально закроет проблему; без этого поля
+   * сообщение вело на общий `/admin/`, и человек искал вкладку сам.
+   */
+  tab?: AdminTab;
 }
 
 export interface WatchdogStatus {
@@ -147,7 +173,12 @@ export interface WatchdogStatus {
  */
 export interface WatchdogIncident {
   key: string;
-  checkId: 'llm-providers' | 'agent-downtime';
+  /**
+   * Любая из пяти проверок: инциденты сейчас приходят только от провайдеров и
+   * простоя агентов, но пропущенный дайджест (`digest:missing`) тоже инцидент и
+   * подписывается своей проверкой.
+   */
+  checkId: WatchdogCheckId;
   severity: Extract<WatchdogSeverity, 'warn' | 'red'>;
   title: string;
   hint: string;
@@ -353,6 +384,7 @@ function tasksItem(input: WatchdogInput): WatchdogItem {
     title: titles.join(', '),
     evidence: evidence.join('; '),
     hint: 'Откройте «Задачи» и перезапустите задачу вручную или выключите её.',
+    tab: 'tasks',
   };
 }
 
@@ -372,10 +404,15 @@ function queueItem(input: WatchdogInput): WatchdogItem {
     };
   }
 
+  /**
+   * «Hunter ни разу не запускался» — это незакрытая настройка, а не регресс,
+   * поэтому warn, а не red. Иначе один и тот же незапущенный агент держал
+   * ежедневный дайджест красным месяцами, и красный цвет перестал что-либо
+   * значить (в проде: 42 дня подряд, при пустой очереди).
+   */
   const severity: WatchdogSeverity =
     queue.stale >= WATCHDOG_STALE_CRITICAL_COUNT ||
     queue.oldestHours >= WATCHDOG_STALE_CRITICAL_HOURS ||
-    (hunter !== null && hunter.lastRunHours === null) ||
     (hunter?.lastRunHours ?? 0) >= WATCHDOG_HUNTER_CRITICAL_HOURS
       ? 'red'
       : 'warn';
@@ -416,6 +453,7 @@ function queueItem(input: WatchdogInput): WatchdogItem {
     title: titles.join(', '),
     evidence: evidence.join('; '),
     hint: hints.join(' '),
+    tab: 'actions',
   };
 }
 
@@ -441,6 +479,7 @@ function errorsItem(input: WatchdogInput): WatchdogItem {
       .map(errorEvidence)
       .join('; '),
     hint: 'Откройте «Агенты» — в журнале аудита причина каждого провала.',
+    tab: 'agents',
   };
 }
 
@@ -496,12 +535,30 @@ function providersItem(input: WatchdogInput): WatchdogItem {
   const unknown = configured.filter((provider) => provider.state === 'unknown');
 
   if (down.length === 0 && degraded.length === 0) {
+    if (unknown.length === 0) {
+      return {
+        id: 'llm-providers',
+        severity: 'ok',
+        title: 'Все провайдеры отвечают',
+        evidence: '',
+        hint: '',
+      };
+    }
+    /**
+     * «Нет вызовов» — не «всё хорошо».
+     *
+     * Раньше эта ветка возвращала ok с припиской в evidence, и дайджест
+     * месяцам писал «Все провайдеры отвечают», хотя агенты не вызывали LLM
+     * вовсе (в проде: 12 дней без единого прогона). Тишина должна читаться как
+     * «неизвестно», а не как зелёный статус.
+     */
     return {
       id: 'llm-providers',
-      severity: 'ok',
-      title: 'Все провайдеры отвечают',
-      evidence: unknown.length > 0 ? `Не было вызовов: ${unknown.map((p) => p.label).join(', ')}` : '',
-      hint: '',
+      severity: 'warn',
+      title: `${unknown.length} ${plural(unknown.length, 'провайдер не вызывался', 'провайдера не вызывались', 'провайдеров не вызывались')}`,
+      evidence: unknown.slice(0, EVIDENCE_LIMIT).map(providerEvidence).join('; '),
+      hint: 'Проверьте баланс и ключи: «тишина» у провайдера не значит «работает».',
+      tab: 'agents',
     };
   }
 
@@ -530,10 +587,17 @@ function providersItem(input: WatchdogInput): WatchdogItem {
       severity === 'red'
         ? 'Пополните баланс упавшего провайдера (кнопка в Telegram) или смените ключ; агенты идут на резерве.'
         : 'Проверьте лимиты и статус провайдера: успехи есть, но сбои повторяются.',
+    tab: 'agents',
   };
 }
 
-/** Простой агентов: «работа стоит N часов», а не «была ошибка». */
+/**
+ * Простой агентов: «работа стоит N часов» и отдельно «агент не запускался».
+ *
+ * Две разные новости. Первая — сломанное исполнение (red). Вторая — незакрытое
+ * расписание или забытый агент: показываем, но не красим день в красный, иначе
+ * мёртвый месяц назад агент делает тревогу вечной и перестаёт читаться.
+ */
 function downtimeItem(input: WatchdogInput): WatchdogItem {
   const unhealthy = input.agentsDowntime.filter((entry) => entry.state !== 'ok');
   if (unhealthy.length === 0) {
@@ -547,15 +611,34 @@ function downtimeItem(input: WatchdogInput): WatchdogItem {
   }
 
   const red = unhealthy.filter((entry) => entry.state === 'red');
+  const stale = unhealthy.filter((entry) => entry.stale);
+  const broken = unhealthy.filter((entry) => !entry.stale);
   const severity: WatchdogSeverity = red.length > 0 ? 'red' : 'warn';
-  const title =
-    red.length > 0
-      ? `${red.length} ${plural(red.length, 'агент', 'агента', 'агентов')} без результата дольше ${WATCHDOG_AGENT_DOWNTIME_CRITICAL_HOURS} ч`
-      : `${unhealthy.length} ${plural(unhealthy.length, 'агент', 'агента', 'агентов')} без результата дольше ${WATCHDOG_AGENT_DOWNTIME_WARN_HOURS} ч`;
+
+  const titles: string[] = [];
+  if (broken.length > 0) {
+    const threshold =
+      red.length > 0
+        ? WATCHDOG_AGENT_DOWNTIME_CRITICAL_HOURS
+        : WATCHDOG_AGENT_DOWNTIME_WARN_HOURS;
+    titles.push(
+      `${broken.length} ${plural(broken.length, 'агент', 'агента', 'агентов')} без результата дольше ${threshold} ч`,
+    );
+  }
+  if (stale.length > 0) {
+    titles.push(
+      `${stale.length} ${plural(stale.length, 'агент не запускался', 'агента не запускались', 'агентов не запускались')} ${WATCHDOG_DOWNTIME_WINDOW_DAYS} дн`,
+    );
+  }
 
   const evidence = unhealthy
     .slice(0, EVIDENCE_LIMIT)
     .map((entry) => {
+      if (entry.stale) {
+        return entry.hoursSinceSuccess === null
+          ? `${entry.name} — не запускался ни разу`
+          : `${entry.name} — последний успех ${hoursLabel(entry.hoursSinceSuccess)} назад`;
+      }
       const age =
         entry.hoursSinceSuccess === null
           ? 'успехов не было'
@@ -568,9 +651,10 @@ function downtimeItem(input: WatchdogInput): WatchdogItem {
   return {
     id: 'agent-downtime',
     severity,
-    title,
+    title: titles.join(', '),
     evidence,
     hint: 'Откройте «Агенты», проверьте провайдера и перезапустите агента; если падений нет — проверьте расписание.',
+    tab: 'agents',
   };
 }
 
@@ -643,7 +727,12 @@ export function buildWatchdogReplyMarkup(
     .filter(
       (provider) =>
         provider.billingUrl &&
-        (provider.state === 'down' || provider.state === 'degraded'),
+        (provider.state === 'down' ||
+          provider.state === 'degraded' ||
+          // `unknown` с ошибкой в журнале — это «вызовов нет, но последний был
+          // 402». Кнопка «пополнить» здесь нужна: именно этого действия не
+          // хватает, чтобы провайдер снова стал `ok`.
+          (provider.state === 'unknown' && provider.lastErrorAt !== null)),
     )
     .slice(0, 4)
     .map((provider) => ({
@@ -671,12 +760,16 @@ export function buildIncidentMessage(
   adminUrl: string,
 ): string {
   const emoji = incident.severity === 'red' ? '🔴' : '⚠️';
+  const tab = CHECK_TABS[incident.checkId];
+  // Одна ссылка: сразу на вкладку, где проблему закрывают; общий `/admin/`
+  // остаётся запасным вариантом, если вкладки нет.
+  const link = tab ? tgLink(adminTabUrl(tab), ADMIN_TAB_LABELS[tab]) : tgLink(adminUrl, 'Открыть админку');
   return [
     `🐕 <b>Watchdog</b> · ${escapeHtml(watchdogTimeLabel(now))} (Тбилиси)`,
     '',
     `${emoji} <b>${escapeHtml(WATCHDOG_CHECK_LABELS[incident.checkId])}</b> — ${escapeHtml(clip(incident.title))}`,
     `→ ${escapeHtml(clip(incident.hint, 200))}`,
-    `Открыть админку: ${escapeHtml(adminUrl)}`,
+    `🔗 ${link}`,
   ].join('\n');
 }
 
@@ -719,7 +812,14 @@ export function buildWatchdogMessage(
       if (item.evidence) lines.push(`<i>${escapeHtml(clip(item.evidence, 320))}</i>`);
       // Подсказка раньше жила только в админке: в Telegram оператор видел
       // проблему, но не действие. Одна строка на пункт — это и есть actionable.
-      if (item.hint) lines.push(`→ ${escapeHtml(clip(item.hint, 200))}`);
+      // Ссылка — гиперссылкой: голый URL даёт карточку предпросмотра и съедает
+      // экран, а переход нужен сразу на вкладку, где проблему закрывают.
+      const link = item.tab ? tgLink(adminTabUrl(item.tab), ADMIN_TAB_LABELS[item.tab]) : null;
+      if (item.hint) {
+        lines.push(`→ ${escapeHtml(clip(item.hint, 200))}${link ? ` · ${link}` : ''}`);
+      } else if (link) {
+        lines.push(`→ ${link}`);
+      }
     }
 
     // Зелёные пункты называем одной строкой: админу важно знать, что проверено,
@@ -732,7 +832,7 @@ export function buildWatchdogMessage(
     lines.push(`⚠️ Данные неполные: ${escapeHtml(clip(warnings[0], 220))}`);
   }
 
-  lines.push(`Открыть админку: ${escapeHtml(input.adminUrl)}`);
+  lines.push(`🔗 ${tgLink(input.adminUrl, 'Открыть админку')}`);
 
   return lines.join('\n');
 }
@@ -997,6 +1097,57 @@ export async function buildWatchdogStatus(now = new Date()): Promise<WatchdogSta
 /* -------------------------------------------------------------------------- */
 
 /**
+ * Через сколько часов молчания дайджеста бьём тревогу.
+ *
+ * Суточный cron может «тихо» не запуститься (лимит GitHub Actions, смена
+ * расписания, упавший секрет), и тогда тишина в чате означает «алерт сломался»,
+ * а не «всё хорошо». 26 ч — сутки плюс запас на дрейф расписания: в проде
+ * дайджесты приходили в разное время (04:40Z…21:44Z), и окно в 24 ч давало бы
+ * ложные срабатывания.
+ */
+export const WATCHDOG_DIGEST_GAP_HOURS = 26;
+
+/**
+ * Сколько часов прошло с последнего **успешно отправленного** дайджеста.
+ *
+ * `null` — отметок нет вовсе (свежая установка или журнал недоступен): в этом
+ * случае молчим, иначе первый же запуск после выката объявил бы ложную тревогу.
+ */
+export async function hoursSinceLastDigest(now = new Date()): Promise<number | null> {
+  try {
+    // Окно больше, чем у проверки «сегодня»: инциденты пишут в журнал каждые
+    // 15 минут и могли бы вытеснить отметку дайджеста из последних 200 записей.
+    const actions = await listAdminActions(500);
+    let latest = 0;
+    for (const action of actions) {
+      if (action.action !== WATCHDOG_ALERT_ACTION) continue;
+      const at = Date.parse(action.createdAt);
+      if (Number.isFinite(at) && at > latest) latest = at;
+    }
+    if (latest === 0) return null;
+    return Math.max(0, (now.getTime() - latest) / 3_600_000);
+  } catch (error) {
+    console.warn(
+      '[watchdog] digest gap check failed:',
+      error instanceof Error ? error.message : error,
+    );
+    return null;
+  }
+}
+
+/** Сообщение о пропущенном дайджесте: одна причина, одно действие. */
+export function buildDigestGapMessage(hours: number, now: Date, adminUrl: string): string {
+  return [
+    `🐕 <b>Watchdog</b> · ${escapeHtml(watchdogTimeLabel(now))} (Тбилиси)`,
+    '',
+    `⚠️ <b>Суточный дайджест не приходил ${hoursLabel(hours)}</b>`,
+    `<i>Последняя отправка старше ${WATCHDOG_DIGEST_GAP_HOURS} ч: cron мог не запуститься, а тишина в чате не значит «всё хорошо».</i>`,
+    '→ Проверьте GitHub Actions → watchdog и секрет CRON_SECRET.',
+    `🔗 ${tgLink(adminUrl, 'Открыть админку')}`,
+  ].join('\n');
+}
+
+/**
  * Отправляли ли алерт уже сегодня.
  *
  * Проверяем журнал, а не файл-маркер: диск Render эфемерный, и после рестарта
@@ -1021,8 +1172,7 @@ export async function watchdogAlreadySentToday(dateKey: string): Promise<boolean
 }
 
 /** Помечает день отправленным. Ошибка записи не должна отменять сам алерт. */
-export async function markWatchdogSent(status: WatchdogStatus): Promise<void> {
-  await logAdminAction({
+export async function markWatchdogSent(status: WatchdogStatus): Promise<void> {  await logAdminAction({
     actor: 'watchdog',
     action: WATCHDOG_ALERT_ACTION,
     entityType: 'system',
@@ -1135,8 +1285,16 @@ export function deriveRecoveries(
     if (mark.key.startsWith('agent:')) {
       const slug = mark.key.slice(6);
       const entry = status.downtime.find((item) => item.slug === slug);
-      if (entry && entry.state !== 'ok') continue;
-      recoveries.push({ key: mark.key, label: entry?.name ?? slug });
+      /**
+       * Агент мог просто выпасть из снимка: `loadAgentDowntime` не показывает
+       * тех, у кого давно нет прогонов. Это «мы перестали смотреть», а не
+       * «агент снова отвечает» — иначе Watchdog рапортует о восстановлении
+       * ровно в тот момент, когда перестал видеть проблему (в проде: три
+       * ложных «Восстановлено» 08.12 при нулевых прогонах с 30.11).
+       */
+      if (!entry) continue;
+      if (entry.state !== 'ok') continue;
+      recoveries.push({ key: mark.key, label: entry.name });
     }
   }
 
@@ -1153,7 +1311,7 @@ export function buildRecoveryMessage(
     `🐕 <b>Watchdog</b> · ${escapeHtml(watchdogTimeLabel(now))} (Тбилиси)`,
     '',
     `✅ <b>Восстановлено</b> — ${escapeHtml(clip(recovery.label))}: снова отвечает.`,
-    `Открыть админку: ${escapeHtml(adminUrl)}`,
+    `🔗 ${tgLink(adminUrl, 'Открыть админку')}`,
   ].join('\n');
 }
 

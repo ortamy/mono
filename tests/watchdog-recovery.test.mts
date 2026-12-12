@@ -127,6 +127,18 @@ try {
     ).length === 0,
   );
 
+  // Агент выпал из снимка (нет прогонов за окно) — это «перестали смотреть», а
+  // не «снова отвечает». Иначе Watchdog рапортует восстановление ровно тогда,
+  // когда перестал видеть проблему.
+  check(
+    'an agent that fell out of the window is not a recovery',
+    watchdog.deriveRecoveries(
+      new Map([['agent:revenue-scout', mark('agent:revenue-scout')]]),
+      status({ downtime: [] }),
+      NOW,
+    ).length === 0,
+  );
+
   check(
     'an old incident is not announced again',
     watchdog.deriveRecoveries(
@@ -184,6 +196,9 @@ try {
   );
   check('the cron route sends recoveries', route.includes('deriveRecoveries'));
   check('the cron route marks recoveries', route.includes('markWatchdogRecovered'));
+  check('the cron route suppresses consequence alerts', route.includes('suppressed'));
+  check('the cron route alarms about a missing digest', route.includes('buildDigestGapMessage'));
+  check('planned digests can go to their own chat', route.includes('TELEGRAM_DIGEST_CHAT_ID'));
 } catch (error) {
   fail++;
   console.log('FAIL unexpected', error);

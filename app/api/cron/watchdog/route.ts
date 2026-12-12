@@ -2,17 +2,21 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 
 import {
+  buildDigestGapMessage,
   buildIncidentMessage,
   buildRecoveryMessage,
   buildWatchdogReplyMarkup,
   buildWatchdogStatus,
   deriveRecoveries,
+  hoursSinceLastDigest,
   listWatchdogIncidentMarks,
   markWatchdogIncident,
   markWatchdogRecovered,
   markWatchdogSent,
   shouldSendIncident,
   watchdogAlreadySentToday,
+  WATCHDOG_DIGEST_GAP_HOURS,
+  type WatchdogIncident,
 } from '@/lib/admin/watchdog';
 import { sendTelegram, type TelegramResult } from '@/lib/telegram';
 import { tbilisiDateKey } from '@/lib/widget-metrics';
@@ -28,13 +32,19 @@ import { tbilisiDateKey } from '@/lib/widget-metrics';
  *     события (провайдер без баланса, агент без результата). Повтор одного
  *     инцидента — не чаще `WATCHDOG_INCIDENT_REPEAT_HOURS` (4 ч).
  *
+ * Каналы разделены, чтобы не терять важное в потоке:
+ *   • инциденты → основной чат (`TELEGRAM_CHAT_ID`): их читают сразу;
+ *   • плановые сводки и восстановления → `TELEGRAM_DIGEST_CHAT_ID`, если задан:
+ *     рутина не конкурирует с аварией за внимание;
+ *   • красные инциденты дублируются основателю (`TELEGRAM_FOUNDER_CHAT_ID`).
+ *
+ * Причина важнее следствия: если провайдер лежит, инциденты агентов не
+ * отправляются отдельно — иначе один сломанный LLM превращается в поток
+ * «агент X без результата» каждые 4 часа (в проде: 132 сообщения за 30 дней).
+ *
  * Вызывается внешним cron (GitHub Actions) с заголовком `x-cron-secret`.
  * Секрет обязателен: без него роут ответил бы 503 (fail-closed), иначе любой
  * желающий мог бы дёргать чат админа.
- *
- * Критические сообщения дублируются в `TELEGRAM_FOUNDER_CHAT_ID`, если он
- * задан и отличается от основного чата: алерт о деньгах не должен зависеть
- * от того, прочитал ли его дежурный.
  */
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -46,6 +56,11 @@ function safeEqual(left: string, right: string): boolean {
   return timingSafeEqual(a, b);
 }
 
+/** Куда уходит плановая сводка: отдельный чат, если оператор его задал. */
+function digestChat(): string | undefined {
+  return process.env.TELEGRAM_DIGEST_CHAT_ID?.trim() || undefined;
+}
+
 /**
  * Отправить в основной чат и, для критического, продублировать основателю.
  *
@@ -55,9 +70,13 @@ function safeEqual(left: string, right: string): boolean {
 async function deliver(
   text: string,
   replyMarkup: Record<string, unknown> | undefined,
-  options: { founder: boolean },
+  options: { founder: boolean; chat?: string },
 ): Promise<TelegramResult> {
-  const primary = await sendTelegram(text, undefined, replyMarkup ? { replyMarkup } : {});
+  const primary = await sendTelegram(
+    text,
+    options.chat,
+    replyMarkup ? { replyMarkup } : {},
+  );
   if (!primary.ok) return primary;
 
   const founderChat = process.env.TELEGRAM_FOUNDER_CHAT_ID?.trim();
@@ -104,18 +123,60 @@ export async function POST(request: NextRequest) {
       // Восстановление — такая же новость, как инцидент: пришло раньше утра.
       const recoveries = deriveRecoveries(marks, watchdog, now);
 
-      if (due.length === 0 && recoveries.length === 0) {
+      /**
+       * Провайдер лежит — следствия не дублируем.
+       *
+       * Агенты без результата почти всегда означают «LLM не отвечает»; отдельное
+       * сообщение на каждого агента каждые 4 часа — это один и тот же факт,
+       * повторённый трижды. Причина уходит оператору, агенты ждут утреннего
+       * дайджеста (там они видны с пометкой «не запускался»).
+       */
+      const providerDown = watchdog.incidents.some((incident) =>
+        incident.key.startsWith('llm:'),
+      );
+      const suppressed = providerDown
+        ? due.filter((incident) => incident.key.startsWith('agent:')).map((incident) => incident.key)
+        : [];
+      const dueToSend = due.filter((incident) => !suppressed.includes(incident.key));
+
+      /**
+       * Пропущенный дайджест важнее любого одиночного инцидента: если суточный
+       * запуск не состоялся, «всё спокойно» в чате — это молчание мониторинга,
+       * а не состояние системы.
+       */
+      const digestGap = await hoursSinceLastDigest(now);
+      const digestAlarm: WatchdogIncident | null =
+        digestGap !== null && digestGap >= WATCHDOG_DIGEST_GAP_HOURS
+          ? {
+              key: 'digest:missing',
+              checkId: 'critical-errors',
+              severity: 'red',
+              title: `Дайджест не приходил ${Math.round(digestGap)} ч`,
+              hint: 'Проверьте GitHub Actions → watchdog и секрет CRON_SECRET.',
+            }
+          : null;
+      const alarmDue =
+        digestAlarm && shouldSendIncident(digestAlarm, marks.get(digestAlarm.key), now)
+          ? digestAlarm
+          : null;
+
+      if (dueToSend.length === 0 && recoveries.length === 0 && alarmDue === null) {
         return NextResponse.json({
           ok: true,
           mode,
           skipped: watchdog.incidents.length === 0 ? 'no-incidents' : 'already-alerted',
+          suppressed,
           date: dateKey,
         });
       }
 
       const sentKeys: string[] = [];
-      for (const incident of due) {
-        const text = buildIncidentMessage(incident, now, watchdog.adminUrl);
+      const toSend = alarmDue ? [alarmDue, ...dueToSend] : dueToSend;
+      for (const incident of toSend) {
+        const text =
+          incident.key === 'digest:missing'
+            ? buildDigestGapMessage(digestGap ?? 0, now, watchdog.adminUrl)
+            : buildIncidentMessage(incident, now, watchdog.adminUrl);
         const markup = buildWatchdogReplyMarkup(watchdog.providers, watchdog.adminUrl);
         const sent = await deliver(text, markup, { founder: incident.severity === 'red' });
         if (!sent.ok) {
@@ -134,8 +195,8 @@ export async function POST(request: NextRequest) {
       for (const recovery of recoveries) {
         const text = buildRecoveryMessage(recovery, now, watchdog.adminUrl);
         // Восстановление не будит основателя: это успокаивающая новость,
-        // а не действие, которое требует человека.
-        const sent = await deliver(text, undefined, { founder: false });
+        // а не действие, которое требует человека. И идёт в плановый канал.
+        const sent = await deliver(text, undefined, { founder: false, chat: digestChat() });
         if (!sent.ok) {
           console.warn('[cron/watchdog] recovery telegram failed:', sent.error);
           break;
@@ -150,6 +211,8 @@ export async function POST(request: NextRequest) {
         date: dateKey,
         sent: sentKeys,
         recovered: recoveredKeys,
+        suppressed,
+        digestGapHours: digestGap === null ? null : Math.round(digestGap * 10) / 10,
       });
     }
 
@@ -163,6 +226,7 @@ export async function POST(request: NextRequest) {
     const replyMarkup = buildWatchdogReplyMarkup(watchdog.providers, watchdog.adminUrl);
     const sent = await deliver(watchdog.message, replyMarkup, {
       founder: watchdog.status === 'red',
+      chat: digestChat(),
     });
 
     if (!sent.ok) {

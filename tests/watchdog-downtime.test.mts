@@ -4,7 +4,7 @@
 // простой считается от `createdAt` успеха. Ошибка в этой арифметике даёт либо
 // вечный красный алерт, либо тишину при стоящей работе — оба хуже отсутствия
 // проверки. Проверяем на чистых фактах, без базы и сети.
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -84,6 +84,30 @@ try {
   check(
     'no runs and no failures is not an alert',
     downtime.deriveAgentDowntime([agent({ lastSuccessAt: null, failedSinceSuccess: 0 })], NOW)[0].state === 'ok',
+  );
+
+  /* ------------------- выпал из окна: «не запускался» ---------------------- */
+
+  const stale = downtime.deriveAgentDowntime(
+    [agent({ lastSuccessAt: iso(30 * 24 * HOUR), stale: true })],
+    NOW,
+  )[0];
+  check('a stale agent is a warning, not an incident', stale.state === 'warn', stale.state);
+  check(
+    'the stale agent still reports its last success',
+    stale.hoursSinceSuccess === 720,
+    String(stale.hoursSinceSuccess),
+  );
+  check(
+    'stale wins over the failure threshold',
+    downtime.deriveAgentDowntime(
+      [agent({ lastSuccessAt: iso(30 * 24 * HOUR), failedSinceSuccess: 3, stale: true })],
+      NOW,
+    )[0].state === 'warn',
+  );
+  check(
+    'the loader keeps agents that fell out of the window',
+    readFileSync(new URL('../lib/admin/watchdog-downtime.ts', import.meta.url), 'utf8').includes('stale: true'),
   );
 
   /* ------------------------------ класс отказа ----------------------------- */

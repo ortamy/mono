@@ -1,9 +1,11 @@
-// Транспорт Telegram: кнопки, диагностика и таймаут.
+// Транспорт Telegram: кнопки, превью, гиперссылки, диагностика и таймаут.
 //
-// Зачем отдельный тест: Watchdog теперь отправляет inline-кнопки («пополнить
+// Зачем отдельный тест: Watchdog отправляет inline-кнопки («пополнить
 // провайдера»), и если транспорт их не пробрасывает, алерт снова становится
-// текстом без действия. Вторая половина — диагностика: описание ошибки
-// Telegram («chat not found») раньше терялось, и разбор был невозможен.
+// текстом без действия. Второй контур — ссылки: сообщение должно оставаться
+// компактным текстом с гиперссылкой, а не карточкой предпросмотра сайта.
+// Третья половина — диагностика: описание ошибки Telegram («chat not found»)
+// раньше терялось, и разбор был невозможен.
 import { readFileSync } from 'node:fs';
 
 const telegram = await import('../lib/telegram.ts');
@@ -75,6 +77,48 @@ try {
     'the button keeps the provider url',
     JSON.stringify(captured?.body.reply_markup).includes('openrouter.ai'),
   );
+
+  /* ------------------------------ превью ссылок ---------------------------- */
+
+  stub(new Response(JSON.stringify({ ok: true, result: { message_id: 9 } }), { status: 200 }));
+  await telegram.sendTelegram('ссылка https://getmono.site/admin/');
+  const previewOptions = captured?.body.link_preview_options as { is_disabled?: boolean } | undefined;
+  check(
+    'link previews are disabled by default',
+    previewOptions?.is_disabled === true,
+    JSON.stringify(previewOptions),
+  );
+  check('the legacy preview flag is set too', captured?.body.disable_web_page_preview === true);
+
+  stub(new Response(JSON.stringify({ ok: true, result: { message_id: 10 } }), { status: 200 }));
+  await telegram.sendTelegram('счёт', undefined, { linkPreview: true });
+  check('previews can be enabled per message', captured?.body.link_preview_options === undefined);
+  check('the legacy flag follows the option', captured?.body.disable_web_page_preview === undefined);
+
+  /* --------------------------- гиперссылки в тексте ------------------------ */
+
+  const links = await import('../lib/telegram-links.ts');
+  check(
+    'the tab url is absolute and has a trailing slash',
+    links.adminTabUrl('leads').endsWith('/admin/leads/'),
+    links.adminTabUrl('leads'),
+  );
+  check('the bare admin url is used without a tab', links.adminTabUrl().endsWith('/admin/'));
+  check(
+    'a link is rendered as an anchor',
+    links.tgLink('https://getmono.site/admin/leads/', 'Лиды') ===
+      '<a href="https://getmono.site/admin/leads/">Лиды</a>',
+  );
+  check(
+    'the href attribute escapes quotes',
+    links.tgLink('https://x/"onclick="alert(1)', 'x').includes('&quot;'),
+    links.tgLink('https://x/"onclick="alert(1)', 'x'),
+  );
+  check(
+    'the label is escaped as text',
+    links.tgLink('https://x/', '<b>x</b>').includes('&lt;b&gt;'),
+  );
+  check('tabs are listed for the admin', links.ADMIN_TABS.includes('actions'));
 
   /* --------------------------- диагностика ошибки -------------------------- */
 

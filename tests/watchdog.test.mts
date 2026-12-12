@@ -191,7 +191,9 @@ try {
   const hunterNever = watchdog.deriveWatchdogStatus(
     facts({ hunter: { name: 'Outreach Agent (Hunter)', waitingProspects: 3, lastRunHours: null } }),
   );
-  check('a hunter that never ran is critical', hunterNever.status === 'red', hunterNever.status);
+  // Ни разу не запускался — незакрытая настройка, а не регресс: warn, не red.
+  // Красный здесь месяцами держал дайджест красным при пустой очереди.
+  check('a hunter that never ran is a warning, not a regression', hunterNever.status === 'warn', hunterNever.status);
   check(
     'never having run is said out loud',
     hunterNever.items[1]?.title.includes('ещё не запускался'),
@@ -336,6 +338,22 @@ try {
     watchdog.deriveWatchdogStatus(facts({ providers: [unconfigured] })).status === 'ok',
   );
 
+  /* --- провайдер без вызовов: «неизвестно», а не «всё хорошо» --- */
+
+  const unknownProvider = providerHealth.deriveProviderHealth([providerFacts()], now)[0];
+  check('no calls is unknown', unknownProvider.state === 'unknown', unknownProvider.state);
+  const unknownStatus = watchdog.deriveWatchdogStatus(facts({ providers: [unknownProvider] }));
+  check(
+    'a provider without calls is not reported as healthy',
+    unknownStatus.status === 'warn',
+    unknownStatus.status,
+  );
+  check(
+    'the silent provider is named as silent',
+    unknownStatus.message.includes('не вызывался') && !unknownStatus.message.includes('Все провайдеры отвечают'),
+    unknownStatus.message,
+  );
+
   const staleAgent = downtimeModule.deriveAgentDowntime(
     [
       {
@@ -402,6 +420,24 @@ try {
     mixed.message,
   );
   check('the message names how many checks are clean', mixed.message.includes('✅ Чисто: 3 из 5'));
+
+  /* --------------------- ссылки вместо голых адресов ---------------------- */
+
+  check(
+    'the failing item links straight to its admin tab',
+    oneOverdue.message.includes('/admin/tasks/'),
+    oneOverdue.message,
+  );
+  check(
+    'the admin link is an anchor, not a bare url',
+    oneOverdue.message.includes('<a href="https://getmono.site/admin/">Открыть админку</a>'),
+    oneOverdue.message,
+  );
+  check(
+    'the message has no bare "Открыть админку:" line',
+    !oneOverdue.message.includes('Открыть админку: '),
+    oneOverdue.message,
+  );
 
   /* ------------------------------ escaping -------------------------------- */
 
