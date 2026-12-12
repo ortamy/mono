@@ -343,6 +343,25 @@ function acceptDegraded(
 }
 
 /**
+ * Коррекция для второй попытки: ошибка валидатора + точный формат.
+ *
+ * Голого «does not end with a question» модели недостаточно: она не знает, что
+ * P.S. обязан быть в скобках **в самом конце**, иначе вопрос перестаёт быть
+ * последним предложением. В проде это дало два одинаковых провала подряд у
+ * gpt-6-sol (22.12.2026), хотя пример в системном промпте есть. Формат —
+ * наша инструкция, а не данные проспекта, поэтому идёт как correction.
+ */
+export function hunterCorrection(errors: readonly string[]): string {
+  return errors
+    .map((error) =>
+      error === 'does not end with a question'
+        ? 'does not end with a question: the last sentence before the P.S. must end with "?", and the P.S. must be in parentheses at the very end, e.g. "Can I send it to you here? (P.S. If it is easier, reply RU or KA.)"'
+        : error,
+    )
+    .join('; ');
+}
+
+/**
  * Сгенерировать черновик с одной повторной попыткой.
  *
  * Вторая попытка получает список ошибок валидаторов (включая «ответ не JSON»).
@@ -371,7 +390,13 @@ async function generateValidated(
   const firstCheck = acceptStrict(first.raw, prospect, context.step, visual);
   if (firstCheck.ok) return { ok: true, ...firstCheck.value, provider: first.provider };
 
-  const second = await generateDraft(prospect, firstCheck.errors.join('; '), deadlineAt, visual, context);
+  const second = await generateDraft(
+    prospect,
+    hunterCorrection(firstCheck.errors),
+    deadlineAt,
+    visual,
+    context,
+  );
   const secondCheck = acceptStrict(second.raw, prospect, context.step, visual);
   if (secondCheck.ok) return { ok: true, ...secondCheck.value, provider: second.provider };
 

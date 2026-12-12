@@ -1155,6 +1155,27 @@ try {
   );
   check('the edit route exposes PUT and DELETE', editRoute.includes('export async function PUT') && editRoute.includes('export async function DELETE'));
   check('the edit route requires an admin session', editRoute.includes('adminRequestLogin'));
+
+  /* ------------- коррекция второй попытки: формат, а не только ошибка --------- */
+
+  const hunterModule = await import('../lib/outreach/hunter.ts');
+  const correction = hunterModule.hunterCorrection([
+    'does not end with a question',
+    'contains an unverified number',
+  ]);
+  check(
+    'the retry spells out where the P.S. must go',
+    correction.includes('(P.S.') && correction.includes('in parentheses'),
+    correction.slice(0, 160),
+  );
+  check(
+    'other validator errors pass through untouched',
+    correction.includes('contains an unverified number'),
+  );
+  check(
+    'the original error stays readable',
+    correction.startsWith('does not end with a question'),
+  );
 } catch (error) {
   console.error(error);
   fail++;
