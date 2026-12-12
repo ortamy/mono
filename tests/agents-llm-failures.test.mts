@@ -19,6 +19,10 @@ delete process.env.AGENTS_FALLBACK_MODEL;
 process.env.OPENROUTER_API_KEY = 'sk-or-test';
 process.env.DEEPSEEK_API_KEY = 'sk-ds-test';
 process.env.VIBECODE_API_KEY = 'vk-test';
+// Тест про классификацию отказов платной лестницы: бесплатный резерв выключен,
+// иначе последняя ступень добавила бы свою попытку и охват ошибки. Поведение
+// резерва проверяет tests/llm-fallback.test.mts.
+process.env.LLM_FREE_FALLBACK_ENABLED = '0';
 // Повтор после 429 — часть поведения, но в тесте пауза не должна стоить секунд.
 process.env.LLM_RETRY_BACKOFF_MS = '5';
 

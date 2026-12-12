@@ -7,6 +7,7 @@ import {
   type LlmProviderId,
 } from '@/lib/llm/failures';
 import { openAiCompatibleTargets } from '@/lib/llm/openai-compatible';
+import { freeFallbackAvailable } from '@/lib/llm/free-fallback';
 import { isSupabaseReady } from '@/lib/store/supabase';
 
 /**
@@ -63,6 +64,9 @@ export const PROVIDER_BILLING_URLS: Record<ProviderId, string | null> = {
   ),
   local: null,
   vibecode: envUrl('VIBECODE_BILLING_URL', ''),
+  // Бесплатный резерв не пополняют: у него квота, а не баланс. Кнопка
+  // «пополнить» вела бы оператора не туда; причина видна по `state`.
+  free_fallback: null,
 };
 
 /** Какие провайдеры вообще настроены: без ключа проверять нечего. */
@@ -74,6 +78,11 @@ export function configuredProviders(): Record<ProviderId, boolean> {
     openai: targets.some((target) => target.provider === 'openai'),
     local: targets.some((target) => target.provider === 'local'),
     vibecode: Boolean(process.env.VIBECODE_API_KEY),
+    // Резерв «настроен», когда есть ключ поддерживаемого бесплатного
+    // провайдера и флаг не выключен. Watchdog показывает его отдельно: успех
+    // резерва не считается успехом платного ключа (см. комментарий в
+    // `lib/llm/failures.ts` про отдельный provider id).
+    free_fallback: freeFallbackAvailable(),
   };
 }
 

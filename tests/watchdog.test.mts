@@ -366,6 +366,37 @@ try {
     unknownStatus.message,
   );
 
+  /**
+   * Бесплатный резерв молчит, пока платные живы: это его норма, а не «провайдер
+   * не вызывался». И наоборот, успешный резерв не должен закрывать инцидент
+   * платного провайдера — иначе деградация выглядела бы как полное здоровье.
+   */
+  const idleReserve = providerHealth.deriveProviderHealth(
+    [providerFacts({ provider: 'free_fallback' })],
+    now,
+  )[0];
+  check('the idle free reserve is unknown', idleReserve.state === 'unknown', idleReserve.state);
+  const idleStatus = watchdog.deriveWatchdogStatus(facts({ providers: [okProvider, idleReserve] }));
+  const idleProvidersCheck = idleStatus.items.find((item) => item.id === 'llm-providers');
+  check(
+    'an idle reserve does not raise a false warning',
+    idleStatus.status === 'ok' && idleProvidersCheck?.severity === 'ok',
+    `${idleStatus.status}: ${idleProvidersCheck?.title ?? 'no llm-providers item'}`,
+  );
+
+  const healthyReserve = providerHealth.deriveProviderHealth(
+    [providerFacts({ provider: 'free_fallback', lastOkAt: '2026-11-01T04:30:00.000Z' })],
+    now,
+  )[0];
+  const maskedStatus = watchdog.deriveWatchdogStatus(
+    facts({ providers: [downProvider, healthyReserve] }),
+  );
+  check(
+    'a healthy reserve does not mask a downed paid provider',
+    maskedStatus.status === 'red' && maskedStatus.message.includes('OpenRouter'),
+    `${maskedStatus.status}: ${maskedStatus.message}`,
+  );
+
   const staleAgent = downtimeModule.deriveAgentDowntime(
     [
       {

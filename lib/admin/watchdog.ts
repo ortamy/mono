@@ -553,7 +553,15 @@ function providersItem(input: WatchdogInput): WatchdogItem {
 
   const down = configured.filter((provider) => provider.state === 'down');
   const degraded = configured.filter((provider) => provider.state === 'degraded');
-  const unknown = configured.filter((provider) => provider.state === 'unknown');
+  /**
+   * Бесплатный резерв молчит, пока платные ключи живы, — это его нормальное
+   * состояние, а не «провайдер не вызывался». Иначе каждый день без деградации
+   * Watchdog показывал бы warn про резерв. Отказ или деградацию самого резерва
+   * (`down`/`degraded`) по-прежнему видно и алертится.
+   */
+  const unknown = configured.filter(
+    (provider) => provider.state === 'unknown' && provider.provider !== 'free_fallback',
+  );
 
   if (down.length === 0 && degraded.length === 0) {
     if (unknown.length === 0) {

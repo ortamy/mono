@@ -310,6 +310,13 @@ export interface ExecutiveReport {
   provider: AgentLlmProvider;
   /** Конкретная модель, ответившая на вызов (092). */
   model?: string;
+  /**
+   * Ответ дан бесплатным резервом: платные провайдеры недоступны. Роут пишет
+   * это в аудит и трейс, чтобы успех резерва не выглядел полным здоровьем.
+   */
+  degraded?: boolean;
+  /** Машинный источник деградации: `free_fallback`. */
+  source?: 'free_fallback';
   /** Токены из `usage` провайдера; `undefined` — провайдер их не прислал. */
   usage?: AgentTokenUsage;
   /** Длительность успешной попытки, мс. */
@@ -1715,6 +1722,7 @@ async function runVisualAgentReport(
         model: result.model,
         ...(result.usage ? { usage: result.usage } : {}),
         ...(typeof result.latencyMs === 'number' ? { latencyMs: result.latencyMs } : {}),
+        ...(result.degraded ? { degraded: true, source: 'free_fallback' as const } : {}),
         traceId: trace.traceId,
       };
     } catch (error) {
@@ -1745,6 +1753,7 @@ async function runVisualAgentReport(
     model: result.model,
     ...(result.usage ? { usage: result.usage } : {}),
     ...(typeof result.latencyMs === 'number' ? { latencyMs: result.latencyMs } : {}),
+    ...(result.degraded ? { degraded: true, source: 'free_fallback' as const } : {}),
     traceId: trace.traceId,
   };
 }
@@ -1835,6 +1844,7 @@ export async function runAgentReport(
         model: result.model,
         ...(result.usage ? { usage: result.usage } : {}),
         ...(typeof result.latencyMs === 'number' ? { latencyMs: result.latencyMs } : {}),
+        ...(result.degraded ? { degraded: true, source: 'free_fallback' as const } : {}),
         traceId: trace.traceId,
         targetAccountId: target.accountId,
         targetAccountName: target.accountName,
@@ -1959,6 +1969,7 @@ export async function runAgentReport(
     model: result.model,
     ...(result.usage ? { usage: result.usage } : {}),
     ...(typeof result.latencyMs === 'number' ? { latencyMs: result.latencyMs } : {}),
+    ...(result.degraded ? { degraded: true, source: 'free_fallback' as const } : {}),
     traceId: trace.traceId,
     skills: request.skills,
     ...(knowledge ? { knowledge } : {}),

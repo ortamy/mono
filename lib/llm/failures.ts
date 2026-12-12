@@ -19,13 +19,22 @@
  *     переписать историю уже разобранных инцидентов.
  */
 
-/** Провайдеры лестницы. Совпадает с `AgentLlmProvider` и `LlmProvider`. */
+/**
+ * Провайдеры лестницы. Совпадает с `AgentLlmProvider` и `LlmProvider`.
+ *
+ * `free_fallback` — отдельный id, а не «OpenRouter с `:free`-моделью»:
+ * Watchdog считает последний успех по провайдеру в `agent_runs`, и ответ
+ * бесплатной модели, записанный как успех OpenRouter, затёр бы предупреждение
+ * о мёртвом платном ключе. Отдельный id держит платного провайдера в `down`,
+ * а резерв видимым (`ok`/`degraded`).
+ */
 export const LLM_PROVIDER_IDS = [
   'openrouter',
   'deepseek',
   'openai',
   'local',
   'vibecode',
+  'free_fallback',
 ] as const;
 
 export type LlmProviderId = (typeof LLM_PROVIDER_IDS)[number];
@@ -64,6 +73,9 @@ export const LLM_PROVIDER_LABELS: Record<LlmProviderId, string> = {
   openai: 'OpenAI',
   local: 'Local',
   vibecode: 'Vibecode',
+  // Не «OpenRouter»: резерв может идти через Groq/Gemini. Оператор должен
+  // видеть, что запрос обслужила бесплатная модель, а не платный контракт.
+  free_fallback: 'Free fallback',
 };
 
 const DETAIL_LIMIT = 300;
@@ -99,6 +111,9 @@ export function providerFromMessage(detail: string): LlmProviderId {
   if (/^Local\b/.test(detail)) return 'local';
   if (/^DeepSeek\b/.test(detail)) return 'deepseek';
   if (/^OpenRouter\b/.test(detail)) return 'openrouter';
+  // `postFreeFallbackChat` называет цель «Free fallback (OpenRouter|Groq|Gemini)»:
+  // без этой ветки ошибка резерва приписывалась бы платному OpenRouter.
+  if (/^Free fallback\b/.test(detail)) return 'free_fallback';
   return 'openrouter';
 }
 
@@ -202,6 +217,13 @@ export interface LlmFailureDetails {
   status?: number;
   /** Все ступени, до которых дошла лестница: оператору видно охват отказа. */
   providersTried?: LlmProviderId[];
+  /**
+   * Деградация, а не поломка: система работает на бесплатном резерве или
+   * честно ждёт пополнения баланса. В UI это `degraded`/`pending`, не «упало».
+   */
+  degraded?: boolean;
+  /** Машинная причина деградации; сейчас единственная — `llm_balance_exhausted`. */
+  reason?: 'llm_balance_exhausted';
 }
 
 /**
@@ -213,6 +235,18 @@ export interface LlmFailureDetails {
  * оставался чистым и не тянул за собой `node:fs` через `llm.ts`.
  */
 export function llmFailureDetails(error: unknown): LlmFailureDetails {
+  const extended = error as
+    | { degraded?: unknown; reason?: unknown }
+    | null
+    | undefined;
+  const degraded = extended?.degraded === true;
+  const reason =
+    extended?.reason === 'llm_balance_exhausted' ? ('llm_balance_exhausted' as const) : undefined;
+  const degradation: Pick<LlmFailureDetails, 'degraded' | 'reason'> = {
+    ...(degraded ? { degraded: true } : {}),
+    ...(reason ? { reason } : {}),
+  };
+
   const attempts = (error as { attempts?: unknown } | null)?.attempts;
   if (Array.isArray(attempts) && attempts.length > 0) {
     const rows = attempts as Array<{
@@ -229,20 +263,22 @@ export function llmFailureDetails(error: unknown): LlmFailureDetails {
       ...(first.kind ? { kind: first.kind } : {}),
       ...(typeof first.status === 'number' ? { status: first.status } : {}),
       ...(tried.length > 0 ? { providersTried: tried } : {}),
+      ...degradation,
     };
   }
 
   const deadline = error as { deadlineExceeded?: unknown; kind?: unknown } | null;
   if (deadline?.deadlineExceeded === true || deadline?.kind === 'timeout') {
-    return { kind: 'timeout' };
+    return { kind: 'timeout', ...degradation };
   }
 
   const failure = classifyLlmFailure(error);
   return failure.kind === 'unknown'
-    ? {}
+    ? { ...degradation }
     : {
         provider: failure.provider,
         kind: failure.kind,
         ...(typeof failure.status === 'number' ? { status: failure.status } : {}),
+        ...degradation,
       };
 }

@@ -21,7 +21,7 @@ import {
 } from '@/lib/agents/action-types';
 import { persistAxArtifacts, type AxArtifactRef } from '@/lib/agents/ax-run';
 import { runAgentReport } from '@/lib/agents/executive';
-import { AgentDeadlineError } from '@/lib/agents/llm';
+import { AgentDeadlineError, LlmBalanceExhaustedError } from '@/lib/agents/llm';
 import { llmFailureDetails } from '@/lib/llm/failures';
 import { COST_OPTIMIZER_SLUG } from '@/lib/agents/prompts/cost-optimizer';
 import { ensureFinancialAnalystSections } from '@/lib/agents/prompts/financial-analyst';
@@ -525,6 +525,10 @@ export async function POST(request: NextRequest) {
         prompt_tokens: report.usage?.promptTokens ?? null,
         completion_tokens: report.usage?.completionTokens ?? null,
         cost_usd: run.costUsd ?? null,
+        // Ответ на бесплатном резерве — деградация: трейс и AgentOps не должны
+        // показывать такой прогон как полноценный успех платного провайдера.
+        degraded: report.degraded === true,
+        source: report.source ?? null,
       },
     });
 
@@ -723,6 +727,9 @@ export async function POST(request: NextRequest) {
       details: {
         runId: run.id,
         provider: report.provider,
+        // Провайдер `free_fallback` уже говорит о резерве, но флаг нужен
+        // фильтрам: «деградированные прогоны за сутки» без знания id резервов.
+        ...(report.degraded ? { degraded: true, source: 'free_fallback' as const } : {}),
         taskId: task?.id ?? null,
         accountId: report.targetAccountId ?? runAttribution.accountId ?? null,
         // Атрибуция 081 в журнале: по ней видно, был ли прогон платным и каким
@@ -853,6 +860,13 @@ export async function POST(request: NextRequest) {
      * статистику «провалов провайдера».
      */
     const timedOut = error instanceof AgentDeadlineError || (error instanceof Error && error.name === 'AbortError');
+    /**
+     * Баланс/ключи платных провайдеров кончились, а задача тяжёлая: бесплатный
+     * резерв её не подменяет. Это не «сломалось» и не `timeout` — оператору
+     * нужен явный `pending` с причиной, иначе он будет ретраить то, что
+     * заработает только после пополнения.
+     */
+    const balanceExhausted = error instanceof LlmBalanceExhaustedError;
     /** Класс отказа для аудита: провайдер, HTTP-статус и охват лестницы. */
     const failure = llmFailureDetails(error);
     // Failed-run пишем best-effort: ошибка записи не должна маскировать причину.
@@ -914,6 +928,12 @@ export async function POST(request: NextRequest) {
         // Текст провайдера полезен админу («insufficient credits»), но полный
         // ответ OpenRouter бывает на килобайты — обрезаем.
         error: `Запуск не удался: ${message.slice(0, 200)}`,
+        // Явная деградация, а не «упало»: тяжёлая генерация не подменяется
+        // обрезком бесплатной модели и ждёт баланса/ключа. UI показывает
+        // `pending`, а не красный failed без причины.
+        ...(balanceExhausted
+          ? { degraded: true, pending: true, reason: 'llm_balance_exhausted' as const }
+          : {}),
         ...(axCredit
           ? {
               credits: {
@@ -926,7 +946,7 @@ export async function POST(request: NextRequest) {
             }
           : {}),
       },
-      { status: 502 },
+      { status: balanceExhausted ? 503 : 502 },
     );
   }
 }

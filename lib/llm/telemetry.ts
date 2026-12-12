@@ -54,6 +54,14 @@ export interface LlmFallbackRecord {
   reason: LlmFailureKind;
   /** Номер ступени, на которой ответил резерв. */
   attempt?: number;
+  /**
+   * Ответ дан бесплатной моделью: качество ниже, платный провайдер всё ещё
+   * сломан. Отдельный флаг, чтобы дашборд не смешивал это с обычным
+   * переключением между платными ключами.
+   */
+  degraded?: boolean;
+  /** Машинный источник: в журнале видно `free_fallback`, а не просто `to`. */
+  source?: 'free_fallback';
   traceId?: string;
   agentSlug?: string | null;
 }
@@ -83,6 +91,8 @@ export async function recordLlmFallback(record: LlmFallbackRecord): Promise<void
       toModel: record.toModel ?? null,
       reason: record.reason,
       ...(record.attempt ? { attempt: record.attempt } : {}),
+      ...(record.degraded ? { degraded: true } : {}),
+      ...(record.source ? { source: record.source } : {}),
       channel: 'agents',
       traceId: record.traceId ?? null,
       agentSlug: record.agentSlug ?? null,

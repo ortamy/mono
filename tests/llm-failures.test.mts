@@ -43,6 +43,11 @@ try {
   check('provider from DeepSeek prefix', providerFromMessage('DeepSeek 402: x') === 'deepseek');
   check('provider from Vibecode prefix', providerFromMessage('Vibecode 402: x') === 'vibecode');
   check('provider from Local prefix', providerFromMessage('Local 500: x') === 'local');
+  check(
+    'provider from the free reserve prefix',
+    providerFromMessage('Free fallback (OpenRouter) 429: x') === 'free_fallback',
+    providerFromMessage('Free fallback (OpenRouter) 429: x'),
+  );
   check('provider defaults to openrouter', providerFromMessage('402 credits') === 'openrouter');
 
   /* ------------------------------ классы ---------------------------------- */
@@ -63,6 +68,12 @@ try {
     classifyLlmFailure(new Error('Payment Required')).kind === 'credits',
   );
   check('429 is rate_limit', classifyLlmFailure(withStatus(429, 'slow')).kind === 'rate_limit');
+  const freeRate = classifyLlmFailure(new Error('Free fallback (Groq) 429: rate limit exceeded'));
+  check(
+    'free fallback 429 is attributed to the reserve',
+    freeRate.kind === 'rate_limit' && freeRate.provider === 'free_fallback',
+    `${freeRate.provider}/${freeRate.kind}`,
+  );
   check(
     '429 text without a code is rate_limit',
     classifyLlmFailure(new Error('rate limit exceeded')).kind === 'rate_limit',

@@ -13,6 +13,14 @@ import {
 } from '@/lib/llm/health';
 import { recordLlmFailure, recordLlmFallback, recordLlmRecovered } from '@/lib/llm/telemetry';
 import { openAiCompatibleTargets, postOpenAiCompatible, type OpenAiCompatibleTarget } from '@/lib/llm/openai-compatible';
+import {
+  fitsFreeFallback,
+  freeFallbackTarget,
+  postFreeFallbackChat,
+  FREE_FALLBACK_REASON,
+  LLM_BALANCE_EXHAUSTED_REASON,
+  type FreeFallbackTarget,
+} from '@/lib/llm/free-fallback';
 import { estimateCostUsd } from './pricing';
 import { recordTraceEvent, type TraceContext } from './trace';
 import type { AgentTokenUsage } from './types';
@@ -24,9 +32,14 @@ import type { AgentTokenUsage } from './types';
  * провайдер пробуется ровно один раз: повторять запрос к тому же ключу после
  * 402/401/5xx бессмысленно, а цикл ретраев только съедает таймаут запуска.
  *
- * Vibecode — последний рубеж на случай, когда кончился баланс у первых двух.
- * Это OpenAI-совместимый шлюз, поэтому тело запроса и разбор ответа общие с
- * OpenRouter/DeepSeek, а отличаются только адрес, ключ и модель.
+ * Последняя ступень лёгких задач — бесплатный резерв (`free_fallback`,
+ * `lib/llm/free-fallback.ts`). Он включается, только когда платные ключи
+ * ответили 401/402/429, и помечает ответ `degraded`: тяжёлые отчёты на него не
+ * уходят, а честно ждут баланса (`LlmBalanceExhaustedError` → `pending`).
+ *
+ * Vibecode — предпоследний платный рубеж на случай, когда кончился баланс у
+ * первых двух. Это OpenAI-совместимый шлюз, поэтому тело запроса и разбор
+ * ответа общие с OpenRouter/DeepSeek, а отличаются только адрес, ключ и модель.
  *
  * Модуль выделен, потому что оркестратору нужен JSON-ответ (план, прогноз), а
  * исполнителю — свободный Markdown. Дублировать одинаковые лестницы в
@@ -103,7 +116,17 @@ const VISION_REQUEST_TIMEOUT_MS = 90_000;
 const DEFAULT_MAX_TOKENS = 1000;
 const DEFAULT_TEMPERATURE = 0.6;
 
-export type AgentLlmProvider = 'openrouter' | 'deepseek' | 'openai' | 'local' | 'vibecode';
+export type AgentLlmProvider =
+  | 'openrouter'
+  | 'deepseek'
+  | 'openai'
+  | 'local'
+  | 'vibecode'
+  /**
+   * Бесплатный резерв (OpenRouter `:free` / Groq / Gemini Free). Отдельный id,
+   * чтобы Watchdog не принял успех резерва за здоровье платного провайдера.
+   */
+  | 'free_fallback';
 
 /** Роль реплики в истории чата — тот же набор, что в OpenAI-контракте. */
 export type AgentChatRole = 'system' | 'user' | 'assistant';
@@ -199,6 +222,44 @@ export class AgentLlmFailureError extends Error {
   }
 }
 
+/**
+ * Платные провайдеры недоступны, а задача слишком тяжёлая для бесплатной модели.
+ *
+ * Почему отдельный класс, а не `AgentLlmFailureError`: это не «всё сломалось», а
+ * честная деградация. Бесплатный резерв включён и настроен, но отчёт на 1 400+
+ * токенов (ТЗ, финансовая модель, Markdown-отчёт роли) при потолке 1 024 токена
+ * вернул бы обрезанный мусор — такой результат опаснее явного ожидания.
+ * Роут превращает класс в `pending` + `reason: llm_balance_exhausted`, а
+ * оператор видит, что нужно пополнить баланс или заменить ключ.
+ */
+export class LlmBalanceExhaustedError extends Error {
+  readonly kind = 'llm_balance_exhausted';
+  readonly reason = LLM_BALANCE_EXHAUSTED_REASON;
+  /** Работаем не в полную силу: результат не подменён обрезком. */
+  readonly degraded = true;
+  /** Задача ждёт баланса/ключа; повторять её бессмысленно до пополнения. */
+  readonly pending = true;
+  readonly deadlineExceeded = false;
+
+  constructor(
+    readonly attempts: readonly AgentLlmAttempt[],
+    prefix = 'LLM degraded',
+  ) {
+    const summary = attempts.map(describeAttempt).join('; ');
+    super(
+      `${prefix}: ${summary || 'платные провайдеры недоступны'}; ` +
+        'баланс или ключи платных провайдеров исчерпаны — ' +
+        `тяжёлая генерация не подменяется бесплатной моделью (${LLM_BALANCE_EXHAUSTED_REASON})`,
+    );
+    this.name = 'LlmBalanceExhaustedError';
+  }
+
+  /** Провайдеры, до которых дошла лестница, без повторов. */
+  get providersTried(): AgentLlmProvider[] {
+    return Array.from(new Set(this.attempts.map((attempt) => attempt.provider)));
+  }
+}
+
 export interface AgentLlmRequest {
   system: string;
   user: string;
@@ -214,6 +275,16 @@ export interface AgentLlmRequest {
   /** По умолчанию 0.6 — как у executive-отчётов. Для JSON-планов ниже. */
   temperature?: number;
   maxTokens?: number;
+  /**
+   * Тяжесть задачи для решения о бесплатном резерве.
+   *
+   * `auto` (по умолчанию) выводится из `maxTokens`: если запрошено больше
+   * потолка резерва (`LLM_FREE_FALLBACK_MAX_TOKENS`, по умолчанию 1 024), это
+   * тяжёлая генерация — бесплатная модель её не заменяет. `heavy` запрещает
+   * резерв явно (длинный контекст, аналитика), `light` разрешает, но ответ
+   * всё равно упирается в потолок.
+   */
+  weight?: 'light' | 'heavy';
   /**
    * Потолок ожидания одной попытки провайдера. По умолчанию 60 секунд — этого
    * хватает отчёту на 1 400 токенов, но не длинному техническому заданию
@@ -244,6 +315,13 @@ export interface AgentLlmResult {
   usage?: AgentTokenUsage;
   /** Длительность успешной попытки, мс. */
   latencyMs?: number;
+  /**
+   * Ответ дан бесплатным резервом: платные провайдеры недоступны по
+   * балансу/ключу/лимиту. В админке и Watchdog это `degraded`, не «здоровье».
+   */
+  degraded?: boolean;
+  /** Машинная метка источника: `free_fallback` только у бесплатного резерва. */
+  source?: 'free_fallback';
 }
 
 /**
@@ -488,12 +566,38 @@ async function callOpenAiCompatibleAgent(
   return payloadResult(payload);
 }
 
+/**
+ * Бесплатный резерв: последняя ступень лёгких задач.
+ *
+ * Тело — то же, что у платных OpenAI-совместимых ступеней (`body()` и общий
+ * разбор ответа), поэтому чат, текст и JSON работают без отдельного
+ * транспорта. Потолок `max_tokens` уже зажат вызывающей стороной: резерв не
+ * должен выжигать дневную квоту бесплатного тарифа.
+ */
+async function callFreeFallbackAgent(
+  target: FreeFallbackTarget,
+  request: AgentLlmRequest,
+  timeoutMs = REQUEST_TIMEOUT_MS,
+): Promise<ProviderCallResult> {
+  const payload = await postFreeFallbackChat(
+    target,
+    body(request, target.model) as unknown as Record<string, unknown>,
+    timeoutMs,
+  );
+  return payloadResult(payload);
+}
+
 /** Одна ступень лестницы: провайдер, его ключ, модель и конкретный вызов. */
 interface ProviderAttempt {
   provider: AgentLlmProvider;
   model: string;
   key: string;
   call: (key: string, timeoutMs: number) => Promise<ProviderCallResult>;
+  /**
+   * Ступень деградации: ответ ниже качеством, платный провайдер всё ещё
+   * сломан. Ставится только бесплатному резерву.
+   */
+  degraded?: boolean;
 }
 
 /**
@@ -513,10 +617,13 @@ function traceLlmAttempt(
     status: 'ok' | 'error';
     usage?: AgentTokenUsage;
     error?: string;
+    /** Ответ дал бесплатный резерв: в таймлайне это `degraded`. */
+    degraded?: boolean;
   },
 ): void {
   if (!request.trace) return;
   const cost = estimateCostUsd(params.model, params.usage);
+  const degraded = params.degraded === true;
   void recordTraceEvent({
     ...request.trace,
     name: 'llm_call',
@@ -531,6 +638,10 @@ function traceLlmAttempt(
       prompt_tokens: params.usage?.promptTokens ?? null,
       completion_tokens: params.usage?.completionTokens ?? null,
       cost_usd: cost,
+      // Источник и деградация — отдельными полями, а не только в `provider`:
+      // дашборд фильтрует `degraded: true`, не зная всех id резервов.
+      source: degraded ? FREE_FALLBACK_REASON : null,
+      degraded,
       error: params.error ? params.error.slice(0, 300) : null,
     },
   });
@@ -573,6 +684,13 @@ interface LadderOptions {
   emptyResponseMessage: string;
   /** Префикс итоговой ошибки: «All LLM providers failed» или «Vision недоступен». */
   failurePrefix: string;
+  /**
+   * Что делать, если все платные ступени отказали по балансу/ключу/лимиту, а
+   * резерв этой задаче не положен (тяжёлая генерация). `degraded` бросает
+   * `LlmBalanceExhaustedError` для `pending`, `off` — прежний
+   * `AgentLlmFailureError` (резерв выключен или не настроен).
+   */
+  balancePolicy?: 'degraded' | 'off';
 }
 
 /**
@@ -595,6 +713,8 @@ async function runLadder(options: LadderOptions): Promise<{
   model: string;
   usage?: AgentTokenUsage;
   latencyMs: number;
+  degraded?: boolean;
+  source?: 'free_fallback';
 }> {
   const { request, deadlineAt, perAttemptBudget, attempts } = options;
   const ordered = prioritizeAttempts(attempts, Date.now());
@@ -624,6 +744,7 @@ async function runLadder(options: LadderOptions): Promise<{
       try {
         const result = await attempt.call(attempt.key, timeoutMs);
         const latencyMs = Date.now() - startedAt;
+        const degraded = attempt.degraded === true;
         if (!result.text.trim()) {
           // Ответ 200 без текста — это `bad_response`, а не «сеть»: оператору
           // важно отличать «провайдер недоступен» от «модель вернула мусор».
@@ -636,6 +757,7 @@ async function runLadder(options: LadderOptions): Promise<{
           latencyMs,
           status: 'ok',
           usage: result.usage,
+          degraded,
         });
 
         const recovery = recordProviderSuccess(attempt.provider);
@@ -664,10 +786,17 @@ async function runLadder(options: LadderOptions): Promise<{
               toModel: attempt.model,
               reason: from.kind,
               attempt: attemptsMade.length + 1,
+              ...(degraded ? { degraded: true, source: FREE_FALLBACK_REASON } : {}),
               traceId: request.trace?.traceId,
               agentSlug: request.trace?.agentSlug ?? null,
             });
           }
+        }
+        if (degraded) {
+          // Честная строка для оператора: платные сломаны, ответ дал резерв.
+          console.warn(
+            `[agents/llm] paid providers unavailable — degraded answer by ${attempt.provider} (${attempt.model})`,
+          );
         }
 
         return {
@@ -676,6 +805,7 @@ async function runLadder(options: LadderOptions): Promise<{
           model: attempt.model,
           ...(result.usage ? { usage: result.usage } : {}),
           latencyMs,
+          ...(degraded ? { degraded: true, source: FREE_FALLBACK_REASON } : {}),
         };
       } catch (error) {
         const failure = classifyLlmFailure(error, attempt.provider);
@@ -697,6 +827,7 @@ async function runLadder(options: LadderOptions): Promise<{
           latencyMs,
           status: 'error',
           error: failure.detail,
+          degraded: attempt.degraded === true,
         });
         recordProviderFailure(attempt.provider, failure.kind);
         void recordLlmFailure({
@@ -714,6 +845,10 @@ async function runLadder(options: LadderOptions): Promise<{
         const reason = describeFailureReason(failure.kind);
         const remainingAfter = deadlineAt - Date.now();
         const canRetry =
+          // Бесплатный резерв не повторяем: если 429/401 у бесплатного тарифа,
+          // повтор только съест бюджет и дневную квоту — честно отдаём ошибку
+          // наверх, как и требует политика фолбэка.
+          attempt.degraded !== true &&
           tryIndex < maxRetries &&
           isRetryableKind(failure.kind) &&
           remainingAfter > RETRY_MIN_REMAINING_MS;
@@ -748,6 +883,27 @@ async function runLadder(options: LadderOptions): Promise<{
     '[agents/llm] all providers failed:',
     attemptsMade.map((attempt) => `${attempt.provider}: ${attempt.detail}`).join(' | '),
   );
+
+  /**
+   * Тяжёлая задача без права на резерв. Отличить «сломалось» от «ждём денег»
+   * важно: роут отдаёт `pending` и не ретраит до пополнения. Условие узкое —
+   * 401/402/429, а не таймаут/5xx: последние лечатся повтором, первые нет.
+   * Если резерв реально пробовали и он упал, отдаём исходную ошибку лестницы:
+   * оператор должен видеть, что бесплатная модель тоже недоступна.
+   */
+  const freeTried = attemptsMade.some((attempt) => attempt.provider === 'free_fallback');
+  const balanceOnly =
+    attemptsMade.length > 0 &&
+    attemptsMade.every(
+      (attempt) =>
+        attempt.kind === 'credits' || attempt.kind === 'auth' || attempt.kind === 'rate_limit',
+    );
+  if (options.balancePolicy === 'degraded' && !freeTried && balanceOnly) {
+    // Свой префикс, а не `failurePrefix`: «All LLM providers failed» звучало бы
+    // как поломка, хотя это ожидание баланса.
+    throw new LlmBalanceExhaustedError(attemptsMade);
+  }
+
   throw new AgentLlmFailureError(attemptsMade, options.failurePrefix);
 }
 
@@ -755,8 +911,9 @@ async function runLadder(options: LadderOptions): Promise<{
  * Сгенерировать текст через первую живую ступень лестницы.
  *
  * Порядок фиксирован: OpenRouter → DeepSeek → дешёвый OpenRouter → OpenAI/
- * Local → Vibecode. Каждый настроенный провайдер пробуется ровно один раз,
- * без повторов: ошибка одного — повод перейти к следующему, а не упасть сразу.
+ * Local → Vibecode → free_fallback (только лёгкие задачи). Каждый настроенный
+ * провайдер пробуется ровно один раз, без повторов: ошибка одного — повод
+ * перейти к следующему, а не упасть сразу.
  * Если не задан ни один ключ, бросаем ошибку конфигурации; если отказали все —
  * `AgentLlmFailureError` со списком ступеней, статусами и классами причин.
  *
@@ -850,9 +1007,38 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
     });
   }
 
+  /**
+   * Бесплатный резерв — последняя ступень только для лёгких задач.
+   *
+   * Почему ступень, а не «перехват 402 сразу»: лестница уже гарантирует, что
+   * каждый платный ключ попробован ровно один раз, а 401/402/429 не лечатся
+   * повтором. Резерв получает управление, когда все платные ответили отказом
+   * (или остывают после прошлых отказов), и помечается `degraded`, чтобы
+   * Watchdog не счёл успех резерва здоровьем платного провайдера.
+   *
+   * Почему только лёгкие: `fitsFreeFallback` сравнивает запрошенный `maxTokens`
+   * с потолком резерва. Отчёт на 1 400–4 800 токенов обрезать до 1 024 —
+   * значит отдать клиенту мусор; такая задача честно уходит в `pending`.
+   */
+  const freeTarget = freeFallbackTarget();
+  const freeAllowed = freeTarget !== null && fitsFreeFallback(request);
+  if (freeTarget && freeAllowed) {
+    const cappedRequest: AgentLlmRequest = {
+      ...request,
+      maxTokens: Math.min(request.maxTokens ?? freeTarget.maxTokens, freeTarget.maxTokens),
+    };
+    attempts.push({
+      provider: 'free_fallback',
+      model: freeTarget.model,
+      key: '',
+      degraded: true,
+      call: (_key, timeoutMs) => callFreeFallbackAgent(freeTarget, cappedRequest, timeoutMs),
+    });
+  }
+
   if (attempts.length === 0) {
     throw new Error(
-      'Не настроен ни один LLM-провайдер: нужен OPENROUTER_API_KEY, DEEPSEEK_API_KEY, OPENAI_API_KEY, LOCAL_LLM_BASE_URL или VIBECODE_API_KEY',
+      'Не настроен ни один LLM-провайдер: нужен OPENROUTER_API_KEY, DEEPSEEK_API_KEY, OPENAI_API_KEY, LOCAL_LLM_BASE_URL, GROQ_API_KEY, GEMINI_API_KEY или VIBECODE_API_KEY',
     );
   }
 
@@ -863,6 +1049,9 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
     attempts,
     emptyResponseMessage: 'Модель вернула пустой ответ',
     failurePrefix: 'All LLM providers failed',
+    // Резерв настроен, но задача тяжёлая: это деградация (`pending`), а не
+    // обычный провал. Когда резерв выключен/не настроен — прежнее поведение.
+    balancePolicy: freeTarget && !freeAllowed ? 'degraded' : 'off',
   });
 }
 
@@ -1022,6 +1211,8 @@ export async function callAgentJson(
   model?: string;
   usage?: AgentTokenUsage;
   latencyMs?: number;
+  degraded?: boolean;
+  source?: 'free_fallback';
 }> {
   const result = await callAgentText({ temperature: 0.2, ...request });
   return {
@@ -1030,5 +1221,6 @@ export async function callAgentJson(
     ...(result.model ? { model: result.model } : {}),
     ...(result.usage ? { usage: result.usage } : {}),
     ...(typeof result.latencyMs === 'number' ? { latencyMs: result.latencyMs } : {}),
+    ...(result.degraded ? { degraded: true, source: FREE_FALLBACK_REASON } : {}),
   };
 }

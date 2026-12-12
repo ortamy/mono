@@ -17,6 +17,9 @@ delete process.env.LOCAL_LLM_MODEL;
 process.env.OPENROUTER_API_KEY = 'sk-or-test';
 process.env.DEEPSEEK_API_KEY = 'sk-ds-test';
 delete process.env.VIBECODE_API_KEY;
+// Тест про маршрутизацию по здоровью провайдеров: бесплатный резерв выключен,
+// чтобы «остывание всех» проверяло последнюю платную ступень, а не резерв.
+process.env.LLM_FREE_FALLBACK_ENABLED = '0';
 process.env.LLM_RETRY_BACKOFF_MS = '5';
 process.env.LLM_RETRY_MAX = '1';
 process.env.LLM_COOLDOWN_CREDITS_SECONDS = '60';

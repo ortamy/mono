@@ -3,6 +3,10 @@
 // Модели не вызываем: проверяем, что при живом ключе появляется gpt-4o-mini,
 // локальная модель идёт второй, а 402 распознаётся как «кончился баланс», а не
 // как поломка. Транспорт проверяем подменённым fetch.
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import {
   isBalanceFailure,
   openAiCompatibleTargets,
@@ -99,6 +103,233 @@ try {
   globalThis.fetch = realFetch;
 } finally {
   restore();
+}
+
+/* ══════════════════ Бесплатный резерв (free_fallback) ══════════════════════
+ *
+ * Три сценария из ТЗ + два краевых:
+ *   1) 402 у платного → лёгкий запрос отвечает резерв с `degraded`;
+ *   2) 401 у платного → тяжёлый отчёт не подменяется обрезком (`pending`);
+ *   3) `LLM_FREE_FALLBACK_ENABLED=false` → поведение строго как раньше;
+ *   4) резерв сам упал 429 → исходная ошибка наверх, без повторов;
+ *   5) env-переопределение модели и потолка токенов.
+ *
+ * Сети нет: fetch подменён, Supabase выключен, трейс — во временный JSONL.
+ */
+
+const freeDir = mkdtempSync(join(tmpdir(), 'mono-free-fallback-'));
+/** Настоящий fetch: предыдущий блок уже восстановил его, но переменная там блочная. */
+const sectionFetch = globalThis.fetch;
+const freeSaved: Record<string, string | undefined> = {
+  MONO_AGENT_TRACE_STORE: process.env.MONO_AGENT_TRACE_STORE,
+  SUPABASE_URL: process.env.SUPABASE_URL,
+  SUPABASE_SERVICE_KEY: process.env.SUPABASE_SERVICE_KEY,
+  OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
+  DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY,
+  VIBECODE_API_KEY: process.env.VIBECODE_API_KEY,
+  OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+  LOCAL_LLM_BASE_URL: process.env.LOCAL_LLM_BASE_URL,
+  LOCAL_LLM_MODEL: process.env.LOCAL_LLM_MODEL,
+  GROQ_API_KEY: process.env.GROQ_API_KEY,
+  GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+  GOOGLE_API_KEY: process.env.GOOGLE_API_KEY,
+  AGENTS_EXEC_MODEL: process.env.AGENTS_EXEC_MODEL,
+  AGENTS_FALLBACK_MODEL: process.env.AGENTS_FALLBACK_MODEL,
+  LLM_FREE_FALLBACK_ENABLED: process.env.LLM_FREE_FALLBACK_ENABLED,
+  LLM_FREE_FALLBACK_MODEL: process.env.LLM_FREE_FALLBACK_MODEL,
+  LLM_FREE_FALLBACK_MAX_TOKENS: process.env.LLM_FREE_FALLBACK_MAX_TOKENS,
+  LLM_RETRY_MAX: process.env.LLM_RETRY_MAX,
+  LLM_RETRY_BACKOFF_MS: process.env.LLM_RETRY_BACKOFF_MS,
+};
+const restoreFree = () => {
+  for (const [key, value] of Object.entries(freeSaved)) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+};
+
+interface RecordedCall {
+  url: string;
+  body: Record<string, unknown>;
+}
+
+function jsonResponse(status: number, content: string | null): Response {
+  const payload =
+    content === null
+      ? JSON.stringify({ error: { message: `provider error ${status}` } })
+      : JSON.stringify({ choices: [{ message: { content } }], usage: { prompt_tokens: 3, completion_tokens: 2 } });
+  return new Response(payload, { status, headers: { 'content-type': 'application/json' } });
+}
+
+/** Подменить fetch: запомнить URL и тело, ответить по модели в теле запроса. */
+function stubFreeFetch(
+  handler: (body: Record<string, unknown>) => Response,
+): RecordedCall[] {
+  const calls: RecordedCall[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+    calls.push({ url, body });
+    return handler(body);
+  }) as typeof fetch;
+  return calls;
+}
+
+try {
+  process.env.MONO_AGENT_TRACE_STORE = join(freeDir, 'traces.jsonl');
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_SERVICE_KEY;
+  // Один платный провайдер: вторая ступень того же ключа не нужна, иначе
+  // тест проверял бы длину лестницы, а не переход на резерв.
+  process.env.OPENROUTER_API_KEY = 'sk-or-free-test';
+  delete process.env.DEEPSEEK_API_KEY;
+  delete process.env.VIBECODE_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  delete process.env.LOCAL_LLM_BASE_URL;
+  delete process.env.LOCAL_LLM_MODEL;
+  delete process.env.GROQ_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.GOOGLE_API_KEY;
+  process.env.AGENTS_EXEC_MODEL = 'test-paid-model';
+  process.env.AGENTS_FALLBACK_MODEL = 'test-paid-model';
+  process.env.LLM_FREE_FALLBACK_ENABLED = '1';
+  delete process.env.LLM_FREE_FALLBACK_MODEL;
+  process.env.LLM_FREE_FALLBACK_MAX_TOKENS = '1024';
+  process.env.LLM_RETRY_BACKOFF_MS = '5';
+
+  const llm = await import('../lib/agents/llm.ts');
+  const health = await import('../lib/llm/health.ts');
+  const failures = await import('../lib/llm/failures.ts');
+  const free = await import('../lib/llm/free-fallback.ts');
+
+  const FREE_MODEL = free.FREE_FALLBACK_DEFAULT_MODEL;
+
+  /* 1. Основной провайдер 402 → лёгкий запрос уходит на free_fallback. */
+
+  health.resetProviderHealth();
+  let calls = stubFreeFetch((body) =>
+    String(body.model) === FREE_MODEL ? jsonResponse(200, 'ответ резерва') : jsonResponse(402, null),
+  );
+  const light = await llm.callAgentText({ system: 's', user: 'u' });
+
+  check('402 light request: the free fallback serves it', light.provider === 'free_fallback', light.provider);
+  check('free fallback is marked degraded', light.degraded === true && light.source === 'free_fallback');
+  check('free fallback returns the model answer', light.text === 'ответ резерва', light.text);
+  check('the paid rung is tried first', calls[0]?.body.model === 'test-paid-model', String(calls[0]?.body.model));
+  check('the reserve uses the free model tag', String(calls[1]?.body.model).endsWith(':free'), String(calls[1]?.body.model));
+  check(
+    'the reserve request is capped by max tokens',
+    Number(calls[1]?.body.max_tokens) <= free.FREE_FALLBACK_DEFAULT_MAX_TOKENS,
+    String(calls[1]?.body.max_tokens),
+  );
+  check('the paid provider still cools down', health.isProviderCooling('openrouter'));
+
+  /* 2. Основной провайдер 401 → тяжёлый отчёт не подменяется обрезком. */
+
+  health.resetProviderHealth();
+  calls = stubFreeFetch(() => jsonResponse(401, null));
+  let heavy: unknown;
+  try {
+    await llm.callAgentText({ system: 's', user: 'u', maxTokens: 1_400 });
+  } catch (error) {
+    heavy = error;
+  }
+  check(
+    '401 heavy report: typed degradation, not a generic failure',
+    heavy instanceof llm.LlmBalanceExhaustedError,
+    String(heavy),
+  );
+  const heavyError = heavy as InstanceType<typeof llm.LlmBalanceExhaustedError>;
+  check(
+    'degradation names the reason and waits',
+    heavyError.reason === 'llm_balance_exhausted' && heavyError.pending === true && heavyError.degraded === true,
+  );
+  check('heavy request never reaches the free reserve', calls.length === 1, String(calls.length));
+  check('heavy request has no free answer to return', !('text' in heavyError));
+  const details = failures.llmFailureDetails(heavy);
+  check(
+    'audit details keep degraded and the reason',
+    details.degraded === true && details.reason === 'llm_balance_exhausted',
+    JSON.stringify(details),
+  );
+
+  /* 3. LLM_FREE_FALLBACK_ENABLED=false → поведение строго как раньше. */
+
+  health.resetProviderHealth();
+  process.env.LLM_FREE_FALLBACK_ENABLED = '0';
+  calls = stubFreeFetch(() => jsonResponse(402, null));
+  let disabled: unknown;
+  try {
+    await llm.callAgentText({ system: 's', user: 'u' });
+  } catch (error) {
+    disabled = error;
+  }
+  check(
+    'disabled reserve: the old failure type and no degradation',
+    disabled instanceof llm.AgentLlmFailureError && !(disabled instanceof llm.LlmBalanceExhaustedError),
+    String(disabled),
+  );
+  check('disabled reserve: no free request was made', calls.length === 1, String(calls.length));
+  const disabledError = disabled as InstanceType<typeof llm.AgentLlmFailureError>;
+  check('disabled reserve: attempts stay paid-only', disabledError.providersTried.join(',') === 'openrouter');
+  process.env.LLM_FREE_FALLBACK_ENABLED = '1';
+
+  /* 4. Резерв сам упал 429 → исходная ошибка, без повторов. */
+
+  health.resetProviderHealth();
+  process.env.LLM_RETRY_MAX = '1';
+  calls = stubFreeFetch((body) =>
+    String(body.model) === FREE_MODEL ? jsonResponse(429, null) : jsonResponse(402, null),
+  );
+  let freeFailed: unknown;
+  try {
+    await llm.callAgentText({ system: 's', user: 'u' });
+  } catch (error) {
+    freeFailed = error;
+  }
+  check(
+    'free fallback failure is an honest ladder failure',
+    freeFailed instanceof llm.AgentLlmFailureError && !(freeFailed instanceof llm.LlmBalanceExhaustedError),
+    String(freeFailed),
+  );
+  const freeFailedError = freeFailed as InstanceType<typeof llm.AgentLlmFailureError>;
+  check(
+    'the failed reserve is named in attempts',
+    freeFailedError.providersTried.includes('free_fallback'),
+    freeFailedError.providersTried.join(','),
+  );
+  check(
+    'the reserve is not retried',
+    freeFailedError.attempts.filter((attempt) => attempt.provider === 'free_fallback').length === 1,
+  );
+  check(
+    'only one request went to the reserve',
+    calls.filter((call) => String(call.body.model) === FREE_MODEL).length === 1,
+    String(calls.length),
+  );
+
+  /* 5. Env-переопределение модели и потолка токенов. */
+
+  health.resetProviderHealth();
+  process.env.LLM_FREE_FALLBACK_MODEL = 'google/gemma-3-27b-it:free';
+  process.env.LLM_FREE_FALLBACK_MAX_TOKENS = '512';
+  calls = stubFreeFetch((body) =>
+    String(body.model) === 'google/gemma-3-27b-it:free'
+      ? jsonResponse(200, 'ответ gemma')
+      : jsonResponse(402, null),
+  );
+  const custom = await llm.callAgentText({ system: 's', user: 'u', maxTokens: 400 });
+  check('the model override is used', custom.model === 'google/gemma-3-27b-it:free', custom.model);
+  check('the token cap override is applied', Number(calls[1]?.body.max_tokens) === 400, String(calls[1]?.body.max_tokens));
+  check('the override answers as a degraded reserve', custom.degraded === true && custom.text === 'ответ gemma');
+
+  const freeTarget = free.freeFallbackTarget();
+  check('target reports the free provider id', freeTarget?.provider === 'free_fallback');
+  check('target reports the OpenRouter upstream', freeTarget?.upstream === 'openrouter', freeTarget?.upstream);
+} finally {
+  globalThis.fetch = sectionFetch;
+  restoreFree();
+  rmSync(freeDir, { recursive: true, force: true });
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

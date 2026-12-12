@@ -23,6 +23,13 @@ import {
 } from './llm/openai-compatible'
 import { classifyLlmFailure as classifyFailure } from './llm/failures'
 import {
+  fitsFreeFallback,
+  freeFallbackMaxTokens,
+  freeFallbackTarget,
+  postFreeFallbackChat,
+  type FreeFallbackTarget,
+} from './llm/free-fallback'
+import {
   HISTORY_WINDOW,
   MAX_KNOWLEDGE_CHARS,
   MAX_KNOWLEDGE_KA_CHARS,
@@ -63,19 +70,19 @@ const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1'
 const OPENROUTER_MODEL = 'deepseek/deepseek-chat'
 
 /**
- * Бесплатная модель-страховка для демо. У неё поддержка tools не гарантирована,
- * поэтому при ошибке «tools not supported» агент переходит в текстовый режим.
- * Переопределяется WIDGET_FREE_MODEL: у бесплатных моделей OpenRouter часто
- * меняются лимиты, и менять модель через env быстрее, чем через деплой.
+ * Бесплатный резерв виджета (OpenRouter `:free` / Groq / Gemini Free).
+ *
+ * Раньше здесь был захардкоженный `WIDGET_FREE_MODEL`, который пробовался только
+ * в демо и только через OpenRouter. Теперь цель и потолок — общие с агентами
+ * (`lib/llm/free-fallback.ts`): виджет — лёгкая интерактивная задача, поэтому
+ * при 401/402/429 у платных ключей он автоматически уходит на резерв. Модель
+ * переопределяется `LLM_FREE_FALLBACK_MODEL`, лимит ответа — `LLM_FREE_FALLBACK_MAX_TOKENS`.
+ * `WIDGET_FREE_MODEL` оставлен как совместимый override только для виджета.
  */
-const FREE_FALLBACK_MODEL = process.env.WIDGET_FREE_MODEL || 'recursive/flint-v1.0:free'
-
-/**
- * Лимит бесплатной модели. Она тратит заметную часть бюджета на reasoning, и
- * при 1024 токенах ответ приходил пустым (`finish_reason: length`). Платить за
- * неё не нужно, поэтому экономим не на лимите, а на количестве вызовов.
- */
-const FREE_FALLBACK_MAX_TOKENS = 4096
+function widgetFreeModel(): string | null {
+  const explicit = process.env.WIDGET_FREE_MODEL?.trim()
+  return explicit || null
+}
 
 /**
  * Резервный провайдер: прямой API DeepSeek.
@@ -158,7 +165,14 @@ const VIBECODE_MAX_TOKENS = 400
 const VIBECODE_TIMEOUT_MS = 20_000
 
 /** Кто ответил на запрос. Попадает в лог: по нему видно, сработал ли резерв. */
-export type LlmProvider = 'openrouter' | 'deepseek' | 'openai' | 'local' | 'vibecode'
+export type LlmProvider =
+  | 'openrouter'
+  | 'deepseek'
+  | 'openai'
+  | 'local'
+  | 'vibecode'
+  /** Бесплатный резерв: платные ключи недоступны, ответ деградированный. */
+  | 'free_fallback'
 
 /** Сколько раундов «модель → инструмент → модель» допускаем за один запрос. */
 const MAX_TOOL_ROUNDS = 3
@@ -229,7 +243,12 @@ export type AgentInput = AgentCallbacks & {
   message: string
   /** Предыдущие реплики без текущего сообщения — нужны, чтобы собрать имя и телефон. */
   history?: ChatHistoryItem[]
-  /** Демо-клиентам можно отдать запрос бесплатной модели при нулевом балансе. */
+  /**
+   * Устаревший маркер демо: раньше только демо разрешало бесплатную модель.
+   * Теперь резерв включается сам при 401/402/429 (если настроен
+   * `LLM_FREE_FALLBACK_*` и есть бесплатный ключ), поле осталось ради
+   * совместимости вызова и уходит в лог как `demo`.
+   */
   allowFreeFallback?: boolean
   /**
    * Свободные слоты на ближайшие дни (lib/booking.ts). Считаются на сервере до
@@ -1693,14 +1712,15 @@ async function callModel(
 
 /**
  * Вызов через OpenRouter с лестницей лимитов: он отвечает 402, если баланса не
- * хватает даже на max_tokens. Спускаемся по ступеням, а при полном нуле для
- * демо пробуем бесплатную модель.
+ * хватает даже на max_tokens. Спускаемся по ступеням 500→220→120 и только
+ * потом отдаём ошибку `callLLM`: бесплатный резерв — последняя ступень общей
+ * лестницы, а не скрытая страховка внутри OpenRouter (иначе в журнале не видно,
+ * что именно ответило).
  */
 async function callOpenRouter(
   apiKey: string,
   messages: ChatCompletionMessageParam[],
   options: {
-    allowFreeFallback?: boolean
     withTools: boolean
     mode: WidgetMode
     /** Принудительная модель (память диалога) вместо основной. */
@@ -1712,7 +1732,6 @@ async function callOpenRouter(
   const model = options.model ?? OPENROUTER_MODEL
   const ladder = options.maxTokens ? [options.maxTokens] : [500, 220, 120]
   let lastError: unknown
-  let creditError = false
 
   for (let step = 0; step < ladder.length; step += 1) {
     try {
@@ -1721,34 +1740,14 @@ async function callOpenRouter(
       lastError = error
       const text = error instanceof Error ? error.message : String(error)
       if (!isProviderUnavailable(error)) throw error
-      creditError = true
       if (!/credits|max_tokens|402|prompt tokens limit/i.test(text)) {
-        // 502 и прочие сбои апстрима лестницей не лечатся — сразу к резерву.
+        // 502 и прочие сбои апстрима лестницей не лечатся — сразу дальше.
         break
       }
     }
   }
 
-  if (creditError && options.allowFreeFallback) {
-    console.warn('[widget/agent] paid model out of credits, trying free fallback')
-    try {
-      return await callModel(
-        apiKey,
-        messages,
-        FREE_FALLBACK_MODEL,
-        FREE_FALLBACK_MAX_TOKENS,
-        options.withTools,
-        options.mode,
-      )
-    } catch (error) {
-      // Бесплатная модель недоступна — пусть решение принимает callLLM,
-      // у которого есть резервный провайдер.
-      if (!isProviderUnavailable(error)) throw error
-      lastError = error
-    }
-  }
-
-  throw lastError
+  throw lastError ?? new Error('OpenRouter: пустой ответ без ошибки')
 }
 
 /**
@@ -1773,14 +1772,43 @@ async function callOpenRouterFallback(
 }
 
 /**
- * Стоит ли продолжать внутреннюю лестницу OpenRouter (снижать max_tokens) и
- * пробовать бесплатную модель демо.
+ * Бесплатный резерв: последняя ступень виджета.
+ *
+ * Виджет — лёгкая интерактивная задача, поэтому в отличие от тяжёлых отчётов
+ * агентов он имеет право на резерв всегда, когда тот настроен. Модель и
+ * провайдер общие с агентами (`lib/llm/free-fallback.ts`): приоритет у
+ * OpenRouter `:free`, затем Groq, затем Gemini Free.
+ *
+ * `tools` передаём как есть: если бесплатная модель их не поддерживает, запрос
+ * упадёт, и `callLLM` честно пробросит ошибку — тихо отвечать текстом вместо
+ * вызова инструмента значило бы сломать запись клиента.
+ */
+async function callFreeFallbackChat(
+  target: FreeFallbackTarget,
+  messages: ChatCompletionMessageParam[],
+  options: { withTools: boolean; mode: WidgetMode; maxTokens?: number },
+): Promise<OpenAI.Chat.Completions.ChatCompletion> {
+  const cap = freeFallbackMaxTokens()
+  const payload = await postFreeFallbackChat(target, {
+    model: widgetFreeModel() ?? target.model,
+    messages,
+    max_tokens: Math.min(options.maxTokens ?? cap, cap, MAX_OUTPUT_TOKENS),
+    temperature: 0.7,
+    ...(options.withTools ? { tools: toolsFor(options.mode) } : {}),
+  })
+
+  const data = payload as OpenAI.Chat.Completions.ChatCompletion
+  if (!data?.choices?.length) throw new Error(`${target.label}: пустой ответ без choices`)
+  return { ...data, model: data.model || target.model }
+}
+
+/**
+ * Стоит ли продолжать внутреннюю лестницу OpenRouter (снижать max_tokens).
  *
  * 402 — у OpenRouter кончились деньги (главный сценарий), 5xx — его апстрим
- * или бесплатная модель ответили сбоем («Provider returned error», 503).
- * На 5xx спускаться по лимиту бессмысленно, но бесплатную модель попробовать
- * стоит: без этого демо с исчерпанным балансом показывало «недоступно», хотя
- * причина именно в деньгах.
+ * ответил сбоем. На 5xx спускаться по лимиту бессмысленно. Бесплатный резерв
+ * больше не прячется здесь: он общая последняя ступень `callLLM`, чтобы в
+ * журнале было видно, кто именно ответил.
  *
  * Решение о следующем провайдере принимает callLLM: DeepSeek и Vibecode —
  * независимые аккаунты, поэтому туда уходим и на 401/429, которые эта функция
@@ -1798,6 +1826,18 @@ function isProviderUnavailable(error: unknown): boolean {
   if (/\b402\b|payment required|credits|max_tokens|prompt tokens limit/i.test(text)) return true
   if (/\b50[0234]\b|bad gateway|service unavailable|upstream/i.test(text)) return true
   return false
+}
+
+/**
+ * Пора ли отдавать запрос бесплатному резерву.
+ *
+ * Триггер по заданию — баланс, ключ и лимит (402/401/429). 5xx и таймаут сюда
+ * не входят: это временный сбой апстрима, а не исчерпанный платный контракт;
+ * для них у лестницы есть повторы и независимые платные ключи.
+ */
+function isFreeFallbackTrigger(error: unknown): boolean {
+  const kind = classifyFailure(error).kind
+  return kind === 'credits' || kind === 'auth' || kind === 'rate_limit'
 }
 
 /**
@@ -1938,6 +1978,7 @@ function recordLlmRequest(
   completion: OpenAI.Chat.Completions.ChatCompletion,
   provider: LlmProvider,
   fallback: boolean,
+  options: { degraded?: boolean; source?: 'free_fallback' } = {},
 ): void {
   const usage = completion.usage
   const promptTokens = usage?.prompt_tokens ?? 0
@@ -1956,6 +1997,10 @@ function recordLlmRequest(
       completionTokens,
       totalTokens,
       fallback,
+      // В аналитике видно, что запрос обслужен бесплатным резервом: успех
+      // такого вызова нельзя смешивать с полноценной работой платного ключа.
+      ...(options.degraded ? { degraded: true } : {}),
+      ...(options.source ? { source: options.source } : {}),
     },
   })
 }
@@ -2038,20 +2083,32 @@ export async function callLLM(
     /** Жёсткий потолок ответа: сводка не должна стоить как отчёт. */
     maxTokens?: number
   } = {},
-): Promise<{ completion: OpenAI.Chat.Completions.ChatCompletion; provider: LlmProvider }> {
+): Promise<{
+  completion: OpenAI.Chat.Completions.ChatCompletion
+  provider: LlmProvider
+  /** Ответ дал бесплатный резерв: платные ключи недоступны. */
+  degraded?: boolean
+  source?: 'free_fallback'
+}> {
   const withTools = options.withTools ?? false
   const mode = options.mode ?? 'booking'
   const openRouterKey = options.openRouterKey ?? process.env.OPENROUTER_API_KEY
 
   /** Был ли уже отказ провайдера: в журнале это признак сработавшего резерва. */
   let usedFallback = false
+  /**
+   * Хотя бы один платный провайдер отказал по балансу/ключу/лимиту. Именно это,
+   * а не только последняя ошибка, включает бесплатный резерв: OpenRouter мог
+   * ответить 402, а последним в лестнице упасть Vibecode с 5xx — баланс всё
+   * равно исчерпан, и резерв уместен.
+   */
+  let paidBlocked = false
   /** Последняя ошибка: если ни один провайдер не ответил, отдаём её наверх. */
   let lastError: unknown
 
   if (openRouterKey) {
     try {
       const completion = await callOpenRouter(openRouterKey, messages, {
-        allowFreeFallback: isDemo,
         withTools,
         mode,
         ...(options.cheap ? { model: FALLBACK_OPENROUTER_MODEL } : {}),
@@ -2064,6 +2121,7 @@ export async function callLLM(
       // баланс OpenRouter виден в admin_actions только после падения DeepSeek,
       // а при живом резерве — не виден вовсе.
       recordLlmError('openrouter', error)
+      if (isFreeFallbackTrigger(error)) paidBlocked = true
       lastError = error
       usedFallback = true
       console.warn(
@@ -2086,6 +2144,7 @@ export async function callLLM(
       return { completion, provider: 'deepseek' }
     } catch (error) {
       recordLlmError('deepseek', error)
+      if (isFreeFallbackTrigger(error)) paidBlocked = true
       lastError = error
       usedFallback = true
       console.warn(
@@ -2118,6 +2177,7 @@ export async function callLLM(
         return { completion, provider: target.provider }
       } catch (error) {
         recordLlmError(target.provider, error)
+        if (isFreeFallbackTrigger(error)) paidBlocked = true
         lastError = error
         usedFallback = true
         console.warn(
@@ -2146,6 +2206,7 @@ export async function callLLM(
       return { completion, provider: 'openrouter' }
     } catch (error) {
       recordLlmError('openrouter', error)
+      if (isFreeFallbackTrigger(error)) paidBlocked = true
       lastError = error
       usedFallback = true
       console.warn(
@@ -2166,15 +2227,67 @@ export async function callLLM(
       return { completion, provider: 'vibecode' }
     } catch (error) {
       recordLlmError('vibecode', error)
+      if (isFreeFallbackTrigger(error)) paidBlocked = true
       lastError = error
     }
   } else {
     console.warn('[widget/agent] VIBECODE_API_KEY is not set — Vibecode is disabled')
   }
 
+  /**
+   * Ступень 6: бесплатный резерв.
+   *
+   * Почему последняя, а не первая при 402 OpenRouter: платные ключи — основной
+   * контракт качества. Резерв включается только когда все они отказали по
+   * балансу/ключу/лимиту (401/402/429) или не настроены вовсе, и помечается
+   * `degraded`/`free_fallback` — Watchdog и аналитика должны видеть деградацию,
+   * а не здоровье платной лестницы.
+   *
+   * Почему одна попытка без повторов: 429/401 у бесплатного тарифа не лечатся
+   * повтором, а исходную ошибку платного провайдера оператору полезнее видеть,
+   * чем «free fallback тоже не смог».
+   */
+  const freeTarget = freeFallbackTarget()
+  const paidError = lastError
+  const freeTriggered = paidError === undefined || paidBlocked
+  if (freeTarget && fitsFreeFallback({ weight: 'light' }) && freeTriggered) {
+    try {
+      const completion = await callFreeFallbackChat(freeTarget, messages, {
+        withTools,
+        mode,
+        ...(options.maxTokens ? { maxTokens: options.maxTokens } : {}),
+      })
+      recordLlmRequest(completion, 'free_fallback', true, {
+        degraded: true,
+        source: 'free_fallback',
+      })
+      console.warn('[widget/agent] paid providers unavailable — degraded answer by free fallback', {
+        upstream: freeTarget.upstream,
+        model: completion.model,
+        demo: isDemo,
+      })
+      return {
+        completion,
+        provider: 'free_fallback',
+        degraded: true,
+        source: 'free_fallback',
+      }
+    } catch (error) {
+      // Классифицированный отказ резерва уходит в журнал, но наверх летит
+      // исходная ошибка платного провайдера: роут по ней объяснит клиенту
+      // «нет баланса», а не покажет ложный rate-limit бесплатной модели.
+      recordLlmError('free_fallback', error)
+      console.warn(
+        '[widget/agent] free fallback failed:',
+        error instanceof Error ? error.message.slice(0, 200) : error,
+      )
+      if (!paidError) throw error
+    }
+  }
+
   if (lastError) throw lastError
   throw new Error(
-    'Не настроен ни один LLM-провайдер: нужен OPENROUTER_API_KEY, DEEPSEEK_API_KEY или VIBECODE_API_KEY',
+    'Не настроен ни один LLM-провайдер: нужен OPENROUTER_API_KEY, DEEPSEEK_API_KEY, VIBECODE_API_KEY, GROQ_API_KEY или GEMINI_API_KEY',
   )
 }
 

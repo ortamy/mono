@@ -18,6 +18,10 @@ delete process.env.LOCAL_LLM_BASE_URL;
 delete process.env.LOCAL_LLM_MODEL;
 delete process.env.VIBECODE_API_KEY;
 process.env.OPENROUTER_API_KEY = 'sk-or-test';
+// Тест про бюджет и дедлайн: бесплатный резерв выключен, иначе после 429
+// лестница сделала бы ещё один бесплатный вызов и `calls` перестал бы быть
+// мерой соблюдения бюджета.
+process.env.LLM_FREE_FALLBACK_ENABLED = '0';
 // Одна ступень у OpenRouter: дефолтная «дешёвая модель» иначе добавила бы
 // второй прогон и тест проверял бы не бюджет, а длину лестницы.
 process.env.AGENTS_EXEC_MODEL = 'test-model';
