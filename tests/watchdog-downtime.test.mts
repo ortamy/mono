@@ -43,7 +43,21 @@ try {
 
   check('warn default is six hours', downtime.WATCHDOG_AGENT_DOWNTIME_WARN_HOURS === 6);
   check('critical default is 24 hours', downtime.WATCHDOG_AGENT_DOWNTIME_CRITICAL_HOURS === 24);
-  check('the activity window is a week', downtime.WATCHDOG_DOWNTIME_WINDOW_DAYS === 7);
+  check(
+    'the activity window is a week',
+    downtime.WATCHDOG_DOWNTIME_WINDOW_DAYS === 7,
+  );
+  check(
+    'only recently used agents can be stale',
+    downtime.WATCHDOG_STALE_RECENT_DAYS === 30,
+    String(downtime.WATCHDOG_STALE_RECENT_DAYS),
+  );
+  check(
+    'the loader skips agents abandoned for longer than that',
+    readFileSync(new URL('../lib/admin/watchdog-downtime.ts', import.meta.url), 'utf8').includes(
+      'recentlyActive',
+    ),
+  );
 
   check('a fresh result is ok', downtime.deriveAgentDowntime([agent()], NOW)[0].state === 'ok');
   check(

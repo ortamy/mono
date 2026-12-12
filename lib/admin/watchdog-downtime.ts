@@ -34,6 +34,16 @@ export const WATCHDOG_AGENT_DOWNTIME_CRITICAL_HOURS = envHours(
 );
 /** Сколько прогонов читаем и за сколько дней считаем агента активным. */
 export const WATCHDOG_DOWNTIME_WINDOW_DAYS = envHours('WATCHDOG_DOWNTIME_WINDOW_DAYS', 7);
+/**
+ * Насколько «недавно» агент должен был работать, чтобы его молчание считалось
+ * сигналом.
+ *
+ * Без этого ограничения в отчёт попадают все роли, которые запускали когда-то:
+ * на этом проекте это 43 агента из 55, и строка «43 агента не запускались»
+ * превращает дайджест в шум, из которого не видно трёх реально сломавшихся.
+ * Порог отвечает на вопрос «агент был в работе в этом месяце?».
+ */
+export const WATCHDOG_STALE_RECENT_DAYS = envHours('WATCHDOG_STALE_RECENT_DAYS', 30);
 const RUN_READ_LIMIT = 200;
 
 export type AgentDowntimeState = 'ok' | 'warn' | 'red';
@@ -194,12 +204,20 @@ export async function loadAgentDowntime(now = new Date()): Promise<{
      * WATCHDOG_DOWNTIME_WINDOW_DAYS дней мёртвый агент исчезал из проверки
      * целиком, а его инцидент закрывался как «восстановлено».
      *
+     * Показываем только тех, кто работал в последние
+     * WATCHDOG_STALE_RECENT_DAYS: «не запускался 7 дн» у роли, которая
+     * последний раз запускалась в октябре, — это не сигнал, а описание демо-стенда.
+     *
      * История ограничена RUN_READ_LIMIT последними прогонами: если агент
      * настолько забыт, что его прогоны не попали в это окно, он остаётся
      * невидимым — это ограничение чтения, а не вывод «всё хорошо».
      */
     if (recentRuns.length === 0) {
       if (agentRuns.length === 0) continue;
+      const lastRunMs = parseIso(agentRuns[0]?.createdAt ?? null);
+      const recentlyActive =
+        lastRunMs !== null && nowMs - lastRunMs <= WATCHDOG_STALE_RECENT_DAYS * 24 * 3_600_000;
+      if (!recentlyActive) continue;
       const lastSuccessEver = agentRuns.find((run) => run.status === 'success') ?? null;
       facts.push({
         slug: agent.slug,

@@ -71,6 +71,16 @@ export const WATCHDOG_HUNTER_SILENCE_HOURS = 24;
 /** А с этого — критикой: проспекты ждут, машина стоит. */
 export const WATCHDOG_HUNTER_CRITICAL_HOURS = 48;
 
+/**
+ * С какого возраста «не запускался» — это долг, а не авария.
+ *
+ * Красный цвет означает «сломалось и требует человека сейчас». Если Hunter
+ * молчит 38 дней, а оператор ничего не делает, ежедневный красный (и его копия
+ * основателю) перестаёт работать: канал привыкает к тревоге. Такие случаи
+ * остаются в сводке с точным возрастом, но переходят в план (warn).
+ */
+export const WATCHDOG_CHRONIC_DAYS = 7;
+
 /** Критический застой очереди: столько же, сколько в правилах CRO. */
 export const WATCHDOG_STALE_CRITICAL_COUNT = 3;
 export const WATCHDOG_STALE_CRITICAL_HOURS = 72;
@@ -293,6 +303,12 @@ function hoursLabel(hours: number): string {
   return `${Math.max(1, Math.round(hours))} ч`;
 }
 
+/** Возраст для человека: часы до двух суток, дальше дни. */
+function ageLabel(hours: number): string {
+  if (hours >= 48) return `${Math.max(1, Math.round(hours / 24))} дн`;
+  return hoursLabel(hours);
+}
+
 /** Обрезаем длинные имена/тексты ошибок: сообщение должно остаться читаемым. */
 function clip(value: string, limit = 160): string {
   const clean = value.replace(/\s+/g, ' ').trim();
@@ -409,11 +425,16 @@ function queueItem(input: WatchdogInput): WatchdogItem {
    * поэтому warn, а не red. Иначе один и тот же незапущенный агент держал
    * ежедневный дайджест красным месяцами, и красный цвет перестал что-либо
    * значить (в проде: 42 дня подряд, при пустой очереди).
+   *
+   * Та же логика для долгого молчания: острее WATCHDOG_CHRONIC_DAYS суток —
+   * это долг, он остаётся в сводке с точным возрастом, но не будит основателя.
    */
+  const silenceHours = hunter?.lastRunHours ?? 0;
+  const chronic = silenceHours > WATCHDOG_CHRONIC_DAYS * 24;
   const severity: WatchdogSeverity =
     queue.stale >= WATCHDOG_STALE_CRITICAL_COUNT ||
     queue.oldestHours >= WATCHDOG_STALE_CRITICAL_HOURS ||
-    (hunter?.lastRunHours ?? 0) >= WATCHDOG_HUNTER_CRITICAL_HOURS
+    (!chronic && silenceHours >= WATCHDOG_HUNTER_CRITICAL_HOURS)
       ? 'red'
       : 'warn';
 
@@ -427,7 +448,7 @@ function queueItem(input: WatchdogInput): WatchdogItem {
     titles.push(
       hunter.lastRunHours === null
         ? `${hunter.name} ещё не запускался`
-        : `${hunter.name} молчит ${hoursLabel(hunter.lastRunHours)}`,
+        : `${hunter.name} молчит ${ageLabel(hunter.lastRunHours)}`,
     );
   }
 
@@ -507,7 +528,7 @@ function providerEvidence(provider: ProviderHealth): string {
   const age =
     provider.hoursSinceOk === null
       ? 'успехов не было'
-      : `${hoursLabel(provider.hoursSinceOk)} без успеха`;
+      : `${ageLabel(provider.hoursSinceOk)} без успеха`;
   const kind = provider.lastKind ? `; ${provider.lastKind}` : '';
   return `${provider.label} — ${age}${kind}`;
 }
@@ -637,7 +658,7 @@ function downtimeItem(input: WatchdogInput): WatchdogItem {
       if (entry.stale) {
         return entry.hoursSinceSuccess === null
           ? `${entry.name} — не запускался ни разу`
-          : `${entry.name} — последний успех ${hoursLabel(entry.hoursSinceSuccess)} назад`;
+          : `${entry.name} — последний успех ${ageLabel(entry.hoursSinceSuccess)} назад`;
       }
       const age =
         entry.hoursSinceSuccess === null

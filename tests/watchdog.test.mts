@@ -188,6 +188,18 @@ try {
   );
   check('hunter silence beyond 48 h is critical', hunterSilent.status === 'red', hunterSilent.status);
 
+  // Месяц молчания — уже не авария, а долг: warn с точным возрастом, иначе
+  // ежедневный красный (и копия основателю) приучает не читать канал.
+  const hunterChronic = watchdog.deriveWatchdogStatus(
+    facts({ hunter: { name: 'Outreach Agent (Hunter)', waitingProspects: 4, lastRunHours: 30 * 24 } }),
+  );
+  check('a month of hunter silence is a debt, not an incident', hunterChronic.status === 'warn', hunterChronic.status);
+  check(
+    'the chronic silence is still reported with its age',
+    hunterChronic.items[1]?.title.includes('30 дн'),
+    hunterChronic.items[1]?.title,
+  );
+
   const hunterNever = watchdog.deriveWatchdogStatus(
     facts({ hunter: { name: 'Outreach Agent (Hunter)', waitingProspects: 3, lastRunHours: null } }),
   );
