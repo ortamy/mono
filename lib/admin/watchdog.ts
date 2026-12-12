@@ -1,4 +1,8 @@
 import { listAdminActions, logAdminAction } from '@/lib/admin/audit';
+import {
+  hoursSinceLastServiceCheck,
+  serviceChecksStaleWarning,
+} from '@/lib/admin/service-checks';
 import * as store from '@/lib/agents/store';
 import { listActionQueue } from '@/lib/agents/tools/action-tools';
 import { CRO_STALE_DRAFT_HOURS } from '@/lib/cro/fetcher';
@@ -1104,6 +1108,21 @@ export async function buildWatchdogStatus(now = new Date()): Promise<WatchdogSta
     warnings.push(...result.warnings);
   } catch (error) {
     warnings.push(warnText('Простой агентов не проверен', error));
+  }
+
+  /**
+   * Свежесть независимых проб контура.
+   *
+   * GitHub Actions — внешний cron, и он уже показал себя ненадёжным: пробы
+   * молчали 15+ часов при расписании раз в 15 минут. Внутрипроцессный тикер это лечит,
+   * но если тикер умрёт (или выключат env), увидеть это можно только здесь:
+   * «пробы не обновлялись N ч» попадает в тот же дайджест, что и всё остальное.
+   */
+  try {
+    const stale = serviceChecksStaleWarning(await hoursSinceLastServiceCheck(now));
+    if (stale) warnings.push(stale);
+  } catch (error) {
+    warnings.push(warnText('Пробы контура не проверены', error));
   }
 
   return deriveWatchdogStatus({

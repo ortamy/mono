@@ -54,8 +54,18 @@ export interface FreeFallbackTarget {
   maxTokens: number;
 }
 
-/** Бесплатный тег OpenRouter по умолчанию: 70B, поддерживает tools. */
-export const FREE_FALLBACK_DEFAULT_MODEL = 'meta-llama/llama-3.3-70b-instruct:free';
+/**
+ * Бесплатная модель OpenRouter по умолчанию.
+ *
+ * Проверено живым запросом 13.12.2026: отвечает за ~7 с на 1024 токена, отдаёт
+ * обычный `content` (не только reasoning), поддерживает tools и стоит $0.
+ *
+ * Раньше здесь был `meta-llama/llama-3.3-70b-instruct:free` — OpenRouter убрал
+ * его из каталога, и весь бесплатный резерв молча перестал работать: платные
+ * ключи отвечали 402/401, а последняя ступень падала на «модель не найдена».
+ * Поэтому дефолт обязан быть моделью из живого каталога, а не из памяти.
+ */
+export const FREE_FALLBACK_DEFAULT_MODEL = 'nvidia/nemotron-3.5-lightning:free';
 
 /**
  * Потолок ответа бесплатной модели. Не «на всякий случай побольше»: у

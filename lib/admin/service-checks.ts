@@ -182,8 +182,7 @@ export function summarizeServiceChecks(
 export async function listServiceChecks(options: {
   days?: number;
   limit?: number;
-} = {}): Promise<ServiceCheckRow[] | null> {
-  const client = serviceClient();
+} = {}): Promise<ServiceCheckRow[] | null> {  const client = serviceClient();
   if (!client) return null;
 
   const days = Math.max(1, Math.floor(options.days ?? 1));
@@ -216,4 +215,58 @@ export async function listServiceChecks(options: {
       checked_at: String(row.checked_at ?? ''),
     }];
   });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Свежесть проб                                                              */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Через сколько часов молчания проб считаем, что контур не проверяется.
+ *
+ * Пробы идут каждые 15 минут (внутрипроцессный тикер + резервный GitHub cron).
+ * Два часа — восемь пропущенных тиков: это уже не «сеть моргнула», а «никто не
+ * проверяет», и оператор должен увидеть это в том же чате, что и Watchdog.
+ */
+export const SERVICE_CHECKS_STALE_HOURS = 2;
+
+/**
+ * Предупреждение о застоявшихся пробах. Чистая функция: тест не читает базу.
+ *
+ * `null` (данных нет вовсе) молчит: свежая установка не должна выглядеть
+ * поломкой, а «нет таблицы» — это отдельный, уже видимый в health сигнал.
+ */
+export function serviceChecksStaleWarning(hours: number | null): string | null {
+  if (hours === null) return null;
+  if (!Number.isFinite(hours) || hours < SERVICE_CHECKS_STALE_HOURS) return null;
+  const rounded = Math.round(hours);
+  return `пробы x402 не обновлялись ${rounded} ч — проверьте cron service-checks`;
+}
+
+/**
+ * Сколько часов прошло с последней пробы. `null` — проб нет или чтение упало.
+ *
+ * Ошибку не пробрасываем: пропавшая таблица не должна ронять весь дайджест,
+ * но и притворяться, что пробы свежие, нельзя — вызывающая сторона получит
+ * `null` и промолчит только там, где действительно нечего сказать.
+ */
+export async function hoursSinceLastServiceCheck(now = new Date()): Promise<number | null> {
+  const client = serviceClient();
+  if (!client) return null;
+
+  try {
+    const { data, error } = await client
+      .from('service_checks')
+      .select('checked_at')
+      .order('checked_at', { ascending: false })
+      .limit(1);
+
+    if (error) return null;
+    const last = Array.isArray(data) && data[0] ? String(data[0].checked_at ?? '') : '';
+    const parsed = Date.parse(last);
+    if (!Number.isFinite(parsed)) return null;
+    return Math.max(0, (now.getTime() - parsed) / 3_600_000);
+  } catch {
+    return null;
+  }
 }

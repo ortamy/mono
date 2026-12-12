@@ -204,6 +204,20 @@ try {
 
   const FREE_MODEL = free.FREE_FALLBACK_DEFAULT_MODEL;
 
+  /**
+   * Дефолт резерва — модель из живого каталога.
+   *
+   * Проверка не «модель красивая», а «резерв не мёртв»: OpenRouter убрал
+   * meta-llama/llama-3.3-70b-instruct:free, и весь бесплатный контур молча
+   * перестал работать на проде. Такой дефолт нельзя оставлять без теста.
+   */
+  check('the free fallback default is a :free model', FREE_MODEL.endsWith(':free'), FREE_MODEL);
+  check(
+    'the retired llama default is not used',
+    FREE_MODEL !== 'meta-llama/llama-3.3-70b-instruct:free',
+    FREE_MODEL,
+  );
+
   /* 1. Основной провайдер 402 → лёгкий запрос уходит на free_fallback. */
 
   health.resetProviderHealth();

@@ -225,6 +225,51 @@ try {
     'utf8',
   );
   check('042 ledger backfills 051', ledger.includes("'051_system_doctor'"));
+
+  /* ------------------- ритм проб контура (service-checks) ------------------ */
+
+  const ticker = await import('../lib/cron/service-checks-ticker.ts');
+  const probes = await import('../lib/admin/service-checks.ts');
+
+  check('the probe rhythm defaults to fifteen minutes', ticker.SERVICE_CHECKS_DEFAULT_MINUTES === 15);
+  check(
+    'the ticker is off outside production by default',
+    ticker.tickerEnabled({ NODE_ENV: 'development' }) === false,
+  );
+  check(
+    'the ticker is on in production by default',
+    ticker.tickerEnabled({ NODE_ENV: 'production' }) === true,
+  );
+  check(
+    'an explicit zero disables the ticker',
+    ticker.tickerEnabled({ NODE_ENV: 'production', SERVICE_CHECKS_TICKER: '0' }) === false,
+  );
+  check(
+    'an explicit one enables it anywhere',
+    ticker.tickerEnabled({ NODE_ENV: 'development', SERVICE_CHECKS_TICKER: '1' }) === true,
+  );
+  check(
+    'the interval is configurable',
+    ticker.tickerIntervalMs({ SERVICE_CHECKS_INTERVAL_MINUTES: '5' }) === 5 * 60_000,
+  );
+  check(
+    'a broken interval falls back to fifteen',
+    ticker.tickerIntervalMs({ SERVICE_CHECKS_INTERVAL_MINUTES: '0' }) === 15 * 60_000,
+  );
+  check(
+    'fresh probes raise no warning',
+    probes.serviceChecksStaleWarning(0.5) === null,
+  );
+  check(
+    'stale probes are reported with the action',
+    (probes.serviceChecksStaleWarning(3) ?? '').includes('service-checks'),
+    String(probes.serviceChecksStaleWarning(3)),
+  );
+  check('no probe history is not a stale warning', probes.serviceChecksStaleWarning(null) === null);
+  check(
+    'instrumentation starts the ticker at server boot',
+    readFileSync(join(process.cwd(), 'instrumentation.ts'), 'utf8').includes('startServiceChecksTicker'),
+  );
 } catch (error) {
   console.error(error);
   fail += 1;
