@@ -1,48 +1,29 @@
 'use client';
 
-import { useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
-import { Bot, Play, Waypoints } from 'lucide-react';
+import { Play } from 'lucide-react';
 
 import type { AgentPriority, AgentSummary } from '@/lib/agents/types';
 import { cn } from '@/lib/utils';
+import NetworkCanvas from './agents/network/network-canvas';
+import { PRIORITY_DOT } from './agents/priority-dot';
 import { useAdminI18n } from './i18n';
-import { ThinkingOrb } from './ThinkingOrb';
 
 /**
- * «Agent Network» — второй режим вкладки «Агенты»: граф связей вместо сетки
- * карточек.
+ * «Agent Network» — второй режим вкладки «Агенты»: иерархия вместо сетки.
  *
- * В центре — оркестратор (`agentType === 'orchestrator'`, в сиде meta-agent),
- * по кольцу — worker-агенты. Связи рисуются SVG-спицами: они выходят из-под
- * центральной карточки и уходят под карточки узлов, поэтому «прилипают» к
- * обоим концам без ручных отступов. Поверх линий идёт пунктир с анимацией
- * `stroke-dashoffset` — он читается как поток данных от оркестратора к агенту.
- *
- * Поле следует теме админки: никакого `data-theme="dark"` и фонового HEX.
- * Фон, линии, карточки и текст берутся из `agentos.*`-токенов, поэтому граф
- * одинаково читается в светлой и тёмной теме. Центральный узел выделен
- * тонкой неоновой рамкой — без гало: свечение на тёмной теме читается как
- * дешёвый неон, поэтому глубина здесь только у линии (docs/ui/RULES.md §2).
+ * Meta-Agent сверху, 7 отделов колонками, worker-агенты стопкой под заголовком
+ * отдела. Зум/пан и LOD живут в `NetworkCanvas`/`usePanZoom`; здесь остаётся
+ * только шапка, легенда и публичный контракт компонента.
  *
  * Клик по узлу запускает того же агента, что и кнопка в карточке. Прогон,
- * ошибки и модалка отчёта живут в родителе — здесь только представление,
- * поэтому два режима используют один и тот же обработчик и один `runningId`.
- *
- * Поле растягивается по ширине админки и высоте экрана, а кольцо — это эллипс
- * (39% ширины и 42% высоты поля): карточки ставятся абсолютно по процентам
- * `left/top` и сами остаются горизонтальными, без поворотов. SVG с
- * `viewBox="0 0 1000 1000"` и `preserveAspectRatio="none"` тянется ровно по
- * тем же осям, поэтому спицы всегда попадают в центры узлов. 16 карточек по
- * 130 px не помещаются в круг, вписанный в высоту поля, но свободно
- * расходятся по его ширине — карточки сжимаются до 104 px на узкой колонке,
- * так граф влезает в экран без горизонтальной прокрутки и без наложений.
+ * ошибки и модалка отчёта живут в родителе — граф только представление,
+ * поэтому два режима используют один обработчик и один `runningId`.
  */
 
 type GraphViewProps = {
-  /** Worker-агенты кольца — уже отфильтрованные по приоритету. */
+  /** Worker-агенты графа — уже отфильтрованные по приоритету. */
   agents: AgentSummary[];
-  /** Оркестратор в центре; null — в базе нет агента-планировщика. */
+  /** Оркестратор в корне; null — в базе нет агента-планировщика. */
   orchestrator: AgentSummary | null;
   /** Какой агент сейчас генерирует отчёт (спиннер и блокировка кнопок). */
   runningId: string | null;
@@ -53,100 +34,22 @@ type GraphViewProps = {
    * Список приходит из `STUB_AGENT_SLUGS`, чтобы граф и карточка не разошлись.
    */
   disabledSlugs?: readonly string[];
-};
-
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-
-/**
- * Кольцо — эллипс, растянутый по доступному полю: по X радиус 39% ширины,
- * по Y — 42% высоты. Так 16 карточек по 130 px расходятся по ширине, которой
- * в админке заметно больше, чем высоты поля. Те же числа в единицах
- * viewBox 1000×1000 (390 и 420): SVG растягивается вместе с полем
- * (`preserveAspectRatio="none"`), поэтому спицы всегда попадают в центры.
- */
-const RING_RX_PCT = 39;
-const RING_RY_PCT = 42;
-const RING_RX_UNITS = RING_RX_PCT * 10;
-const RING_RY_UNITS = RING_RY_PCT * 10;
-
-/**
- * Компактное время последнего запуска для карточки: `12m`, `5h`, `2d`, `3w`.
- * `null` — агент ещё ни разу не запускался (подпись берётся из словаря).
- */
-function compactAgo(iso: string | null): string | null {
-  if (!iso) return null;
-
-  const timestamp = Date.parse(iso);
-  if (Number.isNaN(timestamp)) return null;
-
-  const minutes = Math.floor((Date.now() - timestamp) / 60_000);
-  if (minutes < 1) return '0m';
-  if (minutes < 60) return `${minutes}m`;
-
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d`;
-
-  return `${Math.floor(days / 7)}w`;
-}
-
-/** Доля успешных прогонов: «—», пока запусков не было (не делим на ноль). */
-function successRate(agent: AgentSummary): string {
-  if (agent.runsCount === 0) return '—';
-  return `${Math.round((agent.successCount / agent.runsCount) * 100)}%`;
-}
-
-/** Цвет точки важности: critical — красный, routine — янтарный, on-demand — серый. */
-const PRIORITY_DOT: Record<AgentPriority, string> = {
-  critical: 'bg-agentos-down',
-  routine: 'bg-agentos-warn',
-  'on-demand': 'bg-agentos-faint',
+  /** Вкладка «Агенты» видима: по этому флагу канвас делает fit после hidden. */
+  active?: boolean;
 };
 
 const PRIORITY_ORDER: AgentPriority[] = ['critical', 'routine', 'on-demand'];
 
-export default function AgentsNetwork({ agents, orchestrator, runningId, onRun, disabledSlugs }: GraphViewProps) {
-  const { t, lang } = useAdminI18n();
+export default function AgentsNetwork({
+  agents,
+  orchestrator,
+  runningId,
+  onRun,
+  disabledSlugs,
+  active = true,
+}: GraphViewProps) {
+  const { t } = useAdminI18n();
   const copy = t.agents.network;
-  const reduceMotion = useReducedMotion();
-  /** Узел, на котором курсор/фокус: подсвечиваем спицу и описание под графом. */
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const busy = runningId !== null;
-
-  const hovered =
-    agents.find((agent) => agent.id === hoveredId) ??
-    (orchestrator?.id === hoveredId ? orchestrator : null);
-
-  /**
-   * Угол (0° — вверх) и координаты в двух системах: проценты поля для карточки
-   * и единицы viewBox 1000×1000 для спицы. SVG растянут `preserveAspectRatio="none"`,
-   * поэтому обе системы дают одну точку.
-   */
-  const nodes = agents.map((agent, index) => {
-    const angle = (index / agents.length) * 360;
-    const radians = (angle * Math.PI) / 180;
-    const sin = Math.sin(radians);
-    const cos = Math.cos(radians);
-
-    return {
-      agent,
-      left: 50 + sin * RING_RX_PCT,
-      top: 50 - cos * RING_RY_PCT,
-      x: 500 + sin * RING_RX_UNITS,
-      y: 500 - cos * RING_RY_UNITS,
-    };
-  });
-
-  const enter = (delay: number) => ({
-    initial: { opacity: 0, scale: 0.94 },
-    animate: { opacity: 1, scale: 1 },
-    transition: { duration: reduceMotion ? 0 : 0.4, delay: reduceMotion ? 0 : delay, ease: EASE },
-  });
-
-  const clearHover = (id: string) =>
-    setHoveredId((current) => (current === id ? null : current));
 
   return (
     <div className="overflow-hidden rounded-agentos border border-agentos-line bg-agentos-bg">
@@ -158,268 +61,19 @@ export default function AgentsNetwork({ agents, orchestrator, runningId, onRun, 
           />
           {copy.label}
         </p>
-        <p className="text-[11px] tabular-nums text-agentos-subtle">{copy.agentsCount(agents.length)}</p>
-      </div>
-
-      {/* Поле графа занимает остаток высоты экрана и не прокручивается по
-          горизонтали: карточки расставлены процентами и сжимаются вместе с ним. */}
-      <div className="relative flex h-[calc(100vh-250px)] min-h-[500px] w-full items-center justify-center overflow-hidden bg-agentos-bg [container-type:inline-size]">
-        {/* Точечная матрица: 1px точки токеном линии, поэтому работает в обеих
-            темах и не задаёт собственный фон. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(circle,var(--agentos-line)_1px,transparent_1px)] [background-size:20px_20px]"
-        />
-
-        {/* Свечение центрального узла — только декор, токен меняется темой. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[62%] w-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,var(--agentos-neon-cyan-soft),transparent_68%)]"
-        />
-
-        <div role="group" aria-label={copy.label} className="absolute inset-0">
-          {/* Орбиты: внешняя совпадает с кольцом узлов, внутренняя — декор. */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-1/2 h-[84%] w-[78%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-agentos-line opacity-50"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-1/2 h-[58%] w-[54%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-agentos-line opacity-30"
-          />
-
-          {/* Спицы: SVG растянут по полю (`preserveAspectRatio="none"`), его
-              координаты 390/420 повторяют проценты 39/42 у карточек. */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 1000 1000"
-            preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-0 h-full w-full"
-          >
-              {nodes.map(({ agent, x, y }, index) => {
-                // Активен не только hover, но и текущий прогон: связь «работает».
-                const highlighted = hoveredId === agent.id || runningId === agent.id;
-                return (
-                  <g key={agent.id}>
-                    <line
-                      x1={500}
-                      y1={500}
-                      x2={x}
-                      y2={y}
-                      strokeLinecap="round"
-                      vectorEffect="non-scaling-stroke"
-                      className={highlighted ? 'stroke-agentos-ink' : 'stroke-agentos-line'}
-                      strokeWidth={highlighted ? 3.4 : 1.5}
-                      opacity={highlighted ? 1 : 0.9}
-                    />
-                    <motion.line
-                      x1={500}
-                      y1={500}
-                      x2={x}
-                      y2={y}
-                      strokeLinecap="round"
-                      strokeDasharray="7 21"
-                      vectorEffect="non-scaling-stroke"
-                      className={
-                        highlighted ? 'stroke-agentos-ink' : 'stroke-agentos-neon-violet'
-                      }
-                      strokeWidth={highlighted ? 4.2 : 2}
-                      opacity={highlighted ? 0.95 : 0.4}
-                      initial={{ strokeDashoffset: 0 }}
-                      animate={reduceMotion ? undefined : { strokeDashoffset: -28 }}
-                      transition={
-                        reduceMotion
-                          ? undefined
-                          : {
-                              duration: highlighted ? 1.5 : 2.6,
-                              delay: reduceMotion ? 0 : index * 0.04,
-                              repeat: Infinity,
-                              ease: 'linear',
-                            }
-                      }
-                    />
-                  </g>
-                );
-              })}
-            </svg>
-
-            {/* Центр: оркестратор. Крупнее узлов, неоновая рамка и пульс. */}
-            <div className="absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2">
-              <motion.div {...enter(0.15)} className="relative">
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-1/2 top-1/2 h-[240px] w-[240px] -translate-x-1/2 -translate-y-1/2"
-                >
-                  <motion.span
-                    className="block h-full w-full rounded-full bg-[radial-gradient(circle,var(--agentos-neon-cyan-soft),transparent_62%)]"
-                    animate={
-                      reduceMotion ? undefined : { opacity: [0.5, 1, 0.5], scale: [0.94, 1.04, 0.94] }
-                    }
-                    transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
-                  />
-                </span>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (orchestrator) onRun(orchestrator);
-                  }}
-                  onMouseEnter={() => orchestrator && setHoveredId(orchestrator.id)}
-                  onMouseLeave={() => orchestrator && clearHover(orchestrator.id)}
-                  onFocus={() => orchestrator && setHoveredId(orchestrator.id)}
-                  onBlur={() => orchestrator && clearHover(orchestrator.id)}
-                  disabled={!orchestrator || busy}
-                  aria-busy={
-                    orchestrator !== null &&
-                    (runningId === orchestrator.id || orchestrator.status === 'running')
-                  }
-                  aria-label={orchestrator ? copy.runNode(orchestrator.name) : copy.orchestratorFallback}
-                  className="relative flex w-[196px] flex-col gap-2.5 rounded-agentos border border-agentos-neon-cyan-line bg-agentos-card p-3.5 text-left transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:cursor-not-allowed disabled:opacity-80"
-                >
-                  <span className="flex items-center gap-2">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-agentos-neon-cyan-line bg-agentos-neon-cyan-soft text-agentos-neon-cyan">
-                      <Waypoints size={16} strokeWidth={1.7} aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-[9px] uppercase tracking-[0.14em] text-agentos-neon-cyan">
-                        {copy.orchestrator}
-                      </span>
-                      <span className="block truncate text-[13px] font-semibold tracking-[-0.2px] text-agentos-ink">
-                        {orchestrator?.name ?? copy.orchestratorFallback}
-                      </span>
-                    </span>
-                  </span>
-
-                  <span className="flex items-center justify-between gap-2">
-                    <StatusLabel
-                      running={
-                        orchestrator !== null &&
-                        (runningId === orchestrator.id || orchestrator.status === 'running')
-                      }
-                      runningLabel={t.agents.running}
-                      idleLabel={t.agents.idle}
-                    />
-                    <span className="font-mono text-[10px] tabular-nums text-agentos-faint">
-                      {orchestrator ? t.agents.reports(orchestrator.valueCount) : ''}
-                    </span>
-                  </span>
-                </button>
-              </motion.div>
-            </div>
-
-            {/* Worker-агенты: позиция на эллипсе в процентах поля. */}
-            {nodes.map(({ agent, left, top }, index) => {
-              const isRunning = runningId === agent.id;
-              const isHovered = hoveredId === agent.id;
-              /** Заглушка: узел виден, но запуск заблокирован (как на карточке). */
-              const isStub = disabledSlugs?.includes(agent.slug) ?? false;
-              const lastRun = compactAgo(agent.lastRunAt);
-              const lastRunTitle = agent.lastRunAt
-                ? `${t.agents.lastRunLabel}: ${new Date(agent.lastRunAt).toLocaleString(lang === 'en' ? 'en-US' : 'ru-RU')}`
-                : t.agents.neverRun;
-
-              return (
-                <div
-                  key={agent.id}
-                  className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
-                  style={{ left: `${left}%`, top: `${top}%` }}
-                >
-                  <motion.button
-                    type="button"
-                    {...enter(0.3 + index * 0.035)}
-                    onClick={() => {
-                      if (!isStub) onRun(agent);
-                    }}
-                    disabled={busy || isStub}
-                    aria-busy={isRunning}
-                    aria-label={isStub ? t.agents.stubRunHint : copy.runNode(agent.name)}
-                    title={isStub ? t.agents.stubRunHint : copy.runNode(agent.name)}
-                    onMouseEnter={() => setHoveredId(agent.id)}
-                    onMouseLeave={() => clearHover(agent.id)}
-                    onFocus={() => setHoveredId(agent.id)}
-                    onBlur={() => clearHover(agent.id)}
-                    className={cn(
-                      'flex w-[clamp(104px,11cqw,130px)] flex-col gap-1 rounded-agentos border px-2.5 py-1 text-left transition-colors',
-                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:cursor-not-allowed disabled:opacity-70',
-                      isHovered
-                        ? 'border-agentos-ink bg-agentos-soft'
-                        : 'border-agentos-line bg-agentos-card hover:border-agentos-ink hover:bg-agentos-soft',
-                    )}
-                  >
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border border-agentos-line bg-agentos-bg text-agentos-muted">
-                        <Bot size={10} strokeWidth={1.7} aria-hidden="true" />
-                      </span>
-                      <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-agentos-ink">
-                        {agent.name}
-                      </span>
-                      <span
-                        role="img"
-                        aria-label={t.agents.priorityNames[agent.priority]}
-                        title={t.agents.priorityNames[agent.priority]}
-                        className={cn('h-1.5 w-1.5 shrink-0 rounded-full', PRIORITY_DOT[agent.priority])}
-                      />
-                    </span>
-
-                    <span className="grid grid-cols-2 gap-x-2 gap-y-0.5 font-mono text-[10px] leading-none tabular-nums">
-                      <NodeStat label={t.agents.runs} value={String(agent.runsCount)} />
-                      <NodeStat label={t.agents.value} value={String(agent.valueCount)} />
-                      <NodeStat label={t.agents.success} value={successRate(agent)} />
-                      <NodeStat
-                        label={copy.lastRunShort}
-                        value={lastRun ?? copy.never}
-                        title={lastRunTitle}
-                      />
-                    </span>
-
-                    <span className="flex items-center justify-between gap-2">
-                      <StatusLabel
-                        running={isRunning || agent.status === 'running'}
-                        runningLabel={t.agents.running}
-                        idleLabel={t.agents.idle}
-                      />
-                      {isRunning ? (
-                        <ThinkingOrb
-                          state="working"
-                          size={20}
-                          label={t.agents.running}
-                          decorative
-                        />
-                      ) : (
-                        <Play size={9} strokeWidth={2.2} className="text-agentos-faint" aria-hidden="true" />
-                      )}
-                    </span>
-                  </motion.button>
-                </div>
-              );
-            })}
-
-            {agents.length === 0 && (
-              <p className="pointer-events-none absolute left-1/2 top-[64%] z-10 w-[260px] -translate-x-1/2 text-center text-[11px] leading-[1.5] text-agentos-subtle">
-                {copy.emptyRing}
-              </p>
-            )}
-          </div>
-      </div>
-
-      {/* Описание наведённого узла: точный текст из базы, а не пересказ роли. */}
-      <div className="border-t border-agentos-line px-3 py-2 sm:px-4">
-        <p
-          aria-live="polite"
-          title={hovered?.description}
-          className="line-clamp-2 min-h-[32px] text-[10.5px] leading-[1.5] text-agentos-muted"
-        >
-          {hovered ? (
-            <>
-              <span className="font-medium text-agentos-ink">{hovered.name}</span>
-              <span className="mx-1 text-agentos-faint">—</span>
-              {hovered.description}
-            </>
-          ) : (
-            <span className="text-agentos-subtle">{copy.descriptionHint}</span>
-          )}
+        <p className="text-[11px] tabular-nums text-agentos-subtle">
+          {copy.agentsCount(agents.length)}
         </p>
       </div>
+
+      <NetworkCanvas
+        agents={agents}
+        orchestrator={orchestrator}
+        runningId={runningId}
+        onRun={onRun}
+        disabledSlugs={disabledSlugs}
+        active={active}
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-agentos-line px-3 py-2 sm:px-4">
         <div className="flex flex-wrap items-center gap-3">
@@ -442,38 +96,5 @@ export default function AgentsNetwork({ agents, orchestrator, runningId, onRun, 
         </span>
       </div>
     </div>
-  );
-}
-
-/** Метрика узла: подпись 8 px и значение 10 px mono — плоско, без «карточек в карточке». */
-function NodeStat({ label, value, title }: { label: string; value: string; title?: string }) {
-  return (
-    <span className="min-w-0" title={title}>
-      <span className="block truncate text-[8px] uppercase tracking-[0.08em] text-agentos-subtle">
-        {label}
-      </span>
-      <span className="block truncate text-agentos-ink">{value}</span>
-    </span>
-  );
-}
-
-/** Статус «работает / свободен»: зелёная точка + подпись, одинаковая у центра и узлов. */
-function StatusLabel({
-  running,
-  runningLabel,
-  idleLabel,
-}: {
-  running: boolean;
-  runningLabel: string;
-  idleLabel: string;
-}) {
-  return (
-    <span className="inline-flex items-center gap-1 text-[9.5px] uppercase tracking-[0.1em] text-agentos-muted">
-      <span
-        className={cn('h-1 w-1 rounded-full bg-agentos-up', running && 'motion-safe:animate-pulse')}
-        aria-hidden="true"
-      />
-      {running ? runningLabel : idleLabel}
-    </span>
   );
 }

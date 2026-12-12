@@ -731,7 +731,7 @@ try {
     'agent cards: running показывает working-орб',
     orbGrid.includes('state="working"') && orbGrid.includes('size={20}'),
   );
-  const orbNetwork = read('components/admin/agents-network.tsx');
+  const orbNetwork = read('components/admin/agents/network/agent-node.tsx');
   check('agent network: running показывает working-орб', orbNetwork.includes('state="working"'));
 
   check(

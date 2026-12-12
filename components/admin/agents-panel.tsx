@@ -701,6 +701,7 @@ export default function AgentsPanel({
                   runningId={runningId}
                   onRun={(agent) => startRun(agent)}
                   disabledSlugs={STUB_AGENT_SLUGS}
+                  active={active}
                 />
               )}
             </>

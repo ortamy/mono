@@ -1670,6 +1670,45 @@ export interface AdminMessages {
       never: string;
       /** Подсказка под графом, пока не наведён ни один узел. */
       descriptionHint: string;
+      /** Подписи семи отделов и fallback «Прочее». */
+      departments: {
+        strategy: string;
+        growth: string;
+        content: string;
+        sales: string;
+        engineering: string;
+        security: string;
+        finance: string;
+        other: string;
+      };
+      /** Сколько агентов в отделе после фильтров. */
+      departmentCount: (count: number) => string;
+      /** Сколько critical-агентов в отделе. */
+      criticalCount: (count: number) => string;
+      /** Сколько агентов отдела работает прямо сейчас. */
+      runningCount: (count: number) => string;
+      /** У скольких агентов последний запуск завершился ошибкой. */
+      failedCount: (count: number) => string;
+      /** Сколько агентов отдела ещё не запускались. */
+      noRunsCount: (count: number) => string;
+      /** Кнопка приближения. */
+      zoomIn: string;
+      /** Кнопка отдаления. */
+      zoomOut: string;
+      /** Кнопка «вписать граф в экран». */
+      fit: string;
+      /** Индикатор масштаба. */
+      zoomLevel: (percent: number) => string;
+      /** Подпись кнопки фокуса на отделе. */
+      focusDepartment: (name: string) => string;
+      /** Свернуть ветку отдела. */
+      collapse: string;
+      /** Развернуть ветку отдела. */
+      expand: string;
+      /** Подсказка про колесо и перетаскивание. */
+      panHint: string;
+      /** Пустой отдел после фильтров. */
+      emptyDepartment: string;
     };
     /** Meta-Orchestrator: цель, план, прогноз и HITL-гейт. */
     orchestrator: {
@@ -4214,6 +4253,30 @@ const ru: AdminMessages = {
       lastRunShort: 'Посл.',
       never: 'Никогда',
       descriptionHint: 'Наведите на узел — покажем, что делает агент.',
+      departments: {
+        strategy: 'Стратегия',
+        growth: 'Рост и лиды',
+        content: 'Контент',
+        sales: 'Клиенты',
+        engineering: 'Продукт',
+        security: 'Безопасность',
+        finance: 'Финансы',
+        other: 'Прочее',
+      },
+      departmentCount: (count) => `Агентов: ${count}`,
+      criticalCount: (count) => `Критичных: ${count}`,
+      runningCount: (count) => `Работают: ${count}`,
+      failedCount: (count) => `Сбой: ${count}`,
+      noRunsCount: (count) => `Без запусков: ${count}`,
+      zoomIn: 'Приблизить',
+      zoomOut: 'Отдалить',
+      fit: 'Вписать',
+      zoomLevel: (percent) => `${percent}%`,
+      focusDepartment: (name) => `Показать отдел ${name}`,
+      collapse: 'Свернуть',
+      expand: 'Развернуть',
+      panHint: 'Колесо — зум, перетаскивание — панорама',
+      emptyDepartment: 'Нет агентов по фильтру',
     },
     orchestrator: {
       heading: 'Meta-Orchestrator',
@@ -6776,6 +6839,30 @@ const en: AdminMessages = {
       lastRunShort: 'Last',
       never: 'Never',
       descriptionHint: 'Hover a node to see what the agent does.',
+      departments: {
+        strategy: 'Strategy',
+        growth: 'Growth',
+        content: 'Content',
+        sales: 'Clients',
+        engineering: 'Product',
+        security: 'Security',
+        finance: 'Finance',
+        other: 'Other',
+      },
+      departmentCount: (count) => `Agents: ${count}`,
+      criticalCount: (count) => `Critical: ${count}`,
+      runningCount: (count) => `Running: ${count}`,
+      failedCount: (count) => `Failed: ${count}`,
+      noRunsCount: (count) => `No runs: ${count}`,
+      zoomIn: 'Zoom in',
+      zoomOut: 'Zoom out',
+      fit: 'Fit',
+      zoomLevel: (percent) => `${percent}%`,
+      focusDepartment: (name) => `Focus ${name}`,
+      collapse: 'Collapse',
+      expand: 'Expand',
+      panHint: 'Wheel to zoom, drag to pan',
+      emptyDepartment: 'No agents match the filter',
     },
     orchestrator: {
       heading: 'Meta-Orchestrator',
