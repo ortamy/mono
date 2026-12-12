@@ -11,8 +11,8 @@ import AdminDashboard from '@/components/admin/admin-dashboard-server';
  */
 
 export const metadata: Metadata = {
-  title: 'Пиплайны',
-  description: 'Конструктор Execution Graph: агенты, HITL, ретраи и условные переходы.',
+  title: 'Графы',
+  description: 'Конструктор графов (Execution Graph): агенты, HITL, ретраи и условные переходы.',
   robots: { index: false, follow: false, nocache: true },
 };
 

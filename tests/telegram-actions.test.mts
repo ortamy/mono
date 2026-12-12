@@ -99,9 +99,29 @@ try {
 
   const links = await import('../lib/telegram-links.ts');
   check(
-    'the tab url is absolute and has a trailing slash',
+    'a tab with its own route keeps the path form',
     links.adminTabUrl('leads').endsWith('/admin/leads/'),
     links.adminTabUrl('leads'),
+  );
+  check(
+    'a query-only tab is opened through ?tab=',
+    links.adminTabUrl('actions').endsWith('/admin/?tab=actions'),
+    links.adminTabUrl('actions'),
+  );
+  check(
+    'clients does not fabricate a /admin/clients/ route',
+    links.adminTabUrl('clients').endsWith('/admin/?tab=clients'),
+    links.adminTabUrl('clients'),
+  );
+  check(
+    'overview points at the admin root, not /admin/overview/',
+    links.adminTabUrl('overview').endsWith('/admin/'),
+    links.adminTabUrl('overview'),
+  );
+  check(
+    'query urls keep the trailing slash before the query',
+    links.adminTabUrl('actions').includes('/admin/?tab=actions') &&
+      !links.adminTabUrl('actions').includes('actions/'),
   );
   check('the bare admin url is used without a tab', links.adminTabUrl().endsWith('/admin/'));
   check(

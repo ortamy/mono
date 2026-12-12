@@ -1,5 +1,5 @@
 /**
- * Тексты вкладки «Пиплайны».
+ * Тексты вкладки «Графы».
  *
  * Вынесены отдельным модулем, как `lib/admin-i18n-datasets.ts`: основной
  * словарь админки уже большой, а редактор графов — отдельный экран со своим
@@ -109,7 +109,7 @@ export interface AdminPipelinesMessages {
 }
 
 export const ADMIN_PIPELINES_RU: AdminPipelinesMessages = {
-  heading: 'Конструктор пайплайнов',
+  heading: 'Конструктор графов',
   subtitle:
     'Собирайте граф из агентов и HITL-узлов: роли, инструкции, повторы и условные переходы. Сохранённый граф можно запустить и смотреть по узлам.',
   graphLabel: 'Граф',
@@ -216,7 +216,7 @@ export const ADMIN_PIPELINES_RU: AdminPipelinesMessages = {
 };
 
 export const ADMIN_PIPELINES_EN: AdminPipelinesMessages = {
-  heading: 'Pipeline builder',
+  heading: 'Graph builder',
   subtitle:
     'Build a graph from agents and HITL nodes: roles, instructions, retries and conditional edges. A saved graph can be run and inspected node by node.',
   graphLabel: 'Graph',

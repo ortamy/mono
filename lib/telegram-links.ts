@@ -10,6 +10,9 @@ import { pageUrl } from '@/lib/site'
  *     короткая подпись «Открыть лиды»;
  *   • админка уже умеет deep links на вкладки (`/admin/leads/`, `/admin/tasks/`),
  *     поэтому ссылка ведёт прямо в сущность, а не на обзор;
+ *   • не у каждой вкладки есть свой маршрут: «Клиенты» и «Очередь» живут
+ *     только в `?tab=<id>` на `/admin/`. Строить для них `/admin/clients/`
+ *     значит вести оператора в 404, поэтому путь вкладки — одна карта ниже;
  *   • `escapeHtml` из `lib/escape.ts` намеренно не трогает кавычки (он для
  *     текстовых узлов), а в `href` они обязательны — здесь отдельный
  *     экранировщик атрибута.
@@ -59,9 +62,36 @@ export function escapeAttribute(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
+/**
+ * Канонический путь вкладки — ровно тот, что открывает сама админка.
+ *
+ * `Record<AdminTab, string>` — не украшение: новый пункт в `ADMIN_TABS` не
+ * соберётся без пути, поэтому ссылка не сможет молча уехать на несуществующий
+ * `/admin/<tab>/`. Вкладки без собственного route (`clients`, `actions`)
+ * открываются query-параметром на `/admin`, как их и переключает SPA.
+ */
+const ADMIN_TAB_PATHS: Record<AdminTab, string> = {
+  overview: '/admin/',
+  leads: '/admin/leads/',
+  clients: '/admin/?tab=clients',
+  tasks: '/admin/tasks/',
+  agents: '/admin/agents/',
+  actions: '/admin/?tab=actions',
+  dialogs: '/admin/dialogs/',
+  payments: '/admin/payments/',
+  analytics: '/admin/analytics/',
+};
+
 /** Абсолютный URL вкладки админки; без аргумента — корень админки. */
 export function adminTabUrl(tab?: AdminTab | null): string {
-  return tab ? pageUrl(`/admin/${tab}`) : pageUrl('/admin');
+  if (!tab) return pageUrl('/admin');
+
+  const [pathname, query] = ADMIN_TAB_PATHS[tab].split('?');
+  const url = pageUrl(pathname);
+
+  // pageUrl дописывает «/» в конец строки: для `?tab=` это дало бы
+  // `/admin/?tab=clients/`, поэтому query приклеиваем уже после нормализации.
+  return query ? `${url}?${query}` : url;
 }
 
 /** Гиперссылка для `parse_mode: HTML`. Подпись экранируется как текст. */

@@ -2481,14 +2481,14 @@ const ru: AdminMessages = {
           'Исполнители задач: кто свободен, кто работает и что каждый сделал в последний раз.',
       },
       pipeline: {
-        label: 'Пайплайн',
+        label: 'Аутрич',
         title: 'Пайплайн Hunter',
         description:
           'Путь одного запуска: проспект, обогащение, черновик, очередь. Видно, где застревают данные и что ждёт человека.',
       },
       pipelines: {
-        label: 'Пиплайны',
-        title: 'Конструктор пайплайнов',
+        label: 'Графы',
+        title: 'Конструктор графов',
         description:
           'Визуальный редактор Execution Graph: агенты, HITL, инструкции, повторы и условные переходы. Сохраните граф и запустите его.',
       },
@@ -5106,14 +5106,14 @@ const en: AdminMessages = {
           'Task executors: who is idle, who is running and what each did last time.',
       },
       pipeline: {
-        label: 'Pipeline',
+        label: 'Outreach',
         title: 'Hunter pipeline',
         description:
           'One run from prospect to queue. See where data gets stuck and what is waiting for a human.',
       },
       pipelines: {
-        label: 'Pipelines',
-        title: 'Pipeline builder',
+        label: 'Graphs',
+        title: 'Graph builder',
         description:
           'Visual Execution Graph editor: agents, HITL, instructions, retries and conditional edges. Save the graph and run it.',
       },

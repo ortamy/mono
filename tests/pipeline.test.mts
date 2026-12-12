@@ -359,8 +359,8 @@ try {
     agentsAt >= 0 && pipelineAt > agentsAt && actionsAt > pipelineAt,
   );
 
-  check('RU tab label', ru.shell.tabs.pipeline.label === 'Пайплайн', ru.shell.tabs.pipeline.label);
-  check('EN tab label', en.shell.tabs.pipeline.label === 'Pipeline', en.shell.tabs.pipeline.label);
+  check('RU tab label', ru.shell.tabs.pipeline.label === 'Аутрич', ru.shell.tabs.pipeline.label);
+  check('EN tab label', en.shell.tabs.pipeline.label === 'Outreach', en.shell.tabs.pipeline.label);
   check(
     'tab copy is complete in both languages',
     Boolean(ru.shell.tabs.pipeline.description && en.shell.tabs.pipeline.description),

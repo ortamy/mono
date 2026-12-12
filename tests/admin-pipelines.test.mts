@@ -1,6 +1,6 @@
-// P1: вкладка «Пиплайны» реально подключена к админке, а словари есть на обоих
-// языках. Статический тест ловит классический пропуск: тип и TABS обновлены, а
-// панель/маршрут/копирайт забыты.
+// P1: вкладка «Графы» (конструктор Execution Graph) реально подключена к админке,
+// а словари есть на обоих языках. Статический тест ловит классический пропуск:
+// тип и TABS обновлены, а панель/маршрут/копирайт забыты.
 import { readFileSync } from 'node:fs';
 
 import { adminMessages } from '../lib/admin-i18n.ts';
@@ -32,6 +32,19 @@ try {
     'both locales label the tab',
     Boolean(ru.shell.tabs.pipelines?.label && en.shell.tabs.pipelines?.label),
     `${ru.shell.tabs.pipelines?.label}/${en.shell.tabs.pipelines?.label}`,
+  );
+  // C2: конструктор графов больше не называется «Пиплайнами» — иначе его снова
+  // путают с аутрич-воронкой «Аутрич» (бывший «Пайплайн»).
+  check(
+    'the graph editor is labelled as graphs, not pipelines',
+    ru.shell.tabs.pipelines.label === 'Графы' && en.shell.tabs.pipelines.label === 'Graphs',
+    `${ru.shell.tabs.pipelines.label}/${en.shell.tabs.pipelines.label}`,
+  );
+  check(
+    'the screen title names the graph builder',
+    ru.shell.tabs.pipelines.title === 'Конструктор графов' &&
+      en.shell.tabs.pipelines.title === 'Graph builder',
+    `${ru.shell.tabs.pipelines.title}/${en.shell.tabs.pipelines.title}`,
   );
   check(
     'the tab has a title and description in both locales',
